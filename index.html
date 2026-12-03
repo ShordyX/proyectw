@@ -210,6 +210,11 @@
       <!-- Rendered dynamically by JS -->
     </section>
 
+    <!-- SECTION 2.8: IMPORTADOR DE MASTER PROMPT PARA VIÑETAS -->
+    <section id="master-prompt-section" class="space-y-4">
+      <!-- Rendered dynamically by JS -->
+    </section>
+
     <!-- SECTION 3: TALLER DE ESCENAS INDEPENDIENTES -->
     <section id="scenes-wrapper" class="space-y-12">
       <!-- Dynamic independent scenes rendered here by JS -->
@@ -287,7 +292,12 @@
       characters: [], // Array of { id, name, dataUrl, mimeType, active, xmlProfile, isAnalyzing, showXmlDrawer, showConfigurator, configSliders, modifiedPreviewUrl, isModifying }
       cinemaOptions: [...cinema16Fallbacks],
       yuriOptions: [...yuri8Fallbacks],
-      globalImageSize: '1K',
+      globalImageSize: '4K',
+      importedMasterPrompt: {
+        name: '',
+        content: '',
+        showPreview: false
+      },
       directorScript: {
         concept: '',
         sceneCount: 4,
@@ -302,7 +312,7 @@
           title: 'Escena 1',
           prompt: '',
           aspectRatio: '1:1',
-          imageSize: '1K',
+          imageSize: '4K',
           customResolution: false,
           cameraCategory: 'cinema',
           selectedCameraIndex: 0,
@@ -333,14 +343,32 @@
     ];
 
     const imageResolutions = [
-      { id: '1K', label: '1K Estándar', desc: '~1024px · Rápido' },
-      { id: '2K', label: '2K Alta Definición', desc: '~2048px · Detallado' },
-      { id: '4K', label: '4K Ultra HD', desc: '~4096px · Máxima Nitidez' }
+      { id: '1K', label: '1K Estándar', desc: '~1024px · PNG Ligero' },
+      { id: '2K', label: '2K Alta Definición', desc: '~2048px · PNG HD' },
+      { id: '4K', label: '4K Ultra HD', desc: '~4096px · PNG Master' }
     ];
 
     function normalizeImageSize(size) {
-      const upper = String(size || state.globalImageSize || '1K').toUpperCase();
-      return ['1K', '2K', '4K'].includes(upper) ? upper : '1K';
+      const upper = String(size || state.globalImageSize || '4K').toUpperCase();
+      return ['1K', '2K', '4K'].includes(upper) ? upper : '4K';
+    }
+
+    const PAGE_TEMPLATES = [
+      { id: 'single_scene', label: '1 Viñeta — Escena Única Integrada', panels: 1, suggestedRatio: '', layoutDesc: 'ESCENA ÚNICA INTEGRADA (1 solo cuadro completo)' },
+      { id: 'ots', label: '1 Viñeta — Plano Sobre el Hombro (OTS)', panels: 1, suggestedRatio: '', layoutDesc: 'PLANO SOBRE EL HOMBRO (OTS) en un solo cuadro integrado' },
+      { id: 'split_vertical', label: '2 Viñetas — Split-Screen Vertical', panels: 2, suggestedRatio: '16:9', layoutDesc: 'SPLIT-SCREEN VERTICAL DE 2 VIÑETAS lado a lado en una sola página con separación limpia' },
+      { id: 'strip_3_horizontal', label: '3 Viñetas — Tira Secuencial Horizontal', panels: 3, suggestedRatio: '16:9', layoutDesc: 'TIRA HORIZONTAL DE 3 VIÑETAS consecutivas en una sola imagen con marcos limpios' },
+      { id: 'storyboard_2x2', label: '4 Viñetas — Cuadrícula Storyboard 2×2', panels: 4, suggestedRatio: '1:1', layoutDesc: 'CUADRÍCULA 2x2 DE 4 VIÑETAS CONSECUTIVAS en una sola página con márgenes blancos limpios' },
+      { id: 'webtoon_4', label: '4 Viñetas — Webtoon Vertical (1 Página)', panels: 4, suggestedRatio: '9:16', layoutDesc: 'PÁGINA WEBTOON VERTICAL DE 4 VIÑETAS apiladas de arriba hacia abajo en una sola página con callejones blancos limpios' },
+      { id: 'webtoon_5', label: '5 Viñetas — Webtoon Vertical (1 Página)', panels: 5, suggestedRatio: '9:16', layoutDesc: 'PÁGINA WEBTOON VERTICAL DE 5 VIÑETAS apiladas secuencialmente de arriba hacia abajo en una sola página con separación blanca limpia' },
+      { id: 'comic_5_dynamic', label: '5 Viñetas — Página Cómic Dinámica (1+2+2)', panels: 5, suggestedRatio: '3:4', layoutDesc: 'PÁGINA DE CÓMIC DINÁMICA DE 5 VIÑETAS (1 viñeta panorámica superior + 2 viñetas medias + 2 viñetas inferiores) en una sola página' },
+      { id: 'webtoon_6', label: '6 Viñetas — Webtoon Vertical (1 Página)', panels: 6, suggestedRatio: '9:16', layoutDesc: 'PÁGINA WEBTOON VERTICAL DE 6 VIÑETAS apiladas secuencialmente de arriba hacia abajo en una sola página con callejones blancos limpios' },
+      { id: 'comic_6_grid', label: '6 Viñetas — Página Cómic Clásica (Grilla 2×3)', panels: 6, suggestedRatio: '3:4', layoutDesc: 'PÁGINA DE CÓMIC CLÁSICA DE 6 VIÑETAS en cuadrícula 2 columnas × 3 filas en una sola página con bordes y márgenes blancos limpios' },
+      { id: 'custom_panels', label: 'Personalizada — Elegir N° de Viñetas (2 a 8)', panels: 5, suggestedRatio: '9:16', layoutDesc: 'PLANTILLA MULTI-VIÑETA PERSONALIZADA EN UNA SOLA PÁGINA' }
+    ];
+
+    function getPageTemplateMeta(templateId) {
+      return PAGE_TEMPLATES.find(t => t.id === templateId) || PAGE_TEMPLATES[0];
     }
 
     async function requestGeminiImageWithCascade(parts, aspectRatio = '1:1', imageSize = state.globalImageSize, cascadeRetries = 3) {
@@ -511,6 +539,121 @@
       `;
     }
 
+    function createDefaultDirectorCharacterBlock() {
+      return {
+        coordX: 'auto',
+        coordXCustom: '',
+        coordY: 'auto',
+        coordZ: 'Z2',
+        yaw: 'auto',
+        lookAt: '',
+        outfitOverride: '',
+        poseAction: '',
+        facialExpr: ''
+      };
+    }
+
+    function createDefaultTemplatePanel() {
+      return {
+        shotType: 'Auto',
+        action: '',
+        charPositions: '',
+        dialogue: ''
+      };
+    }
+
+    function createDefaultDirectorFields(scenePrompt = '', activeChars = []) {
+      const defaultSpeaker = activeChars[0]?.name || '';
+      const charBlocks = {};
+      activeChars.forEach((c) => {
+        charBlocks[c.id] = createDefaultDirectorCharacterBlock();
+      });
+
+      return {
+        renderStyle: 'reference_exact',
+        lightingMode: 'studio_3point',
+        lightingCustom: '',
+        compositionFormat: 'single_scene',
+        customPanelCount: 5,
+        customPanelLayout: 'vertical_webtoon',
+        templatePanels: [],
+        isSplittingPanels: false,
+        opticsLens: '',
+        depth: '',
+        backgroundMode: 'pure_white',
+        backgroundDesc: '',
+        organicActing: true,
+        identityLock: true,
+        action: scenePrompt || '',
+        spatialInteraction: '',
+        poses: '',
+        facial: '',
+        body: '',
+        feeling: '',
+        sfx: '',
+        characterBlocks: charBlocks,
+        dialogs: [{ speaker: defaultSpeaker, text: '' }],
+        thoughts: []
+      };
+    }
+
+    function getActiveTemplatePanelCount(df) {
+      if (!df) return 1;
+      if (df.compositionFormat === 'custom_panels') {
+        return Math.min(8, Math.max(2, parseInt(df.customPanelCount, 10) || 5));
+      }
+      return getPageTemplateMeta(df.compositionFormat).panels;
+    }
+
+    function ensureTemplatePanels(df) {
+      if (!df) return;
+      const count = getActiveTemplatePanelCount(df);
+      if (!Array.isArray(df.templatePanels)) df.templatePanels = [];
+      if (count <= 1) return;
+      while (df.templatePanels.length < count) {
+        df.templatePanels.push(createDefaultTemplatePanel());
+      }
+    }
+
+    function ensureDirectorCharacterBlocks(df, activeChars = []) {
+      if (!df) return;
+      if (!df.characterBlocks || typeof df.characterBlocks !== 'object') {
+        df.characterBlocks = {};
+      }
+      if (!df.renderStyle) df.renderStyle = 'reference_exact';
+      if (!df.lightingMode) df.lightingMode = 'studio_3point';
+      if (typeof df.lightingCustom !== 'string') df.lightingCustom = '';
+      if (!df.compositionFormat) df.compositionFormat = 'single_scene';
+      if (!df.customPanelCount) df.customPanelCount = 5;
+      if (!df.customPanelLayout) df.customPanelLayout = 'vertical_webtoon';
+      if (typeof df.opticsLens !== 'string') df.opticsLens = '';
+      if (!df.backgroundMode) df.backgroundMode = 'pure_white';
+      if (typeof df.backgroundDesc !== 'string') df.backgroundDesc = '';
+      if (typeof df.organicActing !== 'boolean') df.organicActing = true;
+      if (typeof df.identityLock !== 'boolean') df.identityLock = true;
+      if (typeof df.spatialInteraction !== 'string') df.spatialInteraction = '';
+
+      activeChars.forEach((c) => {
+        if (!df.characterBlocks[c.id]) {
+          df.characterBlocks[c.id] = createDefaultDirectorCharacterBlock();
+        } else if (typeof df.characterBlocks[c.id].coordXCustom !== 'string') {
+          df.characterBlocks[c.id].coordXCustom = '';
+        }
+      });
+
+      ensureTemplatePanels(df);
+    }
+
+    function ensureSceneDirectorFields(scene, activeChars = []) {
+      if (!scene) return null;
+      if (!scene.directorFields) {
+        scene.directorFields = createDefaultDirectorFields(scene.prompt || '', activeChars);
+      } else {
+        ensureDirectorCharacterBlocks(scene.directorFields, activeChars);
+      }
+      return scene.directorFields;
+    }
+
     function composePromptFromDirectorFields(df) {
       if (!df) return '';
       const parts = [];
@@ -548,14 +691,14 @@
 
       const activeChars = state.characters.filter(c => c.active);
       const charListDesc = activeChars.length > 0
-        ? activeChars.map(c => `- ${c.name}`).join('\n')
-        : '- Personaje Principal';
+        ? activeChars.map((c, idx) => `- Referencia ${idx + 1} (Personaje ${String.fromCharCode(65 + idx)}): ${c.name}`).join('\n')
+        : '- Referencia 1 (Personaje A): Personaje Principal';
 
       const camCat = ds.cameraMode === 'yuri' ? 'yuri' : 'cinema';
       const camList = camCat === 'yuri' ? state.yuriOptions : state.cinemaOptions;
       const maxCamIdx = Math.max(0, camList.length - 1);
 
-      const promptText = `Actúa como un director de storyboard y guionista de anime/cómic. Crea exactamente ${ds.sceneCount} escenas secuenciales basadas en esta sinopsis: "${ds.concept}".
+      const promptText = `Actúa como un director de fotografía, storyboard y guionista profesional. Crea exactamente ${ds.sceneCount} escenas secuenciales basadas en esta sinopsis: "${ds.concept}".
 Elementos disponibles en la Bóveda:
 ${charListDesc}
 
@@ -563,18 +706,30 @@ Devuelve ÚNICAMENTE un arreglo JSON válido con ${ds.sceneCount} objetos, cada 
 [
   {
     "cameraIndex": 0,
+    "compositionFormat": "single_scene",
+    "opticsLens": "Lente 50mm f/2.8, foco principal en Z2",
+    "depth": "Profundidad de campo y plano de enfoque Z1/Z2/Z3",
     "action": "Descripción clara de la acción física en español",
-    "poses": "Posición izquierda/centro/derecha y postura 3D",
-    "depth": "Profundidad de campo y enfoque",
-    "facial": "Expresión facial y dirección de mirada",
-    "body": "Lenguaje corporal",
+    "spatialInteraction": "Relación física y dinámica entre personajes",
     "feeling": "Tono emocional de actuación",
     "sfx": "",
+    "characterBlocks": [
+      {
+        "charName": "Nombre exacto del personaje",
+        "coordX": "0%",
+        "coordY": "Y=0",
+        "coordZ": "Z2",
+        "yaw": "45°",
+        "lookAt": "Cámara",
+        "poseAction": "Pose orgánica, distribución de peso y manos",
+        "facialExpr": "Emoción específica y microexpresión natural"
+      }
+    ],
     "dialogs": [{"speaker": "Nombre", "text": "Diálogo corto"}],
     "thoughts": [{"thinker": "Nombre", "text": "Pensamiento opcional"}]
   }
 ]
-Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos externos no mencionados.`;
+Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos para compositionFormat: "single_scene", "ots", "split_vertical", "storyboard_2x2", "webtoon_4", "webtoon_5", "webtoon_6", "comic_5_dynamic", "comic_6_grid". Valores válidos para coordX: "-100%", "-50%", "0%", "+50%", "+100%". Valores válidos para coordY: "Y=0", "Y+", "Y-". Valores válidos para coordZ: "Z1", "Z2", "Z3". Valores válidos para yaw: "0°", "45°", "90°", "135°", "180°". No inventes objetos externos no mencionados.`;
 
       try {
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -607,18 +762,47 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
           state.scenes = [];
         }
 
+        const validX = ['-100%', '-50%', '0%', '+50%', '+100%'];
+        const validY = ['Y=0', 'Y+', 'Y-'];
+        const validZ = ['Z1', 'Z2', 'Z3'];
+        const validYaw = ['0°', '45°', '90°', '135°', '180°'];
+        const validFormats = PAGE_TEMPLATES.map(t => t.id);
+
         parsedScenes.slice(0, MAX_SCENES - state.scenes.length).forEach((item, idx) => {
-          const dirFields = {
-            action: item.action || '',
-            poses: item.poses || '',
-            depth: item.depth || '',
-            facial: item.facial || '',
-            body: item.body || '',
-            feeling: item.feeling || '',
-            sfx: item.sfx || '',
-            dialogs: Array.isArray(item.dialogs) && item.dialogs.length > 0 ? item.dialogs : [{ speaker: activeChars[0]?.name || '', text: '' }],
-            thoughts: Array.isArray(item.thoughts) ? item.thoughts : []
-          };
+          const dirFields = createDefaultDirectorFields(item.action || '', activeChars);
+          dirFields.compositionFormat = validFormats.includes(item.compositionFormat) ? item.compositionFormat : 'single_scene';
+          dirFields.opticsLens = item.opticsLens || '';
+          dirFields.depth = item.depth || '';
+          dirFields.spatialInteraction = item.spatialInteraction || '';
+          dirFields.poses = item.poses || '';
+          dirFields.facial = item.facial || '';
+          dirFields.body = item.body || '';
+          dirFields.feeling = item.feeling || '';
+          dirFields.sfx = item.sfx || '';
+          dirFields.dialogs = Array.isArray(item.dialogs) && item.dialogs.length > 0 ? item.dialogs : [{ speaker: activeChars[0]?.name || '', text: '' }];
+          dirFields.thoughts = Array.isArray(item.thoughts) ? item.thoughts : [];
+
+          if (Array.isArray(item.characterBlocks)) {
+            activeChars.forEach((char, cIdx) => {
+              const matched = item.characterBlocks.find(cb => cb.charName && cb.charName.toLowerCase().trim() === (char.name || '').toLowerCase().trim()) || item.characterBlocks[cIdx];
+              if (matched) {
+                dirFields.characterBlocks[char.id] = {
+                  coordX: validX.includes(matched.coordX) ? matched.coordX : 'auto',
+                  coordXCustom: '',
+                  coordY: validY.includes(matched.coordY) ? matched.coordY : 'auto',
+                  coordZ: validZ.includes(matched.coordZ) ? matched.coordZ : 'Z2',
+                  yaw: validYaw.includes(matched.yaw) ? matched.yaw : 'auto',
+                  lookAt: matched.lookAt || '',
+                  outfitOverride: '',
+                  poseAction: matched.poseAction || '',
+                  facialExpr: matched.facialExpr || ''
+                };
+              }
+            });
+          }
+
+          ensureTemplatePanels(dirFields);
+
           const camIdx = Math.min(maxCamIdx, Math.max(0, parseInt(item.cameraIndex, 10) || 0));
 
           state.scenes.push({
@@ -626,7 +810,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
             title: `Escena ${startIdx + idx + 1}`,
             prompt: composePromptFromDirectorFields(dirFields),
             aspectRatio: ds.aspectRatio || '9:16',
-            imageSize: state.globalImageSize || '1K',
+            imageSize: state.globalImageSize || '4K',
             customResolution: false,
             cameraCategory: camCat,
             selectedCameraIndex: camIdx,
@@ -653,32 +837,20 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
     function toggleSceneDirectorDrawer(sceneId) {
       const scene = state.scenes.find(s => s.id === sceneId);
       if (!scene) return;
-      if (!scene.directorFields) {
-        const defaultSpeaker = state.characters.find(c => scene.activeCharIds.includes(c.id))?.name || '';
-        scene.directorFields = {
-          action: scene.prompt || '',
-          poses: '',
-          depth: '',
-          facial: '',
-          body: '',
-          feeling: '',
-          sfx: '',
-          dialogs: [{ speaker: defaultSpeaker, text: '' }],
-          thoughts: []
-        };
-        scene.showDirectorDrawer = true;
-      } else {
-        scene.showDirectorDrawer = !scene.showDirectorDrawer;
-      }
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      ensureSceneDirectorFields(scene, activeChars);
+      scene.showDirectorDrawer = !scene.showDirectorDrawer;
       renderSingleScene(sceneId);
     }
 
     function clearSceneDirectorFields(sceneId) {
       const scene = state.scenes.find(s => s.id === sceneId);
       if (!scene) return;
-      scene.directorFields = null;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      scene.directorFields = createDefaultDirectorFields(scene.prompt || '', activeChars);
       scene.showDirectorDrawer = false;
       renderSingleScene(sceneId);
+      showToast('Campos directoriales reiniciados a valores por defecto.', 'info');
     }
 
     function syncDirectorToPromptInput(scene) {
@@ -688,11 +860,397 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
       if (promptEl) promptEl.value = composed;
     }
 
-    function updateSceneDirectorField(sceneId, field, value) {
+    function updateSceneDirectorField(sceneId, field, value, shouldRerender = false) {
       const scene = state.scenes.find(s => s.id === sceneId);
-      if (!scene || !scene.directorFields) return;
-      scene.directorFields[field] = value;
-      syncDirectorToPromptInput(scene);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      df[field] = value;
+      if (field === 'action' || field === 'sfx') {
+        syncDirectorToPromptInput(scene);
+      }
+      if (shouldRerender) {
+        renderSingleScene(sceneId);
+      }
+    }
+
+    function setSceneTemplateFormat(sceneId, templateId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      df.compositionFormat = templateId;
+      ensureTemplatePanels(df);
+      renderSingleScene(sceneId);
+    }
+
+    function setSceneCustomPanelCount(sceneId, countVal) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      df.customPanelCount = Math.min(8, Math.max(2, parseInt(countVal, 10) || 5));
+      ensureTemplatePanels(df);
+      renderSingleScene(sceneId);
+    }
+
+    function updateSceneTemplatePanel(sceneId, panelIdx, key, value) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      ensureTemplatePanels(df);
+      if (df.templatePanels[panelIdx]) {
+        df.templatePanels[panelIdx][key] = value;
+      }
+    }
+
+    function setSceneCharSideX(sceneId, charId, xVal) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      if (!df.characterBlocks[charId]) {
+        df.characterBlocks[charId] = createDefaultDirectorCharacterBlock();
+      }
+      df.characterBlocks[charId].coordX = xVal;
+      renderSingleScene(sceneId);
+    }
+
+    function swapTwoCharacterSides(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      if (activeChars.length < 2) return;
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      const b0 = df.characterBlocks[activeChars[0].id];
+      const b1 = df.characterBlocks[activeChars[1].id];
+      const tmpX = b0.coordX;
+      const tmpCustom = b0.coordXCustom;
+      b0.coordX = b1.coordX;
+      b0.coordXCustom = b1.coordXCustom;
+      b1.coordX = tmpX;
+      b1.coordXCustom = tmpCustom;
+      renderSingleScene(sceneId);
+      showToast(`Lados intercambiados entre ${activeChars[0].name} y ${activeChars[1].name}`, 'info');
+    }
+
+    function updateSceneDirectorCharField(sceneId, charId, field, value, shouldRerender = false) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      if (!df.characterBlocks[charId]) {
+        df.characterBlocks[charId] = createDefaultDirectorCharacterBlock();
+      }
+      df.characterBlocks[charId][field] = value;
+      if (shouldRerender) {
+        renderSingleScene(sceneId);
+      }
+    }
+
+    async function autoSplitSceneIntoPanelsWithAI(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      const panelCount = getActiveTemplatePanelCount(df);
+      if (panelCount < 2) return;
+
+      const baseIdea = (scene.prompt || df.action || '').trim();
+      if (!baseIdea) {
+        showToast('Escribe primero una idea o acción arriba para desglosarla en viñetas.', 'error');
+        return;
+      }
+
+      df.isSplittingPanels = true;
+      renderSingleScene(sceneId);
+      showToast(`Desglosando la idea en ${panelCount} viñetas con IA...`, 'info');
+
+      const charListDesc = activeChars.length > 0
+        ? activeChars.map((c, idx) => `- Personaje ${String.fromCharCode(65 + idx)} (Ref ${idx + 1}): ${c.name}`).join('\n')
+        : '- Personaje A: Personaje Principal';
+
+      const promptText = `Eres un director de storyboard Webtoon/Cómic. Divide la siguiente idea de escena en exactamente ${panelCount} viñetas consecutivas dentro de una sola página:
+Idea: "${baseIdea}"
+Personajes disponibles:
+${charListDesc}
+
+Devuelve ÚNICAMENTE un arreglo JSON válido con exactamente ${panelCount} objetos en este formato:
+[
+  {
+    "shotType": "Plano Medio",
+    "action": "Qué ocurre visualmente en esta viñeta",
+    "charPositions": "Ej: Personaje A a la izquierda (-50%), Personaje B a la derecha (+50%)",
+    "dialogue": "Ej: Dayana dice \"...\" (o vacío si no hay texto)"
+  }
+]
+Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano General", "Plano Entero", "Plano Americano", "Plano Medio", "Primer Plano", "Primerísimo Primer Plano", "Plano Detalle", "Contrapicado", "Picado", "OTS (Sobre Hombro)".`;
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await response.json();
+        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) throw new Error('Respuesta vacía de la IA');
+
+        const parsedPanels = JSON.parse(jsonText);
+        if (!Array.isArray(parsedPanels) || parsedPanels.length === 0) {
+          throw new Error('Formato de viñetas inválido');
+        }
+
+        ensureTemplatePanels(df);
+        for (let i = 0; i < panelCount; i++) {
+          const src = parsedPanels[i] || {};
+          df.templatePanels[i] = {
+            shotType: src.shotType || 'Auto',
+            action: src.action || '',
+            charPositions: src.charPositions || '',
+            dialogue: src.dialogue || ''
+          };
+        }
+        showToast(`¡${panelCount} viñetas desglosadas y listas para editar!`, 'success');
+      } catch (err) {
+        console.error('Error desglosando viñetas:', err);
+        showToast('Error al desglosar en viñetas: ' + err.message, 'error');
+      } finally {
+        df.isSplittingPanels = false;
+        renderSingleScene(sceneId);
+      }
+    }
+
+    async function analyzeAndFillSceneWithAI(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      const df = ensureSceneDirectorFields(scene, activeChars);
+      const userIdea = (scene.prompt || df.action || '').trim();
+
+      if (!userIdea) {
+        showToast('Escribe primero una idea (aunque sea breve o vaga) para analizarla y llenar los campos.', 'error');
+        return;
+      }
+
+      scene.isAnalyzingIdea = true;
+      renderSingleScene(sceneId);
+      showToast(`Analizando tu idea y completando campos de ${scene.title} con IA...`, 'info');
+
+      const importedPrompt = (state.importedMasterPrompt && state.importedMasterPrompt.content)
+        ? state.importedMasterPrompt.content.trim()
+        : '';
+
+      const camList = scene.cameraCategory === 'yuri' ? state.yuriOptions : state.cinemaOptions;
+      const maxCamIdx = Math.max(0, camList.length - 1);
+      const camCatalogDesc = camList.map((c, i) => `${i}: ${c.label}`).join('\n');
+
+      const tmplMeta = getPageTemplateMeta(df.compositionFormat);
+      const panelCount = getActiveTemplatePanelCount(df);
+
+      const charsContext = activeChars.length > 0
+        ? activeChars.map((c, idx) => {
+            const roleLetter = String.fromCharCode(65 + idx);
+            const xmlSnippet = (c.xmlProfile || '').slice(0, 1200);
+            return `- PERSONAJE ${roleLetter} (Referencia ${idx + 1}): "${c.name}"\n  Blueprint XML resumido:\n${xmlSnippet}`;
+          }).join('\n')
+        : '- Sin personajes cargados en Bóveda aún (usa sujeto genérico si aplica).';
+
+      const masterPromptBlock = importedPrompt
+        ? `\n[MASTER PROMPT IMPORTADO POR EL USUARIO — ÚSALO COMO GUÍA DE LÍMITES, ESTÁNDARES DE CALIDAD Y SISTEMA ESPACIAL]:\n${importedPrompt}\n`
+        : `\n[NOTA]: No hay Master Prompt externo cargado; guíate estrictamente por los límites y ajustes de la escena indicados abajo.\n`;
+
+      const systemInstruction = `Eres un Director de Fotografía, Supervisor de Escenas y Guionista Directorial experto.
+Tu trabajo es analizar la idea del usuario (incluso si es muy breve o vaga) y convertirla en una configuración técnica, espacial y actoral completa, coherente y profesional para generar la viñeta/página.
+REGLAS ESTRICTAS:
+1. Respeta 100% los límites del Master Prompt importado (si existe) y los ajustes activos de la escena.
+2. Si la idea del usuario es vaga, enriquécela con detalles concretos de postura, distribución de peso (contrapposto), gestos naturales de manos, dirección de mirada (eye-line match), microexpresión facial, iluminación y óptica profesional, PERO SIN inventar personajes extra ni accesorios/objetos externos no solicitados ni cambiar la ropa original salvo que el usuario lo pida.
+3. Si hay 2 o más personajes activos, ubícalos en lados distintos del Eje X (por ejemplo "-50%" y "+50%") para que nunca se encimen en "0%", salvo que la acción pida cercanía frontal específica.
+4. Mantén backgroundMode en "${df.backgroundMode}" a menos que la idea del usuario mencione explícitamente un lugar físico o escenario (en ese caso usa "custom_env" y descríbelo brevemente en backgroundDesc en profundidad Z3).
+5. Deja outfitOverride en "" (vacío) para conservar el vestuario exacto de referencia, salvo que la idea del usuario pida explícitamente cambiar ropa o peinado.
+6. Nunca copies literalmente corchetes o ejemplos vacíos del Master Prompt. Devuelve ÚNICAMENTE JSON válido.`;
+
+      const analyzerPrompt = `${masterPromptBlock}
+[AJUSTES Y LÍMITES ACTUALES DE LA ESCENA "${scene.title}"]:
+- Aspect Ratio: ${scene.aspectRatio}
+- Plantilla de Página Activa: ${tmplMeta.label} (${panelCount} viñeta(s) en esta página)
+- Estilo Visual actual: ${df.renderStyle}
+- Iluminación actual: ${df.lightingMode}
+- Modo de Fondo actual: ${df.backgroundMode}${df.backgroundDesc ? ` ("${df.backgroundDesc}")` : ''}
+- Catálogo de Cámara activo (${scene.cameraCategory === 'yuri' ? 'Yuri/Romance' : 'Cinematográfico'}):
+${camCatalogDesc}
+
+[PERSONAJES / ELEMENTOS ACTIVOS EN ESTA ESCENA]:
+${charsContext}
+
+[IDEA ORIGINAL DEL USUARIO]:
+"${userIdea}"
+
+Analiza la idea y devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
+{
+  "cameraIndex": 0,
+  "renderStyle": "${df.renderStyle}",
+  "lightingMode": "${df.lightingMode}",
+  "lightingCustom": "",
+  "opticsLens": "Ej: Lente 50mm f/2.8, foco principal en Z2 y suave desenfoque en Z1/Z3",
+  "depth": "Descripción clara de profundidad de campo Z1/Z2/Z3",
+  "backgroundMode": "${df.backgroundMode}",
+  "backgroundDesc": "",
+  "action": "Versión enriquecida, clara y profesional de la acción física principal en español (sin inventar personajes o props ajenos)",
+  "spatialInteraction": "Dinámica física y proxémica entre los personajes (o vacío si hay 1 solo personaje)",
+  "feeling": "Tono emocional de actuación (solo actuación facial/corporal)",
+  "sfx": "",
+  "dialogs": [{"speaker": "Nombre", "text": "Diálogo si aplica o vacío"}],
+  "thoughts": [{"thinker": "Nombre", "text": "Pensamiento opcional"}],
+  "characterBlocks": [
+    {
+      "charName": "Nombre exacto del personaje",
+      "coordX": "-50%",
+      "coordXCustom": "",
+      "coordY": "Y=0",
+      "coordZ": "Z2",
+      "yaw": "45°",
+      "lookAt": "Cámara o nombre del otro personaje",
+      "outfitOverride": "",
+      "poseAction": "Pose orgánica detallada, peso corporal, contrapposto y acción de manos",
+      "facialExpr": "Emoción específica y microexpresión natural"
+    }
+  ],
+  "templatePanels": ${panelCount >= 2 ? `[
+    {
+      "shotType": "Plano Medio",
+      "action": "Qué ocurre en esta viñeta",
+      "charPositions": "Lado izquierdo/derecho de cada personaje en esta viñeta",
+      "dialogue": "Diálogo o SFX si aplica"
+    }
+  ]` : '[]'}
+}
+Reglas de valores permitidos:
+- cameraIndex: entero entre 0 y ${maxCamIdx}.
+- renderStyle: "reference_exact", "3d_cgi_aaa" o "2d_anime_clean".
+- lightingMode: "studio_3point", "soft_natural", "dramatic_rim" o "custom".
+- backgroundMode: "pure_white", "white_contact_ao" o "custom_env".
+- coordX: "-100%", "-50%", "0%", "+50%", "+100%" o "auto".
+- coordY: "Y=0", "Y+", "Y-" o "auto".
+- coordZ: "Z1", "Z2", "Z3" o "auto".
+- yaw: "0°", "45°", "90°", "135°", "180°" o "auto".
+- Si panelCount >= 2, templatePanels debe contener EXACTAMENTE ${panelCount} objetos secuenciales. Si panelCount == 1, templatePanels debe ser [].`;
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: analyzerPrompt }] }],
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.35
+            }
+          })
+        });
+
+        const data = await response.json();
+        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) throw new Error('Respuesta vacía del analizador IA');
+
+        const parsed = JSON.parse(jsonText);
+
+        const validStyles = ['reference_exact', '3d_cgi_aaa', '2d_anime_clean'];
+        const validLights = ['studio_3point', 'soft_natural', 'dramatic_rim', 'custom'];
+        const validBgModes = ['pure_white', 'white_contact_ao', 'custom_env'];
+        const validX = ['-100%', '-50%', '0%', '+50%', '+100%', 'auto'];
+        const validY = ['Y=0', 'Y+', 'Y-', 'auto'];
+        const validZ = ['Z1', 'Z2', 'Z3', 'auto'];
+        const validYaw = ['0°', '45°', '90°', '135°', '180°', 'auto'];
+
+        if (typeof parsed.cameraIndex === 'number' || typeof parsed.cameraIndex === 'string') {
+          const parsedCamIdx = parseInt(parsed.cameraIndex, 10);
+          if (!Number.isNaN(parsedCamIdx)) {
+            scene.selectedCameraIndex = Math.min(maxCamIdx, Math.max(0, parsedCamIdx));
+          }
+        }
+
+        if (validStyles.includes(parsed.renderStyle)) df.renderStyle = parsed.renderStyle;
+        if (validLights.includes(parsed.lightingMode)) df.lightingMode = parsed.lightingMode;
+        if (typeof parsed.lightingCustom === 'string') df.lightingCustom = parsed.lightingCustom;
+        if (typeof parsed.opticsLens === 'string') df.opticsLens = parsed.opticsLens;
+        if (typeof parsed.depth === 'string') df.depth = parsed.depth;
+        if (validBgModes.includes(parsed.backgroundMode)) df.backgroundMode = parsed.backgroundMode;
+        if (typeof parsed.backgroundDesc === 'string') df.backgroundDesc = parsed.backgroundDesc;
+
+        if (typeof parsed.action === 'string' && parsed.action.trim()) df.action = parsed.action.trim();
+        if (typeof parsed.spatialInteraction === 'string') df.spatialInteraction = parsed.spatialInteraction;
+        if (typeof parsed.feeling === 'string') df.feeling = parsed.feeling;
+        if (typeof parsed.sfx === 'string') df.sfx = parsed.sfx;
+
+        if (Array.isArray(parsed.dialogs) && parsed.dialogs.length > 0) {
+          const cleanDialogs = parsed.dialogs
+            .filter(d => d && typeof d.text === 'string' && d.text.trim() !== '')
+            .map(d => ({ speaker: d.speaker || activeChars[0]?.name || '', text: d.text.trim() }));
+          if (cleanDialogs.length > 0) {
+            df.dialogs = cleanDialogs;
+          }
+        }
+
+        if (Array.isArray(parsed.thoughts)) {
+          df.thoughts = parsed.thoughts
+            .filter(t => t && typeof t.text === 'string' && t.text.trim() !== '')
+            .map(t => ({ thinker: t.thinker || activeChars[0]?.name || '', text: t.text.trim() }));
+        }
+
+        if (Array.isArray(parsed.characterBlocks)) {
+          activeChars.forEach((char, idx) => {
+            const matched = parsed.characterBlocks.find(
+              cb => cb && cb.charName && cb.charName.toLowerCase().trim() === (char.name || '').toLowerCase().trim()
+            ) || parsed.characterBlocks[idx];
+            if (matched) {
+              df.characterBlocks[char.id] = {
+                coordX: validX.includes(matched.coordX) ? matched.coordX : 'auto',
+                coordXCustom: typeof matched.coordXCustom === 'string' ? matched.coordXCustom : '',
+                coordY: validY.includes(matched.coordY) ? matched.coordY : 'auto',
+                coordZ: validZ.includes(matched.coordZ) ? matched.coordZ : 'Z2',
+                yaw: validYaw.includes(matched.yaw) ? matched.yaw : 'auto',
+                lookAt: typeof matched.lookAt === 'string' ? matched.lookAt : '',
+                outfitOverride: typeof matched.outfitOverride === 'string' ? matched.outfitOverride : '',
+                poseAction: typeof matched.poseAction === 'string' ? matched.poseAction : '',
+                facialExpr: typeof matched.facialExpr === 'string' ? matched.facialExpr : ''
+              };
+            }
+          });
+        }
+
+        if (panelCount >= 2 && Array.isArray(parsed.templatePanels) && parsed.templatePanels.length > 0) {
+          ensureTemplatePanels(df);
+          for (let i = 0; i < panelCount; i++) {
+            const p = parsed.templatePanels[i] || {};
+            df.templatePanels[i] = {
+              shotType: p.shotType || 'Auto',
+              action: p.action || '',
+              charPositions: p.charPositions || '',
+              dialogue: p.dialogue || ''
+            };
+          }
+        }
+
+        scene.prompt = composePromptFromDirectorFields(df);
+        scene.showDirectorDrawer = true;
+        showToast(`¡Campos de ${scene.title} analizados y completados profesionalmente!`, 'success');
+      } catch (err) {
+        console.error('Error analizando idea con IA:', err);
+        showToast('Error al analizar la idea con IA: ' + err.message, 'error');
+      } finally {
+        scene.isAnalyzingIdea = false;
+        renderSingleScene(sceneId);
+      }
     }
 
     function addSceneDirectorDialog(sceneId) {
@@ -739,11 +1297,511 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
       renderSingleScene(sceneId);
     }
 
+    function renderSceneSpatialAndTemplatePanelHtml(scene, activeCharsForScene) {
+      const df = ensureSceneDirectorFields(scene, activeCharsForScene);
+      const tmpl = getPageTemplateMeta(df.compositionFormat);
+      const panelCount = getActiveTemplatePanelCount(df);
+
+      const sideButtons = [
+        { v: '-100%', short: 'Ext. Izq (-100%)' },
+        { v: '-50%', short: 'Izquierda (-50%)' },
+        { v: '0%', short: 'Centro (0%)' },
+        { v: '+50%', short: 'Derecha (+50%)' },
+        { v: '+100%', short: 'Ext. Der (+100%)' },
+        { v: 'auto', short: 'Auto' }
+      ];
+      const yOptions = [
+        { v: 'auto', l: 'Y: Auto' },
+        { v: 'Y=0', l: 'Y=0 (Suelo / Base)' },
+        { v: 'Y+', l: 'Y+ (Elevado / Saltando)' },
+        { v: 'Y-', l: 'Y- (Sentado / Agachado)' }
+      ];
+      const zOptions = [
+        { v: 'auto', l: 'Z: Auto' },
+        { v: 'Z1', l: 'Z1 (Primer Plano)' },
+        { v: 'Z2', l: 'Z2 (Plano Medio)' },
+        { v: 'Z3', l: 'Z3 (Fondo)' }
+      ];
+      const yawOptions = [
+        { v: 'auto', l: 'Giro: Auto' },
+        { v: '0°', l: '0° (De frente)' },
+        { v: '45°', l: '45° (Tres cuartos)' },
+        { v: '90°', l: '90° (De perfil)' },
+        { v: '135°', l: '135° (3/4 Espalda)' },
+        { v: '180°', l: '180° (De espaldas)' }
+      ];
+      const shotOptions = [
+        'Auto',
+        'Gran Plano General',
+        'Plano General',
+        'Plano Entero',
+        'Plano Americano',
+        'Plano Medio',
+        'Primer Plano',
+        'Primerísimo Primer Plano',
+        'Plano Detalle',
+        'Contrapicado',
+        'Picado',
+        'OTS (Sobre Hombro)'
+      ];
+
+      return `
+        <div class="space-y-5 pt-2 border-t border-graphite/50">
+          <datalist id="dir-lookat-list-${scene.id}">
+            <option value="Cámara (Rompiendo cuarta pared)">
+            <option value="Objeto en escena">
+            <option value="Fuera de cuadro">
+            ${activeCharsForScene.map((c, idx) => `<option value="Personaje ${String.fromCharCode(65 + idx)} (${escapeHtml(c.name)})">`).join('')}
+          </datalist>
+
+          <!-- PLANTILLA DE PÁGINA / MULTI-VIÑETA (WEBTOON / CÓMIC) -->
+          <div class="p-4 rounded-xl bg-obsidian/80 border border-cyan-500/30 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-sm font-semibold text-cyan-300 flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                </svg>
+                Plantilla de Página / Viñetas (Webtoon & Cómic)
+              </label>
+
+              ${tmpl.suggestedRatio && scene.aspectRatio !== tmpl.suggestedRatio ? `
+                <button type="button" onclick="setSceneAspectRatio('${scene.id}', '${tmpl.suggestedRatio}')"
+                  class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+                  Aplicar formato sugerido: ${tmpl.suggestedRatio}
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="${df.compositionFormat === 'custom_panels' ? 'sm:col-span-1' : 'sm:col-span-3'}">
+                <select id="scene-template-${scene.id}" onchange="setSceneTemplateFormat('${scene.id}', this.value)"
+                  class="w-full bg-charcoal border border-graphite rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                  ${PAGE_TEMPLATES.map(t => `<option value="${t.id}" ${df.compositionFormat === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+                </select>
+              </div>
+
+              ${df.compositionFormat === 'custom_panels' ? `
+                <div>
+                  <select id="scene-custom-pcount-${scene.id}" onchange="setSceneCustomPanelCount('${scene.id}', this.value)"
+                    class="w-full bg-charcoal border border-graphite rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                    ${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${panelCount === n ? 'selected' : ''}>${n} Viñetas en 1 Página</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <select id="scene-custom-playout-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'customPanelLayout', this.value)"
+                    class="w-full bg-charcoal border border-graphite rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                    <option value="vertical_webtoon" ${df.customPanelLayout === 'vertical_webtoon' ? 'selected' : ''}>Tira Vertical (Webtoon)</option>
+                    <option value="comic_grid" ${df.customPanelLayout === 'comic_grid' ? 'selected' : ''}>Cuadrícula Cómic (2 Columnas)</option>
+                    <option value="dynamic_asymmetric" ${df.customPanelLayout === 'dynamic_asymmetric' ? 'selected' : ''}>Asimétrica Dinámica (Manga)</option>
+                  </select>
+                </div>
+              ` : ''}
+            </div>
+
+            ${panelCount >= 2 ? `
+              <div class="pt-3 border-t border-graphite/60 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-cyan-200">Guion por Viñeta (${panelCount} Viñetas en esta página)</span>
+                  <button type="button" onclick="autoSplitSceneIntoPanelsWithAI('${scene.id}')" ${df.isSplittingPanels ? 'disabled' : ''}
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-300 text-[11px] font-bold border border-cyan-700/50 transition cursor-pointer disabled:opacity-50">
+                    ${df.isSplittingPanels ? `
+                      <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                      <span>Desglosando...</span>
+                    ` : `
+                      <span>✨ Desglosar Idea en ${panelCount} Viñetas con IA</span>
+                    `}
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  ${df.templatePanels.slice(0, panelCount).map((p, pIdx) => `
+                    <div class="p-3 rounded-xl bg-slate-950/90 border border-graphite space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Viñeta ${pIdx + 1}</span>
+                        <select id="panel-shot-${scene.id}-${pIdx}" onchange="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'shotType', this.value)"
+                          class="bg-obsidian border border-graphite rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-500">
+                          ${shotOptions.map(sOpt => `<option value="${sOpt}" ${p.shotType === sOpt ? 'selected' : ''}>Plano: ${sOpt}</option>`).join('')}
+                        </select>
+                      </div>
+                      <input id="panel-action-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.action)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'action', this.value)" placeholder="¿Qué pasa en la viñeta ${pIdx + 1}?" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                      <input id="panel-pos-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.charPositions)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'charPositions', this.value)" placeholder="Lados en viñeta ${pIdx + 1} (ej: Pers. A Izq / Pers. B Der)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                      <input id="panel-dlg-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.dialogue)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'dialogue', this.value)" placeholder='Diálogo / SFX (ej: Dayana dice "¡Mira!")' class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- UBICACIÓN, LADO EN PANTALLA Y COORDENADAS 3D POR PERSONAJE -->
+          <div class="p-4 rounded-xl bg-obsidian/80 border border-emerald-500/30 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-sm font-semibold text-emerald-300 flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                Lado en Pantalla y Coordenadas 3D de Personajes
+              </label>
+
+              ${activeCharsForScene.length >= 2 ? `
+                <button type="button" onclick="swapTwoCharacterSides('${scene.id}')"
+                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/50 transition cursor-pointer">
+                  ⇄ Intercambiar Lados (A ↔ B)
+                </button>
+              ` : ''}
+            </div>
+
+            ${activeCharsForScene.length === 0 ? `
+              <p class="text-xs text-slate-400 italic">Sube o activa personajes en la Bóveda arriba para elegir en qué lado (Izquierda / Centro / Derecha) y coordenada X/Y/Z va cada uno.</p>
+            ` : `
+              <div class="space-y-3">
+                ${activeCharsForScene.map((char, idx) => {
+                  const roleLetter = String.fromCharCode(65 + idx);
+                  const cb = df.characterBlocks[char.id] || createDefaultDirectorCharacterBlock();
+                  return `
+                    <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/25 space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-graphite/60 pb-2">
+                        <div class="flex items-center gap-2">
+                          <img src="${char.thumbUrl || char.dataUrl}" alt="${escapeHtml(char.name)}" class="w-7 h-7 rounded-md object-cover border border-emerald-500/40">
+                          <span class="text-xs font-bold text-emerald-300">Personaje ${roleLetter} (Referencia ${idx + 1}): ${escapeHtml(char.name || 'Sin nombre')}</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-400 bg-obsidian px-2 py-0.5 rounded border border-graphite">REF ${idx + 1}</span>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <span class="text-[11px] font-semibold text-slate-300 block">¿En qué lado de la escena va ${escapeHtml(char.name || 'este personaje')}? (Eje X)</span>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                          ${sideButtons.map(sb => {
+                            const isSelected = cb.coordX === sb.v && !cb.coordXCustom.trim();
+                            return `
+                              <button type="button" onclick="setSceneCharSideX('${scene.id}', '${char.id}', '${sb.v}')"
+                                class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-emerald-500 text-obsidian border-emerald-400 shadow-sm shadow-emerald-500/30'
+                                    : 'bg-obsidian text-slate-300 border-graphite hover:border-emerald-500/50'
+                                }">
+                                ${sb.short}
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Coordenada X Exacta (Opcional)</label>
+                          <input id="dir-char-xcustom-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.coordXCustom)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordXCustom', this.value)" placeholder="Ej: -35% / detrás mesa" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Eje Y (Altura)</label>
+                          <select id="dir-char-y-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordY', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            ${yOptions.map(o => `<option value="${o.v}" ${cb.coordY === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                          </select>
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Eje Z (Profundidad)</label>
+                          <select id="dir-char-z-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordZ', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            ${zOptions.map(o => `<option value="${o.v}" ${cb.coordZ === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                          </select>
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Rotación (Yaw)</label>
+                          <select id="dir-char-yaw-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'yaw', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            ${yawOptions.map(o => `<option value="${o.v}" ${cb.yaw === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Mirando hacia (Eye-Line)</label>
+                          <input id="dir-char-look-${scene.id}-${char.id}" type="text" list="dir-lookat-list-${scene.id}" value="${escapeHtml(cb.lookAt)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'lookAt', this.value)" placeholder="Ej: Cámara / Personaje B / Objeto" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Outfit / Peinado (Vacío = Igual a Ref ${idx + 1})</label>
+                          <input id="dir-char-outfit-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.outfitOverride)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'outfitOverride', this.value)" placeholder="Mantener igual que la Referencia ${idx + 1}" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Pose Orgánica, Peso y Manos</label>
+                          <input id="dir-char-pose-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.poseAction)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'poseAction', this.value)" placeholder="Ej: Peso en pierna derecha, mano izquierda señala..." class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-semibold text-slate-400">Expresión Facial y Microexpresión</label>
+                          <input id="dir-char-face-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.facialExpr)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'facialExpr', this.value)" placeholder="Ej: Sonrisa genuina leve, ceja ligeramente alzada" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSceneDirectorDrawerHtml(scene, activeCharsForScene) {
+      const df = ensureSceneDirectorFields(scene, activeCharsForScene);
+
+      return `
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-amber-500/35 space-y-5">
+          <div class="flex items-center justify-between border-b border-amber-900/40 pb-2">
+            <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Ajustes Avanzados: Óptica, Iluminación, Fondo 3D & Diálogos (${escapeHtml(scene.title)})</span>
+            <button type="button" onclick="clearSceneDirectorFields('${scene.id}')" class="text-[11px] text-slate-400 hover:text-red-400 transition">Reiniciar Campos</button>
+          </div>
+
+          <datalist id="dir-optics-list-${scene.id}">
+            <option value="Lente 50mm f/2.8, foco principal en Z2 y suave desenfoque en Z1/Z3">
+            <option value="Lente 35mm f/2.0, gran angular cinematográfico con profundidad espacial">
+            <option value="Lente 85mm f/1.8, retrato con compresión óptica y bokeh suave">
+            <option value="Lente 24mm f/4.0, ángulo amplio de contexto completo">
+          </datalist>
+
+          <div class="p-3 rounded-xl bg-obsidian/70 border border-graphite/80 space-y-3">
+            <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wide">A. Estilo Visual, Iluminación, Óptica y Escenario</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Estilo de Render</label>
+                <select id="dir-style-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'renderStyle', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="reference_exact" ${df.renderStyle === 'reference_exact' ? 'selected' : ''}>Fiel a la Referencia (Original)</option>
+                  <option value="3d_cgi_aaa" ${df.renderStyle === '3d_cgi_aaa' ? 'selected' : ''}>3D CGI Cinematográfico (PBR/SSS)</option>
+                  <option value="2d_anime_clean" ${df.renderStyle === '2d_anime_clean' ? 'selected' : ''}>Anime / Cómic 2D Cel-Shading</option>
+                </select>
+              </div>
+
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Iluminación de Escena</label>
+                <select id="dir-light-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'lightingMode', this.value, true)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="studio_3point" ${df.lightingMode === 'studio_3point' ? 'selected' : ''}>Estudio 3 Puntos Limpia (Key/Fill/Rim)</option>
+                  <option value="soft_natural" ${df.lightingMode === 'soft_natural' ? 'selected' : ''}>Luz Suave Natural / Difusa</option>
+                  <option value="dramatic_rim" ${df.lightingMode === 'dramatic_rim' ? 'selected' : ''}>Dramática + Luz de Recorte (Rim)</option>
+                  <option value="custom" ${df.lightingMode === 'custom' ? 'selected' : ''}>Personalizada</option>
+                </select>
+              </div>
+
+              ${df.lightingMode === 'custom' ? `
+                <div class="space-y-1 sm:col-span-2 lg:col-span-3">
+                  <label class="text-[11px] font-semibold text-slate-400">Iluminación Personalizada</label>
+                  <input id="dir-light-custom-${scene.id}" type="text" value="${escapeHtml(df.lightingCustom)}" oninput="updateSceneDirectorField('${scene.id}', 'lightingCustom', this.value)" placeholder="Ej: Luz cálida de atardecer lateral con reflejo azulado suave..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                </div>
+              ` : ''}
+
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Óptica / Lente Virtual</label>
+                <input id="dir-optics-${scene.id}" type="text" list="dir-optics-list-${scene.id}" value="${escapeHtml(df.opticsLens)}" oninput="updateSceneDirectorField('${scene.id}', 'opticsLens', this.value)" placeholder="Ej: Lente 50mm f/2.8, foco en Z2 y suave desenfoque Z1/Z3" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Profundidad de Campo</label>
+                <input id="dir-depth-${scene.id}" type="text" value="${escapeHtml(df.depth)}" oninput="updateSceneDirectorField('${scene.id}', 'depth', this.value)" placeholder="Ej: Foco nítido en rostro Z2" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Modo de Fondo</label>
+                <select id="dir-bgmode-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'backgroundMode', this.value, true)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="pure_white" ${df.backgroundMode === 'pure_white' ? 'selected' : ''}>Estudio Blanco Puro (#FFFFFF)</option>
+                  <option value="white_contact_ao" ${df.backgroundMode === 'white_contact_ao' ? 'selected' : ''}>Blanco (#FFFFFF) + Sombra de Contacto</option>
+                  <option value="custom_env" ${df.backgroundMode === 'custom_env' ? 'selected' : ''}>Entorno / Escenario Descrito</option>
+                </select>
+              </div>
+
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Descripción del Escenario ${df.backgroundMode === 'custom_env' ? '(Activo en Z3)' : '(Solo si eliges Entorno Descrito)'}</label>
+                <input id="dir-bgdesc-${scene.id}" type="text" value="${escapeHtml(df.backgroundDesc)}" oninput="updateSceneDirectorField('${scene.id}', 'backgroundDesc', this.value)" ${df.backgroundMode !== 'custom_env' ? 'disabled' : ''} placeholder="Ej: Estudio minimalista iluminado, cafetería moderna desenfocada en Z3..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500 disabled:opacity-40">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input type="checkbox" ${df.identityLock ? 'checked' : ''} onchange="updateSceneDirectorField('${scene.id}', 'identityLock', this.checked)" class="accent-amber-500 rounded">
+                <span>Bloqueo Biométrico y Separación Estricta de Identidad (Zero Face-Bleeding)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input type="checkbox" ${df.organicActing ? 'checked' : ''} onchange="updateSceneDirectorField('${scene.id}', 'organicActing', this.checked)" class="accent-amber-500 rounded">
+                <span>Actuación Orgánica Anti-Maniquí (Contrapposto, FACS, Manos Naturales)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-obsidian/70 border border-graphite/80 space-y-3">
+            <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wide">B. Acción Global, Interacción Espacial y Actuación</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Acción Principal de la Escena</label>
+                <input id="dir-action-${scene.id}" type="text" value="${escapeHtml(df.action)}" oninput="updateSceneDirectorField('${scene.id}', 'action', this.value)" placeholder="Ej: Dayana gira hacia su compañera con entusiasmo..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Interacción Espacial / Dinámica Física entre Personajes</label>
+                <input id="dir-interaction-${scene.id}" type="text" value="${escapeHtml(df.spatialInteraction)}" oninput="updateSceneDirectorField('${scene.id}', 'spatialInteraction', this.value)" placeholder="Ej: Personaje A gira el torso hacia B señalando algo mientras B se inclina con curiosidad" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Atmósfera Emocional (Solo Actuación)</label>
+                <input id="dir-feeling-${scene.id}" type="text" value="${escapeHtml(df.feeling)}" oninput="updateSceneDirectorField('${scene.id}', 'feeling', this.value)" placeholder="Ej: Complicidad alegre y espontánea" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Onomatopeya / SFX</label>
+                <input id="dir-sfx-${scene.id}" type="text" value="${escapeHtml(df.sfx)}" oninput="updateSceneDirectorField('${scene.id}', 'sfx', this.value)" placeholder="Ej: ¡Fwoosh!, ¡Badump!" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-graphite/60">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-cyan-300">🗣️ Diálogos (Globos de Habla)</span>
+              <button type="button" onclick="addSceneDirectorDialog('${scene.id}')" class="text-[11px] text-cyan-400 hover:text-cyan-300">+ Añadir Diálogo</button>
+            </div>
+            ${(df.dialogs || []).map((d, dIdx) => `
+              <div class="flex items-center gap-2">
+                <input id="dir-dlg-spk-${scene.id}-${dIdx}" type="text" value="${escapeHtml(d.speaker)}" oninput="updateSceneDirectorDialog('${scene.id}', ${dIdx}, 'speaker', this.value)" placeholder="Personaje" class="w-1/3 bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                <input id="dir-dlg-txt-${scene.id}-${dIdx}" type="text" value="${escapeHtml(d.text)}" oninput="updateSceneDirectorDialog('${scene.id}', ${dIdx}, 'text', this.value)" placeholder="Texto del diálogo..." class="flex-grow bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                ${(df.dialogs || []).length > 1 ? `<button type="button" onclick="removeSceneDirectorDialog('${scene.id}', ${dIdx})" class="px-2 py-1.5 rounded-lg bg-red-950/60 text-red-400 text-xs hover:bg-red-900/60">✕</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-graphite/60">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-purple-300">💭 Pensamientos (Nubes de Pensamiento)</span>
+              <button type="button" onclick="addSceneDirectorThought('${scene.id}')" class="text-[11px] text-purple-400 hover:text-purple-300">+ Añadir Pensamiento</button>
+            </div>
+            ${(df.thoughts || []).map((t, tIdx) => `
+              <div class="flex items-center gap-2">
+                <input id="dir-thk-spk-${scene.id}-${tIdx}" type="text" value="${escapeHtml(t.thinker)}" oninput="updateSceneDirectorThought('${scene.id}', ${tIdx}, 'thinker', this.value)" placeholder="Personaje" class="w-1/3 bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-purple-500">
+                <input id="dir-thk-txt-${scene.id}-${tIdx}" type="text" value="${escapeHtml(t.text)}" oninput="updateSceneDirectorThought('${scene.id}', ${tIdx}, 'text', this.value)" placeholder="Pensamiento interno..." class="flex-grow bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-purple-500">
+                <button type="button" onclick="removeSceneDirectorThought('${scene.id}', ${tIdx})" class="px-2 py-1.5 rounded-lg bg-red-950/60 text-red-400 text-xs hover:bg-red-900/60">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMasterPromptSection() {
+      const container = document.getElementById('master-prompt-section');
+      if (!container) return;
+
+      const mp = state.importedMasterPrompt;
+      const hasPrompt = Boolean(mp.content && mp.content.trim());
+      const charCount = hasPrompt ? mp.content.trim().length : 0;
+
+      container.innerHTML = `
+        <div class="glass-card rounded-2xl p-5 sm:p-6 border ${hasPrompt ? 'border-emerald-500/40' : 'border-graphite'} shadow-xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <svg class="w-5 h-5 ${hasPrompt ? 'text-emerald-400' : 'text-cyan-400'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  Master Prompt Externo para Viñetas
+                </h3>
+                ${hasPrompt ? `
+                  <span class="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    Cargado: ${escapeHtml(mp.name || 'Texto Manual')} (${charCount} caracteres)
+                  </span>
+                ` : `
+                  <span class="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-graphite">
+                    Sin Master Prompt importado
+                  </span>
+                `}
+              </div>
+              <p class="text-xs text-slate-400">Importa tu archivo de Master Prompt (.txt / .md) para inyectarlo dinámicamente al generar las viñetas junto con los campos editables.</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+              <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-obsidian font-bold text-xs shadow-lg shadow-emerald-500/15 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                <span>${hasPrompt ? 'Cambiar Master Prompt' : 'Importar Master Prompt'}</span>
+                <input type="file" id="master-prompt-file-input" accept=".txt,.md,.prompt,text/plain" class="hidden" onchange="handleMasterPromptUpload(event)">
+              </label>
+
+              <button type="button" onclick="toggleMasterPromptPreview()"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-obsidian hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-graphite transition cursor-pointer">
+                <span>${mp.showPreview ? 'Ocultar' : (hasPrompt ? 'Ver / Editar' : 'Pegar Manualmente')}</span>
+              </button>
+
+              ${hasPrompt ? `
+                <button type="button" onclick="clearMasterPrompt()"
+                  class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-red-950/50 hover:bg-red-900/60 text-red-300 text-xs font-semibold border border-red-800/40 transition cursor-pointer">
+                  <span>Quitar</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${mp.showPreview ? `
+            <div class="pt-3 border-t border-graphite/60 space-y-2">
+              <label class="block text-[11px] font-semibold text-slate-400">Contenido activo del Master Prompt (se combina automáticamente con los campos editables de cada escena)</label>
+              <textarea id="master-prompt-textarea" rows="8"
+                oninput="updateMasterPromptManual(this.value)"
+                placeholder="Pega aquí tu Master Prompt o usa el botón 'Importar Master Prompt' para cargar un archivo .txt / .md..."
+                class="w-full bg-obsidian border border-graphite rounded-xl p-3 text-xs font-mono text-emerald-300 placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition leading-relaxed">${escapeHtml(mp.content)}</textarea>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function handleMasterPromptUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const rawText = typeof e.target.result === 'string' ? e.target.result.replace(/\r\n/g, '\n') : '';
+        if (!rawText.trim()) {
+          showToast('El archivo seleccionado está vacío.', 'error');
+          return;
+        }
+        state.importedMasterPrompt.name = file.name;
+        state.importedMasterPrompt.content = rawText;
+        renderMasterPromptSection();
+        showToast(`Master Prompt "${file.name}" importado correctamente.`, 'success');
+      };
+      reader.onerror = function() {
+        showToast('No se pudo leer el archivo del Master Prompt.', 'error');
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function toggleMasterPromptPreview() {
+      state.importedMasterPrompt.showPreview = !state.importedMasterPrompt.showPreview;
+      renderMasterPromptSection();
+    }
+
+    function updateMasterPromptManual(value) {
+      state.importedMasterPrompt.content = value;
+      if (!state.importedMasterPrompt.name && value.trim()) {
+        state.importedMasterPrompt.name = 'Texto Manual';
+      } else if (!value.trim()) {
+        state.importedMasterPrompt.name = '';
+      }
+    }
+
+    function clearMasterPrompt() {
+      state.importedMasterPrompt.name = '';
+      state.importedMasterPrompt.content = '';
+      state.importedMasterPrompt.showPreview = false;
+      renderMasterPromptSection();
+      showToast('Master Prompt eliminado de la sesión.', 'info');
+    }
+
     window.onload = function() {
       renderGlobalResolutionSelector();
       renderVaultGrid();
       renderWishSection();
       renderScriptwriterSection();
+      renderMasterPromptSection();
       renderScenes();
 
       document.addEventListener('keydown', (e) => {
@@ -1014,21 +2072,206 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
       return resizedUrl;
     }
 
-    async function createVaultOptimizedUrls(rawDataUrl) {
-      await yieldMainThreadFrame();
-      const blob = base64ToBlob(rawDataUrl);
-      const hdUrl = blob ? URL.createObjectURL(blob) : rawDataUrl;
-      const thumbUrl = await createResizedBlobUrl(hdUrl, 256, 0.80, blob);
-      return { hdUrl, thumbUrl };
+    function formatFileSizeMB(bytes) {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes >= 1024 * 1024) {
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+      return `${Math.round(bytes / 1024)} KB`;
     }
 
-    async function optimizeSceneImage(rawDataUrl) {
+    function getTargetEdgeForImageSize(imageSize) {
+      const norm = normalizeImageSize(imageSize);
+      if (norm === '4K') return 4096;
+      if (norm === '2K') return 2048;
+      return 1024;
+    }
+
+    async function decodeImageSource(sourceUrl, sourceBlob = null) {
+      if (sourceBlob && typeof createImageBitmap === 'function') {
+        try {
+          const bitmap = await createImageBitmap(sourceBlob);
+          if (bitmap && bitmap.width && bitmap.height) {
+            return {
+              width: bitmap.width,
+              height: bitmap.height,
+              drawTo: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+              dispose: () => bitmap.close()
+            };
+          }
+          if (bitmap) bitmap.close();
+        } catch (err) {
+          console.warn('Fallback a Image element tras error en createImageBitmap:', err);
+        }
+      }
+
+      return await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) {
+            reject(new Error('Dimensiones inválidas de imagen'));
+            return;
+          }
+          resolve({
+            width: w,
+            height: h,
+            drawTo: (ctx, tw, th) => ctx.drawImage(img, 0, 0, tw, th),
+            dispose: () => {}
+          });
+        };
+        img.onerror = () => reject(new Error('No se pudo decodificar la imagen'));
+        img.src = sourceUrl;
+      });
+    }
+
+    async function encodeMasterPngBlob(sourceUrl, sourceBlob = null, targetMinLongEdge = 4096) {
+      const decoded = await decodeImageSource(sourceUrl, sourceBlob);
+      const srcW = decoded.width;
+      const srcH = decoded.height;
+      const srcLong = Math.max(srcW, srcH);
+
+      let dstW = srcW;
+      let dstH = srcH;
+      if (targetMinLongEdge > srcLong) {
+        const scale = targetMinLongEdge / srcLong;
+        dstW = Math.round(srcW * scale);
+        dstH = Math.round(srcH * scale);
+      }
+
+      let currentCanvas = document.createElement('canvas');
+      currentCanvas.width = srcW;
+      currentCanvas.height = srcH;
+      let currentCtx = currentCanvas.getContext('2d');
+      currentCtx.imageSmoothingEnabled = true;
+      currentCtx.imageSmoothingQuality = 'high';
+      decoded.drawTo(currentCtx, srcW, srcH);
+      decoded.dispose();
+
+      let curW = srcW;
+      let curH = srcH;
+      while (curW < dstW || curH < dstH) {
+        const nextW = curW * 2 >= dstW ? dstW : curW * 2;
+        const nextH = curH * 2 >= dstH ? dstH : curH * 2;
+        const nextCanvas = document.createElement('canvas');
+        nextCanvas.width = nextW;
+        nextCanvas.height = nextH;
+        const nextCtx = nextCanvas.getContext('2d');
+        nextCtx.imageSmoothingEnabled = true;
+        nextCtx.imageSmoothingQuality = 'high';
+        nextCtx.drawImage(currentCanvas, 0, 0, nextW, nextH);
+        currentCanvas.width = 0;
+        currentCanvas.height = 0;
+        currentCanvas = nextCanvas;
+        curW = nextW;
+        curH = nextH;
+      }
+
+      const pngBlob = await new Promise((resolve) => {
+        currentCanvas.toBlob((blob) => {
+          currentCanvas.width = 0;
+          currentCanvas.height = 0;
+          resolve(blob);
+        }, 'image/png');
+      });
+
+      if (!pngBlob) {
+        throw new Error('Fallo al codificar PNG maestro');
+      }
+
+      return {
+        pngBlob,
+        hdUrl: URL.createObjectURL(pngBlob),
+        dimensions: `${dstW}×${dstH}`,
+        sizeBytes: pngBlob.size,
+        sizeText: formatFileSizeMB(pngBlob.size)
+      };
+    }
+
+    async function createLightApiReferenceDataUrl(sourceUrl, sourceBlob = null, maxDim = 1536) {
+      try {
+        const decoded = await decodeImageSource(sourceUrl, sourceBlob);
+        let width = decoded.width;
+        let height = decoded.height;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        decoded.drawTo(ctx, width, height);
+        decoded.dispose();
+        const dataUrl = canvas.toDataURL('image/png');
+        canvas.width = 0;
+        canvas.height = 0;
+        return dataUrl;
+      } catch (err) {
+        console.warn('Error generando referencia ligera de API:', err);
+        return null;
+      }
+    }
+
+    async function createVaultOptimizedUrls(rawDataUrl, forceMasterPng = false, targetSize = state.globalImageSize) {
       await yieldMainThreadFrame();
       const blob = base64ToBlob(rawDataUrl);
-      const hdUrl = blob ? URL.createObjectURL(blob) : rawDataUrl;
+      const tempUrl = blob ? URL.createObjectURL(blob) : rawDataUrl;
+
+      let hdUrl = tempUrl;
+      let apiRefDataUrl = rawDataUrl;
+      const thumbUrl = await createResizedBlobUrl(tempUrl, 256, 0.80, blob);
+
+      if (forceMasterPng) {
+        try {
+          const pngMeta = await encodeMasterPngBlob(tempUrl, blob, getTargetEdgeForImageSize(targetSize));
+          hdUrl = pngMeta.hdUrl;
+          const lightRef = await createLightApiReferenceDataUrl(tempUrl, blob, 1536);
+          if (lightRef) apiRefDataUrl = lightRef;
+          if (tempUrl !== rawDataUrl && tempUrl !== hdUrl) {
+            revokeObjectUrlSafe(tempUrl);
+          }
+        } catch (err) {
+          console.warn('Fallback a URL original en Bóveda:', err);
+        }
+      }
+
+      return { hdUrl, thumbUrl, apiRefDataUrl };
+    }
+
+    async function optimizeSceneImage(rawDataUrl, targetSize = state.globalImageSize) {
       await yieldMainThreadFrame();
-      const meta = await createResizedBlobWithMeta(hdUrl, 768, 0.82, blob);
-      return { hdUrl, previewUrl: meta.url, nativeDimensions: meta.nativeDimensions };
+      const blob = base64ToBlob(rawDataUrl);
+      const tempUrl = blob ? URL.createObjectURL(blob) : rawDataUrl;
+      await yieldMainThreadFrame();
+
+      const previewMeta = await createResizedBlobWithMeta(tempUrl, 768, 0.82, blob);
+      await yieldMainThreadFrame();
+
+      try {
+        const pngMeta = await encodeMasterPngBlob(tempUrl, blob, getTargetEdgeForImageSize(targetSize));
+        if (tempUrl !== rawDataUrl) {
+          revokeObjectUrlSafe(tempUrl);
+        }
+        return {
+          hdUrl: pngMeta.hdUrl,
+          previewUrl: previewMeta.url,
+          nativeDimensions: pngMeta.dimensions,
+          fileSizeText: pngMeta.sizeText
+        };
+      } catch (err) {
+        console.warn('Error convirtiendo escena a PNG maestro, usando original:', err);
+        return {
+          hdUrl: tempUrl,
+          previewUrl: previewMeta.url,
+          nativeDimensions: previewMeta.nativeDimensions,
+          fileSizeText: blob ? formatFileSizeMB(blob.size) : ''
+        };
+      }
     }
 
     function revokeSceneContinuityUrl(scene) {
@@ -1518,12 +2761,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const newCharId = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
       const newName = `${char.name} (Variante)`;
       const initialXml = generateDefaultXml(newCharId, newName);
-      const optUrls = await createVaultOptimizedUrls(char.modifiedPreviewUrl);
+      const optUrls = await createVaultOptimizedUrls(char.modifiedPreviewUrl, true, state.globalImageSize);
 
       const newChar = {
         id: newCharId,
         name: newName,
-        dataUrl: char.modifiedPreviewUrl,
+        dataUrl: optUrls.apiRefDataUrl || char.modifiedPreviewUrl,
         thumbUrl: optUrls.thumbUrl,
         hdUrl: optUrls.hdUrl,
         mimeType: 'image/png',
@@ -1866,12 +3109,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           
           const itemId = 'prop_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
           const initialXml = generateDefaultXml(itemId, wishText);
-          const optUrls = await createVaultOptimizedUrls(wishedImageUrl);
+          const optUrls = await createVaultOptimizedUrls(wishedImageUrl, true, targetSize);
 
           const newProp = {
             id: itemId,
             name: wishText,
-            dataUrl: wishedImageUrl,
+            dataUrl: optUrls.apiRefDataUrl || wishedImageUrl,
             thumbUrl: optUrls.thumbUrl,
             hdUrl: optUrls.hdUrl,
             mimeType: imageResult.mimeType,
@@ -2247,15 +3490,25 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                 <label class="block text-sm font-semibold text-slate-200 tracking-wide">
                   Idea o Acción del Personaje para ${escapeHtml(scene.title)} <span class="text-emerald-400">*</span>
                 </label>
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] text-slate-500 font-normal hidden sm:inline">Soporta diálogos "..." y pensamientos "..."</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] text-slate-500 font-normal hidden xl:inline">Soporta diálogos "..." y pensamientos "..."</span>
+                  <button type="button" onclick="analyzeAndFillSceneWithAI('${scene.id}')" ${scene.isAnalyzingIdea ? 'disabled' : ''}
+                    title="Analiza tu idea (incluso si es breve o vaga) guiándose por el Master Prompt y los ajustes actuales para rellenar todos los campos de esta escena"
+                    class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg border transition cursor-pointer bg-gradient-to-r from-cyan-600/90 to-emerald-600/90 hover:from-cyan-500 hover:to-emerald-500 text-obsidian border-emerald-400/60 shadow-md shadow-emerald-500/15 disabled:opacity-50">
+                    ${scene.isAnalyzingIdea ? `
+                      <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                      <span>Analizando y Llenando...</span>
+                    ` : `
+                      <span>✨ Analizar Idea y Llenar Campos (IA)</span>
+                    `}
+                  </button>
                   <button type="button" onclick="toggleSceneDirectorDrawer('${scene.id}')"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-lg border transition cursor-pointer ${
-                      scene.directorFields
+                      scene.showDirectorDrawer
                         ? 'bg-amber-950/60 border-amber-500/60 text-amber-300 hover:bg-amber-900/60'
                         : 'bg-obsidian/80 border-graphite text-slate-400 hover:text-amber-300 hover:border-amber-500/40'
                     }">
-                    <span>🎬 Ficha Directorial${scene.directorFields ? ' (Activa)' : ''}</span>
+                    <span>🎬 Ajustes Avanzados${scene.showDirectorDrawer ? ' (Abierto)' : ''}</span>
                     <svg class="w-3.5 h-3.5 ${scene.showDirectorDrawer ? 'rotate-180' : ''} transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                   </button>
                 </div>
@@ -2265,73 +3518,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                 placeholder='Ejemplo: Dayana dice "¡Hola a todos!" mientras sostiene un corazón de peluche. Luego piensa "Espero que funcione..."'
                 class="w-full bg-obsidian/90 border border-graphite rounded-xl p-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all resize-none">${escapeHtml(scene.prompt)}</textarea>
 
-              ${scene.showDirectorDrawer && scene.directorFields ? `
-                <div class="p-4 rounded-xl bg-slate-950/90 border border-amber-500/35 space-y-4">
-                  <div class="flex items-center justify-between border-b border-amber-900/40 pb-2">
-                    <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Dirección Actoral & Espacial 3D (${escapeHtml(scene.title)})</span>
-                    <button type="button" onclick="clearSceneDirectorFields('${scene.id}')" class="text-[11px] text-slate-400 hover:text-red-400 transition">Desvincular Ficha</button>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="space-y-1 sm:col-span-2">
-                      <label class="text-[11px] font-semibold text-slate-400">Acción Principal</label>
-                      <input id="dir-action-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.action)}" oninput="updateSceneDirectorField('${scene.id}', 'action', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Poses y Ubicación Espacial 3D</label>
-                      <input id="dir-poses-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.poses)}" oninput="updateSceneDirectorField('${scene.id}', 'poses', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Profundidad de Campo</label>
-                      <input id="dir-depth-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.depth)}" oninput="updateSceneDirectorField('${scene.id}', 'depth', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Expresiones Faciales</label>
-                      <input id="dir-facial-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.facial)}" oninput="updateSceneDirectorField('${scene.id}', 'facial', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Lenguaje Corporal</label>
-                      <input id="dir-body-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.body)}" oninput="updateSceneDirectorField('${scene.id}', 'body', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Atmósfera Emocional (Solo Actuación)</label>
-                      <input id="dir-feeling-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.feeling)}" oninput="updateSceneDirectorField('${scene.id}', 'feeling', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div class="space-y-1">
-                      <label class="text-[11px] font-semibold text-slate-400">Onomatopeya / SFX</label>
-                      <input id="dir-sfx-${scene.id}" type="text" value="${escapeHtml(scene.directorFields.sfx)}" oninput="updateSceneDirectorField('${scene.id}', 'sfx', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                    </div>
-                  </div>
-
-                  <div class="space-y-2 pt-2 border-t border-graphite/60">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[11px] font-bold text-cyan-300">🗣️ Diálogos (Globos de Habla)</span>
-                      <button type="button" onclick="addSceneDirectorDialog('${scene.id}')" class="text-[11px] text-cyan-400 hover:text-cyan-300">+ Añadir Diálogo</button>
-                    </div>
-                    ${(scene.directorFields.dialogs || []).map((d, dIdx) => `
-                      <div class="flex items-center gap-2">
-                        <input id="dir-dlg-spk-${scene.id}-${dIdx}" type="text" value="${escapeHtml(d.speaker)}" oninput="updateSceneDirectorDialog('${scene.id}', ${dIdx}, 'speaker', this.value)" placeholder="Personaje" class="w-1/3 bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
-                        <input id="dir-dlg-txt-${scene.id}-${dIdx}" type="text" value="${escapeHtml(d.text)}" oninput="updateSceneDirectorDialog('${scene.id}', ${dIdx}, 'text', this.value)" placeholder="Texto del diálogo..." class="flex-grow bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
-                        ${(scene.directorFields.dialogs || []).length > 1 ? `<button type="button" onclick="removeSceneDirectorDialog('${scene.id}', ${dIdx})" class="px-2 py-1.5 rounded-lg bg-red-950/60 text-red-400 text-xs hover:bg-red-900/60">✕</button>` : ''}
-                      </div>
-                    `).join('')}
-                  </div>
-
-                  <div class="space-y-2 pt-2 border-t border-graphite/60">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[11px] font-bold text-purple-300">💭 Pensamientos (Nubes de Pensamiento)</span>
-                      <button type="button" onclick="addSceneDirectorThought('${scene.id}')" class="text-[11px] text-purple-400 hover:text-purple-300">+ Añadir Pensamiento</button>
-                    </div>
-                    ${(scene.directorFields.thoughts || []).map((t, tIdx) => `
-                      <div class="flex items-center gap-2">
-                        <input id="dir-thk-spk-${scene.id}-${tIdx}" type="text" value="${escapeHtml(t.thinker)}" oninput="updateSceneDirectorThought('${scene.id}', ${tIdx}, 'thinker', this.value)" placeholder="Personaje" class="w-1/3 bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-purple-500">
-                        <input id="dir-thk-txt-${scene.id}-${tIdx}" type="text" value="${escapeHtml(t.text)}" oninput="updateSceneDirectorThought('${scene.id}', ${tIdx}, 'text', this.value)" placeholder="Pensamiento interno..." class="flex-grow bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-purple-500">
-                        <button type="button" onclick="removeSceneDirectorThought('${scene.id}', ${tIdx})" class="px-2 py-1.5 rounded-lg bg-red-950/60 text-red-400 text-xs hover:bg-red-900/60">✕</button>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              ` : ''}
+              ${scene.showDirectorDrawer && scene.directorFields ? renderSceneDirectorDrawerHtml(scene, activeCharsForScene) : ''}
 
               <div class="p-3 rounded-xl bg-slate-900/80 border border-emerald-500/30 text-xs text-emerald-300/90 flex items-start gap-2">
                 <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2503,6 +3690,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
               </div>
             </div>
 
+            ${renderSceneSpatialAndTemplatePanelHtml(scene, activeCharsForScene)}
+
             <!-- Submit Button -->
             <div class="pt-2">
               <button type="button" id="gen-btn-${scene.id}" onclick="generateSceneVariations('${scene.id}')" ${scene.isGenerating ? 'disabled' : ''}
@@ -2652,8 +3841,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
               ${escapeHtml(varItem.title)}
             </h4>
             <div class="flex items-center gap-1.5 flex-wrap justify-end">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-amber-400 bg-amber-950/60 border border-amber-800/40 px-2 py-0.5 rounded-md" title="Resolución nativa generada por la API">
-                ${escapeHtml(varItem.imageSize || '1K')}${varItem.nativeDimensions ? ` · ${escapeHtml(varItem.nativeDimensions)}` : ''}
+              <span class="text-[10px] uppercase font-bold tracking-wider text-amber-400 bg-amber-950/60 border border-amber-800/40 px-2 py-0.5 rounded-md" title="Archivo PNG maestro listo para descargar">
+                PNG · ${escapeHtml(varItem.imageSize || '4K')}${varItem.nativeDimensions ? ` · ${escapeHtml(varItem.nativeDimensions)}` : ''}${varItem.fileSizeText ? ` · ${escapeHtml(varItem.fileSizeText)}` : ''}
               </span>
               <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-md">
                 ${escapeHtml(varItem.aspectRatio || '1:1')}
@@ -2716,10 +3905,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     function buildCharacterMultimodalPayload(activeChars) {
       const payloadParts = [];
 
-      activeChars.forEach((char) => {
+      activeChars.forEach((char, idx) => {
         const mimeMatch = char.dataUrl.match(/data:(.*?);/);
         const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
         const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
+        const roleLetter = String.fromCharCode(65 + idx);
 
         payloadParts.push({
           inlineData: {
@@ -2729,7 +3919,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         });
 
         payloadParts.push({
-          text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}`
+          text: `[IMAGEN DE REFERENCIA ${idx + 1} — PERSONAJE ${roleLetter}: "${char.name}" | XML]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}`
         });
       });
 
@@ -2737,62 +3927,151 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     }
 
     function buildStrictPrompt(ideaText, selectedCamera, activeChars, variationNumber, aspectRatio, directorFields = null) {
-      const activeNames = activeChars.map(c => `"${c.name || 'elemento'}"`).join(', ');
+      const df = directorFields || null;
+      if (df) {
+        ensureDirectorCharacterBlocks(df, activeChars);
+      }
 
-      const actingDirections = [];
-      if (directorFields) {
-        if (directorFields.poses && directorFields.poses.trim()) {
-          actingDirections.push(`- 3D Poses & Spatial Placement: ${directorFields.poses.trim()}`);
-        }
-        if (directorFields.depth && directorFields.depth.trim()) {
-          actingDirections.push(`- Spatial Depth & Focus Distance: ${directorFields.depth.trim()}`);
-        }
-        if (directorFields.facial && directorFields.facial.trim()) {
-          actingDirections.push(`- Facial Expression & Gaze: ${directorFields.facial.trim()}`);
-        }
-        if (directorFields.body && directorFields.body.trim()) {
-          actingDirections.push(`- Body Language & Posture: ${directorFields.body.trim()}`);
-        }
-        if (directorFields.feeling && directorFields.feeling.trim()) {
-          actingDirections.push(`- Character Emotional Tone (apply ONLY to facial expression & acting, NEVER darken or paint background): ${directorFields.feeling.trim()}`);
+      const importedPromptText = (state.importedMasterPrompt && state.importedMasterPrompt.content)
+        ? state.importedMasterPrompt.content.trim()
+        : '';
+
+      const sections = [];
+
+      if (importedPromptText) {
+        sections.push(importedPromptText);
+      }
+
+      const refAssignmentLines = activeChars.map((c, idx) => {
+        const roleLetter = String.fromCharCode(65 + idx);
+        return `- [PERSONAJE ${roleLetter}] ("${c.name || 'Elemento'}") = IMAGEN DE REFERENCIA ${idx + 1}`;
+      });
+
+      const sceneVariables = [];
+      sceneVariables.push(`ACCIÓN Y DIÁLOGOS DE LA ESCENA: "${ideaText}"`);
+      sceneVariables.push(`ASPECT RATIO: ${aspectRatio}`);
+      sceneVariables.push(`VARIACIÓN: #${variationNumber}`);
+
+      const styleMap = {
+        reference_exact: 'Fiel al estilo visual de la referencia',
+        '3d_cgi_aaa': 'Render 3D CGI Cinematográfico (PBR / SSS)',
+        '2d_anime_clean': 'Anime / Cómic 2D Cel-Shading limpio'
+      };
+      const lightMap = {
+        studio_3point: 'Estudio 3 puntos limpia (Key + Fill + Rim)',
+        soft_natural: 'Luz suave natural / difusa',
+        dramatic_rim: 'Iluminación dramática con luz de recorte (Rim Light)',
+        custom: (df && df.lightingCustom && df.lightingCustom.trim()) ? df.lightingCustom.trim() : 'Personalizada'
+      };
+      const sideLabelMap = {
+        '-100%': 'EXTREMO IZQUIERDO (-100%)',
+        '-50%': 'LADO IZQUIERDO (-50%)',
+        '0%': 'CENTRO (0%)',
+        '+50%': 'LADO DERECHO (+50%)',
+        '+100%': 'EXTREMO DERECHO (+100%)',
+        auto: 'Auto'
+      };
+      const customLayoutMap = {
+        vertical_webtoon: 'Tira vertical Webtoon apilada de arriba hacia abajo con callejones blancos limpios',
+        comic_grid: 'Cuadrícula clásica de cómic de 2 columnas con márgenes blancos limpios',
+        dynamic_asymmetric: 'Página manga/cómic de viñetas asimétricas dinámicas en una sola página'
+      };
+
+      const cameraStr = df && df.opticsLens && df.opticsLens.trim()
+        ? `${selectedCamera.label} (${selectedCamera.value}) | ${df.opticsLens.trim()}${df.depth && df.depth.trim() ? ` | Profundidad de campo: ${df.depth.trim()}` : ''}`
+        : `${selectedCamera.label} (${selectedCamera.value})${df && df.depth && df.depth.trim() ? ` | Profundidad de campo: ${df.depth.trim()}` : ''}`;
+
+      let bgStr = 'MODO ESTUDIO BLANCO PURO (#FFFFFF)';
+      if (df) {
+        if (df.backgroundMode === 'custom_env' && df.backgroundDesc && df.backgroundDesc.trim()) {
+          bgStr = `MODO ENTORNO 3D: ${df.backgroundDesc.trim()}`;
+        } else if (df.backgroundMode === 'white_contact_ao') {
+          bgStr = 'MODO ESTUDIO BLANCO PURO (#FFFFFF) con sombra de contacto suave (AO)';
         }
       }
 
-      const technicalDirectionBlock = actingDirections.length > 0
-        ? `\nTECHNICAL ACTING & SPATIAL DIRECTION (VISUAL ACTING ONLY — DO NOT RENDER AS TEXT):\n${actingDirections.join('\n')}\n`
-        : '';
+      if (df) {
+        const tmpl = getPageTemplateMeta(df.compositionFormat);
+        const panelCount = getActiveTemplatePanelCount(df);
+        const outputFormatDesc = df.compositionFormat === 'custom_panels'
+          ? `PLANTILLA PERSONALIZADA DE ${panelCount} VIÑETAS EN UNA SOLA PÁGINA (${customLayoutMap[df.customPanelLayout] || customLayoutMap.vertical_webtoon})`
+          : tmpl.layoutDesc;
 
-      const variationCue = variationNumber === 2
-        ? `VARIATION PASS #2: Compose a distinct dynamic pose nuance and framing angle variation while strictly obeying the requested camera framing, exact character designs, and pure white background.`
-        : `VARIATION PASS #1: Primary canonical framing and clean composition.`;
+        sceneVariables.push(`>>> A. MODO DE COMPOSICIÓN Y PLANTILLA DE PÁGINA:`);
+        sceneVariables.push(`- FORMATO DE SALIDA: ${outputFormatDesc}`);
+        sceneVariables.push(`- ESTILO VISUAL: ${styleMap[df.renderStyle] || styleMap.reference_exact}`);
+        sceneVariables.push(`- ILUMINACIÓN: ${lightMap[df.lightingMode] || lightMap.studio_3point}`);
+        sceneVariables.push(`- ENCUADRE Y CÁMARA BASE: ${cameraStr}`);
+        sceneVariables.push(`- MODO DE FONDO: ${bgStr}`);
+        sceneVariables.push(`- BLOQUEO DE IDENTIDAD Y SEPARACIÓN: ${df.identityLock !== false ? 'Activado' : 'Desactivado'}`);
+        sceneVariables.push(`- ACTUACIÓN ORGÁNICA ANTI-MANIQUÍ: ${df.organicActing !== false ? 'Activada' : 'Desactivada'}`);
 
-      return `CRITICAL MANDATORY RULES (STRICT COMPLIANCE REQUIRED):\n` +
-        `1. ABSOLUTE CHROMATIC COLOR LOCK 1:1 RULE: Every single color (hair, skin, eyes, clothes, shadows, highlights) MUST be sampled directly and identically from the attached reference image. NO color mutations, NO hue shifts, NO saturation changes across render passes or regenerations.\n` +
-        `2. ABSOLUTE LATERAL ASYMMETRY & CHIRALITY LOCK: Respect LEFT vs RIGHT anatomical orientation with 100% precision. NEVER mirror, flip, or duplicate unilateral features. If a modification, prosthetic arm, glove, scar, or dyed hair streak is present on the RIGHT side only, render it ONLY on the RIGHT side. The LEFT side MUST remain unmodified as shown in the reference image. Do NOT copy right-side traits to the left side or vice-versa.\n` +
-        `3. ABSOLUTE ZERO CLOTHING / ACCESSORY MUTATION RULE: Maintain 100% exact garment fidelity from reference image and XML blueprint. NEVER add unrequested clothing or accessories (e.g. DO NOT add gloves to bare hands). NEVER remove existing clothing (e.g. DO NOT remove shoes, boots, socks, stockings, or gloves if worn in reference image). Preserve exact footwear type (boots stay boots, sneakers stay sneakers, heels stay heels).\n` +
-        `4. ABSOLUTE CAMERA & FRAMING NON-DISTORTION LOCK: Applying camera angles (close-ups, wide shots, high/low angles, Dutch angle) MUST ONLY alter the camera distance and perspective crop. DO NOT warp, stretch, distort, blur, or simplify facial features, eye details, anatomical proportions, clothing textures, or line-art quality. Face symmetry, expressions, and character details MUST stay crisp, perfectly proportioned, and faithful to the reference image in ALL camera angles. Note: internal camera crop (e.g. close-up or waist-up) is expected for framing, while the outer canvas edges must feel cleanly framed.\n` +
-        `5. COMIC DIALOGUE & THOUGHT BUBBLE ENCAPSULATION RULE:\n` +
-        `   - SPEECH BUBBLES: Whenever the user prompt contains dialogue spoken by a character enclosed in quotes (e.g. [Character] dice "...", [Character] habla "..."), you MUST render a classic comic book speech bubble (a clean white balloon with a sharp black outline and a pointer tail leading directly to that speaking character's mouth). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible comic text.\n` +
-        `   - THOUGHT BUBBLES: Whenever the user prompt contains internal thoughts of a character enclosed in quotes (e.g. [Character] piensa "...", [Character] reflexiona "..."), you MUST render a cloud-shaped comic thought bubble (a scalloped white cloud balloon with a sequence of small trailing cloud dots/circles pointing down to that character's head). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible text.\n` +
-        `   - BUBBLE PLACEMENT: Position bubbles above or beside the corresponding character cleanly, ensuring they do NOT obscure faces, eyes, or critical character features.\n` +
-        `6. ABSOLUTE PURE SOLID WHITE BACKGROUND RULE: Every single generated image MUST have a 100% solid, seamless, pure clean white background (#FFFFFF). Absolutely NO room background, NO scenery, NO walls, NO floors, NO cafe interiors, NO street background, NO nature, NO dark mood tinting on the background, and NO background elements whatsoever.\n` +
-        `7. STRICT ELEMENT CONSTRAINTS: Render ONLY the explicitly selected active character(s) or prop(s) [${activeNames || 'Personaje'}]. Do NOT invent or draw any unrequested background objects or animals.\n` +
-        `8. ACTION & POSE LOGIC: If the user prompt describes an action involving an object (e.g. 'sitting on a chair', 'holding a mug'), render the character in that exact pose ON THE PURE WHITE BACKGROUND. Do NOT draw a chair or mug UNLESS an image of that specific object was explicitly uploaded and included as an active reference element! If only the character image is provided, draw ONLY the character in the pose placed seamlessly on the solid pure white background.\n` +
-        `9. XML BLUEPRINT ENFORCEMENT: Read and strictly follow every instruction in the provided <character_blueprint>, <asymmetry_and_chirality_lock>, and <clothing_and_accessories_lock> XML blocks.\n` +
-        `10. NO PROMPT EMBELLISHMENT: Do NOT rewrite, expand, or add photorealistic/artistic buzzwords to the user's prompt.\n` +
-        `11. EXACT ART STYLE EXTRACTION: Extract and preserve 100% of the exact visual medium, line-art, coloring, and character identity of ${activeNames} from the uploaded reference image. Do NOT turn 2D anime or digital drawings into 3D renders or real-life photographs.\n` +
-        `12. SINGLE SHOT SCENE ONLY: Render exactly ONE unified single scene image. NO design sheets, turnarounds, or multi-pose collages.\n` +
-        `13. ASPECT RATIO COMPOSITION: Composition framing MUST strictly respect aspect ratio format ${aspectRatio}.\n` +
-        `14. ABSOLUTE NO DESIGN SHEETS IN SCENES RULE (SCENES ONLY): Even if the attached Vault reference images are character design sheets, model sheets, turnarounds (front/side/back views), expression sheets, or multi-pose references, NEVER render a design sheet, character sheet, turnaround, multi-view layout, reference grid, color palette swatches, annotation labels, or duplicate copies of the same character in this scene. Each active character MUST appear strictly ONCE as a live participant in ONE unified scene composition.\n` +
-        `15. ABSOLUTE ZERO DEFORMATION & ANATOMICAL INTEGRITY RULE (SCENES ONLY): Strictly ZERO anatomical, facial, structural, or proportional deformations. NEVER render extra or missing fingers, mutated or fused hands, extra or missing limbs, twisted or broken joints, misaligned or warped eyes, melted facial features, distorted heads, or deformed body silhouettes. Maintain clean, natural, anatomically accurate proportions and crisp line-art faithful to the reference image.\n` +
-        `16. STRICT ANTI-TEXT-LEAKAGE RULE: NEVER draw camera names, bracketed labels, pose descriptions, depth notes, or emotional tone descriptions as visible text on the image. ONLY quoted speech/thought texts (dice "..." / piensa "...") and explicit [Onomatopeya: "..."] sound effects may appear as comic lettering.\n\n` +
-        `CHARACTER ACTION & DIALOGUE: "${ideaText}"` +
-        `${technicalDirectionBlock}\n` +
-        `CAMERA Framing: ${selectedCamera.label} (${selectedCamera.value})\n` +
-        `BACKGROUND: 100% Solid Pure White Background (#FFFFFF)\n` +
-        `ASPECT RATIO: ${aspectRatio}\n` +
-        `${variationCue}\n` +
-        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
+        activeChars.forEach((char, idx) => {
+          const cb = df.characterBlocks && df.characterBlocks[char.id];
+          if (!cb) return;
+          const roleLetter = String.fromCharCode(65 + idx);
+          const xCustom = cb.coordXCustom && cb.coordXCustom.trim() ? cb.coordXCustom.trim() : '';
+          const xVal = xCustom || (sideLabelMap[cb.coordX] || cb.coordX || 'Auto');
+          const yVal = cb.coordY && cb.coordY !== 'auto' ? cb.coordY : 'Auto';
+          const zVal = cb.coordZ && cb.coordZ !== 'auto' ? cb.coordZ : 'Auto';
+          const yawVal = cb.yaw && cb.yaw !== 'auto' ? cb.yaw : 'Auto';
+          const lookVal = cb.lookAt && cb.lookAt.trim() ? cb.lookAt.trim() : 'Auto';
+          const outfitVal = cb.outfitOverride && cb.outfitOverride.trim()
+            ? cb.outfitOverride.trim()
+            : `MANTENER IGUAL QUE LA REFERENCIA ${idx + 1}`;
+
+          sceneVariables.push(`>>> ${roleLetter === 'A' ? 'B' : roleLetter === 'B' ? 'C' : roleLetter}. BLOQUEO 3D, LADO EN PANTALLA Y ACTUACIÓN - PERSONAJE ${roleLetter} ("${char.name || 'Elemento'}" / REF ${idx + 1}):`);
+          sceneVariables.push(`- LADO Y COORDENADAS 3D: [Eje X / Lado: ${xVal} | Eje Y / Altura: ${yVal} | Eje Z / Profundidad: ${zVal}]`);
+          sceneVariables.push(`- ROTACIÓN Y MIRADA: [Yaw: ${yawVal} | Mirando hacia: ${lookVal}]`);
+          sceneVariables.push(`- OUTFIT / PEINADO: ${outfitVal}`);
+          if (cb.poseAction && cb.poseAction.trim()) {
+            sceneVariables.push(`- POSE ORGÁNICA Y ACCIÓN: ${cb.poseAction.trim()}`);
+          }
+          if (cb.facialExpr && cb.facialExpr.trim()) {
+            sceneVariables.push(`- EXPRESIÓN FACIAL: ${cb.facialExpr.trim()}`);
+          }
+        });
+
+        if (panelCount >= 2 && Array.isArray(df.templatePanels)) {
+          sceneVariables.push(`>>> DESGLOSE SECUENCIAL DE ${panelCount} VIÑETAS EN ESTA ÚNICA PÁGINA:`);
+          df.templatePanels.slice(0, panelCount).forEach((panel, pIdx) => {
+            const pParts = [];
+            if (panel.shotType && panel.shotType !== 'Auto') pParts.push(`Plano: ${panel.shotType}`);
+            if (panel.action && panel.action.trim()) pParts.push(`Acción: ${panel.action.trim()}`);
+            if (panel.charPositions && panel.charPositions.trim()) pParts.push(`Posición/Lados: ${panel.charPositions.trim()}`);
+            if (panel.dialogue && panel.dialogue.trim()) pParts.push(`Diálogo/Texto: ${panel.dialogue.trim()}`);
+            sceneVariables.push(`- VIÑETA ${pIdx + 1}: ${pParts.length > 0 ? pParts.join(' | ') : 'Continuar secuencia de la escena'}`);
+          });
+        }
+
+        if (df.spatialInteraction && df.spatialInteraction.trim()) {
+          sceneVariables.push(`>>> D. INTERACCIÓN ESPACIAL ENTRE PERSONAJES:`);
+          sceneVariables.push(`- RELACIÓN FÍSICA / DINÁMICA: ${df.spatialInteraction.trim()}`);
+        }
+        if (df.poses && df.poses.trim()) {
+          sceneVariables.push(`- POSES ADICIONALES: ${df.poses.trim()}`);
+        }
+        if (df.facial && df.facial.trim()) {
+          sceneVariables.push(`- EXPRESIÓN ADICIONAL: ${df.facial.trim()}`);
+        }
+        if (df.body && df.body.trim()) {
+          sceneVariables.push(`- LENGUAJE CORPORAL: ${df.body.trim()}`);
+        }
+        if (df.feeling && df.feeling.trim()) {
+          sceneVariables.push(`- TONO EMOCIONAL DE ACTUACIÓN: ${df.feeling.trim()}`);
+        }
+      } else {
+        sceneVariables.push(`- ENCUADRE Y CÁMARA: ${cameraStr}`);
+        sceneVariables.push(`- MODO DE FONDO: ${bgStr}`);
+      }
+
+      if (refAssignmentLines.length > 0) {
+        sections.push(`[ASIGNACIÓN DE REFERENCIAS]\n${refAssignmentLines.join('\n')}`);
+      }
+
+      sections.push(`[VARIABLES DE ESCENA CONFIGURADAS PARA ESTA VIÑETA]\n${sceneVariables.join('\n')}`);
+
+      return sections.join('\n\n');
     }
 
     async function generateSceneVariations(sceneId) {
@@ -2842,8 +4121,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           fetchGeminiImage(payloadParts, prompt2, selectedRatio, selectedSize, continuationParts)
         ]);
 
-        const opt1 = res1 ? await optimizeSceneImage(res1) : null;
-        const opt2 = res2 ? await optimizeSceneImage(res2) : null;
+        const opt1 = res1 ? await optimizeSceneImage(res1, selectedSize) : null;
+        const opt2 = res2 ? await optimizeSceneImage(res2, selectedSize) : null;
 
         const stillExists = state.scenes.find(s => s.id === sceneId);
         if (!stillExists) {
@@ -2860,16 +4139,16 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
 
         const newVariations = [];
         if (opt1) {
-          newVariations.push({ id: 'v1', title: `Variación 1 (${scene.title})`, dataUrl: opt1.hdUrl, previewUrl: opt1.previewUrl, nativeDimensions: opt1.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
+          newVariations.push({ id: 'v1', title: `Variación 1 (${scene.title})`, dataUrl: opt1.hdUrl, previewUrl: opt1.previewUrl, nativeDimensions: opt1.nativeDimensions, fileSizeText: opt1.fileSizeText, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
         }
         if (opt2) {
-          newVariations.push({ id: 'v2', title: `Variación 2 (${scene.title})`, dataUrl: opt2.hdUrl, previewUrl: opt2.previewUrl, nativeDimensions: opt2.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
+          newVariations.push({ id: 'v2', title: `Variación 2 (${scene.title})`, dataUrl: opt2.hdUrl, previewUrl: opt2.previewUrl, nativeDimensions: opt2.nativeDimensions, fileSizeText: opt2.fileSizeText, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
         }
 
         if (newVariations.length > 0) {
           revokeSceneUrls(scene);
           scene.generatedVariations = newVariations;
-          showToast(`¡${newVariations.length} variación(es) en ${selectedSize} generada(s) para ${scene.title}!`, 'success');
+          showToast(`¡${newVariations.length} variación(es) PNG en ${selectedSize} generada(s) para ${scene.title}!`, 'success');
         }
 
       } catch (err) {
@@ -2896,7 +4175,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       scene.generatedVariations[varIndex].isGenerating = true;
       updateSingleVariationCardUI(sceneId, varId);
 
-      showToast(`Rehaciendo variación #${varIndex + 1} de ${scene.title} en ${selectedSize} nativo...`, 'info');
+      showToast(`Rehaciendo variación #${varIndex + 1} de ${scene.title} en PNG ${selectedSize}...`, 'info');
 
       try {
         const payloadParts = buildCharacterMultimodalPayload(activeCharsForScene);
@@ -2911,7 +4190,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         const newImageDataUrl = await fetchGeminiImage(payloadParts, freshPrompt, selectedRatio, selectedSize, continuationParts);
 
         if (newImageDataUrl) {
-          const opt = await optimizeSceneImage(newImageDataUrl);
+          const opt = await optimizeSceneImage(newImageDataUrl, selectedSize);
 
           const stillExists = state.scenes.find(s => s.id === sceneId);
           if (!stillExists) {
@@ -2934,6 +4213,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             dataUrl: opt.hdUrl,
             previewUrl: opt.previewUrl,
             nativeDimensions: opt.nativeDimensions,
+            fileSizeText: opt.fileSizeText,
             imageSize: selectedSize,
             camera: selectedCamera.label,
             prompt: scene.prompt,
@@ -3004,7 +4284,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const downloadBtn = document.getElementById('modal-download-btn');
 
       modalImg.src = varItem.dataUrl;
-      titleSpan.innerText = `${varItem.title} (${varItem.imageSize || '1K'}${varItem.nativeDimensions ? ` · ${varItem.nativeDimensions}` : ''} · ${varItem.aspectRatio || '1:1'} - ${varItem.camera})`;
+      titleSpan.innerText = `${varItem.title} (PNG · ${varItem.imageSize || '4K'}${varItem.nativeDimensions ? ` · ${varItem.nativeDimensions}` : ''}${varItem.fileSizeText ? ` · ${varItem.fileSizeText}` : ''} · ${varItem.aspectRatio || '1:1'} - ${varItem.camera})`;
       downloadBtn.onclick = () => downloadVariation(sceneId, varId);
 
       modal.classList.remove('opacity-0', 'pointer-events-none');
@@ -3027,7 +4307,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const varItem = scene.generatedVariations.find(v => v.id === varId);
       if (!varItem) return;
 
-      downloadDirectUrl(varItem.dataUrl, `Escena_${scene.title.replace(/\s+/g, '_')}_${varItem.id}_${varItem.imageSize || '1K'}_${Date.now()}.png`);
+      downloadDirectUrl(varItem.dataUrl, `Escena_${scene.title.replace(/\s+/g, '_')}_${varItem.id}_${varItem.imageSize || '4K'}_${Date.now()}.png`);
     }
 
     function downloadDirectUrl(url, filename) {
