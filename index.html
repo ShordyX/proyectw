@@ -320,6 +320,11 @@
           continuitySource: null,
           directorFields: null,
           showDirectorDrawer: false,
+          showSpatialPanel: false,
+          manualSpatialOverride: false,
+          lastAnalyzedPrompt: '',
+          aiUndoStack: [],
+          previousVariations: [],
           generatedVariations: [],
           isGenerating: false
         }
@@ -482,7 +487,7 @@
             </svg>
             2.5. Guionista Directorial IA (Storyboard Secuencial)
           </h2>
-          <p class="text-xs text-slate-400 mt-1">Genera automáticamente un guion secuencial de múltiples escenas con dirección actoral, diálogos y encuadres usando tus personajes activos de la Bóveda.</p>
+          <p class="text-xs text-slate-400 mt-1">Genera automáticamente un guion secuencial de múltiples escenas con dirección actoral visual y encuadres usando tus personajes activos de la Bóveda (Regla Absoluta: 0% texto ni globos de diálogo).</p>
         </div>
 
         <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl relative overflow-hidden">
@@ -563,7 +568,6 @@
     }
 
     function createDefaultDirectorFields(scenePrompt = '', activeChars = []) {
-      const defaultSpeaker = activeChars[0]?.name || '';
       const charBlocks = {};
       activeChars.forEach((c) => {
         charBlocks[c.id] = createDefaultDirectorCharacterBlock();
@@ -592,7 +596,7 @@
         feeling: '',
         sfx: '',
         characterBlocks: charBlocks,
-        dialogs: [{ speaker: defaultSpeaker, text: '' }],
+        dialogs: [],
         thoughts: []
       };
     }
@@ -656,26 +660,7 @@
 
     function composePromptFromDirectorFields(df) {
       if (!df) return '';
-      const parts = [];
-      if (df.action && df.action.trim()) parts.push(df.action.trim());
-      (df.dialogs || []).forEach(d => {
-        if (d.speaker && d.text && d.text.trim()) {
-          parts.push(`${d.speaker.trim()} dice "${d.text.trim()}"`);
-        } else if (d.text && d.text.trim()) {
-          parts.push(`dice "${d.text.trim()}"`);
-        }
-      });
-      (df.thoughts || []).forEach(t => {
-        if (t.thinker && t.text && t.text.trim()) {
-          parts.push(`${t.thinker.trim()} piensa "${t.text.trim()}"`);
-        } else if (t.text && t.text.trim()) {
-          parts.push(`piensa "${t.text.trim()}"`);
-        }
-      });
-      if (df.sfx && df.sfx.trim()) {
-        parts.push(`[Onomatopeya: "${df.sfx.trim()}"]`);
-      }
-      return parts.join('. ');
+      return (df.action || '').trim();
     }
 
     async function generateDirectorScriptWithAI() {
@@ -687,18 +672,19 @@
 
       ds.isGenerating = true;
       renderScriptwriterSection();
-      showToast(`Generando guion directorial de ${ds.sceneCount} escenas con IA...`, 'info');
+      showToast(`Generando guion directorial visual de ${ds.sceneCount} escenas con IA...`, 'info');
 
       const activeChars = state.characters.filter(c => c.active);
       const charListDesc = activeChars.length > 0
-        ? activeChars.map((c, idx) => `- Referencia ${idx + 1} (Personaje ${String.fromCharCode(65 + idx)}): ${c.name}`).join('\n')
-        : '- Referencia 1 (Personaje A): Personaje Principal';
+        ? activeChars.map((c, idx) => `- charId: "${c.id}" | Referencia ${idx + 1} (Personaje ${String.fromCharCode(65 + idx)}): "${c.name}"`).join('\n')
+        : '- charId: "generic" | Referencia 1 (Personaje A): "Personaje Principal"';
 
       const camCat = ds.cameraMode === 'yuri' ? 'yuri' : 'cinema';
       const camList = camCat === 'yuri' ? state.yuriOptions : state.cinemaOptions;
       const maxCamIdx = Math.max(0, camList.length - 1);
 
-      const promptText = `Actúa como un director de fotografía, storyboard y guionista profesional. Crea exactamente ${ds.sceneCount} escenas secuenciales basadas en esta sinopsis: "${ds.concept}".
+      const promptText = `Actúa como un director de fotografía, storyboard y guionista visual profesional. Crea exactamente ${ds.sceneCount} escenas secuenciales basadas en esta sinopsis: "${ds.concept}".
+REGLA ABSOLUTA CERO TEXTO: JAMÁS generes diálogos, globos de diálogo, nubes de pensamiento, onomatopeyas (SFX) ni texto escrito de ningún tipo. Toda la historia debe comunicarse 100% mediante actuación visual, poses, miradas y expresiones faciales.
 Elementos disponibles en la Bóveda:
 ${charListDesc}
 
@@ -709,14 +695,14 @@ Devuelve ÚNICAMENTE un arreglo JSON válido con ${ds.sceneCount} objetos, cada 
     "compositionFormat": "single_scene",
     "opticsLens": "Lente 50mm f/2.8, foco principal en Z2",
     "depth": "Profundidad de campo y plano de enfoque Z1/Z2/Z3",
-    "action": "Descripción clara de la acción física en español",
+    "action": "Descripción clara de la acción física 100% visual en español (sin diálogos ni texto)",
     "spatialInteraction": "Relación física y dinámica entre personajes",
-    "feeling": "Tono emocional de actuación",
-    "sfx": "",
+    "feeling": "Tono emocional de actuación visual",
     "characterBlocks": [
       {
+        "charId": "ID exacto del personaje",
         "charName": "Nombre exacto del personaje",
-        "coordX": "0%",
+        "coordX": "-50%",
         "coordY": "Y=0",
         "coordZ": "Z2",
         "yaw": "45°",
@@ -724,9 +710,7 @@ Devuelve ÚNICAMENTE un arreglo JSON válido con ${ds.sceneCount} objetos, cada 
         "poseAction": "Pose orgánica, distribución de peso y manos",
         "facialExpr": "Emoción específica y microexpresión natural"
       }
-    ],
-    "dialogs": [{"speaker": "Nombre", "text": "Diálogo corto"}],
-    "thoughts": [{"thinker": "Nombre", "text": "Pensamiento opcional"}]
+    ]
   }
 ]
 Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos para compositionFormat: "single_scene", "ots", "split_vertical", "storyboard_2x2", "webtoon_4", "webtoon_5", "webtoon_6", "comic_5_dynamic", "comic_6_grid". Valores válidos para coordX: "-100%", "-50%", "0%", "+50%", "+100%". Valores válidos para coordY: "Y=0", "Y+", "Y-". Valores válidos para coordZ: "Z1", "Z2", "Z3". Valores válidos para yaw: "0°", "45°", "90°", "135°", "180°". No inventes objetos externos no mencionados.`;
@@ -778,13 +762,14 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
           dirFields.facial = item.facial || '';
           dirFields.body = item.body || '';
           dirFields.feeling = item.feeling || '';
-          dirFields.sfx = item.sfx || '';
-          dirFields.dialogs = Array.isArray(item.dialogs) && item.dialogs.length > 0 ? item.dialogs : [{ speaker: activeChars[0]?.name || '', text: '' }];
-          dirFields.thoughts = Array.isArray(item.thoughts) ? item.thoughts : [];
+          dirFields.sfx = '';
+          dirFields.dialogs = [];
+          dirFields.thoughts = [];
 
           if (Array.isArray(item.characterBlocks)) {
+            const usedBlockIndices = new Set();
             activeChars.forEach((char, cIdx) => {
-              const matched = item.characterBlocks.find(cb => cb.charName && cb.charName.toLowerCase().trim() === (char.name || '').toLowerCase().trim()) || item.characterBlocks[cIdx];
+              const matched = matchCharacterBlockForChar(item.characterBlocks, char, cIdx, usedBlockIndices);
               if (matched) {
                 dirFields.characterBlocks[char.id] = {
                   coordX: validX.includes(matched.coordX) ? matched.coordX : 'auto',
@@ -804,11 +789,12 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
           ensureTemplatePanels(dirFields);
 
           const camIdx = Math.min(maxCamIdx, Math.max(0, parseInt(item.cameraIndex, 10) || 0));
+          const finalPrompt = composePromptFromDirectorFields(dirFields);
 
           state.scenes.push({
             id: 'scene_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
             title: `Escena ${startIdx + idx + 1}`,
-            prompt: composePromptFromDirectorFields(dirFields),
+            prompt: finalPrompt,
             aspectRatio: ds.aspectRatio || '9:16',
             imageSize: state.globalImageSize || '4K',
             customResolution: false,
@@ -817,14 +803,19 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
             activeCharIds: [...activeCharIds],
             continuitySource: null,
             directorFields: dirFields,
-            showDirectorDrawer: true,
+            showDirectorDrawer: false,
+            showSpatialPanel: false,
+            manualSpatialOverride: false,
+            lastAnalyzedPrompt: finalPrompt.trim(),
+            aiUndoStack: [],
+            previousVariations: [],
             generatedVariations: [],
             isGenerating: false
           });
         });
 
         renderScenes();
-        showToast(`¡Guion generado con ${state.scenes.length} escenas directoriales!`, 'success');
+        showToast(`¡Guion visual generado con ${state.scenes.length} escenas directoriales!`, 'success');
       } catch (err) {
         console.error('Error en Guionista Directorial IA:', err);
         showToast('Error al generar el guion con IA: ' + err.message, 'error');
@@ -832,6 +823,93 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
         ds.isGenerating = false;
         renderScriptwriterSection();
       }
+    }
+
+    function normalizeNameForMatch(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function matchCharacterBlockForChar(blocks, char, idx, usedIndices) {
+      if (!Array.isArray(blocks) || blocks.length === 0) return null;
+      const used = usedIndices || new Set();
+
+      const byIdIdx = blocks.findIndex((cb, i) => !used.has(i) && cb && cb.charId && cb.charId === char.id);
+      if (byIdIdx !== -1) {
+        used.add(byIdIdx);
+        return blocks[byIdIdx];
+      }
+
+      const normChar = normalizeNameForMatch(char.name);
+      if (normChar) {
+        const exactIdx = blocks.findIndex((cb, i) => !used.has(i) && cb && normalizeNameForMatch(cb.charName) === normChar);
+        if (exactIdx !== -1) {
+          used.add(exactIdx);
+          return blocks[exactIdx];
+        }
+
+        const charFirstToken = normChar.split(/\s+/)[0] || '';
+        const partialIdx = blocks.findIndex((cb, i) => {
+          if (used.has(i) || !cb) return false;
+          const normCb = normalizeNameForMatch(cb.charName);
+          if (!normCb) return false;
+          const cbFirstToken = normCb.split(/\s+/)[0] || '';
+          return (
+            normChar.includes(normCb) ||
+            normCb.includes(normChar) ||
+            (charFirstToken.length >= 2 && charFirstToken === cbFirstToken)
+          );
+        });
+        if (partialIdx !== -1) {
+          used.add(partialIdx);
+          return blocks[partialIdx];
+        }
+      }
+
+      if (typeof idx === 'number' && idx < blocks.length && !used.has(idx) && blocks[idx]) {
+        used.add(idx);
+        return blocks[idx];
+      }
+
+      return null;
+    }
+
+    function pushSceneAIUndoSnapshot(scene) {
+      if (!scene) return;
+      if (!Array.isArray(scene.aiUndoStack)) scene.aiUndoStack = [];
+      const snapshot = {
+        prompt: scene.prompt || '',
+        aspectRatio: scene.aspectRatio || '1:1',
+        cameraCategory: scene.cameraCategory || 'cinema',
+        selectedCameraIndex: typeof scene.selectedCameraIndex === 'number' ? scene.selectedCameraIndex : 0,
+        directorFields: scene.directorFields ? JSON.parse(JSON.stringify(scene.directorFields)) : null,
+        lastAnalyzedPrompt: scene.lastAnalyzedPrompt || '',
+        manualSpatialOverride: Boolean(scene.manualSpatialOverride)
+      };
+      scene.aiUndoStack.push(snapshot);
+      if (scene.aiUndoStack.length > 10) {
+        scene.aiUndoStack.shift();
+      }
+    }
+
+    function revertSceneAIAnalysis(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene || !Array.isArray(scene.aiUndoStack) || scene.aiUndoStack.length === 0) return;
+
+      const prev = scene.aiUndoStack.pop();
+      scene.prompt = prev.prompt;
+      scene.aspectRatio = prev.aspectRatio;
+      scene.cameraCategory = prev.cameraCategory;
+      scene.selectedCameraIndex = prev.selectedCameraIndex;
+      scene.directorFields = prev.directorFields;
+      scene.lastAnalyzedPrompt = prev.lastAnalyzedPrompt;
+      scene.manualSpatialOverride = prev.manualSpatialOverride;
+
+      renderSingleScene(sceneId);
+      showToast(`Se revirtieron los cambios generados por la IA en ${scene.title}.`, 'info');
     }
 
     function toggleSceneDirectorDrawer(sceneId) {
@@ -843,12 +921,23 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
       renderSingleScene(sceneId);
     }
 
+    function toggleSceneSpatialPanel(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      ensureSceneDirectorFields(scene, activeChars);
+      scene.showSpatialPanel = !scene.showSpatialPanel;
+      renderSingleScene(sceneId);
+    }
+
     function clearSceneDirectorFields(sceneId) {
       const scene = state.scenes.find(s => s.id === sceneId);
       if (!scene) return;
       const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
       scene.directorFields = createDefaultDirectorFields(scene.prompt || '', activeChars);
       scene.showDirectorDrawer = false;
+      scene.manualSpatialOverride = false;
+      scene.lastAnalyzedPrompt = '';
       renderSingleScene(sceneId);
       showToast('Campos directoriales reiniciados a valores por defecto.', 'info');
     }
@@ -866,7 +955,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
       const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
       const df = ensureSceneDirectorFields(scene, activeChars);
       df[field] = value;
-      if (field === 'action' || field === 'sfx') {
+      if (field === 'action') {
         syncDirectorToPromptInput(scene);
       }
       if (shouldRerender) {
@@ -914,6 +1003,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
         df.characterBlocks[charId] = createDefaultDirectorCharacterBlock();
       }
       df.characterBlocks[charId].coordX = xVal;
+      scene.manualSpatialOverride = true;
       renderSingleScene(sceneId);
     }
 
@@ -931,6 +1021,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
       b0.coordXCustom = b1.coordXCustom;
       b1.coordX = tmpX;
       b1.coordXCustom = tmpCustom;
+      scene.manualSpatialOverride = true;
       renderSingleScene(sceneId);
       showToast(`Lados intercambiados entre ${activeChars[0].name} y ${activeChars[1].name}`, 'info');
     }
@@ -944,6 +1035,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
         df.characterBlocks[charId] = createDefaultDirectorCharacterBlock();
       }
       df.characterBlocks[charId][field] = value;
+      scene.manualSpatialOverride = true;
       if (shouldRerender) {
         renderSingleScene(sceneId);
       }
@@ -963,26 +1055,28 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. Valores válidos pa
         return;
       }
 
+      pushSceneAIUndoSnapshot(scene);
       df.isSplittingPanels = true;
       renderSingleScene(sceneId);
-      showToast(`Desglosando la idea en ${panelCount} viñetas con IA...`, 'info');
+      showToast(`Desglosando la idea en ${panelCount} viñetas visuales con IA...`, 'info');
 
       const charListDesc = activeChars.length > 0
         ? activeChars.map((c, idx) => `- Personaje ${String.fromCharCode(65 + idx)} (Ref ${idx + 1}): ${c.name}`).join('\n')
         : '- Personaje A: Personaje Principal';
 
-      const promptText = `Eres un director de storyboard Webtoon/Cómic. Divide la siguiente idea de escena en exactamente ${panelCount} viñetas consecutivas dentro de una sola página:
+      const promptText = `Eres un director de storyboard Webtoon/Cómic puramente visual. Divide la siguiente idea de escena en exactamente ${panelCount} viñetas consecutivas dentro de una sola página:
 Idea: "${baseIdea}"
 Personajes disponibles:
 ${charListDesc}
+
+REGLA ABSOLUTA CERO TEXTO: JAMÁS incluyas diálogos, globos de diálogo, nubes de pensamiento, onomatopeyas (SFX) ni texto escrito en ninguna viñeta. Todo debe ser 100% actuación visual.
 
 Devuelve ÚNICAMENTE un arreglo JSON válido con exactamente ${panelCount} objetos en este formato:
 [
   {
     "shotType": "Plano Medio",
-    "action": "Qué ocurre visualmente en esta viñeta",
-    "charPositions": "Ej: Personaje A a la izquierda (-50%), Personaje B a la derecha (+50%)",
-    "dialogue": "Ej: Dayana dice \"...\" (o vacío si no hay texto)"
+    "action": "Qué ocurre visualmente en esta viñeta (sin texto ni globos)",
+    "charPositions": "Ej: Personaje A a la izquierda (-50%), Personaje B a la derecha (+50%)"
   }
 ]
 Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano General", "Plano Entero", "Plano Americano", "Plano Medio", "Primer Plano", "Primerísimo Primer Plano", "Plano Detalle", "Contrapicado", "Picado", "OTS (Sobre Hombro)".`;
@@ -1014,10 +1108,10 @@ Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano G
             shotType: src.shotType || 'Auto',
             action: src.action || '',
             charPositions: src.charPositions || '',
-            dialogue: src.dialogue || ''
+            dialogue: ''
           };
         }
-        showToast(`¡${panelCount} viñetas desglosadas y listas para editar!`, 'success');
+        showToast(`¡${panelCount} viñetas visuales desglosadas! Puedes revertir con "Revertir IA" si deseas.`, 'success');
       } catch (err) {
         console.error('Error desglosando viñetas:', err);
         showToast('Error al desglosar en viñetas: ' + err.message, 'error');
@@ -1027,22 +1121,31 @@ Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano G
       }
     }
 
-    async function analyzeAndFillSceneWithAI(sceneId) {
+    async function analyzeAndFillSceneWithAI(sceneId, options = {}) {
       const scene = state.scenes.find(s => s.id === sceneId);
       if (!scene) return;
+
+      const isSilent = Boolean(options && options.silent);
+      const preserveUserPrompt = Boolean(options && options.preserveUserPrompt);
 
       const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
       const df = ensureSceneDirectorFields(scene, activeChars);
       const userIdea = (scene.prompt || df.action || '').trim();
 
       if (!userIdea) {
-        showToast('Escribe primero una idea (aunque sea breve o vaga) para analizarla y llenar los campos.', 'error');
+        if (!isSilent) {
+          showToast('Escribe primero una idea (aunque sea breve o vaga) para analizarla y llenar los campos.', 'error');
+        }
         return;
       }
 
+      pushSceneAIUndoSnapshot(scene);
+
       scene.isAnalyzingIdea = true;
-      renderSingleScene(sceneId);
-      showToast(`Analizando tu idea y completando campos de ${scene.title} con IA...`, 'info');
+      if (!isSilent) {
+        renderSingleScene(sceneId);
+        showToast(`Analizando tu idea y ubicando personajes de ${scene.title} con IA...`, 'info');
+      }
 
       const importedPrompt = (state.importedMasterPrompt && state.importedMasterPrompt.content)
         ? state.importedMasterPrompt.content.trim()
@@ -1059,7 +1162,7 @@ Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano G
         ? activeChars.map((c, idx) => {
             const roleLetter = String.fromCharCode(65 + idx);
             const xmlSnippet = (c.xmlProfile || '').slice(0, 1200);
-            return `- PERSONAJE ${roleLetter} (Referencia ${idx + 1}): "${c.name}"\n  Blueprint XML resumido:\n${xmlSnippet}`;
+            return `- charId: "${c.id}" | PERSONAJE ${roleLetter} (Referencia ${idx + 1}): "${c.name}"\n  Blueprint XML resumido:\n${xmlSnippet}`;
           }).join('\n')
         : '- Sin personajes cargados en Bóveda aún (usa sujeto genérico si aplica).';
 
@@ -1068,14 +1171,15 @@ Valores válidos sugeridos para shotType: "Auto", "Gran Plano General", "Plano G
         : `\n[NOTA]: No hay Master Prompt externo cargado; guíate estrictamente por los límites y ajustes de la escena indicados abajo.\n`;
 
       const systemInstruction = `Eres un Director de Fotografía, Supervisor de Escenas y Guionista Directorial experto.
-Tu trabajo es analizar la idea del usuario (incluso si es muy breve o vaga) y convertirla en una configuración técnica, espacial y actoral completa, coherente y profesional para generar la viñeta/página.
+Tu trabajo es analizar la idea del usuario (incluso si es muy breve o vaga) y convertirla en una configuración técnica, espacial y actoral completa, coherente y profesional para generar la escena.
 REGLAS ESTRICTAS:
-1. Respeta 100% los límites del Master Prompt importado (si existe) y los ajustes activos de la escena.
-2. Si la idea del usuario es vaga, enriquécela con detalles concretos de postura, distribución de peso (contrapposto), gestos naturales de manos, dirección de mirada (eye-line match), microexpresión facial, iluminación y óptica profesional, PERO SIN inventar personajes extra ni accesorios/objetos externos no solicitados ni cambiar la ropa original salvo que el usuario lo pida.
-3. Si hay 2 o más personajes activos, ubícalos en lados distintos del Eje X (por ejemplo "-50%" y "+50%") para que nunca se encimen en "0%", salvo que la acción pida cercanía frontal específica.
-4. Mantén backgroundMode en "${df.backgroundMode}" a menos que la idea del usuario mencione explícitamente un lugar físico o escenario (en ese caso usa "custom_env" y descríbelo brevemente en backgroundDesc en profundidad Z3).
-5. Deja outfitOverride en "" (vacío) para conservar el vestuario exacto de referencia, salvo que la idea del usuario pida explícitamente cambiar ropa o peinado.
-6. Nunca copies literalmente corchetes o ejemplos vacíos del Master Prompt. Devuelve ÚNICAMENTE JSON válido.`;
+1. REGLA ABSOLUTA CERO TEXTO: JAMÁS generes diálogos, globos de diálogo, nubes de pensamiento, onomatopeyas (SFX) ni texto escrito de ningún tipo. Si el usuario menciona que alguien habla o piensa, tradúcelo estrictamente a expresión facial, postura de labios y lenguaje corporal visual (100% sin texto).
+2. INTERPRETACIÓN ESPACIAL INTELIGENTE: Lee cuidadosamente cualquier referencia parcial o completa a los personajes (por ejemplo si el personaje se llama "Elsa ladrona inicio" y el usuario escribe "elsa está a la izquierda del lienzo", identifícala por su charId exacto y asígnale coordX "-50%" o "-100%"). Si el usuario ubica un personaje en un lado y hay otro personaje sin posición explícita, ubica al otro en el lado complementario (ej: "+50%") para que nunca se encimen en "0%".
+3. Respeta 100% los límites del Master Prompt importado (si existe) y los ajustes activos de la escena.
+4. Enriquece la actuación con detalles concretos de postura, distribución de peso (contrapposto), gestos naturales de manos, dirección de mirada (eye-line match), microexpresión facial, iluminación y óptica profesional, PERO SIN inventar personajes extra ni accesorios/objetos externos no solicitados ni cambiar la ropa original salvo que el usuario lo pida.
+5. Mantén backgroundMode en "${df.backgroundMode}" a menos que la idea del usuario mencione explícitamente un lugar físico o escenario (en ese caso usa "custom_env" y descríbelo brevemente en backgroundDesc en profundidad Z3).
+6. Deja outfitOverride en "" (vacío) para conservar el vestuario exacto de referencia, salvo que la idea del usuario pida explícitamente cambiar ropa o peinado.
+7. Nunca copies literalmente corchetes o ejemplos vacíos del Master Prompt. Devuelve ÚNICAMENTE JSON válido.`;
 
       const analyzerPrompt = `${masterPromptBlock}
 [AJUSTES Y LÍMITES ACTUALES DE LA ESCENA "${scene.title}"]:
@@ -1103,14 +1207,12 @@ Analiza la idea y devuelve ÚNICAMENTE un objeto JSON válido con esta estructur
   "depth": "Descripción clara de profundidad de campo Z1/Z2/Z3",
   "backgroundMode": "${df.backgroundMode}",
   "backgroundDesc": "",
-  "action": "Versión enriquecida, clara y profesional de la acción física principal en español (sin inventar personajes o props ajenos)",
+  "action": "Versión enriquecida, clara y 100% visual de la acción física principal en español (CERO diálogos, CERO globos, CERO texto)",
   "spatialInteraction": "Dinámica física y proxémica entre los personajes (o vacío si hay 1 solo personaje)",
   "feeling": "Tono emocional de actuación (solo actuación facial/corporal)",
-  "sfx": "",
-  "dialogs": [{"speaker": "Nombre", "text": "Diálogo si aplica o vacío"}],
-  "thoughts": [{"thinker": "Nombre", "text": "Pensamiento opcional"}],
   "characterBlocks": [
     {
+      "charId": "ID exacto del personaje recibido arriba",
       "charName": "Nombre exacto del personaje",
       "coordX": "-50%",
       "coordXCustom": "",
@@ -1126,9 +1228,8 @@ Analiza la idea y devuelve ÚNICAMENTE un objeto JSON válido con esta estructur
   "templatePanels": ${panelCount >= 2 ? `[
     {
       "shotType": "Plano Medio",
-      "action": "Qué ocurre en esta viñeta",
-      "charPositions": "Lado izquierdo/derecho de cada personaje en esta viñeta",
-      "dialogue": "Diálogo o SFX si aplica"
+      "action": "Qué ocurre visualmente en esta viñeta (sin texto ni globos)",
+      "charPositions": "Lado izquierdo/derecho de cada personaje en esta viñeta"
     }
   ]` : '[]'}
 }
@@ -1190,28 +1291,14 @@ Reglas de valores permitidos:
         if (typeof parsed.action === 'string' && parsed.action.trim()) df.action = parsed.action.trim();
         if (typeof parsed.spatialInteraction === 'string') df.spatialInteraction = parsed.spatialInteraction;
         if (typeof parsed.feeling === 'string') df.feeling = parsed.feeling;
-        if (typeof parsed.sfx === 'string') df.sfx = parsed.sfx;
-
-        if (Array.isArray(parsed.dialogs) && parsed.dialogs.length > 0) {
-          const cleanDialogs = parsed.dialogs
-            .filter(d => d && typeof d.text === 'string' && d.text.trim() !== '')
-            .map(d => ({ speaker: d.speaker || activeChars[0]?.name || '', text: d.text.trim() }));
-          if (cleanDialogs.length > 0) {
-            df.dialogs = cleanDialogs;
-          }
-        }
-
-        if (Array.isArray(parsed.thoughts)) {
-          df.thoughts = parsed.thoughts
-            .filter(t => t && typeof t.text === 'string' && t.text.trim() !== '')
-            .map(t => ({ thinker: t.thinker || activeChars[0]?.name || '', text: t.text.trim() }));
-        }
+        df.sfx = '';
+        df.dialogs = [];
+        df.thoughts = [];
 
         if (Array.isArray(parsed.characterBlocks)) {
+          const usedBlockIndices = new Set();
           activeChars.forEach((char, idx) => {
-            const matched = parsed.characterBlocks.find(
-              cb => cb && cb.charName && cb.charName.toLowerCase().trim() === (char.name || '').toLowerCase().trim()
-            ) || parsed.characterBlocks[idx];
+            const matched = matchCharacterBlockForChar(parsed.characterBlocks, char, idx, usedBlockIndices);
             if (matched) {
               df.characterBlocks[char.id] = {
                 coordX: validX.includes(matched.coordX) ? matched.coordX : 'auto',
@@ -1236,17 +1323,28 @@ Reglas de valores permitidos:
               shotType: p.shotType || 'Auto',
               action: p.action || '',
               charPositions: p.charPositions || '',
-              dialogue: p.dialogue || ''
+              dialogue: ''
             };
           }
         }
 
-        scene.prompt = composePromptFromDirectorFields(df);
-        scene.showDirectorDrawer = true;
-        showToast(`¡Campos de ${scene.title} analizados y completados profesionalmente!`, 'success');
+        if (!preserveUserPrompt) {
+          scene.prompt = composePromptFromDirectorFields(df);
+        }
+        scene.lastAnalyzedPrompt = (scene.prompt || '').trim();
+        scene.manualSpatialOverride = false;
+
+        if (!isSilent) {
+          showToast(`¡Idea analizada! Personajes y escena configurados en segundo plano. Usa "Revertir IA" si deseas deshacer.`, 'success');
+        }
       } catch (err) {
+        if (Array.isArray(scene.aiUndoStack) && scene.aiUndoStack.length > 0) {
+          scene.aiUndoStack.pop();
+        }
         console.error('Error analizando idea con IA:', err);
-        showToast('Error al analizar la idea con IA: ' + err.message, 'error');
+        if (!isSilent) {
+          showToast('Error al analizar la idea con IA: ' + err.message, 'error');
+        }
       } finally {
         scene.isAnalyzingIdea = false;
         renderSingleScene(sceneId);
@@ -1301,6 +1399,8 @@ Reglas de valores permitidos:
       const df = ensureSceneDirectorFields(scene, activeCharsForScene);
       const tmpl = getPageTemplateMeta(df.compositionFormat);
       const panelCount = getActiveTemplatePanelCount(df);
+      const hasMasterPrompt = Boolean(state.importedMasterPrompt && state.importedMasterPrompt.content && state.importedMasterPrompt.content.trim());
+      const isExpanded = Boolean(scene.showSpatialPanel);
 
       const sideButtons = [
         { v: '-100%', short: 'Ext. Izq (-100%)' },
@@ -1310,6 +1410,14 @@ Reglas de valores permitidos:
         { v: '+100%', short: 'Ext. Der (+100%)' },
         { v: 'auto', short: 'Auto' }
       ];
+      const sideShortMap = {
+        '-100%': 'Ext. Izq (-100%)',
+        '-50%': 'Izquierda (-50%)',
+        '0%': 'Centro (0%)',
+        '+50%': 'Derecha (+50%)',
+        '+100%': 'Ext. Der (+100%)',
+        auto: 'Auto IA'
+      };
       const yOptions = [
         { v: 'auto', l: 'Y: Auto' },
         { v: 'Y=0', l: 'Y=0 (Suelo / Base)' },
@@ -1345,203 +1453,351 @@ Reglas de valores permitidos:
         'OTS (Sobre Hombro)'
       ];
 
+      const spatialSummaryPills = activeCharsForScene.map((char) => {
+        const cb = df.characterBlocks[char.id] || createDefaultDirectorCharacterBlock();
+        const xDisplay = (cb.coordXCustom && cb.coordXCustom.trim()) ? cb.coordXCustom.trim() : (sideShortMap[cb.coordX] || 'Auto IA');
+        const zDisplay = cb.coordZ && cb.coordZ !== 'auto' ? ` · ${cb.coordZ}` : '';
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-emerald-500/30 text-[11px] text-emerald-300 font-medium">${escapeHtml(char.name || 'Personaje')}: <strong class="text-white">${escapeHtml(xDisplay)}${escapeHtml(zDisplay)}</strong></span>`;
+      }).join('');
+
       return `
-        <div class="space-y-5 pt-2 border-t border-graphite/50">
-          <datalist id="dir-lookat-list-${scene.id}">
-            <option value="Cámara (Rompiendo cuarta pared)">
-            <option value="Objeto en escena">
-            <option value="Fuera de cuadro">
-            ${activeCharsForScene.map((c, idx) => `<option value="Personaje ${String.fromCharCode(65 + idx)} (${escapeHtml(c.name)})">`).join('')}
-          </datalist>
+        <div class="space-y-4 pt-2 border-t border-graphite/50">
+          <!-- BARRA COMPACTA DE MODO INTELIGENTE IA (CONTROLES MANUALES OCULTOS POR DEFECTO) -->
+          <div class="p-3.5 rounded-xl bg-obsidian/80 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                  </svg>
+                  Dirección Espacial Automática por IA
+                </span>
+                ${hasMasterPrompt ? `
+                  <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Master Prompt Activo</span>
+                ` : ''}
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-graphite">${escapeHtml(tmpl.label)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${activeCharsForScene.length > 0 ? spatialSummaryPills : `<span class="text-[11px] text-slate-400 italic">Escribe dónde va cada personaje (ej: "Elsa está a la izquierda del lienzo") y la IA los ubica automáticamente.</span>`}
+              </div>
+            </div>
 
-          <!-- PLANTILLA DE PÁGINA / MULTI-VIÑETA (WEBTOON / CÓMIC) -->
-          <div class="p-4 rounded-xl bg-obsidian/80 border border-cyan-500/30 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-sm font-semibold text-cyan-300 flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
-                </svg>
-                Plantilla de Página / Viñetas (Webtoon & Cómic)
-              </label>
+            <button type="button" onclick="toggleSceneSpatialPanel('${scene.id}')"
+              class="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                isExpanded
+                  ? 'bg-emerald-950/60 border-emerald-500/60 text-emerald-300 hover:bg-emerald-900/60'
+                  : 'bg-charcoal hover:bg-slate-800 border-graphite text-slate-300 hover:text-emerald-300 hover:border-emerald-500/40'
+              }">
+              <span>${isExpanded ? 'Ocultar opciones manuales' : 'Mostrar opciones manuales'}</span>
+              <svg class="w-3.5 h-3.5 ${isExpanded ? 'rotate-180' : ''} transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+          </div>
 
-              ${tmpl.suggestedRatio && scene.aspectRatio !== tmpl.suggestedRatio ? `
-                <button type="button" onclick="setSceneAspectRatio('${scene.id}', '${tmpl.suggestedRatio}')"
-                  class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
-                  Aplicar formato sugerido: ${tmpl.suggestedRatio}
-                </button>
+          <!-- CONTROLES MANUALES OCULTOS (NO ELIMINADOS) -->
+          <div class="${isExpanded ? 'space-y-5' : 'hidden'}">
+            <datalist id="dir-lookat-list-${scene.id}">
+              <option value="Cámara (Rompiendo cuarta pared)">
+              <option value="Objeto en escena">
+              <option value="Fuera de cuadro">
+              ${activeCharsForScene.map((c, idx) => `<option value="Personaje ${String.fromCharCode(65 + idx)} (${escapeHtml(c.name)})">`).join('')}
+            </datalist>
+
+            <!-- PLANTILLA DE PÁGINA / MULTI-VIÑETA (WEBTOON / CÓMIC) -->
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-cyan-500/30 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-sm font-semibold text-cyan-300 flex items-center gap-2">
+                  <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                  </svg>
+                  Plantilla de Página / Viñetas (Webtoon & Cómic)
+                </label>
+
+                ${tmpl.suggestedRatio && scene.aspectRatio !== tmpl.suggestedRatio ? `
+                  <button type="button" onclick="setSceneAspectRatio('${scene.id}', '${tmpl.suggestedRatio}')"
+                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+                    Aplicar formato sugerido: ${tmpl.suggestedRatio}
+                  </button>
+                ` : ''}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="${df.compositionFormat === 'custom_panels' ? 'sm:col-span-1' : 'sm:col-span-3'}">
+                  <select id="scene-template-${scene.id}" onchange="setSceneTemplateFormat('${scene.id}', this.value)"
+                    class="w-full bg-charcoal border border-graphite rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                    ${PAGE_TEMPLATES.map(t => `<option value="${t.id}" ${df.compositionFormat === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+                  </select>
+                </div>
+
+                ${df.compositionFormat === 'custom_panels' ? `
+                  <div>
+                    <select id="scene-custom-pcount-${scene.id}" onchange="setSceneCustomPanelCount('${scene.id}', this.value)"
+                      class="w-full bg-charcoal border border-graphite rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                      ${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${panelCount === n ? 'selected' : ''}>${n} Viñetas en 1 Página</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <select id="scene-custom-playout-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'customPanelLayout', this.value)"
+                      class="w-full bg-charcoal border border-graphite rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                      <option value="vertical_webtoon" ${df.customPanelLayout === 'vertical_webtoon' ? 'selected' : ''}>Tira Vertical (Webtoon)</option>
+                      <option value="comic_grid" ${df.customPanelLayout === 'comic_grid' ? 'selected' : ''}>Cuadrícula Cómic (2 Columnas)</option>
+                      <option value="dynamic_asymmetric" ${df.customPanelLayout === 'dynamic_asymmetric' ? 'selected' : ''}>Asimétrica Dinámica (Manga)</option>
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+
+              ${panelCount >= 2 ? `
+                <div class="pt-3 border-t border-graphite/60 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-cyan-200">Guion Visual por Viñeta (${panelCount} Viñetas · 0% Texto)</span>
+                    <button type="button" onclick="autoSplitSceneIntoPanelsWithAI('${scene.id}')" ${df.isSplittingPanels ? 'disabled' : ''}
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-300 text-[11px] font-bold border border-cyan-700/50 transition cursor-pointer disabled:opacity-50">
+                      ${df.isSplittingPanels ? `
+                        <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>Desglosando...</span>
+                      ` : `
+                        <span>✨ Desglosar Idea en ${panelCount} Viñetas con IA</span>
+                      `}
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${df.templatePanels.slice(0, panelCount).map((p, pIdx) => `
+                      <div class="p-3 rounded-xl bg-slate-950/90 border border-graphite space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Viñeta ${pIdx + 1}</span>
+                          <select id="panel-shot-${scene.id}-${pIdx}" onchange="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'shotType', this.value)"
+                            class="bg-obsidian border border-graphite rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-500">
+                            ${shotOptions.map(sOpt => `<option value="${sOpt}" ${p.shotType === sOpt ? 'selected' : ''}>Plano: ${sOpt}</option>`).join('')}
+                          </select>
+                        </div>
+                        <input id="panel-action-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.action)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'action', this.value)" placeholder="¿Qué ocurre visualmente en la viñeta ${pIdx + 1}?" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                        <input id="panel-pos-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.charPositions)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'charPositions', this.value)" placeholder="Lados en viñeta ${pIdx + 1} (ej: Pers. A Izq / Pers. B Der)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
               ` : ''}
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="${df.compositionFormat === 'custom_panels' ? 'sm:col-span-1' : 'sm:col-span-3'}">
-                <select id="scene-template-${scene.id}" onchange="setSceneTemplateFormat('${scene.id}', this.value)"
-                  class="w-full bg-charcoal border border-graphite rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
-                  ${PAGE_TEMPLATES.map(t => `<option value="${t.id}" ${df.compositionFormat === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+            <!-- UBICACIÓN, LADO EN PANTALLA Y COORDENADAS 3D POR PERSONAJE -->
+            <div class="p-4 rounded-xl bg-obsidian/80 border border-emerald-500/30 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-sm font-semibold text-emerald-300 flex items-center gap-2">
+                  <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                  Lado en Pantalla y Coordenadas 3D de Personajes
+                </label>
+
+                ${activeCharsForScene.length >= 2 ? `
+                  <button type="button" onclick="swapTwoCharacterSides('${scene.id}')"
+                    class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/50 transition cursor-pointer">
+                    ⇄ Intercambiar Lados (A ↔ B)
+                  </button>
+                ` : ''}
+              </div>
+
+              ${activeCharsForScene.length === 0 ? `
+                <p class="text-xs text-slate-400 italic">Sube o activa personajes en la Bóveda arriba para elegir en qué lado (Izquierda / Centro / Derecha) y coordenada X/Y/Z va cada uno.</p>
+              ` : `
+                <div class="space-y-3">
+                  ${activeCharsForScene.map((char, idx) => {
+                    const roleLetter = String.fromCharCode(65 + idx);
+                    const cb = df.characterBlocks[char.id] || createDefaultDirectorCharacterBlock();
+                    return `
+                      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/25 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-graphite/60 pb-2">
+                          <div class="flex items-center gap-2">
+                            <img src="${char.thumbUrl || char.dataUrl}" alt="${escapeHtml(char.name)}" class="w-7 h-7 rounded-md object-cover border border-emerald-500/40">
+                            <span class="text-xs font-bold text-emerald-300">Personaje ${roleLetter} (Referencia ${idx + 1}): ${escapeHtml(char.name || 'Sin nombre')}</span>
+                          </div>
+                          <span class="text-[10px] font-mono text-slate-400 bg-obsidian px-2 py-0.5 rounded border border-graphite">REF ${idx + 1}</span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                          <span class="text-[11px] font-semibold text-slate-300 block">¿En qué lado de la escena va ${escapeHtml(char.name || 'este personaje')}? (Eje X)</span>
+                          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                            ${sideButtons.map(sb => {
+                              const isSelected = cb.coordX === sb.v && !cb.coordXCustom.trim();
+                              return `
+                                <button type="button" onclick="setSceneCharSideX('${scene.id}', '${char.id}', '${sb.v}')"
+                                  class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-emerald-500 text-obsidian border-emerald-400 shadow-sm shadow-emerald-500/30'
+                                      : 'bg-obsidian text-slate-300 border-graphite hover:border-emerald-500/50'
+                                  }">
+                                  ${sb.short}
+                                </button>
+                              `;
+                            }).join('')}
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Coordenada X Exacta (Opcional)</label>
+                            <input id="dir-char-xcustom-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.coordXCustom)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordXCustom', this.value)" placeholder="Ej: -35% / detrás mesa" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Eje Y (Altura)</label>
+                            <select id="dir-char-y-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordY', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                              ${yOptions.map(o => `<option value="${o.v}" ${cb.coordY === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                            </select>
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Eje Z (Profundidad)</label>
+                            <select id="dir-char-z-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordZ', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                              ${zOptions.map(o => `<option value="${o.v}" ${cb.coordZ === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                            </select>
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Rotación (Yaw)</label>
+                            <select id="dir-char-yaw-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'yaw', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                              ${yawOptions.map(o => `<option value="${o.v}" ${cb.yaw === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Mirando hacia (Eye-Line)</label>
+                            <input id="dir-char-look-${scene.id}-${char.id}" type="text" list="dir-lookat-list-${scene.id}" value="${escapeHtml(cb.lookAt)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'lookAt', this.value)" placeholder="Ej: Cámara / Personaje B / Objeto" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Outfit / Peinado (Vacío = Igual a Ref ${idx + 1})</label>
+                            <input id="dir-char-outfit-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.outfitOverride)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'outfitOverride', this.value)" placeholder="Mantener igual que la Referencia ${idx + 1}" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Pose Orgánica, Peso y Manos</label>
+                            <input id="dir-char-pose-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.poseAction)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'poseAction', this.value)" placeholder="Ej: Peso en pierna derecha, mano izquierda señala..." class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                          </div>
+
+                          <div class="space-y-1">
+                            <label class="text-[10px] font-semibold text-slate-400">Expresión Facial y Microexpresión</label>
+                            <input id="dir-char-face-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.facialExpr)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'facialExpr', this.value)" placeholder="Ej: Sonrisa genuina leve, ceja ligeramente alzada" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSceneDirectorDrawerHtml(scene, activeCharsForScene) {
+      const df = ensureSceneDirectorFields(scene, activeCharsForScene);
+
+      return `
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-amber-500/35 space-y-5">
+          <div class="flex items-center justify-between border-b border-amber-900/40 pb-2">
+            <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Ajustes Avanzados: Óptica, Iluminación, Fondo 3D & Actuación (${escapeHtml(scene.title)})</span>
+            <button type="button" onclick="clearSceneDirectorFields('${scene.id}')" class="text-[11px] text-slate-400 hover:text-red-400 transition">Reiniciar Campos</button>
+          </div>
+
+          <datalist id="dir-optics-list-${scene.id}">
+            <option value="Lente 50mm f/2.8, foco principal en Z2 y suave desenfoque en Z1/Z3">
+            <option value="Lente 35mm f/2.0, gran angular cinematográfico con profundidad espacial">
+            <option value="Lente 85mm f/1.8, retrato con compresión óptica y bokeh suave">
+            <option value="Lente 24mm f/4.0, ángulo amplio de contexto completo">
+          </datalist>
+
+          <div class="p-3 rounded-xl bg-obsidian/70 border border-graphite/80 space-y-3">
+            <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wide">A. Estilo Visual, Iluminación, Óptica y Escenario</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Estilo de Render</label>
+                <select id="dir-style-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'renderStyle', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="reference_exact" ${df.renderStyle === 'reference_exact' ? 'selected' : ''}>Fiel a la Referencia (Original)</option>
+                  <option value="3d_cgi_aaa" ${df.renderStyle === '3d_cgi_aaa' ? 'selected' : ''}>3D CGI Cinematográfico (PBR/SSS)</option>
+                  <option value="2d_anime_clean" ${df.renderStyle === '2d_anime_clean' ? 'selected' : ''}>Anime / Cómic 2D Cel-Shading</option>
                 </select>
               </div>
 
-              ${df.compositionFormat === 'custom_panels' ? `
-                <div>
-                  <select id="scene-custom-pcount-${scene.id}" onchange="setSceneCustomPanelCount('${scene.id}', this.value)"
-                    class="w-full bg-charcoal border border-graphite rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
-                    ${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${panelCount === n ? 'selected' : ''}>${n} Viñetas en 1 Página</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <select id="scene-custom-playout-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'customPanelLayout', this.value)"
-                    class="w-full bg-charcoal border border-graphite rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-cyan-500 cursor-pointer">
-                    <option value="vertical_webtoon" ${df.customPanelLayout === 'vertical_webtoon' ? 'selected' : ''}>Tira Vertical (Webtoon)</option>
-                    <option value="comic_grid" ${df.customPanelLayout === 'comic_grid' ? 'selected' : ''}>Cuadrícula Cómic (2 Columnas)</option>
-                    <option value="dynamic_asymmetric" ${df.customPanelLayout === 'dynamic_asymmetric' ? 'selected' : ''}>Asimétrica Dinámica (Manga)</option>
-                  </select>
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Iluminación de Escena</label>
+                <select id="dir-light-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'lightingMode', this.value, true)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="studio_3point" ${df.lightingMode === 'studio_3point' ? 'selected' : ''}>Estudio 3 Puntos Limpia (Key/Fill/Rim)</option>
+                  <option value="soft_natural" ${df.lightingMode === 'soft_natural' ? 'selected' : ''}>Luz Suave Natural / Difusa</option>
+                  <option value="dramatic_rim" ${df.lightingMode === 'dramatic_rim' ? 'selected' : ''}>Dramática + Luz de Recorte (Rim)</option>
+                  <option value="custom" ${df.lightingMode === 'custom' ? 'selected' : ''}>Personalizada</option>
+                </select>
+              </div>
+
+              ${df.lightingMode === 'custom' ? `
+                <div class="space-y-1 sm:col-span-2 lg:col-span-3">
+                  <label class="text-[11px] font-semibold text-slate-400">Iluminación Personalizada</label>
+                  <input id="dir-light-custom-${scene.id}" type="text" value="${escapeHtml(df.lightingCustom)}" oninput="updateSceneDirectorField('${scene.id}', 'lightingCustom', this.value)" placeholder="Ej: Luz cálida de atardecer lateral con reflejo azulado suave..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
                 </div>
               ` : ''}
+
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Óptica / Lente Virtual</label>
+                <input id="dir-optics-${scene.id}" type="text" list="dir-optics-list-${scene.id}" value="${escapeHtml(df.opticsLens)}" oninput="updateSceneDirectorField('${scene.id}', 'opticsLens', this.value)" placeholder="Ej: Lente 50mm f/2.8, foco en Z2 y suave desenfoque Z1/Z3" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Profundidad de Campo</label>
+                <input id="dir-depth-${scene.id}" type="text" value="${escapeHtml(df.depth)}" oninput="updateSceneDirectorField('${scene.id}', 'depth', this.value)" placeholder="Ej: Foco nítido en rostro Z2" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold text-slate-400">Modo de Fondo</label>
+                <select id="dir-bgmode-${scene.id}" onchange="updateSceneDirectorField('${scene.id}', 'backgroundMode', this.value, true)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                  <option value="pure_white" ${df.backgroundMode === 'pure_white' ? 'selected' : ''}>Estudio Blanco Puro (#FFFFFF)</option>
+                  <option value="white_contact_ao" ${df.backgroundMode === 'white_contact_ao' ? 'selected' : ''}>Blanco (#FFFFFF) + Sombra de Contacto</option>
+                  <option value="custom_env" ${df.backgroundMode === 'custom_env' ? 'selected' : ''}>Entorno / Escenario Descrito</option>
+                </select>
+              </div>
+
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Descripción del Escenario ${df.backgroundMode === 'custom_env' ? '(Activo en Z3)' : '(Solo si eliges Entorno Descrito)'}</label>
+                <input id="dir-bgdesc-${scene.id}" type="text" value="${escapeHtml(df.backgroundDesc)}" oninput="updateSceneDirectorField('${scene.id}', 'backgroundDesc', this.value)" ${df.backgroundMode !== 'custom_env' ? 'disabled' : ''} placeholder="Ej: Estudio minimalista iluminado, cafetería moderna desenfocada en Z3..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500 disabled:opacity-40">
+              </div>
             </div>
 
-            ${panelCount >= 2 ? `
-              <div class="pt-3 border-t border-graphite/60 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-cyan-200">Guion por Viñeta (${panelCount} Viñetas en esta página)</span>
-                  <button type="button" onclick="autoSplitSceneIntoPanelsWithAI('${scene.id}')" ${df.isSplittingPanels ? 'disabled' : ''}
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-300 text-[11px] font-bold border border-cyan-700/50 transition cursor-pointer disabled:opacity-50">
-                    ${df.isSplittingPanels ? `
-                      <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                      <span>Desglosando...</span>
-                    ` : `
-                      <span>✨ Desglosar Idea en ${panelCount} Viñetas con IA</span>
-                    `}
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  ${df.templatePanels.slice(0, panelCount).map((p, pIdx) => `
-                    <div class="p-3 rounded-xl bg-slate-950/90 border border-graphite space-y-2">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider">Viñeta ${pIdx + 1}</span>
-                        <select id="panel-shot-${scene.id}-${pIdx}" onchange="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'shotType', this.value)"
-                          class="bg-obsidian border border-graphite rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-500">
-                          ${shotOptions.map(sOpt => `<option value="${sOpt}" ${p.shotType === sOpt ? 'selected' : ''}>Plano: ${sOpt}</option>`).join('')}
-                        </select>
-                      </div>
-                      <input id="panel-action-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.action)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'action', this.value)" placeholder="¿Qué pasa en la viñeta ${pIdx + 1}?" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
-                      <input id="panel-pos-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.charPositions)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'charPositions', this.value)" placeholder="Lados en viñeta ${pIdx + 1} (ej: Pers. A Izq / Pers. B Der)" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
-                      <input id="panel-dlg-${scene.id}-${pIdx}" type="text" value="${escapeHtml(p.dialogue)}" oninput="updateSceneTemplatePanel('${scene.id}', ${pIdx}, 'dialogue', this.value)" placeholder='Diálogo / SFX (ej: Dayana dice "¡Mira!")' class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-cyan-500">
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input type="checkbox" ${df.identityLock ? 'checked' : ''} onchange="updateSceneDirectorField('${scene.id}', 'identityLock', this.checked)" class="accent-amber-500 rounded">
+                <span>Bloqueo Biométrico y Separación Estricta de Identidad (Zero Face-Bleeding)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input type="checkbox" ${df.organicActing ? 'checked' : ''} onchange="updateSceneDirectorField('${scene.id}', 'organicActing', this.checked)" class="accent-amber-500 rounded">
+                <span>Actuación Orgánica Anti-Maniquí (Contrapposto, FACS, Manos Naturales)</span>
+              </label>
+            </div>
           </div>
 
-          <!-- UBICACIÓN, LADO EN PANTALLA Y COORDENADAS 3D POR PERSONAJE -->
-          <div class="p-4 rounded-xl bg-obsidian/80 border border-emerald-500/30 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-sm font-semibold text-emerald-300 flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                </svg>
-                Lado en Pantalla y Coordenadas 3D de Personajes
-              </label>
-
-              ${activeCharsForScene.length >= 2 ? `
-                <button type="button" onclick="swapTwoCharacterSides('${scene.id}')"
-                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/50 transition cursor-pointer">
-                  ⇄ Intercambiar Lados (A ↔ B)
-                </button>
-              ` : ''}
-            </div>
-
-            ${activeCharsForScene.length === 0 ? `
-              <p class="text-xs text-slate-400 italic">Sube o activa personajes en la Bóveda arriba para elegir en qué lado (Izquierda / Centro / Derecha) y coordenada X/Y/Z va cada uno.</p>
-            ` : `
-              <div class="space-y-3">
-                ${activeCharsForScene.map((char, idx) => {
-                  const roleLetter = String.fromCharCode(65 + idx);
-                  const cb = df.characterBlocks[char.id] || createDefaultDirectorCharacterBlock();
-                  return `
-                    <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/25 space-y-3">
-                      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-graphite/60 pb-2">
-                        <div class="flex items-center gap-2">
-                          <img src="${char.thumbUrl || char.dataUrl}" alt="${escapeHtml(char.name)}" class="w-7 h-7 rounded-md object-cover border border-emerald-500/40">
-                          <span class="text-xs font-bold text-emerald-300">Personaje ${roleLetter} (Referencia ${idx + 1}): ${escapeHtml(char.name || 'Sin nombre')}</span>
-                        </div>
-                        <span class="text-[10px] font-mono text-slate-400 bg-obsidian px-2 py-0.5 rounded border border-graphite">REF ${idx + 1}</span>
-                      </div>
-
-                      <div class="space-y-1.5">
-                        <span class="text-[11px] font-semibold text-slate-300 block">¿En qué lado de la escena va ${escapeHtml(char.name || 'este personaje')}? (Eje X)</span>
-                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                          ${sideButtons.map(sb => {
-                            const isSelected = cb.coordX === sb.v && !cb.coordXCustom.trim();
-                            return `
-                              <button type="button" onclick="setSceneCharSideX('${scene.id}', '${char.id}', '${sb.v}')"
-                                class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                                  isSelected
-                                    ? 'bg-emerald-500 text-obsidian border-emerald-400 shadow-sm shadow-emerald-500/30'
-                                    : 'bg-obsidian text-slate-300 border-graphite hover:border-emerald-500/50'
-                                }">
-                                ${sb.short}
-                              </button>
-                            `;
-                          }).join('')}
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Coordenada X Exacta (Opcional)</label>
-                          <input id="dir-char-xcustom-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.coordXCustom)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordXCustom', this.value)" placeholder="Ej: -35% / detrás mesa" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Eje Y (Altura)</label>
-                          <select id="dir-char-y-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordY', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                            ${yOptions.map(o => `<option value="${o.v}" ${cb.coordY === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
-                          </select>
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Eje Z (Profundidad)</label>
-                          <select id="dir-char-z-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'coordZ', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                            ${zOptions.map(o => `<option value="${o.v}" ${cb.coordZ === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
-                          </select>
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Rotación (Yaw)</label>
-                          <select id="dir-char-yaw-${scene.id}-${char.id}" onchange="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'yaw', this.value)" class="w-full bg-obsidian border border-graphite rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                            ${yawOptions.map(o => `<option value="${o.v}" ${cb.yaw === o.v ? 'selected' : ''}>${o.l}</option>`).join('')}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Mirando hacia (Eye-Line)</label>
-                          <input id="dir-char-look-${scene.id}-${char.id}" type="text" list="dir-lookat-list-${scene.id}" value="${escapeHtml(cb.lookAt)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'lookAt', this.value)" placeholder="Ej: Cámara / Personaje B / Objeto" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Outfit / Peinado (Vacío = Igual a Ref ${idx + 1})</label>
-                          <input id="dir-char-outfit-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.outfitOverride)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'outfitOverride', this.value)" placeholder="Mantener igual que la Referencia ${idx + 1}" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Pose Orgánica, Peso y Manos</label>
-                          <input id="dir-char-pose-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.poseAction)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'poseAction', this.value)" placeholder="Ej: Peso en pierna derecha, mano izquierda señala..." class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                        </div>
-
-                        <div class="space-y-1">
-                          <label class="text-[10px] font-semibold text-slate-400">Expresión Facial y Microexpresión</label>
-                          <input id="dir-char-face-${scene.id}-${char.id}" type="text" value="${escapeHtml(cb.facialExpr)}" oninput="updateSceneDirectorCharField('${scene.id}', '${char.id}', 'facialExpr', this.value)" placeholder="Ej: Sonrisa genuina leve, ceja ligeramente alzada" class="w-full bg-obsidian border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
+          <div class="p-3 rounded-xl bg-obsidian/70 border border-graphite/80 space-y-3">
+            <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wide">B. Acción Global, Interacción Espacial y Actuación</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Acción Principal de la Escena</label>
+                <input id="dir-action-${scene.id}" type="text" value="${escapeHtml(df.action)}" oninput="updateSceneDirectorField('${scene.id}', 'action', this.value)" placeholder="Ej: Elsa gira hacia Jade con curiosidad..." class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
               </div>
-            `}
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Interacción Espacial / Dinámica Física entre Personajes</label>
+                <input id="dir-interaction-${scene.id}" type="text" value="${escapeHtml(df.spatialInteraction)}" oninput="updateSceneDirectorField('${scene.id}', 'spatialInteraction', this.value)" placeholder="Ej: Personaje A gira el torso hacia B señalando algo mientras B se inclina con curiosidad" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+              <div class="space-y-1 sm:col-span-2">
+                <label class="text-[11px] font-semibold text-slate-400">Atmósfera Emocional (Solo Actuación Visual)</label>
+                <input id="dir-feeling-${scene.id}" type="text" value="${escapeHtml(df.feeling)}" oninput="updateSceneDirectorField('${scene.id}', 'feeling', this.value)" placeholder="Ej: Complicidad alegre y espontánea" class="w-full bg-obsidian border border-graphite rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+              </div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-[11px] text-emerald-300">
+            <strong>Regla Absoluta Activa:</strong> Jamás se renderizan globos de diálogo, nubes de pensamiento, onomatopeyas ni texto en ninguna fase.
           </div>
         </div>
       `;
@@ -1751,6 +2007,13 @@ Reglas de valores permitidos:
       `;
     }
 
+    function collapseAllSceneManualPanels() {
+      state.scenes.forEach(s => {
+        s.showSpatialPanel = false;
+        s.showDirectorDrawer = false;
+      });
+    }
+
     function handleMasterPromptUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -1764,8 +2027,10 @@ Reglas de valores permitidos:
         }
         state.importedMasterPrompt.name = file.name;
         state.importedMasterPrompt.content = rawText;
+        collapseAllSceneManualPanels();
         renderMasterPromptSection();
-        showToast(`Master Prompt "${file.name}" importado correctamente.`, 'success');
+        renderScenes();
+        showToast(`Master Prompt "${file.name}" importado. Opciones manuales ocultadas en modo automático IA.`, 'success');
       };
       reader.onerror = function() {
         showToast('No se pudo leer el archivo del Master Prompt.', 'error');
@@ -1780,11 +2045,16 @@ Reglas de valores permitidos:
     }
 
     function updateMasterPromptManual(value) {
+      const hadContent = Boolean(state.importedMasterPrompt.content && state.importedMasterPrompt.content.trim());
       state.importedMasterPrompt.content = value;
       if (!state.importedMasterPrompt.name && value.trim()) {
         state.importedMasterPrompt.name = 'Texto Manual';
       } else if (!value.trim()) {
         state.importedMasterPrompt.name = '';
+      }
+      if (!hadContent && value.trim()) {
+        collapseAllSceneManualPanels();
+        renderScenes();
       }
     }
 
@@ -1858,14 +2128,29 @@ Reglas de valores permitidos:
       revokeObjectUrlSafe(char.modifiedPreviewBlobUrl);
     }
 
-    function revokeSceneUrls(scene) {
-      if (!scene || !scene.generatedVariations) return;
-      scene.generatedVariations.forEach(v => {
-        revokeObjectUrlSafe(v.dataUrl);
-        if (v.previewUrl !== v.dataUrl) {
-          revokeObjectUrlSafe(v.previewUrl);
+    function revokeVariationItemUrls(v) {
+      if (!v) return;
+      revokeObjectUrlSafe(v.dataUrl);
+      if (v.previewUrl !== v.dataUrl) {
+        revokeObjectUrlSafe(v.previewUrl);
+      }
+      if (v.previousVersion) {
+        revokeObjectUrlSafe(v.previousVersion.dataUrl);
+        if (v.previousVersion.previewUrl !== v.previousVersion.dataUrl) {
+          revokeObjectUrlSafe(v.previousVersion.previewUrl);
         }
-      });
+      }
+    }
+
+    function revokeVariationListUrls(list) {
+      if (!Array.isArray(list)) return;
+      list.forEach(v => revokeVariationItemUrls(v));
+    }
+
+    function revokeSceneUrls(scene) {
+      if (!scene) return;
+      revokeVariationListUrls(scene.generatedVariations);
+      revokeVariationListUrls(scene.previousVariations);
     }
 
     function yieldMainThreadFrame() {
@@ -2406,10 +2691,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `1. PRIMARY IDENTITY AUTHORITY: The FIRST uploaded Vault reference image(s) and their <character_blueprint> XML remain the 100% absolute source of truth for faces, hair, colors, clothing, footwear, left/right asymmetry, and art style. NEVER let the previous generated frame cause visual drift, color shifts, or garment mutations.\n` +
         `2. PRIMARY ACTION AUTHORITY: The user's NEW CHARACTER ACTION & DIALOGUE above is what happens NOW. Visibly advance the pose, gesture, expression, and camera framing to match the NEW action — DO NOT freeze or duplicate the previous frame identically.\n` +
         `3. CONTINUITY ANCHOR ONLY: Use the forensic analysis and the trailing previous-frame image ONLY to preserve logical spatial placement (left/right positions, facing continuity), emotional transition, and natural physical follow-through from the previous beat.\n` +
-        `4. ANTI-GARBAGE & ANTI-HALLUCINATION LOCKS:\n` +
-        `   - NEVER copy, repeat, or bleed old speech bubbles, old thought bubbles, or old text from the previous frame.\n` +
+        `4. ANTI-GARBAGE, ANTI-HALLUCINATION & ABSOLUTE ZERO-TEXT LOCKS:\n` +
+        `   - ABSOLUTE INVIOLABLE RULE: NEVER render ANY speech bubbles, dialogue balloons, thought clouds, narration boxes, captions, onomatopoeias, SFX, letters, or written text of any kind anywhere in the image.\n` +
         `   - NEVER invent background rooms, furniture, props, or extra characters not explicitly present in the active Vault elements.\n` +
-        `   - Keep 100% solid pure white background (#FFFFFF) strictly intact.\n` +
+        `   - Keep 100% solid pure white background (#FFFFFF) strictly intact unless a custom environment was explicitly requested.\n` +
         forensicBlock +
         `[TRAILING IMAGE BELOW IS PREVIOUS FRAME CONTINUITY REFERENCE ONLY — ADVANCE TO NEW ACTION ABOVE]:`;
 
@@ -2725,7 +3010,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           `2. BODY PROPORTION ADJUSTMENTS: Adjust body proportions based on these target levels: ${bodyModPrompt}.\n` +
           `3. WARDROBE & CLOTHING: ${wardrobePrompt}.\n` +
           `4. FORMAT & LAYOUT: Preserve the exact same character sheet layout/pose and clean solid white background (#FFFFFF).\n` +
-          `5. DO NOT GENERATE FROM SCRATCH: Keep character identity, face, and art style 100% identical to the reference image, modifying only the requested physical body proportions and garment details.`;
+          `5. DO NOT GENERATE FROM SCRATCH: Keep character identity, face, and art style 100% identical to the reference image, modifying only the requested physical body proportions and garment details.\n` +
+          `6. ABSOLUTE ZERO-TEXT & ZERO-BUBBLE LOCK: NEVER render ANY text, labels, letters, captions, speech bubbles, thought clouds, SFX, or watermarks anywhere in the image.`;
 
         const targetSize = normalizeImageSize(state.globalImageSize);
         const imageResult = await requestGeminiImageWithCascade(
@@ -3089,7 +3375,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           `2. ABSOLUTE ZERO HUMAN / CHARACTER LOCK (MANDATORY): DO NOT DRAW ANY PEOPLE, GIRLS, WOMEN, BOYS, MEN, ANIME FACES, EYES, HAIR, HANDS, CLOTHES, OR HUMAN BODIES! The reference images provided are ONLY to copy their 2D digital art rendering technique, line weight, shading method, and color palette.\n` +
           `3. FORMAT: ${formatPromptInstruction}\n` +
           `4. BACKGROUND: 100% Solid Pure Clean White Background (#FFFFFF) with NO room, NO walls, NO floors, NO scenery.\n` +
-          `5. EXPLICIT SUBJECT CONSTRAINTS: Draw EXCLUSIVELY "${wishText}". If "${wishText}" is an object, plush, animal, or item (e.g. "un corazon de peluche"), render ONLY that item isolated on white. DO NOT place it in a character's hand, DO NOT draw a character holding it, and DO NOT render any character nearby. ONLY draw the item itself!`;
+          `5. EXPLICIT SUBJECT CONSTRAINTS: Draw EXCLUSIVELY "${wishText}". If "${wishText}" is an object, plush, animal, or item (e.g. "un corazon de peluche"), render ONLY that item isolated on white. DO NOT place it in a character's hand, DO NOT draw a character holding it, and DO NOT render any character nearby. ONLY draw the item itself!\n` +
+          `6. ABSOLUTE ZERO-TEXT & ZERO-BUBBLE LOCK: NEVER render ANY text, labels, letters, captions, speech bubbles, thought clouds, SFX, or watermarks anywhere in the image.`;
 
         const targetSize = normalizeImageSize(state.globalImageSize);
         const wishAspectRatio = state.wishFormat === 'design_sheet' ? "16:9" : "1:1";
@@ -3186,6 +3473,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         continuitySource: null,
         directorFields: null,
         showDirectorDrawer: false,
+        showSpatialPanel: false,
+        manualSpatialOverride: false,
+        lastAnalyzedPrompt: '',
+        aiUndoStack: [],
+        previousVariations: [],
         generatedVariations: [],
         isGenerating: false
       };
@@ -3254,6 +3546,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         },
         directorFields: null,
         showDirectorDrawer: false,
+        showSpatialPanel: false,
+        manualSpatialOverride: false,
+        lastAnalyzedPrompt: '',
+        aiUndoStack: [],
+        previousVariations: [],
         generatedVariations: [],
         isGenerating: false
       };
@@ -3491,17 +3788,24 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                   Idea o Acción del Personaje para ${escapeHtml(scene.title)} <span class="text-emerald-400">*</span>
                 </label>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[11px] text-slate-500 font-normal hidden xl:inline">Soporta diálogos "..." y pensamientos "..."</span>
+                  <span class="text-[11px] text-emerald-400/80 font-medium hidden xl:inline">Regla Absoluta: 0% Texto · Sin globos ni nubes</span>
                   <button type="button" onclick="analyzeAndFillSceneWithAI('${scene.id}')" ${scene.isAnalyzingIdea ? 'disabled' : ''}
-                    title="Analiza tu idea (incluso si es breve o vaga) guiándose por el Master Prompt y los ajustes actuales para rellenar todos los campos de esta escena"
+                    title="Analiza tu idea (ej: 'Elsa está a la izquierda del lienzo') guiándose por el Master Prompt y ubica personajes y cámara automáticamente"
                     class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg border transition cursor-pointer bg-gradient-to-r from-cyan-600/90 to-emerald-600/90 hover:from-cyan-500 hover:to-emerald-500 text-obsidian border-emerald-400/60 shadow-md shadow-emerald-500/15 disabled:opacity-50">
                     ${scene.isAnalyzingIdea ? `
                       <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                      <span>Analizando y Llenando...</span>
+                      <span>Analizando...</span>
                     ` : `
-                      <span>✨ Analizar Idea y Llenar Campos (IA)</span>
+                      <span>✨ Analizar Idea (IA)</span>
                     `}
                   </button>
+                  ${Array.isArray(scene.aiUndoStack) && scene.aiUndoStack.length > 0 ? `
+                    <button type="button" onclick="revertSceneAIAnalysis('${scene.id}')"
+                      title="Revertir los cambios generados por la IA en tu texto y campos"
+                      class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg border transition cursor-pointer bg-amber-950/70 hover:bg-amber-900/80 text-amber-300 border-amber-500/50">
+                      <span>↩️ Revertir IA</span>
+                    </button>
+                  ` : ''}
                   <button type="button" onclick="toggleSceneDirectorDrawer('${scene.id}')"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-lg border transition cursor-pointer ${
                       scene.showDirectorDrawer
@@ -3515,7 +3819,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
               </div>
               <textarea id="scene-prompt-${scene.id}" rows="3" 
                 oninput="updateScenePrompt('${scene.id}', this.value)"
-                placeholder='Ejemplo: Dayana dice "¡Hola a todos!" mientras sostiene un corazón de peluche. Luego piensa "Espero que funcione..."'
+                placeholder='Ejemplo: Elsa está a la izquierda del lienzo observando con intriga hacia Jade que está a la derecha con una sonrisa confiada.'
                 class="w-full bg-obsidian/90 border border-graphite rounded-xl p-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all resize-none">${escapeHtml(scene.prompt)}</textarea>
 
               ${scene.showDirectorDrawer && scene.directorFields ? renderSceneDirectorDrawerHtml(scene, activeCharsForScene) : ''}
@@ -3524,7 +3828,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                 <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                <span><strong>Protecciones Activas:</strong> 1. Los diálogos ("...") se encierran en globos de diálogo. 2. Los pensamientos ("...") se encierran en nubes de pensamiento. 3. Los planos de cámara no distorsionan rostro ni detalles. 4. Bloqueo cromático 1:1.</span>
+                <span><strong>Protecciones Activas:</strong> 1. <strong>REGLA ABSOLUTA CERO TEXTO:</strong> Jamás se renderizan globos de diálogo, nubes de pensamiento, onomatopeyas ni texto en ninguna fase. 2. Comprensión espacial automática por IA (ej. "Elsa está a la izquierda"). 3. Los planos de cámara no distorsionan rostro ni detalles. 4. Bloqueo cromático 1:1.</span>
               </div>
             </div>
 
@@ -3744,12 +4048,23 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       if (!scene.generatedVariations || scene.generatedVariations.length === 0) {
         return '';
       }
+      const hasPrevBatch = Array.isArray(scene.previousVariations) && scene.previousVariations.length > 0;
       return `
         <div class="space-y-4 pt-6">
-          <h3 class="text-lg font-bold text-white flex items-center gap-2 border-b border-graphite/40 pb-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            Resultados Generados para ${escapeHtml(scene.title)}
-          </h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-graphite/40 pb-2">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Resultados Generados para ${escapeHtml(scene.title)}
+            </h3>
+
+            ${hasPrevBatch ? `
+              <button type="button" onclick="revertSceneVariations('${scene.id}')"
+                title="Volver a las variaciones generadas anteriormente"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 text-xs font-bold border border-amber-600/50 transition cursor-pointer">
+                <span>↩️ Revertir Variaciones Anteriores</span>
+              </button>
+            ` : ''}
+          </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             ${scene.generatedVariations.map(varItem => renderVariationCardHtml(scene.id, varItem)).join('')}
