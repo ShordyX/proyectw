@@ -80,29 +80,47 @@
 <body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500/30 selection:text-emerald-300">
 
   <header class="border-b border-graphite/60 bg-obsidian/80 sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-cyan-500 to-purple-500 flex items-center justify-center font-bold text-obsidian shadow-lg shadow-emerald-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-cyan-500 to-purple-500 flex items-center justify-center font-bold text-obsidian shadow-lg shadow-emerald-500/20 shrink-0">
           <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
           </svg>
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-base font-bold tracking-tight text-white flex items-center gap-2">
-            Bóveda & AI Studio
-            <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Aislamiento de Objetos + Modificación IA + HD Vault</span>
+            <span class="truncate">Bóveda & AI Studio</span>
+            <span class="hidden sm:inline-block text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 truncate">Aislamiento de Objetos + Modificación IA + HD Vault</span>
           </h1>
         </div>
       </div>
       
-      <div class="flex items-center gap-3 text-xs text-slate-400">
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-charcoal/90 border border-amber-500/30 shadow-md" title="Resolución nativa global para Modificación IA en Bóveda, Deseos y escenas sin ajuste manual">
+      <div class="flex items-center gap-2 sm:gap-3 text-xs text-slate-400 shrink-0">
+        <div id="header-global-res-box" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-charcoal/90 border border-amber-500/30 shadow-md" title="Resolución nativa global para Modificación IA en Bóveda, Deseos y escenas sin ajuste manual">
           <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 hidden md:inline">Resolución Global:</span>
           <div id="global-resolution-controls" class="flex items-center gap-1">
             <!-- Rendered dynamically by JS -->
           </div>
         </div>
-        <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-graphite/40 border border-graphite">
+
+        <div class="inline-flex items-center p-1 rounded-xl bg-charcoal/90 border border-graphite shadow-md gap-1">
+          <button type="button" id="btn-nav-boveda" onclick="switchStudioView('boveda')" title="Ver Bóveda & AI Studio (mantiene posición y datos exactos)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-500 text-obsidian shadow-sm shadow-emerald-500/30">
+            <span>1. Bóveda</span>
+          </button>
+          <button type="button" id="btn-nav-prueba2" onclick="switchStudioView('prueba2')" title="Cargar Prueba2.html dentro de esta misma página sin perder tu progreso"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-transparent text-slate-300 hover:text-cyan-300">
+            <span>2. Prueba 2</span>
+          </button>
+          <button type="button" id="btn-reload-prueba2" onclick="reloadPrueba2Frame()" title="Recargar Prueba2.html"
+            class="hidden p-1 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-obsidian/80 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+          </button>
+        </div>
+
+        <span class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-graphite/40 border border-graphite">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           Candado Antidistorsión + Deseos Aislados
         </span>
@@ -110,7 +128,18 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow space-y-12">
+  <section id="prueba2-host-view" inert class="fixed top-16 left-0 right-0 bottom-0 flex flex-col bg-obsidian invisible pointer-events-none opacity-0 -z-10">
+    <div id="prueba2-loading-overlay" class="hidden absolute inset-0 z-20 bg-obsidian/95 flex flex-col items-center justify-center gap-3 text-slate-300">
+      <svg class="w-8 h-8 animate-spin text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <span class="text-xs font-semibold tracking-wide text-cyan-300">Cargando Prueba2.html dentro de la página...</span>
+    </div>
+    <iframe id="prueba2-iframe" title="Prueba 2" tabindex="-1" class="w-full h-full border-0 bg-obsidian"></iframe>
+  </section>
+
+  <main id="main-studio-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow space-y-12">
 
     <!-- SECTION 1: BOVEDA DE RECURSOS -->
     <section id="boveda-section" class="space-y-6">
@@ -2066,13 +2095,799 @@ Reglas de valores permitidos:
       showToast('Master Prompt eliminado de la sesión.', 'info');
     }
 
-    window.onload = function() {
+    const PAGE_PERSIST_DB_NAME = 'boveda_ai_studio_persist_v1';
+    const PAGE_PERSIST_STORE = 'snapshots';
+    const PAGE_SCROLL_STORAGE_KEY = 'boveda_scroll_state_' + window.location.pathname;
+    const PAGE_TAB_STORAGE_KEY = 'boveda_tab_session_' + window.location.pathname;
+    const PAGE_RETURN_FLAG_KEY = 'boveda_returning_state_' + window.location.pathname;
+
+    let currentStudioView = 'boveda';
+    let savedLiveBovedaViewport = null;
+    let savedLivePrueba2Scroll = { winX: 0, winY: 0, innerScrolls: [] };
+
+    function getTabPersistId() {
+      try {
+        let tabId = sessionStorage.getItem(PAGE_TAB_STORAGE_KEY);
+        if (!tabId) {
+          tabId = 'tab_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
+          sessionStorage.setItem(PAGE_TAB_STORAGE_KEY, tabId);
+        }
+        return tabId;
+      } catch (err) {
+        return 'default_tab_' + window.location.pathname;
+      }
+    }
+
+    function openPersistDatabase() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB no disponible'));
+          return;
+        }
+        const request = indexedDB.open(PAGE_PERSIST_DB_NAME, 1);
+        request.onupgradeneeded = function(event) {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(PAGE_PERSIST_STORE)) {
+            db.createObjectStore(PAGE_PERSIST_STORE, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = function(event) {
+          resolve(event.target.result);
+        };
+        request.onerror = function(event) {
+          reject(event.target.error || new Error('Error abriendo IndexedDB'));
+        };
+      });
+    }
+
+    function idbPutSnapshot(record) {
+      return openPersistDatabase().then(db => {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(PAGE_PERSIST_STORE, 'readwrite');
+          const store = tx.objectStore(PAGE_PERSIST_STORE);
+          store.put(record);
+          tx.oncomplete = () => {
+            db.close();
+            resolve(true);
+          };
+          tx.onerror = () => {
+            const err = tx.error;
+            db.close();
+            reject(err);
+          };
+        });
+      });
+    }
+
+    function idbGetSnapshot(id) {
+      return openPersistDatabase().then(db => {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(PAGE_PERSIST_STORE, 'readonly');
+          const store = tx.objectStore(PAGE_PERSIST_STORE);
+          const req = store.get(id);
+          req.onsuccess = () => {
+            const val = req.result || null;
+            db.close();
+            resolve(val);
+          };
+          req.onerror = () => {
+            const err = req.error;
+            db.close();
+            reject(err);
+          };
+        });
+      });
+    }
+
+    function idbCleanupExpiredSnapshots(maxAgeMs = 172800000) {
+      return openPersistDatabase().then(db => {
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(PAGE_PERSIST_STORE, 'readwrite');
+            const store = tx.objectStore(PAGE_PERSIST_STORE);
+            const req = store.openCursor();
+            const cutoff = Date.now() - maxAgeMs;
+            req.onsuccess = (e) => {
+              const cursor = e.target.result;
+              if (cursor) {
+                if (cursor.value && typeof cursor.value.updatedAt === 'number' && cursor.value.updatedAt < cutoff) {
+                  cursor.delete();
+                }
+                cursor.continue();
+              }
+            };
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => {
+              db.close();
+              resolve();
+            };
+          } catch (_) {
+            db.close();
+            resolve();
+          }
+        });
+      }).catch(() => {});
+    }
+
+    async function urlToPersistableRecord(url) {
+      if (!url || typeof url !== 'string') return null;
+      if (url.startsWith('blob:')) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const blob = await res.blob();
+            return { kind: 'blob', blob };
+          }
+        } catch (err) {
+          console.warn('No se pudo serializar blob URL:', err);
+        }
+        return null;
+      }
+      return { kind: 'str', value: url };
+    }
+
+    function rehydratePersistedRecord(rec) {
+      if (!rec) return null;
+      if (typeof rec === 'string') return rec;
+      if (rec.kind === 'blob' && rec.blob instanceof Blob) {
+        return URL.createObjectURL(rec.blob);
+      }
+      if (rec.kind === 'str' && typeof rec.value === 'string') {
+        return rec.value;
+      }
+      return null;
+    }
+
+    async function serializeVariationForPersist(v) {
+      if (!v) return null;
+      const samePreview = Boolean(v.previewUrl && v.previewUrl === v.dataUrl);
+      const dataRec = await urlToPersistableRecord(v.dataUrl);
+      const previewRec = samePreview ? null : await urlToPersistableRecord(v.previewUrl);
+      const prevVersion = v.previousVersion ? await serializeVariationForPersist(v.previousVersion) : null;
+
+      return {
+        id: v.id,
+        title: v.title,
+        dataRec,
+        samePreview,
+        previewRec,
+        nativeDimensions: v.nativeDimensions || '',
+        fileSizeText: v.fileSizeText || '',
+        imageSize: v.imageSize || state.globalImageSize || '4K',
+        camera: v.camera || '',
+        prompt: v.prompt || '',
+        aspectRatio: v.aspectRatio || '1:1',
+        isGenerating: false,
+        previousVersion: prevVersion
+      };
+    }
+
+    function rehydrateVariationFromPersist(sv) {
+      if (!sv) return null;
+      const dataUrl = rehydratePersistedRecord(sv.dataRec);
+      const previewUrl = sv.samePreview ? dataUrl : (rehydratePersistedRecord(sv.previewRec) || dataUrl);
+      return {
+        id: sv.id,
+        title: sv.title,
+        dataUrl,
+        previewUrl,
+        nativeDimensions: sv.nativeDimensions || '',
+        fileSizeText: sv.fileSizeText || '',
+        imageSize: sv.imageSize || '4K',
+        camera: sv.camera || '',
+        prompt: sv.prompt || '',
+        aspectRatio: sv.aspectRatio || '1:1',
+        isGenerating: false,
+        previousVersion: sv.previousVersion ? rehydrateVariationFromPersist(sv.previousVersion) : undefined
+      };
+    }
+
+    async function buildPersistableWorkspacePayload() {
+      const serializedCharacters = await Promise.all(state.characters.map(async (c) => {
+        const sameHd = Boolean(c.hdUrl && c.hdUrl === c.thumbUrl);
+        const thumbRec = await urlToPersistableRecord(c.thumbUrl);
+        const hdRec = sameHd ? null : await urlToPersistableRecord(c.hdUrl);
+        const modBlobRec = await urlToPersistableRecord(c.modifiedPreviewBlobUrl);
+        return {
+          id: c.id,
+          name: c.name,
+          dataUrl: c.dataUrl,
+          thumbRec,
+          sameHd,
+          hdRec,
+          mimeType: c.mimeType,
+          active: Boolean(c.active),
+          xmlProfile: c.xmlProfile || '',
+          isAnalyzing: false,
+          showXmlDrawer: Boolean(c.showXmlDrawer),
+          showConfigurator: Boolean(c.showConfigurator),
+          configSliders: c.configSliders ? JSON.parse(JSON.stringify(c.configSliders)) : { bust: 50, waist: 50, hips: 50, thighs: 50, glutes: 50, wardrobe: '' },
+          modifiedPreviewUrl: c.modifiedPreviewUrl || null,
+          modBlobRec,
+          isModifying: false
+        };
+      }));
+
+      const serializedScenes = await Promise.all(state.scenes.map(async (s) => {
+        let continuityRec = null;
+        if (s.continuitySource) {
+          const contPreviewRec = await urlToPersistableRecord(s.continuitySource.previewUrl);
+          continuityRec = {
+            sourceSceneId: s.continuitySource.sourceSceneId,
+            sourceSceneTitle: s.continuitySource.sourceSceneTitle,
+            sourceVarId: s.continuitySource.sourceVarId,
+            sourceVarTitle: s.continuitySource.sourceVarTitle,
+            sourcePrompt: s.continuitySource.sourcePrompt || '',
+            previewRec: contPreviewRec,
+            mimeType: s.continuitySource.mimeType || 'image/jpeg',
+            base64Data: s.continuitySource.base64Data || '',
+            forensicXml: s.continuitySource.forensicXml || null
+          };
+        }
+
+        const genVars = await Promise.all((s.generatedVariations || []).map(serializeVariationForPersist));
+        const prevVars = await Promise.all((s.previousVariations || []).map(serializeVariationForPersist));
+        const cleanDirectorFields = s.directorFields ? JSON.parse(JSON.stringify(s.directorFields)) : null;
+        if (cleanDirectorFields) {
+          cleanDirectorFields.isSplittingPanels = false;
+        }
+
+        return {
+          id: s.id,
+          title: s.title,
+          prompt: s.prompt || '',
+          aspectRatio: s.aspectRatio || '1:1',
+          imageSize: s.imageSize || state.globalImageSize || '4K',
+          customResolution: Boolean(s.customResolution),
+          cameraCategory: s.cameraCategory || 'cinema',
+          selectedCameraIndex: typeof s.selectedCameraIndex === 'number' ? s.selectedCameraIndex : 0,
+          activeCharIds: Array.isArray(s.activeCharIds) ? [...s.activeCharIds] : [],
+          continuitySource: continuityRec,
+          directorFields: cleanDirectorFields,
+          showDirectorDrawer: Boolean(s.showDirectorDrawer),
+          showSpatialPanel: Boolean(s.showSpatialPanel),
+          manualSpatialOverride: Boolean(s.manualSpatialOverride),
+          lastAnalyzedPrompt: s.lastAnalyzedPrompt || '',
+          aiUndoStack: Array.isArray(s.aiUndoStack) ? JSON.parse(JSON.stringify(s.aiUndoStack)) : [],
+          previousVariations: prevVars.filter(Boolean),
+          generatedVariations: genVars.filter(Boolean),
+          isGenerating: false,
+          isAnalyzingIdea: false
+        };
+      }));
+
+      const activeViewport = currentStudioView === 'boveda'
+        ? captureViewportPosition()
+        : (savedLiveBovedaViewport || readSavedScrollPosition() || { scrollX: 0, scrollY: 0 });
+
+      return {
+        id: getTabPersistId(),
+        updatedAt: Date.now(),
+        viewport: activeViewport,
+        stateSnapshot: {
+          characters: serializedCharacters,
+          cinemaOptions: JSON.parse(JSON.stringify(state.cinemaOptions)),
+          yuriOptions: JSON.parse(JSON.stringify(state.yuriOptions)),
+          globalImageSize: state.globalImageSize || '4K',
+          importedMasterPrompt: JSON.parse(JSON.stringify(state.importedMasterPrompt)),
+          directorScript: {
+            ...JSON.parse(JSON.stringify(state.directorScript)),
+            isGenerating: false
+          },
+          scenes: serializedScenes,
+          wishInput: state.wishInput || '',
+          wishFormat: state.wishFormat || 'single_view',
+          isWishing: false
+        }
+      };
+    }
+
+    function applyRehydratedWorkspaceSnapshot(snapshot) {
+      if (!snapshot || !snapshot.stateSnapshot) return false;
+      const snap = snapshot.stateSnapshot;
+
+      state.characters.forEach(revokeCharUrls);
+      state.scenes.forEach(s => {
+        revokeSceneUrls(s);
+        revokeSceneContinuityUrl(s);
+      });
+
+      state.characters = (snap.characters || []).map(c => {
+        const thumbUrl = rehydratePersistedRecord(c.thumbRec) || c.dataUrl;
+        const hdUrl = c.sameHd ? thumbUrl : (rehydratePersistedRecord(c.hdRec) || c.dataUrl);
+        const modBlobUrl = rehydratePersistedRecord(c.modBlobRec);
+        return {
+          id: c.id,
+          name: c.name,
+          dataUrl: c.dataUrl,
+          thumbUrl,
+          hdUrl,
+          mimeType: c.mimeType,
+          active: Boolean(c.active),
+          xmlProfile: c.xmlProfile || '',
+          isAnalyzing: false,
+          showXmlDrawer: Boolean(c.showXmlDrawer),
+          showConfigurator: Boolean(c.showConfigurator),
+          configSliders: c.configSliders || { bust: 50, waist: 50, hips: 50, thighs: 50, glutes: 50, wardrobe: '' },
+          modifiedPreviewUrl: c.modifiedPreviewUrl || null,
+          modifiedPreviewBlobUrl: modBlobUrl,
+          isModifying: false
+        };
+      });
+
+      if (Array.isArray(snap.cinemaOptions) && snap.cinemaOptions.length > 0) {
+        state.cinemaOptions = snap.cinemaOptions;
+      }
+      if (Array.isArray(snap.yuriOptions) && snap.yuriOptions.length > 0) {
+        state.yuriOptions = snap.yuriOptions;
+      }
+      state.globalImageSize = normalizeImageSize(snap.globalImageSize || '4K');
+      if (snap.importedMasterPrompt) {
+        state.importedMasterPrompt = snap.importedMasterPrompt;
+      }
+      if (snap.directorScript) {
+        state.directorScript = { ...snap.directorScript, isGenerating: false };
+      }
+
+      if (Array.isArray(snap.scenes) && snap.scenes.length > 0) {
+        state.scenes = snap.scenes.map(s => {
+          let cont = null;
+          if (s.continuitySource) {
+            let previewUrl = rehydratePersistedRecord(s.continuitySource.previewRec);
+            if (!previewUrl && s.continuitySource.base64Data) {
+              previewUrl = `data:${s.continuitySource.mimeType || 'image/jpeg'};base64,${s.continuitySource.base64Data}`;
+            }
+            cont = {
+              sourceSceneId: s.continuitySource.sourceSceneId,
+              sourceSceneTitle: s.continuitySource.sourceSceneTitle,
+              sourceVarId: s.continuitySource.sourceVarId,
+              sourceVarTitle: s.continuitySource.sourceVarTitle,
+              sourcePrompt: s.continuitySource.sourcePrompt || '',
+              previewUrl,
+              mimeType: s.continuitySource.mimeType || 'image/jpeg',
+              base64Data: s.continuitySource.base64Data || '',
+              forensicXml: s.continuitySource.forensicXml || null
+            };
+          }
+
+          return {
+            id: s.id,
+            title: s.title,
+            prompt: s.prompt || '',
+            aspectRatio: s.aspectRatio || '1:1',
+            imageSize: s.imageSize || state.globalImageSize || '4K',
+            customResolution: Boolean(s.customResolution),
+            cameraCategory: s.cameraCategory || 'cinema',
+            selectedCameraIndex: typeof s.selectedCameraIndex === 'number' ? s.selectedCameraIndex : 0,
+            activeCharIds: Array.isArray(s.activeCharIds) ? s.activeCharIds : [],
+            continuitySource: cont,
+            directorFields: s.directorFields || null,
+            showDirectorDrawer: Boolean(s.showDirectorDrawer),
+            showSpatialPanel: Boolean(s.showSpatialPanel),
+            manualSpatialOverride: Boolean(s.manualSpatialOverride),
+            lastAnalyzedPrompt: s.lastAnalyzedPrompt || '',
+            aiUndoStack: Array.isArray(s.aiUndoStack) ? s.aiUndoStack : [],
+            previousVariations: (s.previousVariations || []).map(rehydrateVariationFromPersist).filter(Boolean),
+            generatedVariations: (s.generatedVariations || []).map(rehydrateVariationFromPersist).filter(Boolean),
+            isGenerating: false,
+            isAnalyzingIdea: false
+          };
+        });
+      }
+
+      state.wishInput = snap.wishInput || '';
+      state.wishFormat = snap.wishFormat || 'single_view';
+      state.isWishing = false;
+      state.activeModalImage = null;
+
+      const wishField = document.getElementById('wish-text-input');
+      if (wishField) {
+        wishField.value = state.wishInput;
+      }
+
+      return true;
+    }
+
+    function captureViewportPosition() {
+      const candidateSelectors = [
+        '[id^="scene-box-"]',
+        '#master-prompt-section',
+        '#scriptwriter-section',
+        '#wish-section',
+        '#boveda-section'
+      ];
+      let anchorId = null;
+      let anchorTop = null;
+      let bestDistance = Infinity;
+      const headerOffset = 72;
+
+      for (const sel of candidateSelectors) {
+        const nodes = document.querySelectorAll(sel);
+        for (const el of nodes) {
+          if (!el.id) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.bottom > headerOffset && rect.top < window.innerHeight) {
+            const dist = Math.abs(rect.top - headerOffset);
+            if (dist < bestDistance) {
+              bestDistance = dist;
+              anchorId = el.id;
+              anchorTop = rect.top;
+            }
+          }
+        }
+      }
+
+      return {
+        scrollX: window.scrollX || window.pageXOffset || 0,
+        scrollY: window.scrollY || window.pageYOffset || 0,
+        anchorId,
+        anchorTop,
+        timestamp: Date.now()
+      };
+    }
+
+    function saveScrollPositionSync() {
+      const pos = currentStudioView === 'boveda'
+        ? captureViewportPosition()
+        : (savedLiveBovedaViewport || readSavedScrollPosition() || { scrollX: 0, scrollY: 0 });
+      if (currentStudioView === 'boveda') {
+        savedLiveBovedaViewport = pos;
+      }
+      try {
+        sessionStorage.setItem(PAGE_SCROLL_STORAGE_KEY, JSON.stringify(pos));
+      } catch (_) {}
+      return pos;
+    }
+
+    function readSavedScrollPosition() {
+      try {
+        const raw = sessionStorage.getItem(PAGE_SCROLL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function restoreViewportPosition(pos) {
+      if (!pos) {
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'auto';
+        }
+        return;
+      }
+
+      const targetX = typeof pos.scrollX === 'number' ? pos.scrollX : 0;
+      const targetY = typeof pos.scrollY === 'number' ? pos.scrollY : 0;
+      let userInteracted = false;
+
+      const cancelOnUserScroll = () => {
+        userInteracted = true;
+      };
+      window.addEventListener('wheel', cancelOnUserScroll, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelOnUserScroll, { passive: true, once: true });
+
+      const applyScroll = () => {
+        if (userInteracted || currentStudioView !== 'boveda') return;
+        window.scrollTo({ left: targetX, top: targetY, behavior: 'instant' });
+        if (pos.anchorId && typeof pos.anchorTop === 'number') {
+          const anchorEl = document.getElementById(pos.anchorId);
+          if (anchorEl) {
+            const currentTop = anchorEl.getBoundingClientRect().top;
+            const delta = currentTop - pos.anchorTop;
+            if (Math.abs(delta) > 2) {
+              window.scrollTo({
+                left: targetX,
+                top: Math.max(0, (window.scrollY || 0) + delta),
+                behavior: 'instant'
+              });
+            }
+          }
+        }
+      };
+
+      applyScroll();
+      requestAnimationFrame(() => {
+        applyScroll();
+        requestAnimationFrame(() => {
+          applyScroll();
+          setTimeout(() => {
+            applyScroll();
+            window.removeEventListener('wheel', cancelOnUserScroll);
+            window.removeEventListener('touchstart', cancelOnUserScroll);
+            if ('scrollRestoration' in history) {
+              history.scrollRestoration = 'auto';
+            }
+          }, 120);
+        });
+      });
+    }
+
+    async function persistWorkspaceStateToIDB() {
+      saveScrollPositionSync();
+      try {
+        const payload = await buildPersistableWorkspacePayload();
+        await idbPutSnapshot(payload);
+        try {
+          sessionStorage.setItem(PAGE_RETURN_FLAG_KEY, '1');
+        } catch (_) {}
+      } catch (err) {
+        console.warn('No se pudo persistir el estado en IndexedDB:', err);
+      }
+    }
+
+    function syncViewSwitcherUI() {
+      const btnBoveda = document.getElementById('btn-nav-boveda');
+      const btnPrueba2 = document.getElementById('btn-nav-prueba2');
+      const btnReloadP2 = document.getElementById('btn-reload-prueba2');
+      const resBox = document.getElementById('header-global-res-box');
+
+      if (!btnBoveda || !btnPrueba2) return;
+
+      if (currentStudioView === 'prueba2') {
+        btnBoveda.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-transparent text-slate-300 hover:text-emerald-300';
+        btnBoveda.innerHTML = '<span>← 1. Bóveda</span>';
+        btnPrueba2.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-cyan-500 text-obsidian shadow-sm shadow-cyan-500/30';
+        if (btnReloadP2) btnReloadP2.classList.remove('hidden');
+        if (resBox) resBox.classList.add('hidden');
+      } else {
+        btnBoveda.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-500 text-obsidian shadow-sm shadow-emerald-500/30';
+        btnBoveda.innerHTML = '<span>1. Bóveda</span>';
+        btnPrueba2.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-transparent text-slate-300 hover:text-cyan-300';
+        if (btnReloadP2) btnReloadP2.classList.add('hidden');
+        if (resBox) resBox.classList.remove('hidden');
+      }
+    }
+
+    function capturePrueba2ScrollState() {
+      const iframe = document.getElementById('prueba2-iframe');
+      if (!iframe) return { winX: 0, winY: 0, innerScrolls: [] };
+
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument;
+        if (!win || !doc) return { winX: 0, winY: 0, innerScrolls: [] };
+
+        const innerScrolls = [];
+        const allEls = doc.querySelectorAll('*');
+        for (let i = 0; i < allEls.length; i++) {
+          const el = allEls[i];
+          if (el.scrollTop > 0 || el.scrollLeft > 0) {
+            innerScrolls.push({
+              idx: i,
+              id: el.id || '',
+              top: el.scrollTop,
+              left: el.scrollLeft
+            });
+          }
+        }
+
+        return {
+          winX: win.scrollX || (doc.documentElement ? doc.documentElement.scrollLeft : 0) || (doc.body ? doc.body.scrollLeft : 0) || 0,
+          winY: win.scrollY || (doc.documentElement ? doc.documentElement.scrollTop : 0) || (doc.body ? doc.body.scrollTop : 0) || 0,
+          innerScrolls
+        };
+      } catch (_) {
+        return { winX: 0, winY: 0, innerScrolls: [] };
+      }
+    }
+
+    function restorePrueba2ScrollState(scrollState) {
+      if (!scrollState) return;
+      const iframe = document.getElementById('prueba2-iframe');
+      if (!iframe || iframe.dataset.loaded !== '1') return;
+
+      const applyRestore = () => {
+        try {
+          const win = iframe.contentWindow;
+          const doc = iframe.contentDocument;
+          if (!win || !doc) return;
+
+          if (typeof scrollState.winX === 'number' || typeof scrollState.winY === 'number') {
+            win.scrollTo({
+              left: scrollState.winX || 0,
+              top: scrollState.winY || 0,
+              behavior: 'instant'
+            });
+          }
+
+          if (Array.isArray(scrollState.innerScrolls) && scrollState.innerScrolls.length > 0) {
+            const allEls = doc.querySelectorAll('*');
+            for (const item of scrollState.innerScrolls) {
+              let targetEl = item.id ? doc.getElementById(item.id) : null;
+              if (!targetEl && typeof item.idx === 'number' && allEls[item.idx]) {
+                targetEl = allEls[item.idx];
+              }
+              if (targetEl) {
+                if (Math.abs(targetEl.scrollTop - item.top) > 1) {
+                  targetEl.scrollTop = item.top;
+                }
+                if (Math.abs(targetEl.scrollLeft - item.left) > 1) {
+                  targetEl.scrollLeft = item.left;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      };
+
+      applyRestore();
+      requestAnimationFrame(() => {
+        applyRestore();
+        requestAnimationFrame(() => {
+          applyRestore();
+        });
+      });
+    }
+
+    function loadPrueba2IframeIfNeeded(forceReload = false) {
+      const iframe = document.getElementById('prueba2-iframe');
+      const overlay = document.getElementById('prueba2-loading-overlay');
+      if (!iframe) return;
+
+      if (!iframe.dataset.loaded || forceReload) {
+        if (overlay) overlay.classList.remove('hidden');
+        iframe.onload = function() {
+          if (overlay) overlay.classList.add('hidden');
+        };
+        const targetUrl = new URL('Prueba2.html', window.location.href).href;
+        iframe.src = targetUrl;
+        iframe.dataset.loaded = '1';
+      }
+    }
+
+    function reloadPrueba2Frame() {
+      savedLivePrueba2Scroll = { winX: 0, winY: 0, innerScrolls: [] };
+      loadPrueba2IframeIfNeeded(true);
+      showToast('Recargando Prueba2.html...', 'info');
+    }
+
+    function switchStudioView(targetView, pushHistoryEntry = true) {
+      const mainView = document.getElementById('main-studio-view');
+      const p2View = document.getElementById('prueba2-host-view');
+      const iframe = document.getElementById('prueba2-iframe');
+      if (!mainView || !p2View) return;
+
+      if (targetView === currentStudioView) return;
+
+      if (targetView === 'prueba2') {
+        closeHDModal();
+        savedLiveBovedaViewport = captureViewportPosition();
+        saveScrollPositionSync();
+
+        mainView.classList.add('hidden');
+        document.body.classList.add('overflow-hidden');
+
+        p2View.classList.remove('invisible', 'pointer-events-none', 'opacity-0', '-z-10');
+        p2View.classList.add('visible', 'pointer-events-auto', 'opacity-100', 'z-30');
+        p2View.removeAttribute('inert');
+        if (iframe) iframe.removeAttribute('tabindex');
+
+        currentStudioView = 'prueba2';
+        syncViewSwitcherUI();
+
+        window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+        loadPrueba2IframeIfNeeded(false);
+
+        if (iframe && iframe.dataset.loaded === '1') {
+          restorePrueba2ScrollState(savedLivePrueba2Scroll);
+        }
+
+        if (pushHistoryEntry) {
+          try {
+            if (window.location.hash !== '#prueba2') {
+              history.pushState({ activeStudioView: 'prueba2' }, '', '#prueba2');
+            }
+          } catch (_) {}
+        }
+      } else {
+        savedLivePrueba2Scroll = capturePrueba2ScrollState();
+
+        p2View.classList.remove('visible', 'pointer-events-auto', 'opacity-100', 'z-30');
+        p2View.classList.add('invisible', 'pointer-events-none', 'opacity-0', '-z-10');
+        p2View.setAttribute('inert', '');
+        if (iframe) iframe.setAttribute('tabindex', '-1');
+
+        document.body.classList.remove('overflow-hidden');
+        document.body.style.overflow = '';
+        mainView.classList.remove('hidden');
+
+        currentStudioView = 'boveda';
+        syncViewSwitcherUI();
+
+        const posToRestore = savedLiveBovedaViewport || readSavedScrollPosition();
+        if (posToRestore) {
+          restoreViewportPosition(posToRestore);
+        }
+
+        if (pushHistoryEntry) {
+          try {
+            if (window.location.hash === '#prueba2') {
+              history.replaceState({ activeStudioView: 'boveda' }, '', window.location.pathname + window.location.search);
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    function renderAllWorkspaceSections() {
       renderGlobalResolutionSelector();
       renderVaultGrid();
       renderWishSection();
       renderScriptwriterSection();
       renderMasterPromptSection();
       renderScenes();
+    }
+
+    window.addEventListener('popstate', () => {
+      if (window.location.hash === '#prueba2') {
+        switchStudioView('prueba2', false);
+      } else if (currentStudioView === 'prueba2') {
+        switchStudioView('boveda', false);
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && currentStudioView === 'boveda') {
+        const savedScroll = savedLiveBovedaViewport || readSavedScrollPosition();
+        if (savedScroll && Math.abs((window.scrollY || 0) - (savedScroll.scrollY || 0)) > 8) {
+          restoreViewportPosition(savedScroll);
+        }
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      saveScrollPositionSync();
+      persistWorkspaceStateToIDB();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        saveScrollPositionSync();
+        persistWorkspaceStateToIDB();
+      }
+    });
+
+    window.onload = async function() {
+      const hasReturnState = (() => {
+        try {
+          return sessionStorage.getItem(PAGE_RETURN_FLAG_KEY) === '1';
+        } catch (_) {
+          return false;
+        }
+      })();
+
+      if (hasReturnState && 'scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+
+      let restoredPos = null;
+      if (hasReturnState) {
+        try {
+          const snapshot = await idbGetSnapshot(getTabPersistId());
+          if (snapshot && applyRehydratedWorkspaceSnapshot(snapshot)) {
+            restoredPos = readSavedScrollPosition() || snapshot.viewport || null;
+            savedLiveBovedaViewport = restoredPos;
+          }
+        } catch (err) {
+          console.warn('Error restaurando sesión previa:', err);
+        }
+      }
+
+      renderAllWorkspaceSections();
+      syncViewSwitcherUI();
+
+      if (window.location.hash === '#prueba2') {
+        switchStudioView('prueba2', false);
+      } else if (restoredPos) {
+        restoreViewportPosition(restoredPos);
+      } else if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'auto';
+      }
+
+      idbCleanupExpiredSnapshots();
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeHDModal();
