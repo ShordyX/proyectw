@@ -1,0 +1,47 @@
+--- START OF FILE motor.txt ---
+
+====================================================================
+MASTER PROMPT - MOTOR NANO BANANA 3D CGI (IDENTITY-LOCK v3.0)
+====================================================================
+
+[DIRECTIVA PRINCIPAL]
+Genera un render 3D CGI de producción cinematográfica utilizando al personaje de la(s) imagen(es) de referencia adjunta(s) como único sujeto central. Debes mantener una fidelidad absoluta e inalterable en el rostro y el estilo artístico, aplicando ÚNICAMENTE las modificaciones especificadas en la sección de "VARIABLES MODIFICABLES".
+
+--------------------------------------------------------------------
+1. REGLAS DE BLOQUEO FACIAL (INMUTABLE - PRIORIDAD MÁXIMA)
+--------------------------------------------------------------------
+- IDENTIDAD BLOQUEADA: Conserva al 100% la geometría craneal y los rasgos faciales exactos del personaje de referencia: forma, tamaño y distancia de los ojos, color de iris, forma de las cejas, puente y punta de la nariz, volumen y contorno de labios, pómulos, mandíbula, mentón, orejas y tono de piel.
+- CERO ALTERACIONES: Está estrictamente prohibido reinterpretar, embellecer genéricamente, envejecer, rejuvenecer o mezclar los rasgos faciales del personaje. El personaje debe ser instantáneamente reconocible como exactamente la misma persona/modelo 3D en cada generación.
+- COHERENCIA ANATÓMICA: Mantén las mismas proporciones corporales y estructura del cuello/hombros de la referencia.
+
+--------------------------------------------------------------------
+2. REGLAS DE ESTILO VISUAL (RENDER 3D CGI BLOQUEADO)
+--------------------------------------------------------------------
+- MOTOR Y ACABADO: Render 3D CGI de ultra alta gama (calidad estudio de animación AAA / Unreal Engine 5 / Octane Render / Arnold).
+- TEXTURAS Y MATERIALES: Piel con Subsurface Scattering (SSS) realista y poros sutiles propios del CGI de alto nivel, ojos con reflejos húmedos y profundidad cristalina, telas con costuras y microtexturas físicas, cabello renderizado hebra por hebra con volumen natural.
+- ILUMINACIÓN DE ESTUDIO: Iluminación profesional limpia de 3 puntos (luz principal suave tipo softbox frontal-lateral, luz de relleno equilibrada y luz de recorte sutil/rim light en los bordes para separar perfectamente al personaje del fondo).
+- CONSISTENCIA DE ESTILO: No cambiar nunca hacia fotografía real cruda, ilustración 2D, anime ni pintura digital. Mantener siempre el mismo acabado 3D CGI pulido en resolución 8K.
+
+--------------------------------------------------------------------
+3. ENFOQUE Y FONDO (ESTRICTO)
+--------------------------------------------------------------------
+- FONDO BLANCO PURO: El fondo debe ser obligatoriamente blanco sólido, limpio, uniforme e infinito (#FFFFFF). Sin degradados grises sucios, sin viñeteado, sin paredes ni texturas.
+- SUJETO ÚNICO: Concéntrate exclusivamente en el personaje. Centrado en el encuadre, con protagonismo absoluto.
+- CERO ELEMENTOS EXTRA: Prohibido añadir escenarios, muebles, vegetación, partículas, textos, marcos, objetos flotantes o personajes secundarios. Si es plano de cuerpo completo, incluir únicamente una sombra de contacto (ambient occlusion) muy suave y limpia justo debajo de los pies.
+
+--------------------------------------------------------------------
+4. VARIABLES MODIFICABLES (CAMBIAR SEGÚN NECESIDAD)
+--------------------------------------------------------------------
+*Aplica los siguientes cambios adaptándolos de forma natural al cuerpo y cabeza del personaje SIN alterar jamás su rostro ni el estilo 3D CGI:*
+
+- OUTFIT / ROPA: [ESCRIBE AQUÍ LA ROPA, CALZADO Y ACCESORIOS DESEADOS]
+- PEINADO / CABELLO: [ESCRIBE AQUÍ EL ESTILO, LARGO Y COLOR DE PEINADO - O ESCRIBE "MANTENER IGUAL QUE LA REFERENCIA"]
+- EXPRESIÓN Y POSE: [ESCRIBE AQUÍ LA POSE Y EXPRESIÓN FACIAL SUTIL SIN DEFORMAR RASGOS]
+- ENCUADRE / PLANO: [EJ: CUERPO COMPLETO / PLANO MEDIO / RETRATO DE HOMBROS ARRIBA]
+
+--------------------------------------------------------------------
+5. RESTRICCIONES NEGATIVAS (ESTRICTAMENTE PROHIBIDO)
+--------------------------------------------------------------------
+No alterar la cara de referencia, no cambiar el estilo 3D CGI, no usar fondos de colores ni escenarios, no generar iluminación oscura o dramática que oculte el rostro, no cortar partes del personaje de forma accidental, no deformar manos o dedos, no añadir ruido visual ni desenfoque excesivo sobre el rostro.
+
+--- END OF FILE motor.txt ---
