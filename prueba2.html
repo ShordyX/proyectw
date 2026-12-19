@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudio IA de Personajes AMOLED</title>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        amoled: '#000000',
+                        surface: '#111113',
+                        surfaceElevated: '#1a1a1e',
+                        surfaceHover: '#242429',
+                        borderSubtle: '#26262b',
+                        accent: '#8AB4F8',
+                        accentDark: '#669DF6',
+                    },
+                    borderRadius: {
+                        '4xl': '2rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- JSZip para exportar/importar elenco completo -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        html, body {
+            background-color: #000000;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Scrollbar minimalista AMOLED */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #26262b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        /* Tarjeta activa limpia sin contorno chillón */
+        .active-char-card {
+            border-color: transparent !important;
+            box-shadow: none;
+        }
+        /* Efecto de brillo para el motor .txt activo */
+        .active-engine-card {
+            border-color: rgba(52, 211, 153, 0.55) !important;
+            box-shadow: 0 0 20px rgba(52, 211, 153, 0.12);
+        }
+        /* Efecto de brillo para el sistema Guionista */
+        .scriptwriter-card {
+            border-color: rgba(192, 132, 252, 0.45) !important;
+            box-shadow: 0 0 22px rgba(192, 132, 252, 0.10);
+        }
+        /* Efecto para el toggle de fondo blanco activo */
+        .white-bg-active {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 0 16px rgba(255, 255, 255, 0.25);
+        }
+        /* Animación de pulso suave para generación */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton-amoled {
+            background: linear-gradient(90deg, #111113 25%, #1e1e24 50%, #111113 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s infinite linear;
+        }
+    </style>
+</head>
+<body class="bg-amoled text-gray-100 min-h-screen flex flex-col selection:bg-accent selection:text-amoled">
+
+    <!-- Contenedor de Notificaciones (Toast estilo Android Pill) -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md items-center"></div>
+
+    <!-- Barra Superior estilo Material You / AMOLED -->
+    <header class="sticky top-0 z-40 bg-amoled/85 backdrop-blur-xl border-b border-borderSubtle/70 px-4 sm:px-6 py-3.5">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-2xl bg-surfaceElevated border border-borderSubtle flex items-center justify-center text-accent shadow-inner shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white leading-tight">Estudio Personajes IA</h1>
+                    <p class="text-[11px] sm:text-xs text-neutral-400">AMOLED • Gemini 3.1 Flash Image</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Botón rápido Exportar Motor .TXT -->
+                <button type="button" onclick="exportEngineTxt()" title="Exportar Motor .txt" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-emerald-300 text-xs font-medium transition active:scale-95">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Exportar .TXT</span>
+                </button>
+                <span id="activeBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surfaceElevated border border-borderSubtle text-xs font-medium text-neutral-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="activeCountHeader">0 activos</span>
+                </span>
+                <button onclick="triggerBatchUpload()" class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-accent hover:bg-accentDark active:scale-95 transition text-amoled font-semibold text-xs sm:text-sm shadow-lg shadow-accent/15">
+                    <i data-lucide="image-plus" class="w-4 h-4"></i>
+                    <span class="hidden xs:inline">Importar Lote</span>
+                    <span class="xs:hidden">Subir</span>
+                </button>
+                <input type="file" id="batchFileInput" accept="image/*" multiple class="hidden" onchange="handleBatchFiles(event)">
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6 pb-20">
+
+        <!-- Sección 1: Gestión de Personajes (Elenco) -->
+        <section class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm sm:text-base font-semibold text-white">Tus Personajes</h2>
+                    <span id="totalCharsCount" class="px-2 py-0.5 rounded-full bg-surfaceElevated text-neutral-400 text-xs font-medium">0</span>
+                    <button type="button" onclick="triggerZipImport()" title="Cargar elenco guardado en .ZIP" class="flex items-center gap-1 text-xs text-neutral-200 hover:text-white bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle px-2.5 py-1 rounded-full transition active:scale-95">
+                        <i data-lucide="folder-up" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>Cargar .ZIP</span>
+                    </button>
+                    <input type="file" id="zipFileInput" accept=".zip,application/zip" class="hidden" onchange="handleZipImport(event)">
+                </div>
+                <div class="flex items-center gap-2 flex-wrap justify-end" id="batchActions" style="display: none;">
+                    <button type="button" onclick="exportCharactersZip()" title="Descargar personajes, análisis, género y estatura en .ZIP" class="flex items-center gap-1 text-xs text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 px-2.5 py-1 rounded-full transition active:scale-95">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                        <span>Descargar .ZIP</span>
+                    </button>
+                    <button type="button" onclick="analyzeAllActiveCharacters()" class="flex items-center gap-1 text-xs text-purple-300 hover:text-purple-200 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 px-2.5 py-1 rounded-full transition">
+                        <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+                        <span>Analizar activos IA</span>
+                    </button>
+                    <button onclick="toggleAllCharacters(true)" class="text-xs text-accent hover:underline px-2 py-1 rounded-full">Activar todos</button>
+                    <button onclick="toggleAllCharacters(false)" class="text-xs text-neutral-400 hover:text-white px-2 py-1 rounded-full">Desactivar</button>
+                </div>
+            </div>
+
+            <!-- Estado vacío / Zona de carga -->
+            <div id="emptyDropZone" onclick="triggerBatchUpload()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" class="cursor-pointer rounded-4xl border border-dashed border-borderSubtle hover:border-accent/60 bg-surface/60 hover:bg-surface transition-all duration-200 p-8 sm:p-10 flex flex-col items-center justify-center text-center gap-3">
+                <div class="w-14 h-14 rounded-3xl bg-surfaceElevated border border-borderSubtle flex items-center justify-center text-accent mb-1">
+                    <i data-lucide="layers" class="w-7 h-7"></i>
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm sm:text-base font-medium text-white">Toca para importar imágenes en lote</p>
+                    <p class="text-xs sm:text-sm text-neutral-400 max-w-md">Sube varias fotos a la vez o carga un .ZIP guardado, ajusta género/estatura y activa los personajes de tu escena.</p>
+                </div>
+            </div>
+
+            <!-- Cuadrícula de Personajes -->
+            <div id="charactersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+            <!-- Visualización Gráfica Comparativa de Estaturas -->
+            <div id="heightComparisonPanel" class="hidden rounded-4xl bg-surface border border-borderSubtle p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="ruler" class="w-4 h-4 text-accent"></i>
+                        Comparativa Gráfica de Estaturas
+                    </h3>
+                    <span class="text-[11px] text-neutral-400">Escala proporcional (120 cm – 220 cm)</span>
+                </div>
+                <div id="heightComparisonChart" class="relative w-full h-44 rounded-3xl bg-amoled border border-borderSubtle/80 px-4 pt-6 pb-3 flex items-end gap-3 overflow-x-auto"></div>
+            </div>
+        </section>
+
+        <!-- Sección 2: Motor de Generación (.TXT) con Prioridad Obligatoria -->
+        <section id="engineSection" class="rounded-4xl bg-surface border border-borderSubtle p-4 sm:p-6 flex flex-col gap-4 transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+                        <i data-lucide="cpu" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex flex-wrap items-center gap-2">
+                            Motor de Generación (.TXT)
+                            <span id="enginePriorityBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] sm:text-[11px] font-medium border border-emerald-500/25">Prioridad Obligatoria</span>
+                        </h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Define reglas maestras de estilo, cámara o render. Cuando está activo, se exige como prioridad.</p>
+                    </div>
+                </div>
+
+                <!-- Controles del Motor -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="triggerEngineUpload()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-neutral-200 transition active:scale-95">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-neutral-300"></i>
+                        <span>Importar .txt</span>
+                    </button>
+                    <input type="file" id="engineFileInput" accept=".txt,text/plain" class="hidden" onchange="handleEngineFile(event)">
+
+                    <button type="button" onclick="exportEngineTxt()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300 transition active:scale-95">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Exportar .txt</span>
+                    </button>
+
+                    <!-- Switch de Prioridad Obligatoria -->
+                    <button type="button" id="engineToggleBtn" onclick="toggleEngineActive()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceElevated border border-borderSubtle text-xs font-medium text-neutral-400 transition active:scale-95">
+                        <span id="engineToggleDot" class="w-2 h-2 rounded-full bg-neutral-500"></span>
+                        <span id="engineToggleLabel">Inactivo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editor de texto del motor -->
+            <div class="relative">
+                <textarea id="enginePrompt" rows="4" oninput="onEngineTextChange()" placeholder="Ejemplo de motor obligatorio:&#10;ESTILO: Fotografía cinematográfica hiperrealista en 8k, lente 35mm, grano fílmico sutil.&#10;ILUMINACIÓN: Luz volumétrica dramática, alto contraste AMOLED.&#10;REGLAS: Respetar estrictamente la anatomía, rasgos faciales y proporciones de los personajes activos. Sin marcas de agua ni texto." class="w-full rounded-3xl bg-amoled border border-borderSubtle focus:border-emerald-400/70 focus:outline-none p-4 text-xs sm:text-sm text-neutral-200 placeholder-neutral-500 font-mono resize-y transition leading-relaxed"></textarea>
+                <div class="flex items-center justify-between mt-2 px-1">
+                    <span id="engineFileName" class="text-[11px] text-neutral-500">Sin archivo .txt cargado (puedes escribir aquí y exportarlo)</span>
+                    <button type="button" onclick="clearEngine()" class="text-[11px] text-neutral-500 hover:text-rose-400 transition">Vaciar motor</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 3: Sistema Guionista & Director de Storyboard (Webtoon / Manhwa) -->
+        <section id="scriptwriterSection" class="rounded-4xl bg-surface border border-borderSubtle scriptwriter-card p-4 sm:p-6 flex flex-col gap-5 transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-9 h-9 rounded-2xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center text-purple-300 shrink-0">
+                        <i data-lucide="clapperboard" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex flex-wrap items-center gap-2">
+                            Guionista Webtoon (Manhwa)
+                            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 text-[10px] sm:text-[11px] font-medium border border-purple-500/25">Gemini 3 Flash</span>
+                        </h2>
+                        <p class="text-xs text-neutral-400 mt-0.5">Reinterpreta tu idea en una secuencia de viñetas con ritmo vertical, espaciado 3D y actuación anti-maniquí.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="clearScriptResults()" id="clearScriptBtn" class="hidden self-start sm:self-auto text-xs text-neutral-400 hover:text-rose-400 px-3 py-1.5 rounded-full hover:bg-rose-500/10 transition">
+                    Limpiar guion
+                </button>
+            </div>
+
+            <!-- Formulario de entrada del Guionista -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <div class="md:col-span-2">
+                    <label for="scriptIdea" class="block text-xs font-medium text-neutral-300 mb-1.5">Idea de la escena</label>
+                    <textarea id="scriptIdea" rows="2" placeholder="Ej: Un duelo repentino donde ambas chocan sus poderes en medio de la plaza mientras llueve..." class="w-full rounded-2xl bg-amoled border border-borderSubtle focus:border-purple-400 focus:outline-none p-3 text-xs sm:text-sm text-white placeholder-neutral-500 resize-none transition"></textarea>
+                </div>
+
+                <div>
+                    <label for="scriptPanelsCount" class="block text-xs font-medium text-neutral-300 mb-1.5">Cantidad aproximada de viñetas</label>
+                    <input type="text" id="scriptPanelsCount" value="Entre 5 y 6 viñetas" placeholder="Ej: Entre 5 y 7 viñetas" class="w-full rounded-2xl bg-amoled border border-borderSubtle focus:border-purple-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 transition">
+                </div>
+
+                <div>
+                    <label for="scriptScenesPerPanel" class="block text-xs font-medium text-neutral-300 mb-1.5">Escenas dentro de cada viñeta (Split)</label>
+                    <select id="scriptScenesPerPanel" class="w-full rounded-2xl bg-amoled border border-borderSubtle focus:border-purple-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white transition cursor-pointer">
+                        <option value="1">1 escena (Viñeta única tradicional)</option>
+                        <option value="2">2 escenas por viñeta (Doble panel)</option>
+                        <option value="3">3 escenas por viñeta (Triple panel)</option>
+                        <option value="4">4 escenas por viñeta (Cuádruple panel)</option>
+                        <option value="5">5 escenas por viñeta (Quíntuple montaje)</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="scriptSetting" class="block text-xs font-medium text-neutral-300 mb-1.5">Escenario</label>
+                    <input type="text" id="scriptSetting" placeholder="Ej: Ruinas de una plaza de piedra de noche" class="w-full rounded-2xl bg-amoled border border-borderSubtle focus:border-purple-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 transition">
+                </div>
+
+                <div class="md:col-span-2">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="scriptCharsSummary" class="block text-xs font-medium text-neutral-300">Personajes involucrados (resumen rápido)</label>
+                        <button type="button" onclick="syncActiveCharsToScript()" class="text-[11px] text-purple-300 hover:text-purple-200 transition flex items-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            Usar activos
+                        </button>
+                    </div>
+                    <input type="text" id="scriptCharsSummary" placeholder="Ej: Chica Rubia (magia de luz/dorada) vs. Chica Pelinegra (magia oscura/violeta)" class="w-full rounded-2xl bg-amoled border border-borderSubtle focus:border-purple-400 focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 transition">
+                </div>
+
+                <div class="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                    <span class="text-xs font-medium text-neutral-300 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-purple-300"></i>
+                        Relación de aspecto bloqueada (para todas las viñetas)
+                    </span>
+                    <div class="flex items-center gap-1.5 bg-amoled p-1 rounded-full border border-borderSubtle self-start sm:self-auto overflow-x-auto max-w-full">
+                        <button type="button" onclick="setScriptAspectRatio('1:1')" data-script-ratio="1:1" class="script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">1:1</button>
+                        <button type="button" onclick="setScriptAspectRatio('16:9')" data-script-ratio="16:9" class="script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">16:9</button>
+                        <button type="button" onclick="setScriptAspectRatio('9:16')" data-script-ratio="9:16" class="script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition bg-purple-500/25 text-purple-200 border border-purple-500/40 shrink-0">9:16</button>
+                        <button type="button" onclick="setScriptAspectRatio('4:5')" data-script-ratio="4:5" class="script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">4:5</button>
+                        <button type="button" onclick="setScriptAspectRatio('4:3')" data-script-ratio="4:3" class="script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">4:3</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón de acción del Guionista -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                <p class="text-[11px] text-neutral-500">
+                    Reglas activas: Ritmo vertical (9:16, 4:5, 16:9), continuidad 3D, cero texto en imagen y actuación real.
+                </p>
+                <button id="generateScriptBtn" type="button" onclick="generateScript()" class="flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-purple-400 hover:bg-purple-300 active:scale-95 transition text-amoled font-semibold text-sm shadow-lg shadow-purple-500/15 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                    <span>Guionizar Escena</span>
+                </button>
+            </div>
+
+            <!-- Estado de carga del Guionista -->
+            <div id="scriptLoading" class="hidden rounded-3xl border border-purple-500/20 bg-amoled/70 p-6 flex items-center justify-center gap-3">
+                <div class="w-5 h-5 rounded-full border-2 border-purple-400/30 border-t-purple-400 animate-spin"></div>
+                <span class="text-xs sm:text-sm text-purple-200 font-medium">El Guionista Senior está diseñando el storyboard y el espacio 3D...</span>
+            </div>
+
+            <!-- Contenedor de Viñetas Generadas (Vista de Tarjeta Única / Carrusel) -->
+            <div id="scriptResultsContainer" class="hidden flex flex-col gap-4 pt-2 border-t border-borderSubtle/80">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs sm:text-sm font-semibold text-purple-300 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        Secuencia de Viñetas Generada
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="batchAllScenesBtn" onclick="generateAllScriptScenes()" class="text-[11px] px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-semibold transition flex items-center gap-1.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                            <span>Generar Todas (Cola Segura)</span>
+                        </button>
+                        <button type="button" id="stopBatchBtn" onclick="stopBatchGeneration()" class="hidden text-[11px] px-3 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-semibold transition flex items-center gap-1.5 active:scale-95">
+                            <i data-lucide="square" class="w-3 h-3"></i>
+                            <span>Detener</span>
+                        </button>
+                        <button type="button" onclick="copyFullScript()" class="text-[11px] px-3 py-1 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-neutral-300 transition flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            Copiar guion completo
+                        </button>
+                    </div>
+                </div>
+                <div id="batchProgressBanner" class="hidden rounded-2xl bg-emerald-950/30 border border-emerald-500/30 px-3.5 py-2 text-xs text-emerald-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3.5 h-3.5 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin shrink-0"></div>
+                        <span id="batchProgressText">Iniciando cola segura...</span>
+                    </div>
+                    <span class="text-[10px] text-emerald-400/80 hidden sm:inline">Modo Anti-Baneo (Secuencial + Pausas)</span>
+                </div>
+
+                <!-- Controles del Carrusel de Viñetas -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 rounded-2xl bg-amoled/80 border border-borderSubtle p-2.5">
+                    <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                        <button type="button" id="prevPanelBtn" onclick="prevScriptPanel()" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-neutral-200 transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>Anterior</span>
+                        </button>
+                        <span id="scriptPanelCounter" class="text-xs font-semibold text-purple-300 px-2">Viñeta 1 de 1</span>
+                        <button type="button" id="nextPanelBtn" onclick="nextScriptPanel()" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-neutral-200 transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed">
+                            <span>Siguiente</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="scriptPanelDots" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                </div>
+
+                <div id="scriptPanelsList" class="flex flex-col"></div>
+            </div>
+        </section>
+
+        <!-- Sección 4: Generador de Escena (Prompt + Controles Avanzados API) -->
+        <section id="generatorSection" class="rounded-4xl bg-surface border border-borderSubtle p-4 sm:p-6 flex flex-col gap-5 shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label for="ideaPrompt" class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    <i data-lucide="wand-2" class="w-4 h-4 text-accent"></i>
+                    Describe tu idea
+                </label>
+                <!-- Selector de relación de aspecto estilo Pill Android -->
+                <div class="flex items-center gap-1.5 bg-amoled p-1 rounded-full border border-borderSubtle self-start sm:self-auto overflow-x-auto max-w-full">
+                    <button type="button" onclick="setAspectRatio('1:1')" data-ratio="1:1" class="ratio-btn px-3 py-1 rounded-full text-xs font-medium transition bg-surfaceElevated text-white shrink-0">1:1</button>
+                    <button type="button" onclick="setAspectRatio('16:9')" data-ratio="16:9" class="ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">16:9</button>
+                    <button type="button" onclick="setAspectRatio('9:16')" data-ratio="9:16" class="ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">9:16</button>
+                    <button type="button" onclick="setAspectRatio('4:5')" data-ratio="4:5" class="ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">4:5</button>
+                    <button type="button" onclick="setAspectRatio('4:3')" data-ratio="4:3" class="ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0">4:3</button>
+                </div>
+            </div>
+
+            <!-- Panel de Regla Inquebrantable de Fondo Blanco + Configuración Real API (Thinking & Resolución) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-amoled/70 border border-borderSubtle rounded-3xl p-3.5">
+                <!-- Toggle Fondo Blanco Inquebrantable -->
+                <div class="flex flex-col justify-between gap-2">
+                    <span class="text-[11px] font-medium text-neutral-400 flex items-center gap-1.5">
+                        <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-white"></i>
+                        Regla Inquebrantable
+                    </span>
+                    <button type="button" id="whiteBgToggleBtn" onclick="toggleWhiteBgRule()" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-surfaceElevated border border-borderSubtle text-xs font-semibold text-neutral-300 transition active:scale-95">
+                        <span class="flex items-center gap-2">
+                            <span id="whiteBgDot" class="w-2.5 h-2.5 rounded-full bg-neutral-500 border border-neutral-400"></span>
+                            <span>Fondo Blanco Puro</span>
+                        </span>
+                        <span id="whiteBgLabel" class="text-[10px] uppercase tracking-wider opacity-75">OFF</span>
+                    </button>
+                </div>
+
+                <!-- Nivel real en la API de Thinking -->
+                <div class="flex flex-col justify-between gap-2">
+                    <label for="thinkingLevelSelect" class="text-[11px] font-medium text-neutral-400 flex items-center gap-1.5">
+                        <i data-lucide="brain" class="w-3.5 h-3.5 text-accent"></i>
+                        Thinking Level (API)
+                    </label>
+                    <select id="thinkingLevelSelect" class="w-full rounded-2xl bg-surfaceElevated border border-borderSubtle focus:border-accent focus:outline-none px-3.5 py-2.5 text-xs font-medium text-white transition cursor-pointer">
+                        <option value="MINIMAL">MINIMAL (Rápido)</option>
+                        <option value="LOW">LOW (Bajo)</option>
+                        <option value="MEDIUM" selected>MEDIUM (Equilibrado)</option>
+                        <option value="HIGH">HIGH (Máximo razonamiento)</option>
+                    </select>
+                </div>
+
+                <!-- Resolución nativa de la imagen (1K hasta 4K) -->
+                <div class="flex flex-col justify-between gap-2">
+                    <label for="imageSizeSelect" class="text-[11px] font-medium text-neutral-400 flex items-center gap-1.5">
+                        <i data-lucide="maximize" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        Resolución Nativa (PNG)
+                    </label>
+                    <select id="imageSizeSelect" class="w-full rounded-2xl bg-surfaceElevated border border-borderSubtle focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-xs font-medium text-white transition cursor-pointer">
+                        <option value="1K" selected>1K (Estándar nativo)</option>
+                        <option value="2K">2K (Alta definición)</option>
+                        <option value="4K">4K (Ultra definición nativa)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Barra de Guía de Vectores cargada desde el Guionista -->
+            <div id="vectorGuideBar" class="hidden rounded-3xl bg-amoled/80 border border-purple-500/35 p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <img id="vectorGuideThumb" src="" alt="Guía de vectores" class="w-16 h-16 rounded-2xl object-contain bg-white border border-borderSubtle shrink-0">
+                    <div class="flex flex-col gap-1">
+                        <span class="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
+                            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                            Guía de Vectores (Posición y Mirada)
+                        </span>
+                        <div id="vectorGuideLegend" class="flex flex-wrap gap-1.5"></div>
+                        <p class="text-[10px] text-neutral-400">Las líneas y flechas sirven solo como referencia espacial y desaparecerán en la imagen final.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                    <button type="button" id="vectorGuideToggleBtn" onclick="toggleVectorGuide()" class="px-3 py-1.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-semibold transition active:scale-95">
+                        Activo
+                    </button>
+                    <button type="button" onclick="clearVectorGuide()" title="Quitar guía de vectores" class="p-1.5 rounded-full bg-surfaceElevated hover:bg-rose-600/20 border border-borderSubtle text-neutral-400 hover:text-rose-300 transition">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chips de personajes activos para insertar rápido -->
+            <div id="activeChipsBar" class="hidden flex-wrap items-center gap-2">
+                <span class="text-xs text-neutral-400 mr-1">Activos (toca para insertar):</span>
+                <div id="activeChipsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Cuadro de texto del prompt -->
+            <div class="relative">
+                <textarea id="ideaPrompt" rows="4" placeholder="Ejemplo: [Nombre1] y [Nombre2] caminando juntos bajo luces de neón en una ciudad futurista de noche, estilo cinematográfico ultra detallado..." class="w-full rounded-3xl bg-amoled border border-borderSubtle focus:border-accent focus:outline-none p-4 text-sm sm:text-base text-white placeholder-neutral-500 resize-none transition leading-relaxed"></textarea>
+            </div>
+
+            <!-- Barra inferior del generador -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                <p id="generatorHint" class="text-xs text-neutral-400 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Selecciona al menos un personaje o escribe tu idea para comenzar.</span>
+                </p>
+                <button id="generateBtn" onclick="generateImage()" class="flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-accent hover:bg-accentDark active:scale-95 transition text-amoled font-semibold text-sm sm:text-base shadow-lg shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Generar Imagen</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Sección 5: Resultados / Galería Generada -->
+        <section id="resultsSection" class="hidden flex flex-col gap-4">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                    Creaciones generadas
+                    <span id="resultsCount" class="px-2 py-0.5 rounded-full bg-surfaceElevated text-neutral-400 text-xs font-medium">0</span>
+                </h2>
+                <button onclick="clearResults()" class="text-xs text-neutral-400 hover:text-rose-400 transition px-2 py-1 rounded-full">Limpiar historial</button>
+            </div>
+
+            <!-- 2 Tarjetas de carga independientes (sin encapsular) -->
+            <div id="loadingSlotsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="loadingSlot-1" class="hidden rounded-4xl border border-borderSubtle overflow-hidden bg-surface p-4 flex flex-col gap-3">
+                    <div class="w-full aspect-square max-h-[380px] rounded-3xl skeleton-amoled flex flex-col items-center justify-center gap-3 p-4 text-center">
+                        <div class="w-9 h-9 rounded-full border-2 border-accent/30 border-t-accent animate-spin"></div>
+                        <p class="text-sm font-medium text-neutral-200">Instancia Aislada #1</p>
+                        <p id="loadingSubtext-1" class="text-[11px] text-neutral-400"></p>
+                    </div>
+                </div>
+                <div id="loadingSlot-2" class="hidden rounded-4xl border border-borderSubtle overflow-hidden bg-surface p-4 flex flex-col gap-3">
+                    <div class="w-full aspect-square max-h-[380px] rounded-3xl skeleton-amoled flex flex-col items-center justify-center gap-3 p-4 text-center">
+                        <div class="w-9 h-9 rounded-full border-2 border-purple-400/30 border-t-purple-400 animate-spin"></div>
+                        <p class="text-sm font-medium text-neutral-200">Instancia Aislada #2</p>
+                        <p id="loadingSubtext-2" class="text-[11px] text-neutral-400"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid de resultados -->
+            <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+    </main>
+
+    <!-- Visualizador Lightbox Lite y Completo (AMOLED) -->
+    <div id="imageViewerModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col select-none" onclick="if(event.target === this) closeImageViewer()">
+        <!-- Barra superior del visor -->
+        <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-borderSubtle/70 bg-amoled/80 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="viewerCounter" class="px-2.5 py-1 rounded-full bg-surfaceElevated border border-borderSubtle text-xs font-semibold text-white shrink-0">1 / 1</span>
+                <div id="viewerBadges" class="flex flex-wrap items-center gap-1.5 overflow-hidden"></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="viewerZoomStep(-0.5)" title="Alejar" class="w-8 h-8 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-neutral-200 flex items-center justify-center transition active:scale-95">
+                    <i data-lucide="zoom-out" class="w-4 h-4"></i>
+                </button>
+                <span id="viewerZoomLabel" class="text-[11px] font-mono text-neutral-300 w-11 text-center">100%</span>
+                <button type="button" onclick="viewerZoomStep(0.5)" title="Acercar" class="w-8 h-8 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-neutral-200 flex items-center justify-center transition active:scale-95">
+                    <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="viewerResetZoom()" title="Ajustar a pantalla" class="px-2.5 h-8 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-[11px] font-medium text-neutral-200 transition active:scale-95 hidden sm:inline-flex items-center">
+                    Ajustar
+                </button>
+                <button type="button" id="viewerDownloadBtn" onclick="" class="flex items-center gap-1.5 px-3 h-8 rounded-full bg-accent hover:bg-accentDark text-amoled text-xs font-semibold transition active:scale-95">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">.PNG puro</span>
+                </button>
+                <button type="button" onclick="closeImageViewer()" title="Cerrar (Esc)" class="w-8 h-8 rounded-full bg-surfaceElevated hover:bg-rose-600 border border-borderSubtle text-neutral-200 flex items-center justify-center transition active:scale-95">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Área central de la imagen con scroll para zoom -->
+        <div id="viewerStage" class="relative flex-1 overflow-auto flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closeImageViewer()">
+            <button type="button" id="viewerPrevBtn" onclick="event.stopPropagation(); viewerPrev()" title="Anterior (←)" class="fixed left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/75 hover:bg-surfaceElevated border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+
+            <img id="viewerImg" src="" alt="Vista completa" ondblclick="viewerToggleQuickZoom()" class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl transition-transform duration-150 origin-center cursor-zoom-in">
+
+            <button type="button" id="viewerNextBtn" onclick="event.stopPropagation(); viewerNext()" title="Siguiente (→)" class="fixed right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/75 hover:bg-surfaceElevated border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition active:scale-95 disabled:opacity-25 disabled:cursor-not-allowed">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Barra inferior con prompt y personajes -->
+        <div class="px-4 py-2.5 border-t border-borderSubtle/70 bg-amoled/90 shrink-0 flex flex-col gap-1.5 max-h-28 overflow-y-auto">
+            <div id="viewerChars" class="flex flex-wrap gap-1"></div>
+            <p id="viewerPrompt" class="text-xs text-neutral-300 leading-relaxed font-mono select-text"></p>
+        </div>
+    </div>
+
+    <!-- Footer minimalista -->
+    <footer class="border-t border-borderSubtle/50 py-4 text-center text-[11px] text-neutral-500">
+        Estudio Personajes IA • Interfaz Android AMOLED Pure Black
+    </footer>
+
+    <script>
+        // Estado global de la aplicación
+        let characters = []; // { id, name, dataUrl, base64, mimeType, active }
+        let selectedAspectRatio = '1:1';
+        let generatedResults = []; // { id, url, rawBase64, prompt, timestamp, ratio, size, thinking, usedChars, usedEngine, forcedWhiteBg }
+        let isGenerating = false;
+        let isEngineActive = false;
+        let isWhiteBgForced = false;
+        let isGeneratingScript = false;
+        let lastFullScriptText = '';
+        let currentScriptPanels = [];
+        let activeVectorGuide = null; // { base64, dataUrl, ratio, vectors, enabled }
+
+        // Inicializar iconos de Lucide al cargar
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateUI();
+        });
+
+        /**
+         * Muestra una notificación estilo Android Pill (sin usar alert()).
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+                : type === 'success'
+                    ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
+                    : 'bg-surfaceElevated/95 border-borderSubtle text-white';
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-full border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-300 opacity-0 -translate-y-2 ${colors}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', '-translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // --- LÓGICA DEL FONDO BLANCO INQUEBRANTABLE ---
+
+        function toggleWhiteBgRule() {
+            isWhiteBgForced = !isWhiteBgForced;
+            const btn = document.getElementById('whiteBgToggleBtn');
+            const dot = document.getElementById('whiteBgDot');
+            const label = document.getElementById('whiteBgLabel');
+
+            if (isWhiteBgForced) {
+                btn.classList.add('white-bg-active');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-600';
+                label.textContent = 'ACTIVO';
+                showToast('Regla Inquebrantable: SIEMPRE fondo blanco puro (#FFFFFF)', 'success');
+            } else {
+                btn.classList.remove('white-bg-active');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-neutral-500 border border-neutral-400';
+                label.textContent = 'OFF';
+                showToast('Regla de fondo blanco desactivada', 'info');
+            }
+            updateHintText();
+        }
+
+        // --- LÓGICA DEL MOTOR .TXT OBLIGATORIO ---
+
+        function triggerEngineUpload() {
+            document.getElementById('engineFileInput').click();
+        }
+
+        function handleEngineFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = String(e.target.result || '').trim();
+                if (!content) {
+                    showToast('El archivo .txt está vacío.', 'error');
+                    return;
+                }
+                document.getElementById('enginePrompt').value = content;
+                document.getElementById('engineFileName').textContent = `Motor cargado: ${file.name}`;
+                isEngineActive = true;
+                updateEngineUI();
+                showToast(`Motor "${file.name}" activado como prioridad`, 'success');
+            };
+            reader.onerror = () => {
+                showToast('No se pudo leer el archivo .txt.', 'error');
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function onEngineTextChange() {
+            const val = document.getElementById('enginePrompt').value.trim();
+            if (val && !isEngineActive) {
+                isEngineActive = true;
+            } else if (!val && isEngineActive) {
+                isEngineActive = false;
+            }
+            updateEngineUI();
+        }
+
+        function toggleEngineActive() {
+            const val = document.getElementById('enginePrompt').value.trim();
+            if (!isEngineActive && !val) {
+                showToast('Escribe o importa reglas en el motor antes de activarlo.', 'error');
+                document.getElementById('enginePrompt').focus();
+                return;
+            }
+            isEngineActive = !isEngineActive;
+            updateEngineUI();
+            showToast(isEngineActive ? 'Motor .TXT activado como prioridad obligatoria' : 'Motor .TXT desactivado', isEngineActive ? 'success' : 'info');
+        }
+
+        function clearEngine() {
+            document.getElementById('enginePrompt').value = '';
+            document.getElementById('engineFileName').textContent = 'Sin archivo .txt cargado (puedes escribir aquí y exportarlo)';
+            isEngineActive = false;
+            updateEngineUI();
+            showToast('Motor vaciado', 'info');
+        }
+
+        function updateEngineUI() {
+            const section = document.getElementById('engineSection');
+            const badge = document.getElementById('enginePriorityBadge');
+            const btn = document.getElementById('engineToggleBtn');
+            const dot = document.getElementById('engineToggleDot');
+            const label = document.getElementById('engineToggleLabel');
+
+            if (isEngineActive) {
+                section.classList.add('active-engine-card');
+                badge.classList.remove('hidden');
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition active:scale-95';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                label.textContent = 'Activo';
+            } else {
+                section.classList.remove('active-engine-card');
+                badge.classList.add('hidden');
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceElevated border border-borderSubtle text-xs font-medium text-neutral-400 transition active:scale-95';
+                dot.className = 'w-2 h-2 rounded-full bg-neutral-500';
+                label.textContent = 'Inactivo';
+            }
+        }
+
+        function exportEngineTxt() {
+            let content = document.getElementById('enginePrompt').value.trim();
+
+            if (!content) {
+                const activeNames = characters.filter(c => c.active).map(c => c.name).join(', ');
+                content = [
+                    '=== MOTOR DE GENERACIÓN PRIORITARIO (AMOLED STUDIO) ===',
+                    'ESTILO VISUAL: Fotografía cinematográfica hiperrealista 8k, lente 35mm, profundidad de campo natural.',
+                    'ILUMINACIÓN: Contraste dramático AMOLED, luz volumétrica suave, sombras profundas y limpias.',
+                    'COMPOSICIÓN: Encuadre profesional, regla de los tercios, gran nivel de detalle en texturas.',
+                    'REGLAS OBLIGATORIAS: Respetar fielmente el rostro, cabello, anatomía y vestimenta de los personajes de referencia. Prohibido agregar texto o marcas de agua.',
+                    activeNames ? `PERSONAJES ACTIVOS DE REFERENCIA: ${activeNames}` : 'PERSONAJES ACTIVOS DE REFERENCIA: (Sin definir)'
+                ].join('\n');
+
+                document.getElementById('enginePrompt').value = content;
+                isEngineActive = true;
+                updateEngineUI();
+            }
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = `motor-generacion-${timestamp}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            document.getElementById('engineFileName').textContent = `Exportado: motor-generacion-${timestamp}.txt`;
+            showToast('Motor .txt exportado correctamente', 'success');
+        }
+
+        // --- LÓGICA DE PERSONAJES ---
+
+        function triggerBatchUpload() {
+            document.getElementById('batchFileInput').click();
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('border-accent', 'bg-surfaceElevated/60');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('border-accent', 'bg-surfaceElevated/60');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('border-accent', 'bg-surfaceElevated/60');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                processFiles(Array.from(e.dataTransfer.files));
+            }
+        }
+
+        function handleBatchFiles(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length > 0) {
+                processFiles(files);
+            }
+            event.target.value = '';
+        }
+
+        function processFiles(files) {
+            const imageFiles = files.filter(f => f.type.startsWith('image/'));
+            if (imageFiles.length === 0) {
+                showToast('Por favor selecciona archivos de imagen válidos.', 'error');
+                return;
+            }
+
+            let loadedCount = 0;
+            imageFiles.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const base64 = dataUrl.split(',')[1];
+                    const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').trim();
+                    const charName = cleanName || `Personaje ${characters.length + 1}`;
+
+                    characters.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(),
+                        name: charName,
+                        dataUrl,
+                        base64,
+                        mimeType: file.type || 'image/png',
+                        active: true,
+                        gender: '',
+                        heightCm: 168,
+                        analysis: '',
+                        isAnalyzing: false,
+                        showAnalysis: false
+                    });
+
+                    loadedCount++;
+                    if (loadedCount === imageFiles.length) {
+                        updateUI();
+                        showToast(`${imageFiles.length} ${imageFiles.length === 1 ? 'imagen importada' : 'imágenes importadas'}`, 'success');
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function toggleCharacter(id) {
+            const char = characters.find(c => c.id === id);
+            if (char) {
+                char.active = !char.active;
+                updateUI();
+            }
+        }
+
+        function toggleAllCharacters(state) {
+            characters.forEach(c => c.active = state);
+            updateUI();
+        }
+
+        function updateCharacterName(id, newName) {
+            const char = characters.find(c => c.id === id);
+            if (char) {
+                char.name = newName;
+                renderActiveChips();
+                updateHintText();
+            }
+        }
+
+        function removeCharacter(id) {
+            characters = characters.filter(c => c.id !== id);
+            updateUI();
+            showToast('Personaje eliminado', 'info');
+        }
+
+        function insertNameIntoPrompt(name) {
+            const textarea = document.getElementById('ideaPrompt');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            const insertText = (start > 0 && text[start - 1] !== ' ' ? ' ' : '') + name + ' ';
+            textarea.value = text.substring(0, start) + insertText + text.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + insertText.length;
+        }
+
+        function setAspectRatio(ratio) {
+            selectedAspectRatio = ratio;
+            document.querySelectorAll('.ratio-btn').forEach(btn => {
+                if (btn.dataset.ratio === ratio) {
+                    btn.className = 'ratio-btn px-3 py-1 rounded-full text-xs font-medium transition bg-surfaceElevated text-white shrink-0';
+                } else {
+                    btn.className = 'ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0';
+                }
+            });
+        }
+
+        function toggleCharAnalysisView(id) {
+            const char = characters.find(c => c.id === id);
+            if (char) {
+                char.showAnalysis = !char.showAnalysis;
+                updateUI();
+            }
+        }
+
+        function updateCharacterAnalysis(id, newValue) {
+            const char = characters.find(c => c.id === id);
+            if (char) {
+                char.analysis = newValue;
+            }
+        }
+
+        async function analyzeCharacter(id) {
+            const char = characters.find(c => c.id === id);
+            if (!char || char.isAnalyzing) return;
+
+            char.isAnalyzing = true;
+            updateUI();
+
+            const analysisPrompt = `Analiza minuciosamente la imagen de este personaje llamado "${char.name}" para crear su ficha técnica cerrada de producción Webtoon.
+Responde ÚNICAMENTE con el siguiente formato exacto y conciso en español, describiendo solo lo que es visible sin inventar elementos:
+- Rasgos físicos exactos: [edad aparente, tono de piel, forma y color de ojos, cejas, peinado exacto con dirección del flequillo y longitud/color]
+- Vestuario CERRADO (Inventario único): [cada prenda visible con corte, textura y color exacto]
+- Accesorios permitidos: [lista exacta de accesorios visibles o "Ninguno"]
+- Estilo y paleta de referencia: [tipo de trazo/sombreado y colores dominantes]`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: analysisPrompt },
+                            {
+                                inlineData: {
+                                    mimeType: char.mimeType,
+                                    data: char.base64
+                                }
+                            }
+                        ]
+                    }]
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                if (!text) {
+                    throw new Error('La IA no devolvió una ficha válida para el personaje.');
+                }
+
+                char.analysis = text;
+                char.showAnalysis = true;
+                showToast(`Ficha de "${char.name}" extraída con IA`, 'success');
+            } catch (error) {
+                console.error('Error analizando personaje:', error);
+                showToast(error.message || `Error al analizar a ${char.name}`, 'error');
+            } finally {
+                char.isAnalyzing = false;
+                updateUI();
+            }
+        }
+
+        async function analyzeAllActiveCharacters() {
+            const activeToAnalyze = characters.filter(c => c.active && !c.isAnalyzing);
+            if (activeToAnalyze.length === 0) {
+                showToast('Activa al menos un personaje para analizar.', 'error');
+                return;
+            }
+            showToast(`Analizando ${activeToAnalyze.length} ${activeToAnalyze.length === 1 ? 'personaje' : 'personajes'} con IA...`, 'info');
+            for (const char of activeToAnalyze) {
+                await analyzeCharacter(char.id);
+            }
+        }
+
+        function setCharacterGender(id, gender) {
+            const char = characters.find(c => c.id === id);
+            if (!char) return;
+            char.gender = char.gender === gender ? '' : gender;
+            updateUI();
+        }
+
+        function updateCharacterHeight(id, val) {
+            const char = characters.find(c => c.id === id);
+            if (!char) return;
+            const parsed = Math.max(120, Math.min(220, parseInt(val, 10) || 168));
+            char.heightCm = parsed;
+            const label = document.getElementById(`heightLabel-${id}`);
+            if (label) label.textContent = `${parsed} cm`;
+            renderHeightComparison();
+        }
+
+        function renderHeightComparison() {
+            const panel = document.getElementById('heightComparisonPanel');
+            const chart = document.getElementById('heightComparisonChart');
+
+            if (characters.length === 0) {
+                panel.classList.add('hidden');
+                chart.innerHTML = '';
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            const minH = 120;
+            const maxH = 220;
+
+            const guidesHtml = [150, 175, 200].map(cm => {
+                const pct = ((cm - minH) / (maxH - minH)) * 100;
+                return `<div class="pointer-events-none absolute left-0 right-0 border-t border-dashed border-neutral-800 flex justify-end pr-2" style="bottom: ${pct * 0.78 + 14}%">
+                    <span class="text-[9px] text-neutral-600 -mt-3 bg-amoled px-1">${cm} cm</span>
+                </div>`;
+            }).join('');
+
+            const barsHtml = characters.map(char => {
+                const h = Math.max(minH, Math.min(maxH, Number(char.heightCm) || 168));
+                const pct = ((h - minH) / (maxH - minH)) * 74 + 18;
+                const barColor = char.gender === 'M'
+                    ? 'bg-sky-500/30 border-sky-400/60'
+                    : char.gender === 'F'
+                        ? 'bg-pink-500/30 border-pink-400/60'
+                        : 'bg-accent/25 border-accent/50';
+                const textColor = char.gender === 'M'
+                    ? 'text-sky-300'
+                    : char.gender === 'F'
+                        ? 'text-pink-300'
+                        : 'text-accent';
+
+                return `
+                    <div class="relative z-10 flex flex-col items-center justify-end h-full min-w-[58px] shrink-0 ${char.active ? 'opacity-100' : 'opacity-40'}">
+                        <span class="text-[10px] font-bold ${textColor} mb-1">${h} cm</span>
+                        <div class="w-9 rounded-t-2xl border-t-2 border-x ${barColor} flex flex-col items-center pt-1 transition-all duration-200" style="height: ${pct}%">
+                            <img src="${char.dataUrl}" alt="${escapeHtml(char.name)}" class="w-6 h-6 rounded-full object-cover border border-black/40 shrink-0">
+                        </div>
+                        <span class="text-[10px] text-neutral-300 truncate max-w-[64px] mt-1">${escapeHtml(char.name)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            chart.innerHTML = guidesHtml + barsHtml;
+        }
+
+        async function exportCharactersZip() {
+            if (characters.length === 0) {
+                showToast('No hay personajes para exportar.', 'error');
+                return;
+            }
+            if (typeof JSZip === 'undefined') {
+                showToast('JSZip no está disponible. Verifica tu conexión.', 'error');
+                return;
+            }
+
+            try {
+                const zip = new JSZip();
+                const imgFolder = zip.folder('images');
+
+                const manifest = characters.map((char, idx) => {
+                    const ext = (char.mimeType && char.mimeType.split('/')[1]) || 'png';
+                    const safeExt = ext.replace(/[^a-z0-9]/gi, '') || 'png';
+                    const fileName = `char_${idx + 1}.${safeExt}`;
+                    imgFolder.file(fileName, char.base64, { base64: true });
+
+                    return {
+                        name: char.name,
+                        gender: char.gender || '',
+                        heightCm: Number(char.heightCm) || 168,
+                        active: Boolean(char.active),
+                        analysis: char.analysis || '',
+                        mimeType: char.mimeType || 'image/png',
+                        imageFile: `images/${fileName}`
+                    };
+                });
+
+                zip.file('personajes.json', JSON.stringify({ version: 1, characters: manifest }, null, 2));
+
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                const dateStr = new Date().toISOString().slice(0, 10);
+                link.href = url;
+                link.download = `elenco-personajes-${dateStr}.zip`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+                showToast(`Elenco de ${characters.length} personajes exportado en .ZIP`, 'success');
+            } catch (err) {
+                console.error('Error exportando ZIP:', err);
+                showToast('No se pudo crear el archivo .ZIP.', 'error');
+            }
+        }
+
+        function triggerZipImport() {
+            document.getElementById('zipFileInput').click();
+        }
+
+        async function handleZipImport(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+
+            if (typeof JSZip === 'undefined') {
+                showToast('JSZip no está disponible. Verifica tu conexión.', 'error');
+                return;
+            }
+
+            try {
+                const zip = await JSZip.loadAsync(file);
+                const manifestFile = zip.file('personajes.json');
+                if (!manifestFile) {
+                    throw new Error('El .ZIP no contiene un archivo personajes.json válido.');
+                }
+
+                const manifestText = await manifestFile.async('string');
+                const parsed = JSON.parse(manifestText);
+                const items = parsed.characters || [];
+                if (items.length === 0) {
+                    throw new Error('El archivo personajes.json está vacío.');
+                }
+
+                let importedCount = 0;
+                for (const item of items) {
+                    const imgEntry = zip.file(item.imageFile);
+                    if (!imgEntry) continue;
+
+                    const base64 = await imgEntry.async('base64');
+                    const mimeType = item.mimeType || 'image/png';
+                    const dataUrl = `data:${mimeType};base64,${base64}`;
+
+                    characters.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(),
+                        name: item.name || `Personaje ${characters.length + 1}`,
+                        dataUrl,
+                        base64,
+                        mimeType,
+                        active: item.active !== undefined ? Boolean(item.active) : true,
+                        gender: item.gender || '',
+                        heightCm: Number(item.heightCm) || 168,
+                        analysis: item.analysis || '',
+                        isAnalyzing: false,
+                        showAnalysis: false
+                    });
+                    importedCount++;
+                }
+
+                updateUI();
+                showToast(`${importedCount} ${importedCount === 1 ? 'personaje cargado' : 'personajes cargados'} desde .ZIP`, 'success');
+            } catch (err) {
+                console.error('Error importando ZIP:', err);
+                showToast(err.message || 'No se pudo leer el archivo .ZIP.', 'error');
+            }
+        }
+
+        function updateUI() {
+            const grid = document.getElementById('charactersGrid');
+            const emptyZone = document.getElementById('emptyDropZone');
+            const batchActions = document.getElementById('batchActions');
+            const totalCount = document.getElementById('totalCharsCount');
+            const activeCountHeader = document.getElementById('activeCountHeader');
+
+            const activeChars = characters.filter(c => c.active);
+            totalCount.textContent = characters.length;
+            activeCountHeader.textContent = `${activeChars.length} ${activeChars.length === 1 ? 'activo' : 'activos'}`;
+
+            if (characters.length === 0) {
+                emptyZone.style.display = 'flex';
+                batchActions.style.display = 'none';
+                grid.innerHTML = '';
+            } else {
+                emptyZone.style.display = 'none';
+                batchActions.style.display = 'flex';
+
+                grid.innerHTML = characters.map(char => {
+                    const genderCardClass = char.gender === 'M'
+                        ? 'bg-sky-950/20'
+                        : char.gender === 'F'
+                            ? 'bg-pink-950/20'
+                            : 'bg-surface';
+
+                    return `
+                    <div class="group relative rounded-3xl p-2.5 flex flex-col gap-2.5 transition-all duration-200 ${genderCardClass} ${char.active ? 'active-char-card' : 'opacity-55 hover:opacity-85'}">
+                        <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-amoled cursor-pointer" onclick="toggleCharacter('${char.id}')">
+                            <img src="${char.dataUrl}" alt="${escapeHtml(char.name)}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105">
+                            <div class="absolute top-2 left-2 px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md border flex items-center gap-1 transition ${char.active ? 'bg-accent/90 text-amoled border-accent' : 'bg-black/70 text-neutral-300 border-white/15'}">
+                                ${char.active ? '<i data-lucide="check" class="w-3 h-3"></i> Activo' : 'Inactivo'}
+                            </div>
+                            ${char.analysis ? `
+                                <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500/90 text-amoled text-[9px] font-bold backdrop-blur-md flex items-center gap-1">
+                                    <i data-lucide="check-circle-2" class="w-2.5 h-2.5"></i> Ficha IA
+                                </div>
+                            ` : ''}
+                            <button type="button" onclick="event.stopPropagation(); removeCharacter('${char.id}')" title="Eliminar" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 hover:bg-rose-600 text-neutral-200 flex items-center justify-center backdrop-blur-md border border-white/10 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" value="${escapeHtml(char.name)}" oninput="updateCharacterName('${char.id}', this.value)" placeholder="Nombre del personaje" class="w-full min-w-0 rounded-xl bg-amoled/90 focus:outline-none px-2.5 py-1.5 text-xs sm:text-sm font-medium text-white placeholder-neutral-500 transition">
+                                <div class="flex items-center gap-1 shrink-0 bg-amoled/80 rounded-xl p-1">
+                                    <button type="button" onclick="setCharacterGender('${char.id}', 'M')" title="Masculino" class="w-6 h-6 rounded-lg flex items-center justify-center transition ${char.gender === 'M' ? 'bg-sky-500/20 text-sky-400' : 'text-neutral-500 hover:text-sky-300'}">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+                                    </button>
+                                    <button type="button" onclick="setCharacterGender('${char.id}', 'F')" title="Femenino" class="w-6 h-6 rounded-lg flex items-center justify-center transition ${char.gender === 'F' ? 'bg-pink-500/20 text-pink-400' : 'text-neutral-500 hover:text-pink-300'}">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Control de Estatura (cm) -->
+                            <div class="rounded-xl bg-amoled/70 border border-borderSubtle px-2 py-1.5 flex flex-col gap-1">
+                                <div class="flex items-center justify-between text-[10px]">
+                                    <span class="text-neutral-400">Estatura</span>
+                                    <span id="heightLabel-${char.id}" class="font-semibold text-white">${Number(char.heightCm) || 168} cm</span>
+                                </div>
+                                <input type="range" min="120" max="220" step="1" value="${Number(char.heightCm) || 168}" oninput="updateCharacterHeight('${char.id}', this.value)" class="w-full accent-accent cursor-pointer h-1.5">
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="analyzeCharacter('${char.id}')" ${char.isAnalyzing ? 'disabled' : ''} class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200 text-[11px] font-medium transition active:scale-95 disabled:opacity-50">
+                                    ${char.isAnalyzing
+                                        ? '<div class="w-3 h-3 rounded-full border-2 border-purple-300/30 border-t-purple-300 animate-spin"></div><span>Analizando...</span>'
+                                        : `<i data-lucide="scan-face" class="w-3.5 h-3.5"></i><span>${char.analysis ? 'Re-analizar IA' : 'Analizar IA'}</span>`}
+                                </button>
+                                ${char.analysis ? `
+                                    <button type="button" onclick="toggleCharAnalysisView('${char.id}')" title="Ver o editar ficha extraída" class="px-2.5 py-1.5 rounded-xl bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-neutral-300 text-[11px] transition">
+                                        <i data-lucide="${char.showAnalysis ? 'chevron-up' : 'file-text'}" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            ${char.analysis && char.showAnalysis ? `
+                                <textarea rows="4" oninput="updateCharacterAnalysis('${char.id}', this.value)" placeholder="Ficha extraída del personaje..." class="w-full rounded-xl bg-amoled border border-purple-500/30 focus:border-purple-400 focus:outline-none p-2 text-[10px] text-neutral-300 font-mono leading-relaxed resize-y">${escapeHtml(char.analysis)}</textarea>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;}).join('');
+            }
+
+            renderHeightComparison();
+            renderActiveChips();
+            updateHintText();
+            updateEngineUI();
+            lucide.createIcons();
+        }
+
+        function renderActiveChips() {
+            const bar = document.getElementById('activeChipsBar');
+            const list = document.getElementById('activeChipsList');
+            const activeChars = characters.filter(c => c.active);
+
+            if (activeChars.length === 0) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                return;
+            }
+
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+            list.innerHTML = activeChars.map(c => `
+                <button type="button" onclick="insertNameIntoPrompt('${escapeHtml(c.name).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-neutral-200 transition active:scale-95">
+                    <img src="${c.dataUrl}" class="w-4 h-4 rounded-full object-cover">
+                    <span>${escapeHtml(c.name)}</span>
+                </button>
+            `).join('');
+        }
+
+        function updateHintText() {
+            const hint = document.getElementById('generatorHint');
+            const activeChars = characters.filter(c => c.active);
+            const engineOn = isEngineActive && document.getElementById('enginePrompt').value.trim().length > 0;
+
+            let parts = [];
+            if (isWhiteBgForced) parts.push('Fondo Blanco Puro (#FFF)');
+            if (engineOn) parts.push('Motor .TXT');
+            if (activeChars.length > 0) parts.push(`${activeChars.length} ${activeChars.length === 1 ? 'personaje' : 'personajes'}`);
+
+            if (parts.length > 0) {
+                hint.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Activo: <strong class="text-white">${parts.join(' + ')}</strong>.</span>`;
+            } else {
+                hint.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i><span>Puedes generar solo con texto o activar personajes y/o motor .txt.</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- LÓGICA DEL SISTEMA GUIONISTA WEBTOON (GEMINI 3 FLASH) ---
+
+        let selectedScriptAspectRatio = '9:16';
+
+        function setScriptAspectRatio(ratio) {
+            selectedScriptAspectRatio = ratio;
+            document.querySelectorAll('.script-ratio-btn').forEach(btn => {
+                if (btn.dataset.scriptRatio === ratio) {
+                    btn.className = 'script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition bg-purple-500/25 text-purple-200 border border-purple-500/40 shrink-0';
+                } else {
+                    btn.className = 'script-ratio-btn px-3 py-1 rounded-full text-xs font-medium transition text-neutral-400 hover:text-white shrink-0';
+                }
+            });
+        }
+
+        function syncActiveCharsToScript() {
+            const activeChars = characters.filter(c => c.active);
+            if (activeChars.length === 0) {
+                showToast('No hay personajes activos para sincronizar.', 'error');
+                return;
+            }
+            const summary = activeChars.map(c => c.name).join(', ');
+            document.getElementById('scriptCharsSummary').value = summary;
+            showToast('Personajes activos sincronizados con el Guionista', 'success');
+        }
+
+        let currentScriptPanelIndex = 0;
+
+        function clearScriptResults() {
+            document.getElementById('scriptResultsContainer').classList.add('hidden');
+            document.getElementById('scriptPanelsList').innerHTML = '';
+            document.getElementById('scriptPanelDots').innerHTML = '';
+            document.getElementById('clearScriptBtn').classList.add('hidden');
+            lastFullScriptText = '';
+            currentScriptPanels = [];
+            currentScriptPanelIndex = 0;
+        }
+
+        function prevScriptPanel() {
+            if (currentScriptPanelIndex > 0) {
+                currentScriptPanelIndex--;
+                renderCurrentScriptPanel();
+                sendPanelToGenerator(currentScriptPanelIndex, false);
+            }
+        }
+
+        function nextScriptPanel() {
+            if (currentScriptPanelIndex < currentScriptPanels.length - 1) {
+                currentScriptPanelIndex++;
+                renderCurrentScriptPanel();
+                sendPanelToGenerator(currentScriptPanelIndex, false);
+            }
+        }
+
+        function goToScriptPanel(idx) {
+            if (idx >= 0 && idx < currentScriptPanels.length) {
+                currentScriptPanelIndex = idx;
+                renderCurrentScriptPanel();
+                sendPanelToGenerator(currentScriptPanelIndex, false);
+            }
+        }
+
+        function renderCurrentScriptPanel() {
+            const panelsList = document.getElementById('scriptPanelsList');
+            const counter = document.getElementById('scriptPanelCounter');
+            const dots = document.getElementById('scriptPanelDots');
+            const prevBtn = document.getElementById('prevPanelBtn');
+            const nextBtn = document.getElementById('nextPanelBtn');
+
+            if (!currentScriptPanels || currentScriptPanels.length === 0) {
+                panelsList.innerHTML = '';
+                dots.innerHTML = '';
+                return;
+            }
+
+            if (currentScriptPanelIndex < 0) currentScriptPanelIndex = 0;
+            if (currentScriptPanelIndex >= currentScriptPanels.length) currentScriptPanelIndex = currentScriptPanels.length - 1;
+
+            const idx = currentScriptPanelIndex;
+            const p = currentScriptPanels[idx];
+
+            counter.textContent = `Viñeta ${idx + 1} de ${currentScriptPanels.length}`;
+            prevBtn.disabled = idx === 0;
+            nextBtn.disabled = idx === currentScriptPanels.length - 1;
+
+            dots.innerHTML = currentScriptPanels.map((item, i) => `
+                <button type="button" onclick="goToScriptPanel(${i})" class="w-7 h-7 rounded-full text-xs font-semibold transition active:scale-95 ${i === idx ? 'bg-purple-400 text-amoled shadow shadow-purple-500/25' : 'bg-surfaceElevated hover:bg-surfaceHover border border-borderSubtle text-neutral-300'}">
+                    ${i + 1}
+                </button>
+            `).join('');
+
+            panelsList.innerHTML = `
+                <article class="rounded-3xl bg-amoled border border-borderSubtle p-4 flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-borderSubtle/70">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/30 text-purple-300 text-xs font-semibold">VIÑETA #${p.numero}</span>
+                            <span class="text-xs font-medium text-white">${escapeHtml(p.tipoPlano)}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-borderSubtle text-[10px] text-neutral-300 font-mono">${escapeHtml(p.ratio)}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-purple-950/60 border border-purple-500/30 text-[10px] text-purple-200 font-medium">${(p.subEscenas && p.subEscenas.length) || 1} ${(p.subEscenas && p.subEscenas.length === 1) ? 'escena' : 'escenas'}</span>
+                        </div>
+                        <button type="button" onclick="sendPanelToGenerator(${idx})" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/15 hover:bg-accent hover:text-amoled border border-accent/30 text-accent text-xs font-medium transition active:scale-95">
+                            <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5"></i>
+                            <span>Usar en Generador</span>
+                        </button>
+                    </div>
+
+                    ${p.vectorDataUrl ? `
+                        <div class="rounded-2xl bg-surface/80 border border-purple-500/25 p-3 flex flex-col sm:flex-row items-center gap-3">
+                            <img src="${p.vectorDataUrl}" alt="Vectores Viñeta ${p.numero}" class="max-h-36 w-auto max-w-[140px] rounded-xl object-contain bg-white border border-borderSubtle shrink-0">
+                            <div class="flex flex-col gap-1.5 w-full">
+                                <span class="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">Fase Previa: Vectores de Posición y Mirada</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${p.vectores.map(v => `
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amoled border border-borderSubtle text-[11px] text-neutral-200">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(v.colorHex)};"></span>
+                                            <span><strong>${escapeHtml(v.personaje)}</strong>: Barra y Flecha ${escapeHtml(v.colorNombre)}</span>
+                                        </span>
+                                    `).join('')}
+                                </div>
+                                <p class="text-[11px] text-neutral-400">Solo participan: <strong class="text-white">${escapeHtml((p.personajesPresentes || []).join(', ') || 'Ninguno')}</strong>. Al usar esta viñeta, se deseleccionarán los demás automáticamente.</p>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                        <div class="rounded-2xl bg-surface/60 border border-borderSubtle/60 p-2.5">
+                            <span class="text-neutral-500 font-medium block mb-0.5">Propósito narrativo</span>
+                            <p class="text-neutral-200 leading-relaxed">${escapeHtml(p.propositoNarrativo)}</p>
+                        </div>
+                        <div class="rounded-2xl bg-surface/60 border border-borderSubtle/60 p-2.5 flex flex-col gap-1.5">
+                            <div>
+                                <span class="text-neutral-500 font-medium">Diálogo (postproducción): </span>
+                                <span class="text-amber-200">${escapeHtml(p.dialogo)}</span>
+                            </div>
+                            <div>
+                                <span class="text-neutral-500 font-medium">SFX: </span>
+                                <span class="text-rose-300 font-semibold">${escapeHtml(p.sfx)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${(p.subEscenas && p.subEscenas.length > 1) ? `
+                        <div class="rounded-2xl bg-purple-950/20 border border-purple-500/25 p-3 text-xs flex flex-col gap-2">
+                            <span class="text-[10px] uppercase tracking-wider text-purple-300 font-semibold">Distribución de ${p.subEscenas.length} Escenas dentro de la Viñeta</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${p.subEscenas.map(s => `
+                                    <div class="rounded-xl bg-amoled/80 border border-borderSubtle/80 p-2.5">
+                                        <div class="flex items-center gap-1.5 mb-1">
+                                            <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">#${s.numeroSub}</span>
+                                            <span class="text-[11px] font-medium text-neutral-200">${escapeHtml(s.distribucion)}</span>
+                                        </div>
+                                        <p class="text-[11px] text-neutral-400 leading-snug">${escapeHtml(s.descripcionVisual)}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <div class="rounded-2xl bg-surface border border-borderSubtle/80 p-3 text-xs flex flex-col gap-1.5 font-mono text-neutral-300 leading-relaxed">
+                        <span class="text-[10px] uppercase tracking-wider text-purple-300 font-sans font-semibold mb-0.5">Bloque Visual del Motor (Estudio 3 Puntos)</span>
+                        <p><strong class="text-rose-300">• Candado de Plano (${escapeHtml(p.tipoPlano)}):</strong> ${escapeHtml(p.bloqueoEncuadre)}</p>
+                        <p><strong class="text-emerald-300">• Candado Personajes:</strong> ${escapeHtml(p.candadoPersonajes)}</p>
+                        <p><strong class="text-white">• Profundidad 3D:</strong> ${escapeHtml(p.espaciado3D)}</p>
+                        <p><strong class="text-white">• Lente / Ángulo / Luz Estudio (Key-Fill-Rim):</strong> ${escapeHtml(p.lenteAnguloIluminacion)}</p>
+                        <p><strong class="text-white">• Ubicación 3D:</strong> ${escapeHtml(p.ubicacionEspacio3D)}</p>
+                        <p><strong class="text-white">• Acción (Anti-maniquí):</strong> ${escapeHtml(p.accionPostura)}</p>
+                        <p><strong class="text-white">• Microexpresión y mirada:</strong> ${escapeHtml(p.microexpresionMirada)}</p>
+                        <p><strong class="text-white">• Efectos de acción:</strong> ${escapeHtml(p.efectosAtmosfera)}</p>
+                    </div>
+                </article>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function copyFullScript() {
+            if (!lastFullScriptText) return;
+            const temp = document.createElement('textarea');
+            temp.value = lastFullScriptText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Guion completo copiado', 'success');
+        }
+
+        const VECTOR_COLOR_PALETTE = [
+            { name: 'Verde', hex: '#22c55e' },
+            { name: 'Azul', hex: '#3b82f6' },
+            { name: 'Rojo', hex: '#ef4444' },
+            { name: 'Amarillo', hex: '#eab308' },
+            { name: 'Magenta', hex: '#ec4899' },
+            { name: 'Naranja', hex: '#f97316' }
+        ];
+
+        function renderVectorCanvasToDataUrl(vectors, ratio, puntoFocal = null, subEscenas = []) {
+            const dimsMap = {
+                '1:1': { w: 512, h: 512 },
+                '9:16': { w: 360, h: 640 },
+                '16:9': { w: 640, h: 360 },
+                '4:5': { w: 400, h: 500 },
+                '4:3': { w: 560, h: 420 }
+            };
+            const ratioMatch = (ratio || '').match(/(9:16|16:9|4:5|4:3|1:1)/);
+            const dims = dimsMap[ratioMatch ? ratioMatch[1] : '1:1'] || dimsMap['1:1'];
+
+            const canvas = document.createElement('canvas');
+            canvas.width = dims.w;
+            canvas.height = dims.h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, dims.w, dims.h);
+
+            const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+            const drawRegionVectors = (rx, ry, rw, rh, regionVectors, regionFocal) => {
+                const scale = Math.max(0.45, Math.min(1, Math.min(rw, rh) / 360));
+                const padX = Math.max(10, Math.round(22 * scale));
+                const padY = Math.max(8, Math.round(14 * scale));
+                const barWidth = Math.max(6, Math.round(14 * scale));
+                const shaftWidth = Math.max(5, Math.round(12 * scale));
+                const headLen = Math.max(14, Math.round(28 * scale));
+                const focalRadius = Math.max(6, Math.round(13 * scale));
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(rx, ry, rw, rh);
+                ctx.clip();
+
+                (regionVectors || []).forEach(v => {
+                    const x1 = clamp(rx + (Number(v.x1) || 50) / 100 * rw, rx + padX, rx + rw - padX);
+                    const y1 = clamp(ry + (Number(v.y1) || 35) / 100 * rh, ry + padY + headLen * 0.6, ry + rh - padY - headLen * 0.6);
+                    const yTop = clamp(ry + (v.yTop !== undefined ? Number(v.yTop) : 4) / 100 * rh, ry + padY, ry + rh - padY);
+                    const yBottom = clamp(ry + (v.yBottom !== undefined ? Number(v.yBottom) : 96) / 100 * rh, ry + padY, ry + rh - padY);
+
+                    let x2 = clamp(rx + (Number(v.x2) || 50) / 100 * rw, rx + padX, rx + rw - padX);
+                    let y2 = clamp(ry + (Number(v.y2) || 35) / 100 * rh, ry + padY + headLen * 0.6, ry + rh - padY - headLen * 0.6);
+
+                    if (Math.hypot(x2 - x1, y2 - y1) < 18 * scale) {
+                        x2 = x1 < rx + rw / 2 ? clamp(x1 + 75 * scale, rx + padX, rx + rw - padX) : clamp(x1 - 75 * scale, rx + padX, rx + rw - padX);
+                    }
+
+                    const color = v.colorHex || '#22c55e';
+                    const angle = Math.atan2(y2 - y1, x2 - x1);
+                    const shaftEndX = x2 - (headLen * 0.65) * Math.cos(angle);
+                    const shaftEndY = y2 - (headLen * 0.65) * Math.sin(angle);
+
+                    ctx.strokeStyle = color;
+                    ctx.fillStyle = color;
+
+                    // Barra vertical del personaje
+                    ctx.lineWidth = barWidth;
+                    ctx.lineCap = 'butt';
+                    ctx.beginPath();
+                    ctx.moveTo(x1, Math.min(yTop, yBottom));
+                    ctx.lineTo(x1, Math.max(yTop, yBottom));
+                    ctx.stroke();
+
+                    // Flecha de dirección desde la altura de los ojos
+                    ctx.lineWidth = shaftWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(shaftEndX, shaftEndY);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x2, y2);
+                    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 5.5), y2 - headLen * Math.sin(angle - Math.PI / 5.5));
+                    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 5.5), y2 - headLen * Math.sin(angle + Math.PI / 5.5));
+                    ctx.closePath();
+                    ctx.fill();
+                });
+
+                if (regionFocal && typeof regionFocal.x === 'number' && typeof regionFocal.y === 'number') {
+                    const fx = clamp(rx + regionFocal.x / 100 * rw, rx + padX, rx + rw - padX);
+                    const fy = clamp(ry + regionFocal.y / 100 * rh, ry + padY + headLen * 0.6, ry + rh - padY - headLen * 0.6);
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, focalRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            };
+
+            if (Array.isArray(subEscenas) && subEscenas.length > 1) {
+                const count = subEscenas.length;
+                const hasValidBoxes = subEscenas.every(s => s.caja && Number(s.caja.w) >= 15 && Number(s.caja.h) >= 15);
+
+                subEscenas.forEach((sub, idx) => {
+                    let rx, ry, rw, rh;
+                    if (hasValidBoxes) {
+                        rx = clamp(Number(sub.caja.x) / 100 * dims.w, 0, dims.w - 20);
+                        ry = clamp(Number(sub.caja.y) / 100 * dims.h, 0, dims.h - 20);
+                        rw = clamp(Number(sub.caja.w) / 100 * dims.w, 20, dims.w - rx);
+                        rh = clamp(Number(sub.caja.h) / 100 * dims.h, 20, dims.h - ry);
+                    } else {
+                        rx = 0;
+                        rw = dims.w;
+                        rh = dims.h / count;
+                        ry = idx * rh;
+                    }
+
+                    const subVecs = (Array.isArray(sub.vectores) && sub.vectores.length > 0) ? sub.vectores : vectors;
+                    const subFocal = sub.puntoFocal !== undefined ? sub.puntoFocal : puntoFocal;
+
+                    drawRegionVectors(rx, ry, rw, rh, subVecs, subFocal);
+
+                    // Marco divisor negro de la sub-escena
+                    ctx.strokeStyle = '#111111';
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(rx + 3, ry + 3, Math.max(1, rw - 6), Math.max(1, rh - 6));
+                });
+            } else {
+                drawRegionVectors(0, 0, dims.w, dims.h, vectors, puntoFocal);
+            }
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function renderVectorGuideBar() {
+            const bar = document.getElementById('vectorGuideBar');
+            const thumb = document.getElementById('vectorGuideThumb');
+            const legend = document.getElementById('vectorGuideLegend');
+            const toggleBtn = document.getElementById('vectorGuideToggleBtn');
+
+            if (!activeVectorGuide) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            bar.classList.remove('hidden');
+            thumb.src = activeVectorGuide.dataUrl;
+            legend.innerHTML = (activeVectorGuide.vectors || []).map(v => `
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surfaceElevated border border-borderSubtle text-[10px] font-medium text-neutral-200">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(v.colorHex)};"></span>
+                    <span>${escapeHtml(v.personaje)} (${escapeHtml(v.colorNombre)})</span>
+                </span>
+            `).join('');
+
+            if (activeVectorGuide.enabled) {
+                toggleBtn.className = 'px-3 py-1.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-200 text-xs font-semibold transition active:scale-95';
+                toggleBtn.textContent = 'Activo';
+            } else {
+                toggleBtn.className = 'px-3 py-1.5 rounded-full bg-surfaceElevated border border-borderSubtle text-neutral-400 text-xs font-medium transition active:scale-95';
+                toggleBtn.textContent = 'Omitido';
+            }
+            lucide.createIcons();
+        }
+
+        function toggleVectorGuide() {
+            if (!activeVectorGuide) return;
+            activeVectorGuide.enabled = !activeVectorGuide.enabled;
+            renderVectorGuideBar();
+            showToast(activeVectorGuide.enabled ? 'Guía de vectores activada para generar' : 'Guía de vectores omitida', 'info');
+        }
+
+        function clearVectorGuide() {
+            activeVectorGuide = null;
+            renderVectorGuideBar();
+            showToast('Guía de vectores quitada', 'info');
+        }
+
+        function sendPanelToGenerator(index, shouldScroll = true) {
+            const panel = currentScriptPanels[index];
+            if (!panel) return;
+
+            const promptBox = document.getElementById('ideaPrompt');
+            promptBox.value = panel.visualBlock;
+
+            const ratioMatch = (panel.ratio || '').match(/(9:16|16:9|4:5|4:3|1:1)/);
+            if (ratioMatch) {
+                setAspectRatio(ratioMatch[1]);
+            }
+
+            if (characters.length > 0 && Array.isArray(panel.personajesPresentes) && panel.personajesPresentes.length > 0) {
+                const presentLower = panel.personajesPresentes.map(n => n.trim().toLowerCase());
+                characters.forEach(c => {
+                    const cNameLower = c.name.trim().toLowerCase();
+                    c.active = presentLower.some(pn => pn === cNameLower || cNameLower.includes(pn) || pn.includes(cNameLower));
+                });
+                updateUI();
+            }
+
+            if (panel.vectorDataUrl && Array.isArray(panel.vectores) && panel.vectores.length > 0) {
+                activeVectorGuide = {
+                    base64: panel.vectorDataUrl.split(',')[1],
+                    dataUrl: panel.vectorDataUrl,
+                    ratio: ratioMatch ? ratioMatch[1] : selectedAspectRatio,
+                    vectors: panel.vectores,
+                    enabled: true
+                };
+            } else {
+                activeVectorGuide = null;
+            }
+            renderVectorGuideBar();
+
+            if (shouldScroll) {
+                document.getElementById('generatorSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                showToast(`Viñeta #${index + 1} cargada: personajes filtrados y vectores listos`, 'success');
+            } else {
+                showToast(`Viñeta #${index + 1} aplicada automáticamente al generador`, 'info');
+            }
+        }
+
+        async function generateScript() {
+            if (isGeneratingScript) return;
+
+            const idea = document.getElementById('scriptIdea').value.trim();
+            if (!idea) {
+                showToast('Escribe una idea de escena para el Guionista.', 'error');
+                document.getElementById('scriptIdea').focus();
+                return;
+            }
+
+            const count = document.getElementById('scriptPanelsCount').value.trim() || 'Entre 5 y 7 viñetas';
+            const scenesPerPanel = parseInt(document.getElementById('scriptScenesPerPanel').value, 10) || 1;
+            const activeChars = characters.filter(c => c.active);
+            const activeCharsNames = activeChars.map(c => c.name).join(', ');
+            const charsSummary = document.getElementById('scriptCharsSummary').value.trim() || activeCharsNames || 'No especificados';
+
+            const colorAssignments = activeChars.map((c, idx) => {
+                const col = VECTOR_COLOR_PALETTE[idx % VECTOR_COLOR_PALETTE.length];
+                return `- "${c.name}" => Color ${col.name} (${col.hex})`;
+            }).join('\n');
+
+            const analyzedCharsBlock = activeChars.length > 0
+                ? activeChars.map(c => {
+                    const genderLabel = c.gender === 'M' ? 'Masculino' : c.gender === 'F' ? 'Femenino' : 'No especificado';
+                    const heightLabel = `${Number(c.heightCm) || 168} cm`;
+                    const metaHeader = `PERSONAJE: ${c.name} | Género: ${genderLabel} | Estatura exacta: ${heightLabel} (RESPETAR PROPORCIÓN DE ESTATURA RELATIVA EN ESCENA Y VECTORES)`;
+                    if (c.analysis && c.analysis.trim()) {
+                        return `${metaHeader}\n${c.analysis.trim()}`;
+                    }
+                    return `${metaHeader}\n(Sin ficha IA extraída; respeta fielmente su imagen de referencia sin inventar ropa ni accesorios extra)`;
+                }).join('\n\n')
+                : 'No hay personajes activos cargados.';
+
+            const btn = document.getElementById('generateScriptBtn');
+            const loading = document.getElementById('scriptLoading');
+            const resultsContainer = document.getElementById('scriptResultsContainer');
+            const panelsList = document.getElementById('scriptPanelsList');
+
+            isGeneratingScript = true;
+            btn.disabled = true;
+            btn.innerHTML = `<div class="w-4 h-4 rounded-full border-2 border-amoled/30 border-t-amoled animate-spin"></div><span>Guionizando...</span>`;
+            loading.classList.remove('hidden');
+            resultsContainer.classList.add('hidden');
+
+            const systemPrompt = `Actúa como un Guionista Senior de Webtoon coreano y Director de Fotografía 3D de estudio especializado en narrativa visual para lectura vertical (scroll).
+
+Tu trabajo NO es repetir la idea, sino REINTERPRETARLA con tensión dramática, ritmo cinematográfico, coreografía lógica en espacio 3D y dinamismo visual, dividiéndola en una secuencia exacta de viñetas listas para el motor de producción.
+
+Reglas estrictas:
+1. PROHIBIDO DESCRIBIR ESCENARIOS O FONDOS: No describas paisajes, calles, habitaciones, muebles, muros, cielos, clima, lluvia, niebla, hora del día ni atmósferas ambientales. Enfócate 100% en los personajes, su encuadre, su interacción espacial entre sí y con la cámara.
+2. ILUMINACIÓN ESTRICTA DE ESTUDIO (LAS 3 LUCES IMPORTANTES): Prohibido mencionar luz cálida, luz fría, luz oscura, nocturna, neón, atardecer o iluminación ambiental de color. Describe ÚNICAMENTE iluminación neutra de estudio de 3 puntos: Luz Principal (Key Light), Luz de Relleno (Fill Light) y Luz de Contorno/Recorte (Rim/Back Light), indicando solo su ángulo e intensidad técnica neutra sobre el personaje.
+3. BLOQUEO ESTRICTO DE LOS 16 PLANOS CINEMATOGRÁFICOS Y ENCUADRE AL BORDE INFERIOR: En "tipoPlano" elige exclusivamente uno de los 16 planos estándar (Gran Plano General, Plano General, Plano Conjunto, Plano Entero, Plano Americano, Plano Medio Largo, Plano Medio, Plano Medio Corto, Primer Plano, Primerísimo Primer Plano, Plano Detalle, Plano Cenital, Plano Picado, Plano Contrapicado, Plano Nadir, Plano Holandés). Y en "bloqueoEncuadre" ESCRIBE EL CORTE ANATÓMICO OBLIGATORIO pegado al BORDE INFERIOR REAL del lienzo (full-bleed, sin dejar espacio vacío debajo del corte ni hacer bustos flotando en el aire) y LO QUE ESTÁ PROHIBIDO MOSTRAR (ej. Si es Primer Plano: "CORTE ESTRICTO AL BORDE INFERIOR: El rostro y parte superior de los hombros llenan el encuadre llegando hasta el borde inferior del lienzo, sin flotar. PROHIBIDO mostrar torso, cintura, piernas o pies; CERO cuerpo completo". Si es Plano Medio: "CORTE ESTRICTO AL BORDE INFERIOR: Desde la cintura hacia arriba llenando el encuadre hasta el borde inferior del lienzo, sin flotar. PROHIBIDO mostrar caderas, muslos, rodillas, piernas o pies; CERO cuerpo completo").
+4. SELECCIÓN DE PERSONAJES POR VIÑETA: En "personajesPresentes", lista ÚNICAMENTE los nombres exactos de los personajes que realmente aparecen en esa viñeta. Si un personaje no aparece en esa viñeta, NO lo incluyas en "personajesPresentes" ni en "vectores".
+5. FASE DE VECTORES (BARRA VERTICAL + FLECHA DESDE OJOS + PUNTO FOCAL): Para cada personaje en "personajesPresentes", genera un objeto en "vectores" usando exactamente su color asignado en [COLORES DE VECTOR ASIGNADOS]:
+  - "x1" (10 a 90): posición horizontal de la barra vertical del personaje (ej. 10 izquierda, 90 derecha).
+  - "yTop" (4 a 40) y "yBottom" (60 a 96): tramo vertical de la barra del personaje.
+  - "y1" (15 a 85): altura exacta de los ojos en esa barra desde donde sale la flecha.
+  - "x2", "y2" (10 a 90): punto exacto hacia donde apunta la flecha (dirección de mirada/orientación).
+  - Si los personajes miran hacia un punto común o centro de atención, define "puntoFocal" ({ "x": 10..90, "y": 15..85 }) para dibujar un punto negro focal; si no hay punto focal compartido, usa null.
+6. RELACIÓN DE ASPECTO BLOQUEADA: TODAS las viñetas sin excepción deben usar exactamente la relación de aspecto "${selectedScriptAspectRatio}". NUNCA cambies el campo "ratio" de "${selectedScriptAspectRatio}".
+7. Candado de Personajes y Vestuario: Usa OBLIGATORIAMENTE los datos extraídos en [FICHAS DE PERSONAJES ACTIVOS] para poblar "candadoPersonajes" solo con los personajes presentes en esa viñeta, prohibido inventar prendas o accesorios nuevos.
+8. Profundidad 3D de estudio (sin escenario): En "espaciado3D" describe únicamente la profundidad entre los personajes presentes y la cámara.
+9. Ubicación y Actuación Anti-maniquí: Describe la ubicación relativa en el espacio 3D, postura orgánica asimétrica y microexpresión física detallada coherente con la flecha de su vector.
+10. Efectos dinámicos de acción: En "efectosAtmosfera" describe únicamente efectos de movimiento o energía propios de la acción SIN mencionar clima, lluvia, noche ni entorno.
+11. Cero texto dentro de las imágenes: Separa diálogos y SFX para postproducción.
+12. Composición Multi-Escena (Split-Panel): El usuario solicitó exactamente ${scenesPerPanel} ${scenesPerPanel === 1 ? 'escena única' : 'escenas/sub-paneles divididos'} dentro de CADA viñeta. Si es mayor a 1, divide el lienzo completo (0..100%) sin superposiciones ni huecos asignando a cada sub-escena en "subEscenas":
+  - "caja": { "x": 0..90, "y": 0..90, "w": 10..100, "h": 10..100 } que cubra exactamente su zona en la hoja según "distribucion" (ej. 2 escenas horizontales: arriba y=0,h=50 y abajo y=50,h=50; o 3 escenas, etc.).
+  - "vectores": los vectores de posición y mirada (x1, yTop, yBottom, y1, x2, y2 en coordenadas locales 10..90 DENTRO de esa sub-escena) únicamente de los personajes que salen en ESA sub-escena.
+  - "puntoFocal": { "x": 10..90, "y": 15..85 } local a esa sub-escena (o null).`;
+
+            const userQuery = `[MI IDEA PARA ESTA ESCENA]
+- Idea: ${idea}
+- Cantidad aproximada de viñetas: ${count}
+- Escenas dentro de cada viñeta (Split-panel): ${scenesPerPanel}
+- Relación de aspecto BLOQUEADA para TODAS las viñetas: ${selectedScriptAspectRatio}
+- Personajes involucrados (resumen): ${charsSummary}
+- Regla de entorno e iluminación: PROHIBIDO describir escenarios o fondos; usar únicamente iluminación neutra de estudio de 3 puntos (Key Light, Fill Light, Rim/Back Light).
+
+[COLORES DE VECTOR ASIGNADOS POR PERSONAJE]
+${colorAssignments || 'Sin personajes activos asignados.'}
+
+[FICHAS DE PERSONAJES ACTIVOS]
+${analyzedCharsBlock}`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                panels: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            numero: { type: "INTEGER" },
+                                            tipoPlano: { type: "STRING" },
+                                            bloqueoEncuadre: { type: "STRING" },
+                                            ratio: { type: "STRING" },
+                                            personajesPresentes: {
+                                                type: "ARRAY",
+                                                items: { type: "STRING" }
+                                            },
+                                            puntoFocal: {
+                                                type: "OBJECT",
+                                                nullable: true,
+                                                properties: {
+                                                    x: { type: "INTEGER" },
+                                                    y: { type: "INTEGER" }
+                                                },
+                                                required: ["x", "y"]
+                                            },
+                                            vectores: {
+                                                type: "ARRAY",
+                                                items: {
+                                                    type: "OBJECT",
+                                                    properties: {
+                                                        personaje: { type: "STRING" },
+                                                        colorNombre: { type: "STRING" },
+                                                        colorHex: { type: "STRING" },
+                                                        x1: { type: "INTEGER" },
+                                                        yTop: { type: "INTEGER" },
+                                                        yBottom: { type: "INTEGER" },
+                                                        y1: { type: "INTEGER" },
+                                                        x2: { type: "INTEGER" },
+                                                        y2: { type: "INTEGER" }
+                                                    },
+                                                    required: ["personaje", "colorNombre", "colorHex", "x1", "yTop", "yBottom", "y1", "x2", "y2"]
+                                                }
+                                            },
+                                            propositoNarrativo: { type: "STRING" },
+                                            dialogo: { type: "STRING" },
+                                            sfx: { type: "STRING" },
+                                            candadoPersonajes: { type: "STRING" },
+                                            espaciado3D: { type: "STRING" },
+                                            lenteAnguloIluminacion: { type: "STRING" },
+                                            ubicacionEspacio3D: { type: "STRING" },
+                                            accionPostura: { type: "STRING" },
+                                            microexpresionMirada: { type: "STRING" },
+                                            efectosAtmosfera: { type: "STRING" },
+                                            subEscenas: {
+                                                type: "ARRAY",
+                                                items: {
+                                                    type: "OBJECT",
+                                                    properties: {
+                                                        numeroSub: { type: "INTEGER" },
+                                                        distribucion: { type: "STRING" },
+                                                        descripcionVisual: { type: "STRING" },
+                                                        caja: {
+                                                            type: "OBJECT",
+                                                            properties: {
+                                                                x: { type: "INTEGER" },
+                                                                y: { type: "INTEGER" },
+                                                                w: { type: "INTEGER" },
+                                                                h: { type: "INTEGER" }
+                                                            },
+                                                            required: ["x", "y", "w", "h"]
+                                                        },
+                                                        puntoFocal: {
+                                                            type: "OBJECT",
+                                                            nullable: true,
+                                                            properties: {
+                                                                x: { type: "INTEGER" },
+                                                                y: { type: "INTEGER" }
+                                                            },
+                                                            required: ["x", "y"]
+                                                        },
+                                                        vectores: {
+                                                            type: "ARRAY",
+                                                            items: {
+                                                                type: "OBJECT",
+                                                                properties: {
+                                                                    personaje: { type: "STRING" },
+                                                                    colorNombre: { type: "STRING" },
+                                                                    colorHex: { type: "STRING" },
+                                                                    x1: { type: "INTEGER" },
+                                                                    yTop: { type: "INTEGER" },
+                                                                    yBottom: { type: "INTEGER" },
+                                                                    y1: { type: "INTEGER" },
+                                                                    x2: { type: "INTEGER" },
+                                                                    y2: { type: "INTEGER" }
+                                                                },
+                                                                required: ["personaje", "colorNombre", "colorHex", "x1", "yTop", "yBottom", "y1", "x2", "y2"]
+                                                            }
+                                                        }
+                                                    },
+                                                    required: ["numeroSub", "distribucion", "descripcionVisual", "caja", "vectores"]
+                                                }
+                                            }
+                                        },
+                                        required: [
+                                            "numero", "tipoPlano", "bloqueoEncuadre", "ratio", "personajesPresentes",
+                                            "vectores", "propositoNarrativo", "dialogo", "sfx", "candadoPersonajes",
+                                            "espaciado3D", "lenteAnguloIluminacion", "ubicacionEspacio3D",
+                                            "accionPostura", "microexpresionMirada", "efectosAtmosfera", "subEscenas"
+                                        ]
+                                    }
+                                }
+                            },
+                            required: ["panels"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJson) {
+                    throw new Error("El guionista no devolvió una respuesta válida.");
+                }
+
+                const parsed = JSON.parse(rawJson);
+                const panels = parsed.panels || [];
+                if (panels.length === 0) {
+                    throw new Error("No se generaron viñetas. Intenta detallar más la idea.");
+                }
+
+                panels.forEach(p => {
+                    p.ratio = selectedScriptAspectRatio;
+                });
+
+                lastFullScriptText = panels.map(p => {
+                    const subText = (p.subEscenas && p.subEscenas.length > 0)
+                        ? `\n* **Escenas internas (${p.subEscenas.length} sub-paneles):**\n` + p.subEscenas.map(s => `  - Sub-escena ${s.numeroSub} [${s.distribucion}]: ${s.descripcionVisual}`).join('\n')
+                        : '';
+                    const vecText = (p.vectores && p.vectores.length > 0)
+                        ? p.vectores.map(v => `  - ${v.personaje} (Barra y Flecha ${v.colorNombre}): barra en X=${v.x1}%, ojos en Y=${v.y1}%, mirando hacia (${v.x2}%, ${v.y2}%).`).join('\n')
+                        : '  - Sin vectores definidos.';
+                    return `---
+### VIÑETA #${p.numero} | ${p.tipoPlano} (${p.ratio}) | ${scenesPerPanel} ${scenesPerPanel === 1 ? 'escena' : 'escenas internas'}
+- **Candado de Plano:** ${p.bloqueoEncuadre}
+- **Personajes presentes:** ${(p.personajesPresentes || []).join(', ') || 'Ninguno especificado'}
+- **Propósito narrativo:** ${p.propositoNarrativo}
+- **Diálogo / Pensamiento (Para postproducción):** ${p.dialogo}
+- **Onomatopeya (SFX):** ${p.sfx}${subText}
+- **FASE DE VECTORES (BARRA VERTICAL Y FLECHA DE MIRADA):**
+${vecText}
+- **VARIABLES DEL MOTOR DE PRODUCCIÓN (ESTUDIO):**
+  - **Candado de Personajes y Vestuario:** ${p.candadoPersonajes}
+  - **Relación de aspecto:** ${p.ratio}
+  - **Profundidad 3D (sin escenario):** ${p.espaciado3D}
+  - **Lente, Ángulo e Iluminación de Estudio (3 puntos):** ${p.lenteAnguloIluminacion}
+  - **Ubicación relativa en el espacio 3D:** ${p.ubicacionEspacio3D}
+  - **Acción, Postura (Anti-maniquí) y Física:** ${p.accionPostura}
+  - **Microexpresión facial y mirada:** ${p.microexpresionMirada}
+  - **Efectos dinámicos de acción:** ${p.efectosAtmosfera}
+---`;
+                }).join('\n\n');
+
+                currentScriptPanels = panels.map(p => {
+                    const hasMultiSub = Array.isArray(p.subEscenas) && p.subEscenas.length > 1;
+                    const hasSubVectors = hasMultiSub && p.subEscenas.some(s => Array.isArray(s.vectores) && s.vectores.length > 0);
+                    const vectorDataUrl = ((p.vectores && p.vectores.length > 0) || hasSubVectors)
+                        ? renderVectorCanvasToDataUrl(p.vectores, p.ratio, p.puntoFocal || null, p.subEscenas || [])
+                        : null;
+
+                    let vectorInstructions = '';
+                    if (hasMultiSub && hasSubVectors) {
+                        const subVecLines = p.subEscenas.map(s => {
+                            const vecList = (s.vectores && s.vectores.length > 0 ? s.vectores : p.vectores) || [];
+                            const desc = vecList.map(v => `"${v.personaje}" en barra ${v.colorNombre} mirando hacia flecha ${v.colorNombre}`).join(', ');
+                            return `- Sub-panel #${s.numeroSub} (${s.distribucion}): ${desc}.`;
+                        }).join('\n');
+                        vectorInstructions = `[GUÍA DE VECTORES MULTI-ESCENA (DIVIDIDA EN ${p.subEscenas.length} SUB-PANELES)]\nLa imagen guía de vectores está dividida en ${p.subEscenas.length} recuadros negros:\n${subVecLines}\n(CRÍTICO: Las barras verticales, flechas de colores y puntos focales negros son solo guías espaciales temporales y DEBEN DESAPARECER POR COMPLETO en la imagen final generada.)\n\n`;
+                    } else if (p.vectores && p.vectores.length > 0) {
+                        vectorInstructions = `[GUÍA DE VECTORES POR COLORES (BARRA VERTICAL DE POSICIÓN Y FLECHA DE MIRADA)]\n` +
+                            p.vectores.map(v => `- El personaje "${v.personaje}" DEBE estar ubicado exactamente en la barra vertical de color ${v.colorNombre} y mirar/orientarse hacia donde apunta la flecha de color ${v.colorNombre} que sale a la altura de sus ojos.`).join('\n') +
+                            `\n(CRÍTICO: Las barras verticales, flechas de colores y punto focal negro son solo una guía espacial temporal y DEBEN DESAPARECER POR COMPLETO en la imagen final generada.)\n\n`;
+                    }
+                    const subBlock = (p.subEscenas && p.subEscenas.length > 1)
+                        ? `COMPOSICIÓN MULTI-ESCENA (${p.subEscenas.length} paneles divididos dentro de la misma viñeta):\n` + p.subEscenas.map(s => `- Panel ${s.numeroSub} (${s.distribucion}): ${s.descripcionVisual}`).join('\n') + '\n\n'
+                        : '';
+                    return {
+                        ...p,
+                        vectorDataUrl,
+                        visualBlock: `[CANDADO INQUEBRANTABLE DE PLANO Y ENCUADRE: ${p.tipoPlano.toUpperCase()}]
+${p.bloqueoEncuadre}
+
+${vectorInstructions}${subBlock}[CANDADO DE PERSONAJES Y VESTUARIO CERRADO]
+${p.candadoPersonajes}
+
+[CÁMARA, PROFUNDIDAD E ILUMINACIÓN DE ESTUDIO (3 PUNTOS)]
+- Profundidad 3D (sin escenario): ${p.espaciado3D}
+- Lente, Ángulo e Iluminación de Estudio (Key / Fill / Rim): ${p.lenteAnguloIluminacion}
+
+[VARIABLE DE VIÑETA ACTUAL Y ACTUACIÓN ANTI-MANIQUÍ]
+- Relación de aspecto: ${p.ratio}
+- Ubicación relativa en el espacio 3D: ${p.ubicacionEspacio3D}
+- Acción, Postura dinámica y Física (ropa/cabello): ${p.accionPostura}
+- Microexpresión facial y mirada: ${p.microexpresionMirada}
+- Efectos dinámicos de acción: ${p.efectosAtmosfera}
+(RESTRICCIÓN: Respeta estrictamente el corte anatómico de ${p.tipoPlano}, cero escenarios o fondos descriptivos, iluminación neutra de estudio de 3 puntos sin luces cálidas/oscuras/nocturnas, cero barras/flechas/puntos guía visibles en el resultado final, cero globos de texto, cero diálogos, cero onomatopeyas, cero cambios de vestuario o accesorios extra)`
+                    };
+                });
+
+                currentScriptPanelIndex = 0;
+                renderCurrentScriptPanel();
+                sendPanelToGenerator(0, false);
+
+                resultsContainer.classList.remove('hidden');
+                document.getElementById('clearScriptBtn').classList.remove('hidden');
+                showToast(`¡Guion generado con ${panels.length} viñetas y fase de vectores!`, 'success');
+                lucide.createIcons();
+
+            } catch (error) {
+                console.error("Error generando guion:", error);
+                showToast(error.message || 'Error al generar el guion.', 'error');
+            } finally {
+                isGeneratingScript = false;
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="scroll-text" class="w-4 h-4"></i><span>Guionizar Escena</span>`;
+                loading.classList.add('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        // --- LÓGICA DE GENERACIÓN DE IMÁGENES (GEMINI 3.1 FLASH IMAGE) ---
+
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1500;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        const err = new Error(errData?.error?.message || `Error HTTP ${response.status}`);
+                        err.status = response.status;
+                        throw err;
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (i === maxRetries - 1) throw err;
+                    const waitMs = (err.status === 429 || err.status === 503) ? Math.max(delay, 10000) : delay;
+                    await new Promise(res => setTimeout(res, waitMs));
+                    delay = waitMs * 2;
+                }
+            }
+        }
+
+        const usedSeeds = new Set();
+
+        let isBatchRunning = false;
+        let batchCancelRequested = false;
+
+        function sleepMs(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function generateUniqueSeed() {
+            let seed = 0;
+            const buf = new Uint32Array(1);
+            do {
+                if (window.crypto && window.crypto.getRandomValues) {
+                    window.crypto.getRandomValues(buf);
+                    seed = buf[0] & 0x7FFFFFFF;
+                } else {
+                    seed = Math.floor(Math.random() * 2147483646) + 1;
+                }
+            } while (seed === 0 || usedSeeds.has(seed));
+            usedSeeds.add(seed);
+            return seed;
+        }
+
+        function stopBatchGeneration() {
+            if (!isBatchRunning) return;
+            batchCancelRequested = true;
+            const progressText = document.getElementById('batchProgressText');
+            if (progressText) progressText.textContent = 'Deteniendo al finalizar la petición actual...';
+            showToast('Cancelando cola al terminar la imagen actual...', 'info');
+        }
+
+        async function generateAllScriptScenes() {
+            if (isGenerating || isBatchRunning) {
+                showToast('Ya hay una generación en curso.', 'error');
+                return;
+            }
+            if (!currentScriptPanels || currentScriptPanels.length === 0) {
+                showToast('Primero guioniza una escena para tener viñetas.', 'error');
+                return;
+            }
+
+            isBatchRunning = true;
+            batchCancelRequested = false;
+
+            const batchBtn = document.getElementById('batchAllScenesBtn');
+            const stopBtn = document.getElementById('stopBatchBtn');
+            const progressBanner = document.getElementById('batchProgressBanner');
+            const progressText = document.getElementById('batchProgressText');
+            const generateBtn = document.getElementById('generateBtn');
+            const resultsSection = document.getElementById('resultsSection');
+
+            batchBtn.disabled = true;
+            generateBtn.disabled = true;
+            stopBtn.classList.remove('hidden');
+            progressBanner.classList.remove('hidden');
+            resultsSection.classList.remove('hidden');
+
+            const engineText = document.getElementById('enginePrompt').value.trim();
+            const useEngine = isEngineActive && engineText.length > 0;
+            const thinkingLevel = document.getElementById('thinkingLevelSelect').value;
+            const imageSize = document.getElementById('imageSizeSelect').value;
+            const forcedWhiteBgSnapshot = isWhiteBgForced;
+
+            const tasks = [];
+            currentScriptPanels.forEach((panel, panelIdx) => {
+                const ratioMatch = (panel.ratio || '').match(/(9:16|16:9|4:5|4:3|1:1)/);
+                const panelRatio = ratioMatch ? ratioMatch[1] : selectedAspectRatio;
+
+                let panelChars = characters.filter(c => c.active);
+                if (characters.length > 0 && Array.isArray(panel.personajesPresentes) && panel.personajesPresentes.length > 0) {
+                    const presentLower = panel.personajesPresentes.map(n => n.trim().toLowerCase());
+                    panelChars = characters.filter(c => {
+                        const cNameLower = c.name.trim().toLowerCase();
+                        return presentLower.some(pn => pn === cNameLower || cNameLower.includes(pn) || pn.includes(cNameLower));
+                    });
+                }
+
+                const panelVectorBase64 = panel.vectorDataUrl ? panel.vectorDataUrl.split(',')[1] : null;
+                const panelVectors = Array.isArray(panel.vectores) ? panel.vectores : [];
+                const usePanelVectors = Boolean(panelVectorBase64 && panelVectors.length > 0);
+
+                for (let slot = 1; slot <= 2; slot++) {
+                    tasks.push({
+                        panelIdx,
+                        slot,
+                        ideaText: panel.visualBlock,
+                        ratio: panelRatio,
+                        chars: panelChars.map(c => ({
+                            name: c.name,
+                            gender: c.gender,
+                            heightCm: c.heightCm,
+                            mimeType: c.mimeType,
+                            base64: c.base64
+                        })),
+                        useVectors: usePanelVectors,
+                        vectorBase64: panelVectorBase64,
+                        vectors: panelVectors
+                    });
+                }
+            });
+
+            const BATCH_SIZE = 4;
+            const totalTasks = tasks.length;
+            const totalBatches = Math.ceil(totalTasks / BATCH_SIZE);
+            let totalGenerated = 0;
+
+            const runBatchTask = async (task) => {
+                const seed = generateUniqueSeed();
+
+                let promptTxt = '';
+                if (forcedWhiteBgSnapshot) {
+                    promptTxt += `[REGLA INQUEBRANTABLE Y ABSOLUTA: FONDO BLANCO PURO #FFFFFF]\nSIEMPRE debes renderizar a los sujetos/personajes aislados sobre un fondo 100% BLANCO SÓLIDO, PURO Y LISO (#FFFFFF). NO importa si la descripción de la escena o el motor mencionan paisajes, habitaciones, cielos, plazas, lluvia, ruinas, fondos oscuros o cualquier otro entorno: IGNORA Y ELIMINA POR COMPLETO cualquier fondo o escenario y reemplázalo exclusivamente por blanco puro (#FFFFFF).\n\n`;
+                }
+                promptTxt += `[REGLA DE ENCUADRE AL BORDE INFERIOR (CERO CORTES FLOTANTES)]\nEl sujeto debe llenar el encuadre de forma cinematográfica haciendo que el límite inferior del plano (hombros en Primer Plano, pecho en Plano Medio Corto, cintura en Plano Medio, muslos en Plano Americano) toque y salga directamente por el BORDE INFERIOR REAL de la imagen. PROHIBIDO dibujar bustos, torsos o cuerpos cortados flotando en el centro con espacio blanco vacío debajo del corte.\n\n`;
+                if (useEngine) {
+                    promptTxt += `[MOTOR OBLIGATORIO - PRIORIDAD MÁXIMA]\nDebes cumplir estrictamente todas las siguientes reglas maestras de estilo, composición, iluminación y restricciones:\n"""\n${engineText}\n"""\n\n`;
+                }
+                if (task.chars.length > 0) {
+                    const charList = task.chars.map((c, idx) => {
+                        const genderLabel = c.gender === 'M' ? 'Masculino' : c.gender === 'F' ? 'Femenino' : 'Según referencia';
+                        const heightVal = Number(c.heightCm) || 168;
+                        return `- Imagen de referencia #${idx + 1}: "${c.name}" (Género: ${genderLabel}, Estatura exacta: ${heightVal} cm)`;
+                    }).join('\n');
+                    promptTxt += `[PERSONAJES ACTIVOS]\nUsa fielmente las siguientes imágenes de referencia manteniendo sus rasgos faciales, cabello, vestuario, género y RESPETANDO ESTRICTAMENTE la proporción de estatura entre ellos:\n${charList}\n\n`;
+                }
+                if (task.useVectors) {
+                    const vectorRefNum = task.chars.length + 1;
+                    const vectorRules = task.vectors.map(v => `- Personaje "${v.personaje}": ubícalo exactamente en la barra vertical de color ${v.colorNombre} y haz que mire/se oriente hacia donde apunta la flecha de color ${v.colorNombre} que sale a la altura de sus ojos.`).join('\n');
+                    promptTxt += `[GUÍA DE VECTORES DE POSICIÓN Y MIRADA - IMAGEN DE REFERENCIA #${vectorRefNum}]\nLa imagen de referencia #${vectorRefNum} muestra barras verticales de colores (posición horizontal de cada personaje), flechas gruesas saliendo a la altura de los ojos (dirección exacta de la mirada) y un punto negro focal si aplica:\n${vectorRules}\nREGLA INQUEBRANTABLE DE VECTORES: Usa esa imagen #${vectorRefNum} ÚNICAMENTE como mapa espacial invisible. NO dibujes ni conserves ninguna barra, línea, punto negro ni flecha de colores en la imagen final; todas las guías DEBEN DESAPARECER POR COMPLETO.\n\n`;
+                }
+                promptTxt += `[ESCENA SOLICITADA]\n${task.ideaText}`;
+
+                const isolatedParts = [{ text: promptTxt }];
+                task.chars.forEach(c => {
+                    isolatedParts.push({
+                        inlineData: { mimeType: String(c.mimeType), data: String(c.base64) }
+                    });
+                });
+                if (task.useVectors) {
+                    isolatedParts.push({
+                        inlineData: { mimeType: 'image/png', data: String(task.vectorBase64) }
+                    });
+                }
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ role: 'user', parts: isolatedParts }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        seed: seed,
+                        imageConfig: { aspectRatio: task.ratio, imageSize: imageSize },
+                        thinkingConfig: { thinkingLevel: thinkingLevel }
+                    }
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const imagePart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!imagePart) {
+                    throw new Error(`Viñeta #${task.panelIdx + 1} (#${task.slot}) no devolvió imagen.`);
+                }
+
+                const rawBase64 = imagePart.inlineData.data;
+                generatedResults.unshift({
+                    id: `${Date.now()}-v${task.panelIdx + 1}-s${task.slot}-${seed}`,
+                    url: `data:image/png;base64,${rawBase64}`,
+                    rawBase64: rawBase64,
+                    seed: seed,
+                    prompt: `[Viñeta #${task.panelIdx + 1}] ${task.ideaText}`,
+                    ratio: task.ratio,
+                    size: imageSize,
+                    thinking: thinkingLevel,
+                    usedChars: task.chars.map(c => c.name),
+                    usedEngine: useEngine,
+                    forcedWhiteBg: forcedWhiteBgSnapshot,
+                    timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                });
+                renderResults();
+                totalGenerated++;
+            };
+
+            try {
+                for (let b = 0; b < totalTasks; b += BATCH_SIZE) {
+                    if (batchCancelRequested) break;
+
+                    const batch = tasks.slice(b, b + BATCH_SIZE);
+                    const batchNum = Math.floor(b / BATCH_SIZE) + 1;
+
+                    currentScriptPanelIndex = batch[0].panelIdx;
+                    renderCurrentScriptPanel();
+
+                    const desc = batch.map(t => `V${t.panelIdx + 1}#${t.slot}`).join(', ');
+                    progressText.textContent = `Lote ${batchNum}/${totalBatches} (4 en paralelo: ${desc})...`;
+
+                    const outcomes = await Promise.allSettled(batch.map(t => runBatchTask(t)));
+                    outcomes.forEach((out, idx) => {
+                        if (out.status === 'rejected') {
+                            const t = batch[idx];
+                            console.error(`Error Viñeta #${t.panelIdx + 1} (#${t.slot}):`, out.reason);
+                            showToast(`Viñeta #${t.panelIdx + 1} (#${t.slot}): ${out.reason?.message || 'Error'}`, 'error');
+                        }
+                    });
+
+                    if (!batchCancelRequested && b + BATCH_SIZE < totalTasks) {
+                        progressText.textContent = `Lote ${batchNum}/${totalBatches} listo. Pausa rápida (3s) antes del siguiente lote...`;
+                        await sleepMs(3000);
+                    }
+                }
+
+                showToast(
+                    batchCancelRequested
+                        ? `Cola detenida. Se generaron ${totalGenerated} imágenes.`
+                        : `¡Lotes completados! ${totalGenerated} imágenes generadas.`,
+                    'success'
+                );
+            } finally {
+                isBatchRunning = false;
+                batchCancelRequested = false;
+                batchBtn.disabled = false;
+                generateBtn.disabled = false;
+                stopBtn.classList.add('hidden');
+                progressBanner.classList.add('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        async function generateImage() {
+            if (isGenerating || isBatchRunning) return;
+
+            const promptInput = document.getElementById('ideaPrompt');
+            const ideaText = promptInput.value.trim();
+            const activeChars = characters.filter(c => c.active);
+            const engineText = document.getElementById('enginePrompt').value.trim();
+            const useEngine = isEngineActive && engineText.length > 0;
+            const thinkingLevel = document.getElementById('thinkingLevelSelect').value;
+            const imageSize = document.getElementById('imageSizeSelect').value;
+
+            if (!ideaText) {
+                showToast('Escribe una idea en el cuadro de texto primero.', 'error');
+                promptInput.focus();
+                return;
+            }
+
+            isGenerating = true;
+            const generateBtn = document.getElementById('generateBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const loadingSlotsGrid = document.getElementById('loadingSlotsGrid');
+            const loadingSlot1 = document.getElementById('loadingSlot-1');
+            const loadingSlot2 = document.getElementById('loadingSlot-2');
+            const loadingSubtext1 = document.getElementById('loadingSubtext-1');
+            const loadingSubtext2 = document.getElementById('loadingSubtext-2');
+
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = `<div class="w-4 h-4 rounded-full border-2 border-amoled/30 border-t-amoled animate-spin"></div><span>Generando 2 imágenes (${imageSize})...</span>`;
+            resultsSection.classList.remove('hidden');
+            loadingSlotsGrid.classList.remove('hidden');
+            loadingSlot1.classList.remove('hidden');
+            loadingSlot2.classList.remove('hidden');
+
+            const useVectorGuide = Boolean(activeVectorGuide && activeVectorGuide.enabled && activeVectorGuide.base64);
+
+            let baseInfo = [`${imageSize} PNG`, `Thinking: ${thinkingLevel}`];
+            if (isWhiteBgForced) baseInfo.push('Fondo Blanco');
+            if (useVectorGuide) baseInfo.push('Vectores');
+            if (useEngine) baseInfo.push('Motor .TXT');
+            const baseInfoStr = baseInfo.join(' • ');
+
+            const seed1 = generateUniqueSeed();
+            const seed2 = generateUniqueSeed();
+
+            loadingSubtext1.textContent = `Seed: ${seed1} • ${baseInfoStr}`;
+            loadingSubtext2.textContent = `Seed: ${seed2} • ${baseInfoStr}`;
+
+            loadingSlotsGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const buildFullInstruction = () => {
+                let fullInstruction = '';
+
+                if (isWhiteBgForced) {
+                    fullInstruction += `[REGLA INQUEBRANTABLE Y ABSOLUTA: FONDO BLANCO PURO #FFFFFF]\nSIEMPRE debes renderizar a los sujetos/personajes aislados sobre un fondo 100% BLANCO SÓLIDO, PURO Y LISO (#FFFFFF). NO importa si la descripción de la escena o el motor mencionan paisajes, habitaciones, cielos, plazas, lluvia, ruinas, fondos oscuros o cualquier otro entorno: IGNORA Y ELIMINA POR COMPLETO cualquier fondo o escenario y reemplázalo exclusivamente por blanco puro (#FFFFFF).\n\n`;
+                }
+                fullInstruction += `[REGLA DE ENCUADRE AL BORDE INFERIOR (CERO CORTES FLOTANTES)]\nEl sujeto debe llenar el encuadre de forma cinematográfica haciendo que el límite inferior del plano (hombros en Primer Plano, pecho en Plano Medio Corto, cintura en Plano Medio, muslos en Plano Americano) toque y salga directamente por el BORDE INFERIOR REAL de la imagen. PROHIBIDO dibujar bustos, torsos o cuerpos cortados flotando en el centro con espacio blanco vacío debajo del corte.\n\n`;
+
+                if (useEngine) {
+                    fullInstruction += `[MOTOR OBLIGATORIO - PRIORIDAD MÁXIMA]\nDebes cumplir estrictamente todas las siguientes reglas maestras de estilo, composición, iluminación y restricciones:\n"""\n${engineText}\n"""\n\n`;
+                }
+
+                if (activeChars.length > 0) {
+                    const charList = activeChars.map((c, idx) => {
+                        const genderLabel = c.gender === 'M' ? 'Masculino' : c.gender === 'F' ? 'Femenino' : 'Según referencia';
+                        const heightVal = Number(c.heightCm) || 168;
+                        return `- Imagen de referencia #${idx + 1}: "${c.name}" (Género: ${genderLabel}, Estatura exacta: ${heightVal} cm)`;
+                    }).join('\n');
+                    fullInstruction += `[PERSONAJES ACTIVOS]\nUsa fielmente las siguientes imágenes de referencia manteniendo sus rasgos faciales, cabello, vestuario, género y RESPETANDO ESTRICTAMENTE la proporción de estatura entre ellos:\n${charList}\n\n`;
+                }
+
+                if (useVectorGuide) {
+                    const vectorRefNum = activeChars.length + 1;
+                    const vectorRules = (activeVectorGuide.vectors || []).map(v => `- Personaje "${v.personaje}": ubícalo exactamente en la barra vertical de color ${v.colorNombre} y haz que mire/se oriente hacia donde apunta la flecha de color ${v.colorNombre} que sale a la altura de sus ojos.`).join('\n');
+                    fullInstruction += `[GUÍA DE VECTORES DE POSICIÓN Y MIRADA - IMAGEN DE REFERENCIA #${vectorRefNum}]\nLa imagen de referencia #${vectorRefNum} muestra barras verticales de colores (posición horizontal de cada personaje), flechas gruesas saliendo a la altura de los ojos (dirección exacta de la mirada) y un punto negro focal si aplica:\n${vectorRules}\nREGLA INQUEBRANTABLE DE VECTORES: Usa esa imagen #${vectorRefNum} ÚNICAMENTE como mapa espacial invisible. NO dibujes ni conserves ninguna barra, línea, punto negro ni flecha de colores en la imagen final; todas las guías DEBEN DESAPARECER POR COMPLETO.\n\n`;
+                }
+
+                fullInstruction += `[ESCENA SOLICITADA]\n${ideaText}`;
+                return fullInstruction;
+            };
+
+            const runIsolatedImageRequest = async (seed, slotNumber) => {
+                const isolatedParts = [{ text: buildFullInstruction() }];
+
+                activeChars.forEach(char => {
+                    isolatedParts.push({
+                        inlineData: {
+                            mimeType: String(char.mimeType),
+                            data: String(char.base64)
+                        }
+                    });
+                });
+
+                if (useVectorGuide) {
+                    isolatedParts.push({
+                        inlineData: {
+                            mimeType: 'image/png',
+                            data: String(activeVectorGuide.base64)
+                        }
+                    });
+                }
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+                const isolatedPayload = {
+                    contents: [{
+                        role: 'user',
+                        parts: isolatedParts
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        seed: seed,
+                        imageConfig: {
+                            aspectRatio: selectedAspectRatio,
+                            imageSize: imageSize
+                        },
+                        thinkingConfig: {
+                            thinkingLevel: thinkingLevel
+                        }
+                    }
+                };
+
+                const result = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(isolatedPayload)
+                });
+
+                const imagePart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!imagePart) {
+                    throw new Error(`La instancia aislada #${slotNumber} no devolvió ninguna imagen.`);
+                }
+
+                const rawBase64 = imagePart.inlineData.data;
+                return {
+                    id: `${Date.now()}-${slotNumber}-${seed}`,
+                    url: `data:image/png;base64,${rawBase64}`,
+                    rawBase64: rawBase64,
+                    seed: seed,
+                    prompt: ideaText,
+                    ratio: selectedAspectRatio,
+                    size: imageSize,
+                    thinking: thinkingLevel,
+                    usedChars: activeChars.map(c => c.name),
+                    usedEngine: useEngine,
+                    forcedWhiteBg: isWhiteBgForced,
+                    timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                };
+            };
+
+            const executeIndependentSlot = async (seed, slotNumber, slotEl) => {
+                try {
+                    const item = await runIsolatedImageRequest(seed, slotNumber);
+                    generatedResults.unshift(item);
+                    renderResults();
+                    showToast(`Imagen #${slotNumber} lista (Seed: ${seed})`, 'success');
+                } catch (err) {
+                    console.error(`Error en instancia #${slotNumber}:`, err);
+                    showToast(`Instancia #${slotNumber}: ${err.message || 'No se pudo generar'}`, 'error');
+                } finally {
+                    slotEl.classList.add('hidden');
+                }
+            };
+
+            try {
+                await Promise.allSettled([
+                    executeIndependentSlot(seed1, 1, loadingSlot1),
+                    executeIndependentSlot(seed2, 2, loadingSlot2)
+                ]);
+            } finally {
+                isGenerating = false;
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Generar Imagen</span>`;
+                loadingSlotsGrid.classList.add('hidden');
+                loadingSlot1.classList.add('hidden');
+                loadingSlot2.classList.add('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function renderResults() {
+            const section = document.getElementById('resultsSection');
+            const grid = document.getElementById('resultsGrid');
+            const count = document.getElementById('resultsCount');
+
+            count.textContent = generatedResults.length;
+            if (generatedResults.length === 0) {
+                section.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            section.classList.remove('hidden');
+            grid.innerHTML = generatedResults.map(item => `
+                <article class="rounded-4xl bg-surface border border-borderSubtle overflow-hidden flex flex-col shadow-xl">
+                    <div class="group relative w-full ${item.forcedWhiteBg ? 'bg-white' : 'bg-amoled'} flex items-center justify-center overflow-hidden cursor-zoom-in" onclick="openImageViewer('${item.id}')">
+                        <img src="${item.url}" alt="${escapeHtml(item.prompt)}" class="w-full h-auto max-h-[540px] object-contain transition-transform duration-300 group-hover:scale-[1.01]">
+                        <button type="button" onclick="event.stopPropagation(); openImageViewer('${item.id}')" title="Ver imagen completa" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 hover:bg-accent hover:text-amoled text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition opacity-85 group-hover:opacity-100">
+                            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                        </button>
+                        <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                            <span class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[10px] font-medium text-neutral-200">${item.ratio}</span>
+                            <span class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-accent/30 text-[10px] font-semibold text-accent">${item.size} PNG</span>
+                            <span class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[10px] font-medium text-neutral-300">Think: ${item.thinking}</span>
+                            ${item.seed ? `<span class="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-purple-400/30 text-[10px] font-mono text-purple-200">Seed: ${item.seed}</span>` : ''}
+                            ${item.forcedWhiteBg ? '<span class="px-2.5 py-1 rounded-full bg-white text-black border border-neutral-300 text-[10px] font-bold shadow">Fondo Blanco</span>' : ''}
+                            ${item.usedEngine ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/90 backdrop-blur-md text-[10px] font-semibold text-amoled flex items-center gap-1"><i data-lucide="cpu" class="w-3 h-3"></i> Motor .TXT</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="p-4 flex flex-col gap-3">
+                        <p class="text-xs sm:text-sm text-neutral-200 line-clamp-2 leading-relaxed">${escapeHtml(item.prompt)}</p>
+                        ${item.usedChars.length > 0 ? `
+                            <div class="flex flex-wrap gap-1">
+                                ${item.usedChars.map(name => `<span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-borderSubtle text-[10px] text-accent">${escapeHtml(name)}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="flex items-center justify-between pt-2 border-t border-borderSubtle/70">
+                            <span class="text-[11px] text-neutral-500">${item.timestamp}</span>
+                            <button onclick="downloadPurePng('${item.id}')" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-surfaceElevated hover:bg-accent hover:text-amoled border border-borderSubtle transition text-xs font-semibold text-white active:scale-95">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                Descargar .PNG puro
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /**
+         * Descarga los bytes puros base64 que devuelve la API como un archivo image/png sin recompresión.
+         */
+        function downloadPurePng(id) {
+            const item = generatedResults.find(r => r.id === id);
+            if (!item || !item.rawBase64) return;
+
+            try {
+                const byteCharacters = atob(item.rawBase64);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                const blob = new Blob([byteArray], { type: 'image/png' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = `personajes-ia-${item.size}-${item.id}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                showToast(`Descargando PNG puro (${item.size})...`, 'success');
+            } catch (err) {
+                console.error('Error descargando PNG puro:', err);
+                showToast('No se pudo generar el archivo PNG.', 'error');
+            }
+        }
+
+        let viewerCurrentIndex = 0;
+        let viewerZoom = 1;
+
+        function openImageViewer(id) {
+            const idx = generatedResults.findIndex(r => r.id === id);
+            if (idx === -1) return;
+            viewerCurrentIndex = idx;
+            viewerZoom = 1;
+            document.getElementById('imageViewerModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            renderImageViewer();
+        }
+
+        function closeImageViewer() {
+            const modal = document.getElementById('imageViewerModal');
+            if (modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+            viewerZoom = 1;
+        }
+
+        function viewerPrev() {
+            if (viewerCurrentIndex > 0) {
+                viewerCurrentIndex--;
+                viewerZoom = 1;
+                renderImageViewer();
+            }
+        }
+
+        function viewerNext() {
+            if (viewerCurrentIndex < generatedResults.length - 1) {
+                viewerCurrentIndex++;
+                viewerZoom = 1;
+                renderImageViewer();
+            }
+        }
+
+        function viewerZoomStep(delta) {
+            viewerZoom = Math.max(0.5, Math.min(3, Number((viewerZoom + delta).toFixed(2))));
+            applyViewerZoom();
+        }
+
+        function viewerResetZoom() {
+            viewerZoom = 1;
+            applyViewerZoom();
+        }
+
+        function viewerToggleQuickZoom() {
+            viewerZoom = viewerZoom > 1 ? 1 : 2;
+            applyViewerZoom();
+        }
+
+        function applyViewerZoom() {
+            const img = document.getElementById('viewerImg');
+            const label = document.getElementById('viewerZoomLabel');
+            img.style.transform = `scale(${viewerZoom})`;
+            img.className = viewerZoom > 1
+                ? 'max-w-full max-h-full object-contain rounded-2xl shadow-2xl transition-transform duration-150 origin-center cursor-zoom-out'
+                : 'max-w-full max-h-full object-contain rounded-2xl shadow-2xl transition-transform duration-150 origin-center cursor-zoom-in';
+            label.textContent = `${Math.round(viewerZoom * 100)}%`;
+        }
+
+        function renderImageViewer() {
+            const item = generatedResults[viewerCurrentIndex];
+            if (!item) {
+                closeImageViewer();
+                return;
+            }
+
+            const img = document.getElementById('viewerImg');
+            const counter = document.getElementById('viewerCounter');
+            const badges = document.getElementById('viewerBadges');
+            const chars = document.getElementById('viewerChars');
+            const promptEl = document.getElementById('viewerPrompt');
+            const prevBtn = document.getElementById('viewerPrevBtn');
+            const nextBtn = document.getElementById('viewerNextBtn');
+            const dlBtn = document.getElementById('viewerDownloadBtn');
+
+            img.src = item.url;
+            applyViewerZoom();
+
+            counter.textContent = `${viewerCurrentIndex + 1} / ${generatedResults.length}`;
+            prevBtn.disabled = viewerCurrentIndex === 0;
+            nextBtn.disabled = viewerCurrentIndex === generatedResults.length - 1;
+            dlBtn.onclick = () => downloadPurePng(item.id);
+
+            badges.innerHTML = `
+                <span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-borderSubtle text-[10px] font-medium text-neutral-200">${escapeHtml(item.ratio)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-accent/30 text-[10px] font-semibold text-accent">${escapeHtml(item.size)} PNG</span>
+                ${item.seed ? `<span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-purple-400/30 text-[10px] font-mono text-purple-200 hidden sm:inline">Seed: ${item.seed}</span>` : ''}
+            `;
+
+            chars.innerHTML = (item.usedChars && item.usedChars.length > 0)
+                ? item.usedChars.map(name => `<span class="px-2 py-0.5 rounded-full bg-surfaceElevated border border-borderSubtle text-[10px] text-accent">${escapeHtml(name)}</span>`).join('')
+                : '';
+
+            promptEl.textContent = item.prompt || '';
+            lucide.createIcons();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('imageViewerModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeImageViewer();
+            else if (e.key === 'ArrowLeft') viewerPrev();
+            else if (e.key === 'ArrowRight') viewerNext();
+            else if (e.key === '+' || e.key === '=') viewerZoomStep(0.5);
+            else if (e.key === '-') viewerZoomStep(-0.5);
+        });
+
+        function clearResults() {
+            closeImageViewer();
+            generatedResults = [];
+            renderResults();
+        }
+    </script>
+</body>
+</html>
