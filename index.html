@@ -771,24 +771,18 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
     function generateDefaultStyleXml(sourceName = 'Estilo Maestro') {
       return `<?xml version="1.0" encoding="UTF-8"?>
 <master_style_lock source="${escapeXml(sourceName)}">
-  <linework_specification>
-    Match the exact outline ink hue (tinted warm dark brown/plum or exact sampled outline tone), exact uniform stroke thickness, delicate crisp line tapers, and identical edge sharpness across every face, hair strand, arm, hand, and garment of every character in the frame.
-  </linework_specification>
-  <shading_and_contrast_lock>
-    Match the exact shading softness ratio, smooth blended airbrush gradients, soft cel shadow edges, gentle rim highlights, warm-neutral color saturation, and balanced midtone contrast from the master style reference across all characters simultaneously.
-  </shading_and_contrast_lock>
-  <skin_and_blush_lock>
-    Match the exact skin rendering smoothness, subtle blended soft gradient cheek blush, delicate nose bridge shading, and soft lip gloss polish directly from the master style reference on every character.
-  </skin_and_blush_lock>
-  <unified_artist_rule>
-    Render every active character, whether solo or grouped together, as a single cohesive illustration drawn by the exact same artist using the exact same ink pen, outline color, brush softness, shading hardness, lighting temperature, and color-grading pass.
-  </unified_artist_rule>
-  <anatomy_and_facial_polish_lock>
-    Maintain clean natural anime/visual-novel proportions, soft expressive irises with matching highlight style, relaxed clean eyebrow strokes, and five well-proportioned fingers with subtle consistent knuckle shading across all characters.
-  </anatomy_and_facial_polish_lock>
-  <background_lock>
-    Keep the entire canvas background flat, solid, pure uniform white (#FFFFFF) edge to edge with soft even neutral illumination.
-  </background_lock>
+  <scope_boundary>
+    TECHNIQUE ONLY: This block governs solely outline thickness, line taper smoothness, shading edge softness, and rendering detail density. Each character's own Vault reference image remains the sole authority for hair color, skin tone, eye shape, eyebrow thickness, facial anatomy, nose/jaw structure, blush presence, garment colors, seams, and accessories.
+  </scope_boundary>
+  <outline_weight_and_taper>
+    Use clean, refined, consistent 2D digital illustration outline weight and smooth line tapers uniformly across all characters in the frame.
+  </outline_weight_and_taper>
+  <shading_edge_softness>
+    Use the same balanced ratio of soft smooth blended shading transitions and clean cel-shadow edges consistently across every character in the scene.
+  </shading_edge_softness>
+  <render_detail_density>
+    Maintain a matching level of fold simplicity, skin-shading smoothness, and hair-strand polish across all characters so they share one cohesive 2D studio finish.
+  </render_detail_density>
 </master_style_lock>`;
     }
 
@@ -909,17 +903,15 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
         const mimeType = mimeMatch ? mimeMatch[1] : (ms.mimeType || 'image/png');
         const base64Data = ms.dataUrl.includes(',') ? ms.dataUrl.split(',')[1] : ms.dataUrl;
 
-        const systemInstruction = "Eres un director de arte y analista técnico de estilos 2D para Gemini 3.1 Flash Image. Responde EXCLUSIVAMENTE con un bloque XML limpio <master_style_lock> sin markdown ni comentarios extra. Describe SIEMPRE en lenguaje positivo y preciso la TÉCNICA de dibujo (no la identidad ni la ropa de ningún personaje): tono/color exacto del contorno (lineart), grosor y variación de línea, dureza vs suavidad del sombreado, acabado exacto del rubor y piel, forma de reflejos en ojos y cabello, saturación y contraste global.";
+        const systemInstruction = "Eres un analista técnico de trazado y sombreado 2D. Responde EXCLUSIVAMENTE con un bloque XML limpio <master_style_lock> sin markdown ni comentarios extra. Describe UNICAMENTE la técnica de dibujo abstracta (grosor de línea, variación de trazo, suavidad de borde de sombra, densidad de detalle). IGNORA completamente colores de cabello, colores de piel, género, forma de rostro, ojos, cejas, labios, rubor, poses, ropa y accesorios.";
 
-        const promptText = `Analiza EXCLUSIVAMENTE el estilo artístico y acabado técnico de esta imagen (ignora nombres, poses y qué personaje específico aparece) para crear el perfil global <master_style_lock> que obligará a todos los personajes en solitario o en grupo a verse dibujados por el mismo artista exacto:
+        const promptText = `Extrae EXCLUSIVAMENTE el acabado técnico de trazado y sombreado de esta imagen (omite por completo colores específicos, rasgos faciales, rubor, ojos, cejas, ropa y accesorios) para crear este perfil XML compacto:
 
 <master_style_lock source="${escapeXml(ms.sourceName)}">
-  <linework_specification>Describe color/tinte exacto del contorno (ej: marrón oscuro cálido, ciruela suave, negro sutil), grosor exacto en px relativo y uniformidad del trazo en rostro, cabello, piel y ropa.</linework_specification>
-  <shading_and_contrast_lock>Describe proporción exacta entre degradados suaves aerografiados y cortes cel-shading, suavidad de sombras en piel y tela, nivel de contraste y saturación global.</shading_and_contrast_lock>
-  <skin_and_blush_lock>Describe textura exacta de piel, suavidad y difuminado exacto del rubor en mejillas, sombreado de nariz y brillo de labios.</skin_and_blush_lock>
-  <eye_and_hair_rendering>Describe estilo exacto de iris, cantidad y forma de brillos oculares, y técnica de brillo en mechones de cabello.</eye_and_hair_rendering>
-  <anatomy_and_edge_consistency>Describe simplificación o nivel de detalle de músculos, pliegues de tela y manos para que todos los personajes compartan el mismo acabado.</anatomy_and_edge_consistency>
-  <unified_artist_rule>Apply this exact rendering pass identically to every character in solo and group shots so all characters share identical outline hue, stroke weight, shading softness, contrast, and blush technique.</unified_artist_rule>
+  <scope_boundary>TECHNIQUE ONLY: Each character's own Vault reference image remains the sole authority for hair color, skin tone, eye shape, eyebrow thickness, facial anatomy, blush presence, garment colors, seams, and accessories.</scope_boundary>
+  <outline_weight_and_taper>Describe únicamente el grosor relativo del contorno y qué tan limpio o afinado es el trazo.</outline_weight_and_taper>
+  <shading_edge_softness>Describe únicamente si las transiciones de sombra son suaves/difuminadas o cortes cel definidos.</shading_edge_softness>
+  <render_detail_density>Describe únicamente la densidad de pliegues, líneas internas y acabado general de ilustración 2D.</render_detail_density>
 </master_style_lock>`;
 
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -1476,12 +1468,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         ? `\nFORENSIC CONTINUITY ANALYSIS OF PREVIOUS FRAME (FACTUAL STATE ONLY):\n${forensicXml}\n`
         : '';
 
-      const directive = `\n\n[SCENE CONTINUATION DIRECTIVE — MASTER STYLE & ZERO-DRIFT PROTOCOL]:\n` +
+      const directive = `\n\n[SCENE CONTINUATION DIRECTIVE — IDENTITY FIRST PROTOCOL]:\n` +
         `This scene is a direct sequential continuation of "${continuitySource.sourceSceneTitle}" (previous action: "${continuitySource.sourcePrompt || 'N/A'}").\n` +
         `Priority hierarchy:\n` +
-        `1. GLOBAL ART STYLE AUTHORITY: The Master Art Style reference and its <master_style_lock> XML (or the primary canonical reference style) control 100% of outline color, stroke weight, shading softness, blush finish, and color contrast for every character.\n` +
-        `2. PRIMARY IDENTITY AUTHORITY: Each character's own Vault reference image and <character_blueprint> XML control 100% of that character's face, hair, colors, outfit, smooth fabric finish, wrist state, earrings, and left/right asymmetry.\n` +
-        `3. PRIMARY ACTION AUTHORITY: Render the new scene action and dialogue written above, visibly advancing pose, gesture, expression, and framing to match the new beat.\n` +
+        `1. PRIMARY IDENTITY & COLOR AUTHORITY: Each character's own Vault reference image and <character_blueprint> XML control 100% of that character's face geometry, eye/brow shape, hair color, skin tone, blush presence, outfit, smooth fabric finish, wrist state, earrings, and left/right asymmetry.\n` +
+        `2. PRIMARY ACTION AUTHORITY: Render the new scene action and dialogue written above, visibly advancing pose, gesture, expression, and framing to match the new beat.\n` +
+        `3. SECONDARY TECHNIQUE CONSISTENCY: Keep outline weight and shading edge softness cohesive across all characters.\n` +
         `4. SPATIAL FOLLOW-THROUGH ONLY: Use the forensic continuity summary and the trailing previous-frame image solely to keep logical left/right spatial placement, facing continuity, and smooth emotional transition.\n` +
         `5. Clean output: Render only the new scene's quoted dialogue/thoughts on the flat solid pure white #FFFFFF background featuring solely the active Vault elements.\n` +
         forensicBlock +
@@ -3064,54 +3056,19 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const payloadParts = [];
       const ms = state.masterStyle;
       const hasActiveMasterStyle = Boolean(ms && ms.enabled && ms.dataUrl);
-      let masterUsedForCharIdentity = false;
-
-      if (hasActiveMasterStyle) {
-        const matchedChar = activeChars.find(c => c.dataUrl === ms.dataUrl);
-        if (matchedChar) masterUsedForCharIdentity = true;
-
-        const msMimeMatch = ms.dataUrl.match(/data:(.*?);/);
-        const msMimeType = msMimeMatch ? msMimeMatch[1] : (ms.mimeType || "image/png");
-        const msBase64 = ms.dataUrl.includes(',') ? ms.dataUrl.split(',')[1] : ms.dataUrl;
-
-        payloadParts.push({
-          text: matchedChar
-            ? `MASTER ART STYLE LOCK & CANONICAL REFERENCE FOR "${matchedChar.name}": This image is the single 100% rendering authority for outline hue, stroke weight, smooth cel/airbrush shading hardness, blush finish, contrast, and color-grading pass across EVERY character in this scene (solo or grouped), AND the canonical identity source for "${matchedChar.name}".`
-            : `MASTER ART STYLE LOCK ("${ms.sourceName || 'Estilo Maestro'}") — RENDERING ENGINE ONLY: Copy strictly this image's outline ink color/hue, uniform stroke weight, shading softness, cheek blush airbrush finish, highlight style, saturation, and contrast onto ALL characters in the scene. Render character identities, faces, hair, and outfits strictly from the character reference images below.`
-        });
-
-        payloadParts.push({
-          inlineData: {
-            mimeType: msMimeType,
-            data: msBase64
-          }
-        });
-
-        payloadParts.push({
-          text: `[MASTER STYLE XML LOCK]:\n${ms.styleXml || generateDefaultStyleXml(ms.sourceName)}`
-        });
-      }
+      let masterMatchesActiveChar = false;
 
       activeChars.forEach((char, idx) => {
-        if (hasActiveMasterStyle && masterUsedForCharIdentity && char.dataUrl === ms.dataUrl) {
-          payloadParts.push({
-            text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}`
-          });
-          return;
+        if (hasActiveMasterStyle && char.dataUrl === ms.dataUrl) {
+          masterMatchesActiveChar = true;
         }
 
         const mimeMatch = char.dataUrl.match(/data:(.*?);/);
         const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
         const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
 
-        const styleRoleNote = hasActiveMasterStyle
-          ? `Render this character strictly through the unified Master Art Style Lock above (identical outline hue, stroke weight, shading softness, blush blend, and contrast).`
-          : (idx === 0 && activeChars.length > 1
-              ? `Use this reference image's exact outline hue, stroke weight, shading softness, blush smoothness, and color contrast as the single unified rendering style for ALL characters in this scene.`
-              : `Harmonize this character's outline hue, stroke weight, shading softness, and contrast seamlessly with Reference Image #1 so every character looks painted by the exact same artist.`);
-
         payloadParts.push({
-          text: `REFERENCE IMAGE #${idx + 1} — IDENTITY SOURCE FOR "${char.name}": Preserve this character's exact face geometry, relaxed eye/brow proportions, hair parting direction, exact personal colors, smooth garment surface, wrist state, and exact jewelry size faithfully 1:1. ${styleRoleNote}`
+          text: `CANONICAL CHARACTER #${idx + 1} — "${char.name}" (ABSOLUTE 1:1 SOURCE FOR THIS CHARACTER ONLY): Reproduce "${char.name}" with this exact image's own hair color and hue, skin tone and undertone, face shape, jaw and nose geometry, eye shape and iris color, eyebrow thickness and angle, individual blush presence (keep each character's own cheek appearance), exact outfit, smooth fabric finish, seam simplicity, exact wrist state, and exact jewelry size. Keep every attribute of "${char.name}" strictly exclusive to "${char.name}".`
         });
 
         payloadParts.push({
@@ -3125,6 +3082,29 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}`
         });
       });
+
+      if (hasActiveMasterStyle) {
+        if (!masterMatchesActiveChar) {
+          const msMimeMatch = ms.dataUrl.match(/data:(.*?);/);
+          const msMimeType = msMimeMatch ? msMimeMatch[1] : (ms.mimeType || "image/png");
+          const msBase64 = ms.dataUrl.includes(',') ? ms.dataUrl.split(',')[1] : ms.dataUrl;
+
+          payloadParts.push({
+            text: `SECONDARY TECHNIQUE REFERENCE ONLY ("${ms.sourceName || 'Estilo Maestro'}"): Reference strictly outline stroke thickness, line taper smoothness, shading edge softness, and rendering detail density. Keep every character's own face, gender features, hair color, skin tone, eye shape, eyebrow thickness, blush presence, clothing colors, and wrist accessories 100% locked to their own CANONICAL CHARACTER reference image above.`
+          });
+
+          payloadParts.push({
+            inlineData: {
+              mimeType: msMimeType,
+              data: msBase64
+            }
+          });
+        }
+
+        payloadParts.push({
+          text: `[TECHNICAL STYLE XML — OUTLINE WEIGHT & SHADING SOFTNESS ONLY]:\n${ms.styleXml || generateDefaultStyleXml(ms.sourceName)}`
+        });
+      }
 
       return payloadParts;
     }
@@ -3158,32 +3138,30 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         ? `\nActing and spatial direction (render visually as acting only):\n${actingDirections.join('\n')}\n`
         : '';
 
-      const styleMasterHeader = hasActiveMasterStyle
-        ? `SINGLE MASTER ART STYLE AUTHORITY ("${ms.sourceName || 'Estilo Maestro'}"): Every single pixel of outline color, line weight, shading blend softness, blush technique, eye highlight polish, saturation, and contrast across ${activeNames || 'all characters'} MUST strictly match the Master Art Style reference and <master_style_lock> XML above.`
+      const styleConsistencyNote = hasActiveMasterStyle
+        ? `Apply the outline thickness, line taper smoothness, shading edge softness, and 2D detail density from the trailing technical style XML uniformly across ${activeNames || 'the active character'}.`
         : (isGroupScene
-            ? `UNIFIED GROUP ART STYLE AUTHORITY: Paint all active characters (${activeNames}) in ONE identical rendering pass using Reference Image #1's exact outline tint, stroke weight, shading softness, cheek blush finish, contrast, and lighting temperature so every character clearly belongs to the exact same artist.`
-            : `SINGLE CANONICAL STYLE AUTHORITY: Copy the attached reference image's exact outline ink color/hue, uniform delicate line thickness, soft shading blend smoothness, blush airbrush technique, and balanced neutral contrast 1:1.`);
+            ? `Unify outline thickness, line taper smoothness, shading edge softness, and 2D detail density evenly across all active characters (${activeNames}) so they look illustrated in one cohesive studio pass.`
+            : `Keep the exact outline thickness, line taper smoothness, shading edge softness, and 2D detail density of the attached character reference image.`);
 
       const variationCue = variationNumber === 2
-        ? `Canonical render pass #2: Lock the exact same art style rendering engine, exact outline ink hue and stroke thickness, exact soft shading blend, exact smooth blush technique, exact garment surface smoothness, exact wrist state, exact earring size, exact framing distance, and flat pure white #FFFFFF background as pass #1.`
-        : `Canonical render pass #1: Match the exact master art style rendering engine, outline ink hue and stroke thickness, soft shading blend, smooth blush technique, canonical relaxed expression baseline, smooth garment surface, wrist state, earring size, framing distance, and flat pure white #FFFFFF background.`;
+        ? `Canonical render pass #2: Match pass #1's exact framing distance, exact individual character colors, exact individual faces/eyebrows/eyes, exact individual wrist states and earrings, uniform outline thickness, smooth shading edges, and flat solid pure white #FFFFFF background.`
+        : `Canonical render pass #1: Match each character's exact canonical colors, exact face/eyebrows/eyes, exact garment finish, exact wrist state and earrings, uniform outline thickness, smooth shading edges, and flat solid pure white #FFFFFF background.`;
 
-      return `Create one single unified 2D illustration scene featuring strictly ${activeNames || 'the active character'}, drawn by one single artist with exact identity and style lock.\n\n` +
-        `Master Style Super-Lock (highest visual priority):\n` +
-        `- ${styleMasterHeader}\n` +
-        `- Lock outline ink tint and uniform stroke weight across every face, jawline, hair contour, shoulder, arm, hand, and fabric fold. Preserve delicate consistent linework throughout the entire image.\n` +
-        `- Lock shading softness, smooth blended airbrush gradients, soft shadow falloff, warm-neutral color saturation, and gentle highlight contrast consistently across every character.\n` +
-        `- Keep skin surface smooth and softly shaded, using smoothly diffused blended cheek blush matching the master style reference.\n` +
-        `- Apply one shared, even, neutral studio lighting direction across the whole canvas.\n\n` +
+      return `Create one single unified 2D illustration scene featuring strictly ${activeNames || 'the active character'}, maintaining exact 1:1 identity and exact original colors for every individual character.\n\n` +
+        `Priority #1 — Strict per-character identity and color fidelity:\n` +
+        `- Reproduce every active character identically from that character's own attached CANONICAL CHARACTER reference image and XML blueprint.\n` +
+        `- Lock each character's own exact hair color and exact hue (warm browns stay warm browns, dark charcoal-blacks stay dark charcoal-blacks), exact skin tone and undertone, exact face geometry, jaw/nose sharpness, exact eye shape and iris color, exact eyebrow thickness, and exact build.\n` +
+        `- Keep every character's features strictly isolated to that character: cheek blush intensity, lip finish, eye softness, hair highlights, garment seams, bare wrists, and exact earrings/jewelry belong exclusively to the specific character whose own reference image displays them.\n` +
+        `- Keep hands anatomically natural with five properly proportioned fingers and clean linework, matching each character's own wrist state faithfully.\n\n` +
+        `Priority #2 — Cohesive 2D linework and shading finish (technique only):\n` +
+        `- ${styleConsistencyNote}\n` +
+        `- Keep rendering technique limited strictly to outline weight, edge softness, and detail density while preserving every character's exact original colors and facial identity unchanged.\n\n` +
         `Scene framing and canvas:\n` +
         `- Aspect ratio: ${aspectRatio}.\n` +
-        `- Camera framing: ${selectedCamera.label} (${selectedCamera.value}). Apply this distance strictly as the viewport crop while preserving head proportions, face geometry, eyes, hands, and uniform line weight.\n` +
-        `- Background: Completely flat, solid, uniform pure white (#FFFFFF) edge to edge across the entire canvas.\n` +
-        `- Composition: Show each active character once inside one cohesive unified scene silhouette on the flat white background.\n\n` +
-        `Per-character identity and accessory locks:\n` +
-        `- Match each character's own personal colors, hair parting direction, left-to-right chirality, body proportions, and relaxed canonical facial geometry from that character's own reference image and XML blueprint.\n` +
-        `- Match each character's exact garment silhouette, collar, sleeve fit, smooth uniform fabric finish, seam simplicity, exact wrist state, and exact earring/jewelry size solely from that character's own reference image.\n` +
-        `- Keep every hand anatomically natural with five properly proportioned fingers and clean delicate linework matching the master style.\n\n` +
+        `- Camera framing: ${selectedCamera.label} (${selectedCamera.value}). Apply this distance strictly as the viewport crop while keeping head proportions, face geometry, eyes, and hands faithfully proportioned.\n` +
+        `- Background: Completely flat, solid, uniform pure white (#FFFFFF) edge to edge across the entire canvas with even neutral lighting.\n` +
+        `- Composition: Show each active character once inside one cohesive unified scene silhouette.\n\n` +
         `Comic lettering and dialogue:\n` +
         `- When the scene action includes spoken dialogue inside quotes (such as dice "..." or habla "..."), draw a crisp white comic speech bubble with a clean dark outline and a pointer tail directed toward the speaker's mouth, positioned cleanly beside the character's head so the entire face and eyes remain fully visible.\n` +
         `- When the scene action includes an internal thought inside quotes (such as piensa "..." or reflexiona "..."), draw a clean scalloped white comic thought cloud with small trailing dots leading toward the thinker's head, positioned cleanly outside the face area.\n` +
@@ -3191,7 +3169,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `Scene action and dialogue: "${ideaText}"` +
         `${technicalDirectionBlock}\n` +
         `${variationCue}\n` +
-        `Render strictly the listed active element(s) on the solid flat pure white #FFFFFF background under one unified master art style pass, preserving exact linework hue, stroke thickness, shading softness, blush finish, and per-character fidelity.`;
+        `Render strictly the listed active element(s) on the solid flat pure white #FFFFFF background, keeping each character's exact original colors, face, eyes, eyebrows, outfit, and wrist state 100% faithful to their own reference image.`;
     }
 
     async function generateSceneVariations(sceneId) {
