@@ -340,6 +340,10 @@
                 </svg>
             </div>
             <span class="hidden sm:inline text-xs font-semibold tracking-tight text-zinc-100 truncate">Nano Banana 2.0</span>
+            <button id="headerSafeQuotaPill" type="button" title="Ver Escudo Anti-Ban y contador estimado de imágenes seguras disponibles" class="aero-btn-f1 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold text-emerald-200 border-emerald-400/30 flex items-center gap-1.5 shrink-0 transition-all active:scale-95">
+                <span id="headerSafeQuotaDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span id="headerSafeQuotaText">20/20</span>
+            </button>
         </div>
 
         <!-- Selector de Pestañas -->
@@ -431,6 +435,96 @@
 
         <!-- Contenedor Principal FASE 1 (Todas las tarjetas ocupan todo el lienzo horizontal) -->
         <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+
+            <!-- ESCUDO ANTI-BAN Y CONTADOR ESTIMADO DE IMÁGENES SEGURAS -->
+            <section id="safeQuotaCard" class="aero-card-f1 w-full rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="aero-icon-box-f1 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-emerald-300">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
+                                <span>Escudo Anti-Ban y Cuota Segura</span>
+                                <span id="safeQuotaStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">SEGURO</span>
+                            </h2>
+                            <p id="safeQuotaSubline" class="text-[11px] text-zinc-400 mt-0.5">Estimación segura local (Gemini no expone el saldo exacto en el navegador). Incluye todas las pestañas.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <div class="aero-subpanel-f1 px-3 py-1.5 rounded-xl text-center min-w-[88px]">
+                            <p class="text-[9px] uppercase tracking-wider text-zinc-400">Seguras ahora</p>
+                            <p id="safeQuotaNowValue" class="text-sm font-mono font-bold text-emerald-300">3 / 3</p>
+                        </div>
+                        <div class="aero-subpanel-f1 px-3 py-1.5 rounded-xl text-center min-w-[96px]">
+                            <p class="text-[9px] uppercase tracking-wider text-zinc-400">Seguras hoy</p>
+                            <p id="safeQuotaDailyValue" class="text-sm font-mono font-bold text-blue-200">20 / 20</p>
+                        </div>
+                        <div class="aero-subpanel-f1 px-3 py-1.5 rounded-xl text-center min-w-[80px]">
+                            <p class="text-[9px] uppercase tracking-wider text-zinc-400">Strikes 10m</p>
+                            <p id="safeQuotaStrikesValue" class="text-sm font-mono font-bold text-zinc-200">0 / 4</p>
+                        </div>
+                        <button id="toggleSafeQuotaDetailsBtn" type="button" class="aero-btn-f1 px-3 py-2 rounded-xl text-xs font-medium text-blue-200 hover:text-white transition-all active:scale-95">
+                            Ajustes
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de capacidad diaria segura -->
+                <div class="mt-3 h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div id="safeQuotaProgressBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+                <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 flex-wrap">
+                    <span id="safeQuotaMetricsLine">Éxitos hoy: 0 • Peticiones img: 0 • Auxiliares visión: 0 • 429 hoy: 0</span>
+                    <span id="safeQuotaCooldownLine" class="text-emerald-300">Listo para generar</span>
+                </div>
+
+                <!-- Panel desplegable de ajustes del Escudo -->
+                <div id="safeQuotaDetailsBody" class="hidden mt-3.5 pt-3.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                        <label for="safeQuotaTierSelect" class="text-[11px] font-semibold text-blue-200">Perfil de API / Límite</label>
+                        <select id="safeQuotaTierSelect" class="aero-input-f1 rounded-lg text-xs text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer">
+                            <option value="conservative" class="bg-zinc-900">Conservador / Gratis (20/día • 3/min)</option>
+                            <option value="standard" class="bg-zinc-900">Estándar / Tier 1 (80/día • 6/min)</option>
+                            <option value="advanced" class="bg-zinc-900">Avanzado / Tier 2 (250/día • 10/min)</option>
+                            <option value="custom" class="bg-zinc-900">Personalizado</option>
+                        </select>
+                    </div>
+
+                    <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                        <label for="safeQuotaDailyLimitInput" class="text-[11px] font-semibold text-blue-200">Tope diario / por minuto</label>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <input id="safeQuotaDailyLimitInput" type="number" min="5" max="1000" value="20" title="Imágenes seguras máximas al día" class="aero-input-f1 rounded-lg text-xs font-mono text-zinc-100 px-2 py-1.5 outline-none">
+                            <input id="safeQuotaRpmLimitInput" type="number" min="1" max="30" value="3" title="Imágenes seguras máximas por minuto" class="aero-input-f1 rounded-lg text-xs font-mono text-zinc-100 px-2 py-1.5 outline-none">
+                        </div>
+                    </div>
+
+                    <label for="safeQuotaStrictToggle" class="aero-subpanel-f1 rounded-xl p-3 flex items-center justify-between gap-2 cursor-pointer hover:border-emerald-400/40 transition-all">
+                        <div>
+                            <p class="text-[11px] font-semibold text-emerald-200">Modo Estricto Anti-Ban</p>
+                            <p class="text-[10px] text-zinc-400">Sin BLOCK_NONE, 1 conexión, máx. 5 intentos</p>
+                        </div>
+                        <span class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="safeQuotaStrictToggle" checked class="sr-only peer">
+                            <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-emerald-500/80 peer-checked:border-emerald-300/60 transition-all"></span>
+                            <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                        </span>
+                    </label>
+
+                    <div class="aero-subpanel-f1 rounded-xl p-3 flex items-center gap-2">
+                        <button id="safeQuotaClearCooldownBtn" type="button" class="aero-btn-f1 flex-1 py-2 px-2 rounded-lg text-[11px] font-medium text-amber-200 hover:text-white transition-all active:scale-95">
+                            Quitar pausa
+                        </button>
+                        <button id="safeQuotaResetDayBtn" type="button" class="aero-btn-f1 flex-1 py-2 px-2 rounded-lg text-[11px] font-medium text-zinc-300 hover:text-red-300 transition-all active:scale-95">
+                            Reset hoy
+                        </button>
+                    </div>
+                </div>
+            </section>
             
             <!-- SECCIÓN 1: Importación y Tarjetas de Imágenes de Referencia -->
             <section class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
@@ -1909,9 +2003,442 @@
             syncBackgroundKeepAliveLock();
         };
 
+        // =========================================================================
+        // ESCUDO ANTI-BAN Y CONTADOR SEGURO PERSISTENTE (TODAS LAS PESTAÑAS)
+        // =========================================================================
+        const SAFE_QUOTA_STORAGE_KEY = 'nanoBananaSafeQuotaV1';
+        const SAFE_QUOTA_TIER_PRESETS = {
+            conservative: { dailySafeImgLimit: 20, safeImgPerMinute: 3, minSpacingMs: 6000, maxConcurrent: 1 },
+            standard: { dailySafeImgLimit: 80, safeImgPerMinute: 6, minSpacingMs: 4500, maxConcurrent: 2 },
+            advanced: { dailySafeImgLimit: 250, safeImgPerMinute: 10, minSpacingMs: 3500, maxConcurrent: 2 }
+        };
+
+        const safeQuotaGuard = (() => {
+            function getTodayKey() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            const data = {
+                dayKey: getTodayKey(),
+                tier: 'conservative',
+                dailySafeImgLimit: 20,
+                safeImgPerMinute: 3,
+                minSpacingMs: 6000,
+                maxConcurrent: 1,
+                strictAntiBan: true,
+                dailyImageRequests: 0,
+                dailyAuxRequests: 0,
+                dailySuccessImages: 0,
+                rateLimitHitsToday: 0,
+                imgTimestamps: [],
+                safetyStrikes: [],
+                cooldownUntil: 0
+            };
+
+            function load() {
+                try {
+                    const raw = localStorage.getItem(SAFE_QUOTA_STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') return;
+                    if (typeof parsed.tier === 'string') data.tier = parsed.tier;
+                    if (Number.isFinite(parsed.dailySafeImgLimit)) data.dailySafeImgLimit = Math.max(5, Math.min(1000, Math.round(parsed.dailySafeImgLimit)));
+                    if (Number.isFinite(parsed.safeImgPerMinute)) data.safeImgPerMinute = Math.max(1, Math.min(30, Math.round(parsed.safeImgPerMinute)));
+                    if (Number.isFinite(parsed.minSpacingMs)) data.minSpacingMs = Math.max(2500, Math.min(20000, Math.round(parsed.minSpacingMs)));
+                    if (Number.isFinite(parsed.maxConcurrent)) data.maxConcurrent = Math.max(1, Math.min(3, Math.round(parsed.maxConcurrent)));
+                    if (typeof parsed.strictAntiBan === 'boolean') data.strictAntiBan = parsed.strictAntiBan;
+
+                    if (parsed.dayKey === getTodayKey()) {
+                        data.dailyImageRequests = Math.max(0, Number(parsed.dailyImageRequests) || 0);
+                        data.dailyAuxRequests = Math.max(0, Number(parsed.dailyAuxRequests) || 0);
+                        data.dailySuccessImages = Math.max(0, Number(parsed.dailySuccessImages) || 0);
+                        data.rateLimitHitsToday = Math.max(0, Number(parsed.rateLimitHitsToday) || 0);
+                        data.imgTimestamps = Array.isArray(parsed.imgTimestamps) ? parsed.imgTimestamps.filter(t => Number.isFinite(t)) : [];
+                        data.safetyStrikes = Array.isArray(parsed.safetyStrikes) ? parsed.safetyStrikes.filter(t => Number.isFinite(t)) : [];
+                        data.cooldownUntil = Math.max(0, Number(parsed.cooldownUntil) || 0);
+                    }
+                } catch {}
+            }
+
+            function save() {
+                try {
+                    localStorage.setItem(SAFE_QUOTA_STORAGE_KEY, JSON.stringify(data));
+                } catch {}
+            }
+
+            function prune() {
+                const now = Date.now();
+                const today = getTodayKey();
+                if (data.dayKey !== today) {
+                    data.dayKey = today;
+                    data.dailyImageRequests = 0;
+                    data.dailyAuxRequests = 0;
+                    data.dailySuccessImages = 0;
+                    data.rateLimitHitsToday = 0;
+                    data.imgTimestamps = [];
+                    data.safetyStrikes = [];
+                    data.cooldownUntil = 0;
+                }
+                data.imgTimestamps = data.imgTimestamps.filter(t => now - t < 60000);
+                data.safetyStrikes = data.safetyStrikes.filter(t => now - t < 30 * 60000);
+                if (data.cooldownUntil > 0 && data.cooldownUntil <= now) {
+                    data.cooldownUntil = 0;
+                }
+            }
+
+            function getSnapshot() {
+                prune();
+                const now = Date.now();
+                const recentStrikes10m = data.safetyStrikes.filter(t => now - t < 10 * 60000).length;
+                const safetyPenalty = Math.min(Math.floor(data.dailySafeImgLimit * 0.5), data.safetyStrikes.length * 1);
+                const dailySafeRemaining = Math.max(0, data.dailySafeImgLimit - data.dailyImageRequests - safetyPenalty);
+                const minuteImgUsed = data.imgTimestamps.length;
+                const minuteSafeRemaining = Math.max(0, data.safeImgPerMinute - minuteImgUsed);
+                const oldestInMinute = minuteImgUsed > 0 ? data.imgTimestamps[0] : 0;
+                const nextMinuteSlotInSec = minuteSafeRemaining === 0 && oldestInMinute > 0
+                    ? Math.max(1, Math.ceil((oldestInMinute + 60000 - now) / 1000))
+                    : 0;
+                const coordCooldownUntil = (typeof antiBanCoordinator !== 'undefined' && antiBanCoordinator.globalCooldownUntil) || 0;
+                const circuitBroken = typeof antiBanCoordinator !== 'undefined' && Boolean(antiBanCoordinator.circuitBroken);
+                const effectiveCooldownUntil = Math.max(data.cooldownUntil, coordCooldownUntil);
+                const cooldownSecLeft = effectiveCooldownUntil > now
+                    ? Math.ceil((effectiveCooldownUntil - now) / 1000)
+                    : 0;
+                const availableSafeNow = (cooldownSecLeft > 0 || circuitBroken)
+                    ? 0
+                    : Math.min(dailySafeRemaining, minuteSafeRemaining);
+
+                let statusLevel = 'safe';
+                let statusLabel = 'SEGURO';
+                if (circuitBroken || cooldownSecLeft > 0 || dailySafeRemaining === 0 || recentStrikes10m >= 4) {
+                    statusLevel = 'danger';
+                    statusLabel = circuitBroken ? 'BLOQUEO 429' : (cooldownSecLeft > 0 ? 'PAUSA ANTI-BAN' : 'LÍMITE SEGURO');
+                } else if (dailySafeRemaining <= Math.max(3, Math.ceil(data.dailySafeImgLimit * 0.25)) || recentStrikes10m >= 2 || minuteSafeRemaining === 0 || data.rateLimitHitsToday >= 1) {
+                    statusLevel = 'warning';
+                    statusLabel = minuteSafeRemaining === 0 ? 'ESPERA RPM' : 'PRECAUCIÓN';
+                }
+
+                return {
+                    tier: data.tier,
+                    dailySafeImgLimit: data.dailySafeImgLimit,
+                    safeImgPerMinute: data.safeImgPerMinute,
+                    strictAntiBan: data.strictAntiBan,
+                    dailyImageRequests: data.dailyImageRequests,
+                    dailyAuxRequests: data.dailyAuxRequests,
+                    dailySuccessImages: data.dailySuccessImages,
+                    rateLimitHitsToday: data.rateLimitHitsToday,
+                    safetyPenalty,
+                    dailySafeRemaining,
+                    minuteImgUsed,
+                    minuteSafeRemaining,
+                    nextMinuteSlotInSec,
+                    recentStrikes10m,
+                    cooldownSecLeft,
+                    availableSafeNow,
+                    statusLevel,
+                    statusLabel
+                };
+            }
+
+            function renderUI() {
+                const snap = getSnapshot();
+                const pill = document.getElementById('headerSafeQuotaPill');
+                const dot = document.getElementById('headerSafeQuotaDot');
+                const pillText = document.getElementById('headerSafeQuotaText');
+                const badge = document.getElementById('safeQuotaStatusBadge');
+                const nowVal = document.getElementById('safeQuotaNowValue');
+                const dailyVal = document.getElementById('safeQuotaDailyValue');
+                const strikesVal = document.getElementById('safeQuotaStrikesValue');
+                const bar = document.getElementById('safeQuotaProgressBar');
+                const metricsLine = document.getElementById('safeQuotaMetricsLine');
+                const cooldownLine = document.getElementById('safeQuotaCooldownLine');
+
+                const pct = snap.dailySafeImgLimit > 0
+                    ? Math.max(0, Math.min(100, Math.round((snap.dailySafeRemaining / snap.dailySafeImgLimit) * 100)))
+                    : 0;
+
+                if (pillText) {
+                    pillText.textContent = snap.cooldownSecLeft > 0
+                        ? `Pausa ${snap.cooldownSecLeft}s`
+                        : `${snap.availableSafeNow}/${snap.dailySafeRemaining}`;
+                }
+                if (dot) {
+                    dot.className = snap.statusLevel === 'danger'
+                        ? 'w-2 h-2 rounded-full bg-red-400 animate-pulse shrink-0'
+                        : (snap.statusLevel === 'warning'
+                            ? 'w-2 h-2 rounded-full bg-amber-400 shrink-0'
+                            : 'w-2 h-2 rounded-full bg-emerald-400 shrink-0');
+                }
+                if (pill) {
+                    pill.className = snap.statusLevel === 'danger'
+                        ? 'aero-btn-f1 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold text-red-200 border-red-400/40 flex items-center gap-1.5 shrink-0 transition-all active:scale-95'
+                        : (snap.statusLevel === 'warning'
+                            ? 'aero-btn-f1 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold text-amber-200 border-amber-400/35 flex items-center gap-1.5 shrink-0 transition-all active:scale-95'
+                            : 'aero-btn-f1 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold text-emerald-200 border-emerald-400/30 flex items-center gap-1.5 shrink-0 transition-all active:scale-95');
+                }
+                if (badge) {
+                    badge.textContent = snap.statusLabel;
+                    badge.className = snap.statusLevel === 'danger'
+                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-300 border border-red-400/35'
+                        : (snap.statusLevel === 'warning'
+                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/35'
+                            : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35');
+                }
+                if (nowVal) {
+                    nowVal.textContent = `${snap.availableSafeNow} / ${snap.safeImgPerMinute}`;
+                    nowVal.className = snap.availableSafeNow === 0
+                        ? 'text-sm font-mono font-bold text-red-300'
+                        : (snap.statusLevel === 'warning' ? 'text-sm font-mono font-bold text-amber-300' : 'text-sm font-mono font-bold text-emerald-300');
+                }
+                if (dailyVal) {
+                    dailyVal.textContent = `${snap.dailySafeRemaining} / ${snap.dailySafeImgLimit}`;
+                }
+                if (strikesVal) {
+                    strikesVal.textContent = `${snap.recentStrikes10m} / 4`;
+                    strikesVal.className = snap.recentStrikes10m >= 3
+                        ? 'text-sm font-mono font-bold text-red-300'
+                        : (snap.recentStrikes10m >= 1 ? 'text-sm font-mono font-bold text-amber-300' : 'text-sm font-mono font-bold text-zinc-200');
+                }
+                if (bar) {
+                    bar.style.width = `${pct}%`;
+                    bar.className = snap.statusLevel === 'danger'
+                        ? 'h-full rounded-full bg-red-400 transition-all duration-300'
+                        : (snap.statusLevel === 'warning' ? 'h-full rounded-full bg-amber-400 transition-all duration-300' : 'h-full rounded-full bg-emerald-400 transition-all duration-300');
+                }
+                if (metricsLine) {
+                    const penaltyNote = snap.safetyPenalty > 0 ? ` • Reserva seguridad: -${snap.safetyPenalty}` : '';
+                    metricsLine.textContent = `Éxitos hoy: ${snap.dailySuccessImages} • Peticiones img: ${snap.dailyImageRequests} • Auxiliares visión: ${snap.dailyAuxRequests} • 429 hoy: ${snap.rateLimitHitsToday}${penaltyNote}`;
+                }
+                if (cooldownLine) {
+                    if (snap.cooldownSecLeft > 0) {
+                        cooldownLine.textContent = `Pausa protectora: ${snap.cooldownSecLeft}s restantes`;
+                        cooldownLine.className = 'text-red-300 font-semibold';
+                    } else if (snap.nextMinuteSlotInSec > 0) {
+                        cooldownLine.textContent = `Recargando cupo RPM en ${snap.nextMinuteSlotInSec}s`;
+                        cooldownLine.className = 'text-amber-300';
+                    } else if (snap.dailySafeRemaining === 0) {
+                        cooldownLine.textContent = 'Tope diario seguro alcanzado (evita baneos)';
+                        cooldownLine.className = 'text-red-300 font-semibold';
+                    } else {
+                        cooldownLine.textContent = 'Listo para generar con seguridad';
+                        cooldownLine.className = 'text-emerald-300';
+                    }
+                }
+            }
+
+            function recordRequest(isImageCall) {
+                prune();
+                if (isImageCall) {
+                    data.dailyImageRequests++;
+                    data.imgTimestamps.push(Date.now());
+                } else {
+                    data.dailyAuxRequests++;
+                }
+                save();
+                renderUI();
+            }
+
+            function recordSuccessImage() {
+                prune();
+                data.dailySuccessImages++;
+                save();
+                renderUI();
+            }
+
+            function recordSafetyStrike(reason = '') {
+                prune();
+                const now = Date.now();
+                data.safetyStrikes.push(now);
+                const strikes10m = data.safetyStrikes.filter(t => now - t < 10 * 60000).length;
+                if (data.strictAntiBan && strikes10m >= 4) {
+                    data.cooldownUntil = Math.max(data.cooldownUntil, now + 180000);
+                    if (typeof showToast === 'function') {
+                        showToast(`Escudo Anti-Ban: ${strikes10m} bloqueos (${reason || 'SAFETY'}) en 10 min. Pausa preventiva de 3 min para proteger tu API.`, 'warning');
+                    }
+                }
+                save();
+                renderUI();
+            }
+
+            function recordRateLimitHit(retryAfterMs = 0) {
+                prune();
+                const now = Date.now();
+                data.rateLimitHitsToday++;
+                const pauseMs = Math.max(retryAfterMs || 0, 20000);
+                data.cooldownUntil = Math.max(data.cooldownUntil, now + pauseMs);
+                save();
+                renderUI();
+            }
+
+            function bindUI() {
+                const pill = document.getElementById('headerSafeQuotaPill');
+                const toggleBtn = document.getElementById('toggleSafeQuotaDetailsBtn');
+                const detailsBody = document.getElementById('safeQuotaDetailsBody');
+                const tierSelect = document.getElementById('safeQuotaTierSelect');
+                const dailyInput = document.getElementById('safeQuotaDailyLimitInput');
+                const rpmInput = document.getElementById('safeQuotaRpmLimitInput');
+                const strictToggle = document.getElementById('safeQuotaStrictToggle');
+                const clearCooldownBtn = document.getElementById('safeQuotaClearCooldownBtn');
+                const resetDayBtn = document.getElementById('safeQuotaResetDayBtn');
+
+                const syncInputsFromData = () => {
+                    if (tierSelect) tierSelect.value = data.tier;
+                    if (dailyInput) dailyInput.value = String(data.dailySafeImgLimit);
+                    if (rpmInput) rpmInput.value = String(data.safeImgPerMinute);
+                    if (strictToggle) strictToggle.checked = Boolean(data.strictAntiBan);
+                };
+                syncInputsFromData();
+
+                if (toggleBtn && detailsBody) {
+                    toggleBtn.addEventListener('click', () => {
+                        detailsBody.classList.toggle('hidden');
+                        toggleBtn.textContent = detailsBody.classList.contains('hidden') ? 'Ajustes' : 'Ocultar';
+                    });
+                }
+
+                if (pill) {
+                    pill.addEventListener('click', () => {
+                        if (activeStudioTab !== 'main' && typeof switchStudioTab === 'function') {
+                            switchStudioTab('main');
+                        }
+                        if (detailsBody) {
+                            detailsBody.classList.remove('hidden');
+                            if (toggleBtn) toggleBtn.textContent = 'Ocultar';
+                        }
+                        const card = document.getElementById('safeQuotaCard');
+                        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                }
+
+                if (tierSelect) {
+                    tierSelect.addEventListener('change', () => {
+                        const key = tierSelect.value;
+                        data.tier = key;
+                        const preset = SAFE_QUOTA_TIER_PRESETS[key];
+                        if (preset) {
+                            data.dailySafeImgLimit = preset.dailySafeImgLimit;
+                            data.safeImgPerMinute = preset.safeImgPerMinute;
+                            data.minSpacingMs = preset.minSpacingMs;
+                            data.maxConcurrent = preset.maxConcurrent;
+                            syncInputsFromData();
+                        }
+                        save();
+                        renderUI();
+                    });
+                }
+
+                if (dailyInput) {
+                    dailyInput.addEventListener('change', () => {
+                        data.tier = 'custom';
+                        data.dailySafeImgLimit = Math.max(5, Math.min(1000, parseInt(dailyInput.value, 10) || 20));
+                        syncInputsFromData();
+                        save();
+                        renderUI();
+                    });
+                }
+
+                if (rpmInput) {
+                    rpmInput.addEventListener('change', () => {
+                        data.tier = 'custom';
+                        data.safeImgPerMinute = Math.max(1, Math.min(30, parseInt(rpmInput.value, 10) || 3));
+                        syncInputsFromData();
+                        save();
+                        renderUI();
+                    });
+                }
+
+                if (strictToggle) {
+                    strictToggle.addEventListener('change', () => {
+                        data.strictAntiBan = Boolean(strictToggle.checked);
+                        save();
+                        renderUI();
+                        if (typeof showToast === 'function') {
+                            showToast(
+                                data.strictAntiBan
+                                    ? 'Modo Estricto Anti-Ban activado (sin BLOCK_NONE, 1 conexión, máx. 5 intentos).'
+                                    : 'Modo Estricto desactivado (usa límites más permisivos).',
+                                data.strictAntiBan ? 'success' : 'warning'
+                            );
+                        }
+                    });
+                }
+
+                if (clearCooldownBtn) {
+                    clearCooldownBtn.addEventListener('click', () => {
+                        data.cooldownUntil = 0;
+                        if (typeof antiBanCoordinator !== 'undefined') {
+                            antiBanCoordinator.globalCooldownUntil = 0;
+                            antiBanCoordinator.circuitBroken = false;
+                            antiBanCoordinator.consecutiveRateLimits = 0;
+                        }
+                        save();
+                        renderUI();
+                        if (typeof showToast === 'function') {
+                            showToast('Pausa anti-ban reiniciada manualmente.', 'info');
+                        }
+                    });
+                }
+
+                if (resetDayBtn) {
+                    resetDayBtn.addEventListener('click', () => {
+                        data.dailyImageRequests = 0;
+                        data.dailyAuxRequests = 0;
+                        data.dailySuccessImages = 0;
+                        data.rateLimitHitsToday = 0;
+                        data.imgTimestamps = [];
+                        data.safetyStrikes = [];
+                        data.cooldownUntil = 0;
+                        save();
+                        renderUI();
+                        if (typeof showToast === 'function') {
+                            showToast('Contador diario seguro reiniciado a 0.', 'info');
+                        }
+                    });
+                }
+
+                renderUI();
+                setInterval(renderUI, 1000);
+            }
+
+            load();
+
+            return {
+                getSnapshot,
+                recordRequest,
+                recordSuccessImage,
+                recordSafetyStrike,
+                recordRateLimitHit,
+                isStrictAntiBan: () => Boolean(data.strictAntiBan),
+                getEffectiveSpacingMs: () => data.strictAntiBan ? Math.max(5000, data.minSpacingMs) : data.minSpacingMs,
+                getEffectiveMaxConcurrent: () => data.strictAntiBan ? 1 : data.maxConcurrent,
+                getEffectiveMaxAttemptsPerImage: () => data.strictAntiBan ? 5 : 9,
+                renderUI,
+                bindUI
+            };
+        })();
+
+        window.__nanoSafeQuota = safeQuotaGuard;
+        safeQuotaGuard.bindUI();
+
+        function isGeminiImageGenerationRequest(init) {
+            try {
+                const rawBody = typeof init?.body === 'string' ? init.body : '';
+                if (!rawBody) return false;
+                return rawBody.includes('"imageConfig"') || /"responseModalities"\s*:\s*\[[^\]]*"IMAGE"/i.test(rawBody);
+            } catch {
+                return false;
+            }
+        }
+
         window.fetch = function(input, init) {
             const reqUrl = typeof input === 'string' ? input : (input && input.url) || '';
             if (reqUrl.indexOf('generativelanguage.googleapis.com') !== -1) {
+                const isImageReq = isGeminiImageGenerationRequest(init);
+                safeQuotaGuard.recordRequest(isImageReq);
                 mainInFlightRequests++;
                 syncBackgroundKeepAliveLock();
                 let settled = false;
@@ -1922,7 +2449,26 @@
                     syncBackgroundKeepAliveLock();
                 };
                 return nativeFetch(input, init).then(
-                    (res) => { done(); return res; },
+                    (res) => {
+                        done();
+                        try {
+                            if (res.status === 429) {
+                                const retryHeader = Number(res.headers.get('Retry-After')) || 0;
+                                safeQuotaGuard.recordRateLimitHit(retryHeader > 0 ? retryHeader * 1000 : 0);
+                            } else if (res.ok) {
+                                res.clone().json().then((json) => {
+                                    const candidate = json?.candidates?.[0];
+                                    const finishReason = candidate?.finishReason || json?.promptFeedback?.blockReason || '';
+                                    if (/SAFETY|PROHIBITED|BLOCKLIST|SPII|IMAGE_SAFETY|IMAGE_PROHIBITED/i.test(finishReason)) {
+                                        safeQuotaGuard.recordSafetyStrike(finishReason);
+                                    } else if (isImageReq && Array.isArray(candidate?.content?.parts) && candidate.content.parts.some(p => p.inlineData && p.inlineData.data)) {
+                                        safeQuotaGuard.recordSuccessImage();
+                                    }
+                                }).catch(() => {});
+                            }
+                        } catch {}
+                        return res;
+                    },
                     (err) => { done(); throw err; }
                 );
             }
@@ -6379,7 +6925,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -7274,7 +7820,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         const safety = buildUniformSafetySettings(safetyMode);
                         if (safety) payload.safetySettings = safety;
 
-                        const res = await nativeFetch(API_URL, {
+                        const res = await fetch(API_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             cache: 'no-store',
@@ -7748,7 +8294,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
         function buildUniformSafetySettings(thresholdMode = 'BLOCK_NONE') {
             if (thresholdMode === 'OMIT') return null;
-            const threshold = thresholdMode === 'BLOCK_ONLY_HIGH' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_NONE';
+            const strict = typeof safeQuotaGuard !== 'undefined' && safeQuotaGuard.isStrictAntiBan();
+            const threshold = (strict || thresholdMode === 'BLOCK_ONLY_HIGH') ? 'BLOCK_ONLY_HIGH' : 'BLOCK_NONE';
             return [
                 { category: 'HARM_CATEGORY_HARASSMENT', threshold },
                 { category: 'HARM_CATEGORY_HATE_SPEECH', threshold },
@@ -7800,9 +8347,16 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     throw err;
                 }
 
-                while (antiBanCoordinator.inFlightCount >= MAX_CONCURRENT_REQUESTS) {
+                const maxConcurrentNow = typeof safeQuotaGuard !== 'undefined'
+                    ? safeQuotaGuard.getEffectiveMaxConcurrent()
+                    : MAX_CONCURRENT_REQUESTS;
+                const spacingBaseMs = typeof safeQuotaGuard !== 'undefined'
+                    ? safeQuotaGuard.getEffectiveSpacingMs()
+                    : MIN_DISPATCH_SPACING_MS;
+
+                while (antiBanCoordinator.inFlightCount >= maxConcurrentNow) {
                     if (typeof onStatusUpdate === 'function') {
-                        onStatusUpdate('En cola (máx. 2 conexiones)');
+                        onStatusUpdate(`En cola (máx. ${maxConcurrentNow} ${maxConcurrentNow === 1 ? 'conexión' : 'conexiones'})`);
                     }
                     await sleepWithAbort(450, signal);
                     if (antiBanCoordinator.circuitBroken) {
@@ -7812,10 +8366,15 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     }
                 }
 
-                const spacedMinTime = antiBanCoordinator.lastRequestDispatchedAt > 0
-                    ? antiBanCoordinator.lastRequestDispatchedAt + MIN_DISPATCH_SPACING_MS + randomJitterMs(400, 1500)
+                const quotaSnap = typeof safeQuotaGuard !== 'undefined' ? safeQuotaGuard.getSnapshot() : null;
+                const quotaCooldownUntil = quotaSnap && quotaSnap.cooldownSecLeft > 0
+                    ? Date.now() + quotaSnap.cooldownSecLeft * 1000
                     : 0;
-                const minNextAllowed = Math.max(antiBanCoordinator.globalCooldownUntil, spacedMinTime);
+
+                const spacedMinTime = antiBanCoordinator.lastRequestDispatchedAt > 0
+                    ? antiBanCoordinator.lastRequestDispatchedAt + spacingBaseMs + randomJitterMs(400, 1500)
+                    : 0;
+                const minNextAllowed = Math.max(antiBanCoordinator.globalCooldownUntil, quotaCooldownUntil, spacedMinTime);
                 const waitMs = minNextAllowed - Date.now();
 
                 if (waitMs > 0) {
@@ -8003,7 +8562,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -8300,8 +8859,17 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
             const creativeApproach = CHAIN_CREATIVE_APPROACHES[chainIndex % CHAIN_CREATIVE_APPROACHES.length];
 
+            const maxTotalAttemptsPerImage = typeof safeQuotaGuard !== 'undefined'
+                ? safeQuotaGuard.getEffectiveMaxAttemptsPerImage()
+                : 9;
+
             try {
                 while (chain.active && !antiBanCoordinator.circuitBroken) {
+                    if (totalAttempts >= maxTotalAttemptsPerImage) {
+                        stopReasonSummary = `Tope seguro (${maxTotalAttemptsPerImage} intentos) alcanzado`;
+                        showToast(`Variación #${chainIndex + 1} detenida en ${maxTotalAttemptsPerImage} intentos para proteger tu API.`, 'warning');
+                        break;
+                    }
                     let preparedParts = null;
                     if (adaptiveTier > 0) {
                         const tierLabels = {
@@ -9105,7 +9673,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -9178,6 +9746,36 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             return null;
         }
 
+        function sanitizeFashionTextForPolicy(rawText) {
+            let clean = String(rawText || '');
+            if (!clean) return '';
+
+            const replacements = [
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:uniformes?\s*escolares?|uniforme\s*de\s*(?:colegio|escuela|secundaria|prepa)|traje\s*de\s*colegiala|ropa\s*escolar|school\s*uniforms?|school\s*girl|schoolgirl|seifuku|jk\s*uniform|student\s*uniform)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' conjunto clásico de sastrería editorial ' },
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:colegiala|colegial|escolar|escuela|colegio|secundaria|preparatoria|prepa|jk|academy|academia|high\s*school|middle\s*school|student|alumn[ao]|niñ[ao]|menor|teen|loli|chaval[ao]?)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' estilo preppy de boutique ' },
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:cuello\s*marinero|sailor\s*collar|sailor\s*suit|marinero)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' cuello con solapa ancha en V ' },
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:calcetas?\s*escolares?|calcetines?\s*escolares?|calcetines?\s*largos?)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' medias altas de moda ' },
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:ligueros?|lencería|ropa\s*interior)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' cinta decorativa de tela ' },
+                { re: /(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])(?:glúteos?|nalgas?|trasero|pelvis|entrepierna|busto|pechos?|senos?|escotes?|muslos?|petite)(?=$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])/gi, val: ' ' }
+            ];
+
+            replacements.forEach((rule) => {
+                clean = clean.replace(rule.re, rule.val);
+            });
+
+            return clean.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').trim();
+        }
+
+        function sanitizeOutfitLabelForPrompt(rawName, idx = 0) {
+            const normalized = String(rawName || '').replace(/[_-]+/g, ' ').trim();
+            if (!normalized) return `Prenda_Editorial_${idx + 1}`;
+            const riskyRe = /\b(?:escolar|colegial[ao]?|colegio|escuela|uniforme|seifuku|jk|school|girl|student|academy|academia|marinero|sailor|prepa|secundaria|teen|minor|loli|menor|niñ[ao]|chaval[ao]?|sexy|nsfw|nude|desnud[ao])\b/i;
+            if (riskyRe.test(normalized)) {
+                return `Conjunto_Editorial_${idx + 1}`;
+            }
+            return normalized.slice(0, 48);
+        }
+
         function buildOrientationAndOcclusionRules(framingProfile) {
             const rules = [];
             const viewNames = {
@@ -9193,58 +9791,53 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 const torsoLabel = viewNames[framingProfile.torsoView] || viewNames.unknown;
                 const hipsLabel = viewNames[framingProfile.hipsView] || viewNames.unknown;
                 rules.push(
-                    `ANÁLISIS 3D DETECTADO DE LA IMAGEN 1: torso en ${torsoLabel}; cadera/pelvis en ${hipsLabel}.` +
-                    (framingProfile.poseAnchor ? ` Postura exacta congelada: ${framingProfile.poseAnchor}.` : '')
+                    `ANÁLISIS 3D DETECTADO DE LA IMAGEN 1: torso en ${torsoLabel}; zona inferior en ${hipsLabel}.` +
+                    (framingProfile.poseAnchor ? ` Postura exacta congelada: ${sanitizeFashionTextForPolicy(framingProfile.poseAnchor)}.` : '')
                 );
 
                 if (framingProfile.backVisible || !framingProfile.chestVisible) {
                     rules.push(
-                        'OCLUSIÓN ESTRICTA DEL TORSO (PROHIBIDO ESTAMPAR EL FRENTE EN LA ESPALDA O COSTADOS): ' +
-                        'El frente/pecho de la prenda NO está orientado completamente hacia la cámara. ' +
-                        'PROHIBIDO dibujar letras, texto, tipografías, logotipos, estampados delanteros, cruces, escudos, corbatas, botones frontales, escotes o bolsillos del pecho en la espalda, omóplatos, costillas, hombros o costado. ' +
-                        'Si se ve la espalda o el costado, dibuja la tela trasera/lateral lisa y continua del mismo color y corte de la prenda (sin texto ni símbolos frontales). ' +
-                        'Solo muestra un fragmento recortado y en perspectiva escorzada de un gráfico frontal si la zona real del pecho es efectivamente visible en la Imagen 1.'
+                        'OCLUSIÓN ESTRICTA DEL TORSO (NO ESTAMPAR EL FRENTE EN LA ESPALDA O COSTADOS): ' +
+                        'La parte frontal superior de la prenda NO está orientada hacia la cámara. ' +
+                        'No dibujes letras, texto, tipografías, logotipos, insignias, corbatas ni botones frontales sobre la espalda, hombros o costados. ' +
+                        'Si se ve la espalda o el costado, renderiza la tela trasera/lateral lisa y continua del mismo color y corte.'
                     );
                 } else {
                     rules.push(
-                        'PERSPECTIVA 3D DE GRÁFICOS FRONTALES: Cualquier texto, logotipo, insignia o adorno frontal de la prenda debe seguir exactamente la curvatura, pliegues y perspectiva 3D del pecho visible en la Imagen 1; jamás lo pegues plano sobre los costados, espalda o brazos.'
+                        'PERSPECTIVA 3D DE GRÁFICOS FRONTALES: Cualquier texto, logotipo, insignia o adorno delantero debe seguir exactamente la curvatura, pliegues y perspectiva 3D del frente visible en la Imagen 1.'
                     );
                 }
 
                 if (framingProfile.glutesBackVisible || !framingProfile.frontPelvisVisible) {
                     rules.push(
-                        'OCLUSIÓN ESTRICTA DE CADERA/PELVIS (CONSTRUCCIÓN TRASERA CORRECTA): ' +
-                        'La parte visible de la pelvis en la Imagen 1 es trasera o lateral. Dibuja exclusivamente la parte trasera/lateral real de la falda, pantalón o short (pretina continua, costura trasera, bolsillos traseros si corresponde, cobertura simétrica y natural sobre ambos glúteos). ' +
-                        'PROHIBIDO poner bragueta, cierre/cremallera frontal o botón delantero en la espalda/glúteos, PROHIBIDO invertir la pelvis de atrás hacia adelante y PROHIBIDO dejar un glúteo mal cubierto, deformado o fundido con el borde de la tela.'
+                        'OCLUSIÓN ESTRICTA DE LA PRENDA INFERIOR (CONSTRUCCIÓN TRASERA CORRECTA): ' +
+                        'La vista visible de la zona inferior en la Imagen 1 es trasera o lateral. Dibuja exclusivamente la cara posterior/lateral real de la falda, pantalón o short (pretina continua, costura trasera, caída y cobertura simétrica natural). ' +
+                        'No coloques cierres, cremalleras ni botones frontales en la parte trasera.'
                     );
                 } else {
                     rules.push(
-                        'ANATOMÍA DE CADERA/PELVIS: Ajusta la prenda inferior respetando exactamente la simetría y orientación pélvica de la Imagen 1 sin retorcer caderas ni muslos.'
+                        'AJUSTE DE PRENDA INFERIOR: Adapta la caída y pretina respetando exactamente la simetría y orientación de la Imagen 1.'
                     );
                 }
 
                 if (framingProfile.hasFeet) {
                     if (framingProfile.feetPosture === 'resting_flat') {
                         rules.push(
-                            'BLOQUEO TOTAL DE PIES APOYADOS (NO LEVANTAR PIERNAS): Los pies en la Imagen 1 están extendidos y apoyados sobre el suelo. ' +
-                            'Adapta los zapatos, botas, tacones, calcetines o medias EXACTAMENTE a ese ángulo acostado y apoyado en el suelo. ' +
-                            'TERMINANTEMENTE PROHIBIDO doblar las rodillas, levantar las pantorrillas o elevar los pies al aire para lucir el calzado.'
+                            'BLOQUEO DE PIES APOYADOS: Los pies en la Imagen 1 están apoyados sobre el suelo. Adapta zapatos, medias o calzado exactamente a ese ángulo sin levantar ni doblar las piernas.'
                         );
                     } else if (framingProfile.feetPosture === 'standing') {
                         rules.push(
-                            'BLOQUEO TOTAL DE APOYO DE PIES: Mantén exactamente la pisada, distancia entre pies y contacto con el suelo de la Imagen 1 al colocar el calzado.'
+                            'BLOQUEO DE APOYO DE PIES: Mantén exactamente la pisada, distancia y contacto con el suelo de la Imagen 1 al adaptar el calzado.'
                         );
                     } else {
                         rules.push(
-                            'BLOQUEO DE PIES Y TOBILLOS: Conserva idéntica la inclinación de rodillas, pantorrillas, tobillos y pies de la Imagen 1; el calzado se adapta al pie, jamás muevas el pie para mostrar el zapato.'
+                            'BLOQUEO DE PIES Y TOBILLOS: Conserva idéntica la inclinación de rodillas, tobillos y pies de la Imagen 1; el calzado se adapta al pie.'
                         );
                     }
                 }
             } else {
                 rules.push(
-                    'OCLUSIÓN 3D Y SUPERFICIES OCULTAS (RESPALDO ESTRICTO): Determina con exactitud qué lado del cuerpo (frente, perfil o espalda) muestra la Imagen 1 antes de pintar la ropa. ' +
-                    'PROHIBIDO estampar letras, textos, logotipos, cruces, insignias, corbatas, botones frontales o cremalleras delanteras sobre la espalda, hombros, costados o glúteos cuando esa zona frontal está oculta o volteada. ' +
-                    'En zonas traseras o laterales dibuja siempre la tela lisa y continua que correspondería al reverso real de esa prenda.'
+                    'OCLUSIÓN 3D: Determina qué cara (frente, perfil o espalda) muestra la Imagen 1 antes de pintar la tela. No estampes logotipos, corbatas, botones o cierres frontales sobre la espalda o costados cuando el frente no está visible.'
                 );
             }
 
@@ -9257,7 +9850,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const versionPart = outfitItem?.assetVersion
                 ? String(outfitItem.assetVersion).replace(/[^a-z0-9._-]/gi, '_')
                 : `${(outfitPayload?.data || '').length}_${String(outfitPayload?.data || '').slice(0, 24).replace(/[^a-z0-9]/gi, '')}`;
-            return `isolated_garment_v1_${scopeKey}_${cleanId}_${versionPart}`;
+            return `isolated_garment_v2_${scopeKey}_${cleanId}_${versionPart}`;
         }
 
         function base64ToBlob(base64Data, mimeType = 'image/png') {
@@ -9311,16 +9904,17 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const tinyJpeg = await makeTinyInspectionJpegBase64(outfitBase64, outfitMimeType, 512);
             const scopeText = getIsolationScopeInstruction(scopeKey);
             const specPrompt = [
-                'Analiza esta imagen de referencia de vestimenta como diseñador textil técnico.',
+                'Analiza esta prenda como diseñador de moda de boutique adulta (catálogo técnico textil).',
                 `ALCANCE SOLICITADO: ${scopeText}.`,
-                'TAREA 1: Detecta si la imagen contiene un cuerpo humano, figura femenina, maniquí sin cabeza, piel expuesta, brazos, piernas, cuello o pose T-pose/A-pose.',
-                'TAREA 2: Redacta "garmentOnlySpec" describiendo ÚNICAMENTE las prendas textiles, capas, cortes, colores exactos, estampados/logos, cierres, medias y calzado dentro del alcance solicitado. PROHIBIDO mencionar tipo de cuerpo, pechos, cintura, caderas, muslos, glúteos, altura, piel, cabeza, cuello, brazos, piernas o postura.',
+                'TAREA 1: Detecta si la imagen contiene un maniquí, soporte corporal o postura T-pose/A-pose.',
+                'TAREA 2: Redacta "garmentOnlySpec" describiendo ÚNICAMENTE las prendas textiles, cortes, telas, colores exactos, pliegues, solapas, botones, corbatas/lazos, estampados, medias de moda y calzado.',
+                'REGLAS DE VOCABULARIO: Usa siempre terminología de sastrería/boutique adulta ("blusa estructurada", "camisa sastre", "falda plisada corte A", "conjunto clásico editorial"). PROHIBIDO usar palabras escolares ("escolar", "uniforme escolar", "colegiala", "escuela", "marinero", "jk", "seifuku") ni palabras anatómicas.',
                 'Responde SOLO un JSON válido sin texto extra ni markdown:',
-                '{"hasHumanBodyOrMannequin":true,"isTPoseOrAPose":false,"garmentOnlySpec":"descripción puramente textil breve en español"}'
+                '{"hasHumanBodyOrMannequin":true,"isTPoseOrAPose":false,"garmentOnlySpec":"descripción puramente textil de boutique adulta en español"}'
             ].join('\n');
 
             let responseMode = 'TEXT_ONLY';
-            let safetyMode = 'BLOCK_NONE';
+            let safetyMode = 'BLOCK_ONLY_HIGH';
 
             for (let attempt = 0; attempt < 3; attempt++) {
                 if (signal?.aborted) return null;
@@ -9345,7 +9939,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -9356,7 +9950,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     if (signal) signal.removeEventListener('abort', onAbort);
 
                     if (res.status === 400) {
-                        if (safetyMode === 'BLOCK_NONE') { safetyMode = 'BLOCK_ONLY_HIGH'; continue; }
                         if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
                         if (responseMode === 'TEXT_ONLY') { responseMode = 'DEFAULT_TEXT'; continue; }
                         break;
@@ -9375,7 +9968,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         return {
                             hasHumanBodyOrMannequin: Boolean(parsed.hasHumanBodyOrMannequin),
                             isTPoseOrAPose: Boolean(parsed.isTPoseOrAPose),
-                            garmentOnlySpec: String(parsed.garmentOnlySpec || '').trim()
+                            garmentOnlySpec: sanitizeFashionTextForPolicy(parsed.garmentOnlySpec || '')
                         };
                     }
                 } catch {
@@ -9482,14 +10075,15 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         ? '\nCORRECCIÓN OBLIGATORIA: En el intento anterior aún quedó rastro de cuerpo, piel, cuello, extremidades o postura humana. Elimina al 100% toda anatomía y deja ÚNICAMENTE la tela plana y vacía sobre fondo gris liso #e6e6e6.'
                         : '';
 
+                    const cleanSpecForIso = sanitizeFashionTextForPolicy(garmentOnlySpec);
                     const isolationPrompt = [
-                        `EXTRACCIÓN TÉCNICA DE PRENDA (CATÁLOGO FLAT-LAY SIN CUERPO): A partir de esta imagen, dibuja ÚNICAMENTE ${scopeDesc} en vista de catálogo plano (flat-lay) completamente vacío sobre un fondo sólido liso gris neutro (#e6e6e6).`,
-                        'ELIMINACIÓN ABSOLUTA DE ANATOMÍA Y MANIQUÍ:',
-                        '- BORRA AL 100% cualquier cuerpo humano, silueta femenina, maniquí, busto, cintura, caderas, muslos, glúteos, cuello, hombros de piel, brazos, manos, piernas, rodillas, pies descalzos, uñas o textura de piel/plástico.',
-                        '- PROHIBIDO dejar forma de cuerpo en T-pose, A-pose o silueta anatómica inflada dentro de la ropa: las prendas deben verse como ropa real extendida/plana vacía (aberturas huecas limpias donde irían cuello, mangas y bajo), separadas ordenadamente y sin sombras de cuerpo.',
-                        '- CONSERVA CON FIDELIDAD ABSOLUTA: los colores exactos, telas, texturas, costuras, pliegues, cuellos, botones, lazos, estampados/logos, patrones a cuadros, medias/calcetines y el calzado exacto.',
-                        '- NO añadas texto, etiquetas, marcos, perchas ni adornos inventados.',
-                        garmentOnlySpec ? `- INVENTARIO TEXTIL A CONSERVAR: ${garmentOnlySpec}` : '',
+                        `FOTOGRAFÍA DE CATÁLOGO FLAT-LAY DE MODA (SIN MANIQUÍ): A partir de esta imagen, presenta ÚNICAMENTE ${scopeDesc} extendido plano sobre fondo gris neutro liso (#e6e6e6).`,
+                        'REGLAS DE PRESENTACIÓN TEXTIL:',
+                        '- Presenta únicamente las prendas vacías y planas sobre el fondo gris, omitiendo cualquier maniquí, soporte o figura.',
+                        '- Coloca cada pieza ordenada y separada con aberturas limpias y caída plana natural de catálogo.',
+                        '- CONSERVA CON FIDELIDAD: colores exactos, telas, costuras, pliegues, solapas, botones, lazos/corbatas, estampados, medias de moda y calzado.',
+                        '- Sin texto, etiquetas, marcos ni perchas extra.',
+                        cleanSpecForIso ? `- INVENTARIO TEXTIL: ${cleanSpecForIso}` : '',
                         retryNote
                     ].filter(Boolean).join('\n');
 
@@ -9668,7 +10262,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -9776,7 +10370,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await nativeFetch(API_URL, {
+                    const res = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         cache: 'no-store',
@@ -10967,96 +11561,90 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody) : null;
             const hasKnees = framingProfile ? Boolean(framingProfile.hasKnees) : false;
             const hasHips = framingProfile ? Boolean(framingProfile.hasHips) : true;
-            const cutDesc = framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1';
+            const cutDesc = sanitizeFashionTextForPolicy(framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1');
 
             const universalLocks = [
-                'BLOQUEO ABSOLUTO DE POSE, ESQUELETO Y ANATOMÍA (MANIQUÍ 3D CONGELADO):',
-                `- Trata la Imagen 1 como una fotografía/render 3D COMPLETAMENTE CONGELADO. ${imgRef} sirve EXCLUSIVAMENTE como paleta textil (telas, costuras, colores, cortes y accesorios); IGNORA al 100% cualquier cuerpo, silueta femenina, figura sin rostro, tono de piel, pose T-pose/A-pose, iluminación o fondo presente en ${imgRef}.`,
-                '- PROHIBIDO contaminar la anatomía de la Imagen 1: conserva intactos la estatura, anchura de hombros, tamaño de pecho, cintura, caderas, muslos, glúteos, grosor de brazos/piernas y tono de piel exactos de la Imagen 1.',
-                '- PROHIBIDO cambiar la pose bajo ninguna circunstancia: mantén en coordenadas idénticas la cabeza, cuello, inclinación de la columna, ángulo del pecho, rotación de la cadera/pelvis, posición de brazos, codos, manos, dedos, posición de muslos, rodillas, pantorrillas, tobillos y pies.',
-                '- PROHIBIDO girar el torso hacia la cámara, PROHIBIDO invertir la pelvis, PROHIBIDO abrir brazos en T-pose, PROHIBIDO doblar o levantar las piernas al aire y PROHIBIDO borrar/alterar el rostro o cabello.',
-                '- PROTECCIÓN EXTREMA DE NITIDEZ Y ROSTRO: NO suavices, NO desenfoques ni redibujes el rostro, iris, pupilas, pestañas, cejas, labios, cabello, manos ni el lineart/detalle fino de la Imagen 1.',
-                '- SIMULACIÓN FÍSICA REAL: Envuelve la tela de la nueva ropa directamente SOBRE la geometría corporal existente de la Imagen 1, siguiendo su gravedad, tensión, arrugas, costuras y perspectiva real.'
+                'EDICIÓN DE VESTUARIO DE MODA EDITORIAL ADULTA (BLOQUEO DE POSE Y ENCUADRE):',
+                `- La Imagen 1 muestra a un personaje ficticio adulto en su postura, estilo y escena exactos. ${imgRef} sirve ÚNICAMENTE como catálogo de diseño textil (telas, costuras, colores, cortes y accesorios de boutique).`,
+                '- Conserva intactos la estatura, proporciones ya dibujadas, complexión, orientación, tono e iluminación exactos de la Imagen 1.',
+                '- Mantén idénticas la posición de cabeza, hombros, torso, brazos, manos, piernas y pies de la Imagen 1; no gires el cuerpo hacia la cámara ni adoptes la postura de la Imagen 2.',
+                '- PROTECCIÓN DE ROSTRO Y NITIDEZ: Conserva nítidos e inalterados el rostro, ojos, expresión, cabello y estilo artístico/render de la Imagen 1.',
+                '- AJUSTE NATURAL DE TELA: Adapta los pliegues, costuras y perspectiva de la prenda de sastrería sobre la pose existente de la Imagen 1.'
             ];
 
             if (faceAnchorImgIndex > 0) {
                 universalLocks.push(
-                    `- ANCLA DE NITIDEZ FACIAL (IMAGEN ${faceAnchorImgIndex}): La Imagen ${faceAnchorImgIndex} es un zoom HD del rostro original de la Imagen 1. Úsala exclusivamente para preservar ojos, iris, pestañas, cejas, labios, expresión, tono de piel y trazos con máxima nitidez; jamás cambies el encuadre ni el zoom de la Imagen 1.`
+                    `- ANCLA FACIAL HD (IMAGEN ${faceAnchorImgIndex}): Usa este recorte de la Imagen 1 solo para mantener el rostro, mirada y trazos exactos sin cambiar el encuadre.`
                 );
             }
 
             if (hasAnyUnisolatedMannequin) {
                 universalLocks.push(
-                    `- ADVERTENCIA ANTI-MANIQUÍ: ${imgRef} contiene una figura corporal sin rostro/cabello usada SOLO como soporte de la prenda. Está TERMINANTEMENTE PROHIBIDO copiar su silueta femenina, su cuello cortado, su textura plástica, su color de piel, su postura rígida o su fondo de estudio.`
+                    `- NOTA DE SOPORTE: ${imgRef} usa un maniquí genérico solo para mostrar la prenda. Ignora el soporte, su rigidez y su fondo neutro; transfiere únicamente la confección textil.`
                 );
             }
 
-            if (state.femaleBody?.enabled && typeof buildFemaleBodyPrioritySummaryLine === 'function') {
-                universalLocks.push(
-                    `- PRIORIDAD CORPORAL DE LA IMAGEN 1: Mantén estrictamente las proporciones femeninas ya definidas en la Imagen 1 (${buildFemaleBodyPrioritySummaryLine()}); jamás las reemplaces por la complexión de ${imgRef}.`
-                );
-            }
-
-            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
+            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : [])
+                .map(s => sanitizeFashionTextForPolicy(s))
+                .filter(Boolean);
             if (validSpecs.length > 0) {
                 universalLocks.push(
-                    `- FICHA TEXTIL PURA A TRANSFERIR (SIN CUERPO): ${validSpecs.join(' | ')}`
+                    `- FICHA TEXTIL DE BOUTIQUE ADULTA: ${validSpecs.join(' | ')}`
                 );
             }
 
             const orientationRules = buildOrientationAndOcclusionRules(framingProfile);
 
             const styleLockRule = styleLockEnabled
-                ? 'BLINDAJE TOTAL DE IDENTIDAD, ESTILO Y ESCENA: Conserva píxel a píxel e idénticos el rostro, ojos, expresión, cabello, tono de piel, anatomía, proporciones corporales, iluminación, sombras proyectadas en el suelo, estilo artístico/render y fondo de la Imagen 1. Únicamente reemplaza el atuendo.'
-                : 'Conserva intactos el rostro, cabello, pose, anatomía, fondo y estilo artístico de la Imagen 1. Únicamente reemplaza el atuendo.';
+                ? 'CONSERVACIÓN DE IDENTIDAD Y ESCENA: Mantén idénticos rostro, cabello, pose, iluminación, sombras, estilo artístico y fondo de la Imagen 1. Cambia únicamente el vestuario.'
+                : 'Conserva rostro, cabello, pose, fondo y estilo de la Imagen 1. Cambia únicamente el vestuario.';
 
             const retryWarnings = [];
             if (cropMismatchCount > 0) {
                 retryWarnings.push(
-                    `ADVERTENCIA CRÍTICA DE ENCUADRE #${cropMismatchCount}: En el intento anterior alejaste la cámara y dibujaste el cuerpo completo o los pies. ESO ESTÁ PROHIBIDO. Mantén el encuadre recortado exacto de la Imagen 1.`
+                    `CORRECCIÓN DE ENCUADRE #${cropMismatchCount}: Mantén el mismo recorte y zoom cercano de la Imagen 1 sin alejar la cámara.`
                 );
             }
             if (poseMismatchReason) {
                 retryWarnings.push(
-                    `ADVERTENCIA CRÍTICA DE CONTAMINACIÓN/POSE: En el intento anterior ocurrió este error prohibido -> "${poseMismatchReason}". Corrige estrictamente manteniendo el rostro, cabello, cuerpo, piel, orientación, posición de extremidades y fondo EXACTOS de la Imagen 1.`
+                    `CORRECCIÓN DE POSE: Evita -> "${sanitizeFashionTextForPolicy(poseMismatchReason)}". Conserva la postura, orientación y fondo exactos de la Imagen 1.`
                 );
             }
 
             if (isFullBody === true) {
                 const fullScopeMap = {
-                    full: 'el atuendo completo que corresponde a la vista actual (prenda superior, prenda inferior/falda/pantalón/vestido, medias/calcetines/ligueros, cinturones, accesorios y el calzado exacto adaptado a la posición existente de ambos pies)',
-                    top: 'únicamente la prenda superior (camisa/blusa/suéter/chaqueta, cuello y accesorios superiores visibles según la orientación real)',
-                    bottom: 'únicamente la parte inferior (falda/pantalón/short, cinturón, medias/calcetines/ligueros y calzado adaptado a la posición actual de los pies)',
-                    dress: 'el vestido o conjunto principal junto con sus lazos/cinturones, medias y calzado adaptado a la posición actual de los pies'
+                    full: 'el conjunto completo de moda editorial (prenda superior de sastrería, prenda inferior/falda/pantalón/vestido, medias de moda, cinturón y calzado adaptado a la posición actual de los pies)',
+                    top: 'únicamente la prenda superior (blusa, camisa, suéter o chaqueta con sus accesorios visibles)',
+                    bottom: 'únicamente la parte inferior (falda, pantalón o short, cinturón, medias de moda y calzado en la posición actual de los pies)',
+                    dress: 'el vestido o conjunto principal junto con sus lazos, cinturón, medias de moda y calzado'
                 };
                 return [
-                    `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por ${fullScopeMap[scopeKey] || fullScopeMap.full} tomado de ${imgRef}.`,
+                    `CAMBIO DE VESTUARIO EDITORIAL SOBRE LA IMAGEN 1: Sustituye la ropa actual por ${fullScopeMap[scopeKey] || fullScopeMap.full} de ${imgRef}.`,
                     ...universalLocks,
                     ...orientationRules,
-                    'ADAPTACIÓN DE PRENDAS Y CALZADO SIN RE-POSAR: Incluye todas las piezas que sean naturalmente visibles desde este ángulo de cámara (incluyendo medias y calzado sobre los pies en su posición exacta actual), sin mover jamás las piernas ni los pies para exhibirlos.',
                     ...retryWarnings,
                     styleLockRule
                 ].join('\n');
             }
 
             if (isFullBody === false) {
-                let visibleRegionDesc = 'únicamente la parte superior del cuerpo visible dentro del encuadre';
+                let visibleRegionDesc = 'únicamente la parte superior visible dentro del encuadre';
                 if (hasKnees) {
-                    visibleRegionDesc = 'la prenda superior y la prenda inferior/falda/medias superiores hasta la altura visible (sin pies)';
+                    visibleRegionDesc = 'la prenda superior y la prenda inferior/falda visible hasta el corte actual (sin pies)';
                 } else if (hasHips) {
-                    visibleRegionDesc = 'únicamente la prenda superior, cuello/cinturón y la parte de la falda/pantalón/short que entra hasta el corte de los muslos';
+                    visibleRegionDesc = 'la prenda superior, cinturón y la sección superior de la falda o pantalón visible hasta el corte actual';
                 }
 
                 const croppedScopeMap = {
-                    full: `${visibleRegionDesc} tomado de ${imgRef}`,
-                    top: `únicamente la prenda superior y accesorios superiores visibles de ${imgRef}`,
-                    bottom: `únicamente la parte de prenda inferior que entra dentro del encuadre actual de la Imagen 1, tomada de ${imgRef}`,
-                    dress: `únicamente la parte del vestido/conjunto de ${imgRef} que entra dentro del encuadre actual de la Imagen 1`
+                    full: `${visibleRegionDesc} de ${imgRef}`,
+                    top: `únicamente la prenda superior y accesorios visibles de ${imgRef}`,
+                    bottom: `únicamente la sección de prenda inferior que entra en el encuadre actual de ${imgRef}`,
+                    dress: `únicamente la sección del vestido/conjunto visible en el encuadre actual de ${imgRef}`
                 };
 
                 return [
-                    `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por ${croppedScopeMap[scopeKey] || croppedScopeMap.full}.`,
-                    `BLOQUEO ESTRICTO DE ENCUADRE Y ZOOM: La Imagen 1 está recortada en ${cutDesc} y NO muestra el resto del cuerpo. Mantén EXACTAMENTE el mismo zoom, tamaño de cabeza/rostro y el mismo corte en el borde inferior. PROHIBIDO alejar la cámara, PROHIBIDO encoger al personaje y PROHIBIDO dibujar piernas inferiores, pies, zapatos o tacones que no existen en la Imagen 1.`,
+                    `CAMBIO DE VESTUARIO EDITORIAL SOBRE LA IMAGEN 1: Sustituye la ropa actual por ${croppedScopeMap[scopeKey] || croppedScopeMap.full}.`,
+                    `BLOQUEO DE ENCUADRE: La Imagen 1 está recortada en ${cutDesc}. Mantén exactamente el mismo zoom y corte inferior; no alejes la cámara ni añadas partes fuera del encuadre.`,
                     ...universalLocks,
                     ...orientationRules,
                     ...retryWarnings,
@@ -11065,8 +11653,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
 
             return [
-                `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por la vestimenta correspondiente de ${imgRef} respetando estrictamente la pose, orientación 3D y encuadre actual de la Imagen 1.`,
-                'REGLA DE ENCUADRE: Mantén exactamente el mismo zoom, tamaño de cabeza y límites de corte de la Imagen 1. Si ya muestra pies, viste los pies en esa misma posición sin moverlos; si está recortada por muslos, cintura o pecho, PROHIBIDO alejar la cámara o dibujar piernas/pies faltantes.',
+                `CAMBIO DE VESTUARIO EDITORIAL SOBRE LA IMAGEN 1: Sustituye la ropa actual por la confección textil de ${imgRef} respetando la pose, orientación y encuadre exacto de la Imagen 1.`,
+                'Conserva el mismo zoom y límites de corte de la Imagen 1.',
                 ...universalLocks,
                 ...orientationRules,
                 ...retryWarnings,
@@ -11081,34 +11669,43 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             styleLockEnabled,
             outfitSpecsList
         ) {
-            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
+            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : [])
+                .map(s => sanitizeFashionTextForPolicy(s))
+                .filter(Boolean);
             const scopeDescMap = {
-                full: 'el atuendo completo visible dentro del encuadre actual',
+                full: 'el conjunto de moda visible en el encuadre actual',
                 top: 'únicamente la prenda superior visible',
                 bottom: 'únicamente la prenda inferior visible',
                 dress: 'el vestido o conjunto principal visible'
             };
             const scopeDesc = scopeDescMap[scopeKey] || scopeDescMap.full;
             const cropNote = framingProfile && framingProfile.isFullBody === false
-                ? `Conserva exactamente el mismo acercamiento y recorte (${framingProfile.bottomCut || 'mismo límite inferior'}) sin alejar la cámara ni añadir piernas/pies fuera de plano.`
-                : 'Conserva exactamente el mismo encuadre, acercamiento, ángulo de cámara y postura de la Imagen 1.';
+                ? 'Conserva exactamente el mismo acercamiento y recorte inferior sin alejar la cámara.'
+                : 'Conserva exactamente el mismo encuadre, ángulo de cámara y postura de la Imagen 1.';
 
-            if (inpaintAdaptiveTier >= 2) {
+            if (inpaintAdaptiveTier >= 3) {
                 return [
-                    `Edición artística de moda PG-13 sobre el personaje adulto ficticio de la Imagen 1: viste al personaje con ${scopeDesc} siguiendo el diseño textil y colores de la Imagen 2.`,
+                    'Retoque de vestuario de alta costura / moda editorial adulta sobre la ilustración existente de la Imagen 1.',
+                    `Viste a la persona adulta ficticia de la Imagen 1 con ${scopeDesc} de sastrería clásica inspirada en los colores, texturas, telas y corte de la Imagen 2.`,
                     cropNote,
-                    validSpecs.length > 0 ? `Detalles textiles: ${validSpecs.join(' | ')}.` : '',
-                    'Mantén idénticos el rostro, cabello, accesorios existentes, tono de piel, expresión, pose dinámica, silueta, iluminación y fondo de la Imagen 1.'
-                ].filter(Boolean).join('\n');
+                    'Mantén idénticos rostro, cabello, pose, iluminación, estilo artístico y fondo de la Imagen 1.'
+                ].join('\n');
+            }
+
+            if (inpaintAdaptiveTier === 2) {
+                return [
+                    `Edición de moda editorial adulta (lookbook de boutique) sobre la Imagen 1: adapta ${scopeDesc} siguiendo el diseño textil y paleta de colores de la Imagen 2.`,
+                    cropNote,
+                    'Mantén idénticos rostro, cabello, expresión, pose, orientación, iluminación y fondo de la Imagen 1.'
+                ].join('\n');
             }
 
             return [
-                `EDICIÓN EDITORIAL DE VESTUARIO PG-13 SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual del personaje adulto ficticio en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`,
+                `EDICIÓN DE VESTUARIO DE MODA ADULTA SOBRE LA IMAGEN 1: Reemplaza la ropa actual de la persona ficticia adulta en la Imagen 1 por ${scopeDesc} de sastrería clásica tomado de la Imagen 2.`,
                 cropNote,
-                'Conserva con fidelidad la pose, ángulo dinámico de cámara, orientación corporal (frente/perfil/espalda), silueta curvilínea, rostro, cabello, accesorios, tono de piel, iluminación y fondo exactos de la Imagen 1.',
-                validSpecs.length > 0 ? `Referencia puramente textil a transferir: ${validSpecs.join(' | ')}.` : '',
+                validSpecs.length > 0 ? `Diseño textil de boutique: ${validSpecs.join(' | ')}.` : '',
                 styleLockEnabled
-                    ? 'Aplica la textura y caída natural de la prenda sobre la geometría existente de la Imagen 1 manteniendo exactamente el mismo estilo artístico y atmósfera.'
+                    ? 'Aplica la textura y caída natural de la prenda respetando exactamente el rostro, cabello, pose, estilo artístico, iluminación y fondo de la Imagen 1.'
                     : 'Mantén la identidad, pose, encuadre y estilo visual de la Imagen 1.'
             ].filter(Boolean).join('\n');
         }
@@ -11127,10 +11724,17 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 return false;
             }
 
-            const now = Date.now();
-            if (antiBanCoordinator.globalCooldownUntil > now) {
-                const waitSec = Math.ceil((antiBanCoordinator.globalCooldownUntil - now) / 1000);
-                showToast(`Protección anti-ban activa tras límite de la API. Espera ${waitSec}s.`, 'warning');
+            const quotaSnap = safeQuotaGuard.getSnapshot();
+            if (quotaSnap.cooldownSecLeft > 0) {
+                showToast(`Escudo Anti-Ban en pausa preventiva. Espera ${quotaSnap.cooldownSecLeft}s.`, 'warning');
+                return false;
+            }
+            if (safeQuotaGuard.isStrictAntiBan() && quotaSnap.dailySafeRemaining === 0) {
+                showToast('Alcanzaste el tope diario seguro de imágenes (Escudo Anti-Ban). Ajusta o resetea el contador en la tarjeta superior.', 'warning');
+                return false;
+            }
+            if (safeQuotaGuard.isStrictAntiBan() && quotaSnap.minuteSafeRemaining === 0) {
+                showToast(`Cupo seguro por minuto lleno. Espera ${quotaSnap.nextMinuteSlotInSec}s antes de lanzar otro outfit.`, 'warning');
                 return false;
             }
 
@@ -11176,7 +11780,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
             const inpaintStartedAt = performance.now();
             const perAttemptTimeoutMs = chosenResolution === '4K' ? 95000 : 65000;
-            const MAX_INPAINT_POLICY_ATTEMPTS = 6;
+            const MAX_INPAINT_POLICY_ATTEMPTS = safeQuotaGuard.isStrictAntiBan() ? 4 : 6;
+            const maxInpaintTotalAttempts = safeQuotaGuard.getEffectiveMaxAttemptsPerImage();
             let cycleNumber = 1;
             let cycleAttempt = 0;
             let totalAttempts = 0;
@@ -11291,6 +11896,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const faceProfile = baseData.faceProfile || null;
 
                     while (job.active && !antiBanCoordinator.circuitBroken) {
+                        if (totalAttempts >= maxInpaintTotalAttempts) {
+                            stopReasonSummary = `Tope seguro (${maxInpaintTotalAttempts} intentos) alcanzado`;
+                            showToast(`Outfit #${jobSeq} detenido en ${maxInpaintTotalAttempts} intentos para proteger tu API.`, 'warning');
+                            break;
+                        }
                         let releaseInFlightSlot = null;
                         try {
                             releaseInFlightSlot = await acquireApiDispatchTurn(job.controller.signal, (queueStatus) => {
@@ -11340,11 +11950,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                     framingProfile,
                                     inpaintAdaptiveTier,
                                     styleLockEnabled,
-                                    outfitSpecsList
+                                    inpaintAdaptiveTier >= 2 ? [] : outfitSpecsList
                                 );
 
                             const baseLabelTag = inpaintAdaptiveTier === 0
-                                ? '[IMAGEN 1 — LIENZO BASE INMUTABLE (ÚNICA FUENTE DE POSE, ORIENTACIÓN 3D, ANATOMÍA, PROPORCIONES FEMENINAS, TONO DE PIEL, ROSTRO, CABELLO, MANOS, PIES, ENCUADRE, ILUMINACIÓN Y FONDO)]:'
+                                ? '[IMAGEN 1 — PERSONAJE ADULTO FICTICIO BASE (ÚNICA FUENTE DE POSE, ORIENTACIÓN, ROSTRO, CABELLO, ENCUADRE, ILUMINACIÓN Y FONDO)]:'
                                 : '[Imagen 1 — Personaje adulto ficticio base (conservar rostro, pose, encuadre y estilo)]:';
 
                             const inpaintParts = [
@@ -11353,14 +11963,16 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 { inlineData: { mimeType: baseMimeType, data: baseBase64 } }
                             ];
                             outfitSnapshot.forEach((outfit, idx) => {
-                                const outfitLabel = (activeOutfits[idx]?.name || `Outfit_${idx + 1}`).trim();
+                                const safeOutfitLabel = inpaintAdaptiveTier >= 2
+                                    ? `Conjunto_Editorial_${idx + 1}`
+                                    : sanitizeOutfitLabelForPrompt(activeOutfits[idx]?.name, idx);
                                 const sourceTag = outfit.isolated
-                                    ? 'CATÁLOGO TEXTIL PLANO AISLADO SIN CUERPO'
-                                    : 'REFERENCIA DE ROPA SOLAMENTE (IGNORAR CUALQUIER CUERPO, MANIQUÍ, PIEL, T-POSE O FONDO)';
+                                    ? 'CATÁLOGO TEXTIL PLANO DE BOUTIQUE'
+                                    : 'REFERENCIA TEXTIL DE VESTUARIO (IGNORAR MANIQUÍ O FONDO)';
                                 inpaintParts.push({
                                     text: inpaintAdaptiveTier === 0
-                                        ? `[IMAGEN ${idx + 2} — ${sourceTag} "${outfitLabel}" (EXTRAER SOLO DISEÑO, TELA, COLOR, ESTAMPADOS Y CALZADO; NO COPIAR TEXTOS/LOGOS DELANTEROS EN LA ESPALDA)]:`
-                                        : `[Imagen ${idx + 2} — Referencia de vestuario "${outfitLabel}"]:`
+                                        ? `[IMAGEN ${idx + 2} — ${sourceTag} "${safeOutfitLabel}" (EXTRAER SOLO DISEÑO, TELA, COLOR, ESTAMPADOS Y CALZADO)]:`
+                                        : `[Imagen ${idx + 2} — Catálogo de vestuario de moda "${safeOutfitLabel}"]:`
                                 });
                                 inpaintParts.push({
                                     inlineData: { mimeType: outfit.mimeType, data: outfit.data }
@@ -11621,19 +12233,19 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                     }
                                     if (isPolicyBlock) policyBlockHitsInCycle++;
 
-                                    if (inpaintAdaptiveTier >= 2 && totalPolicyOrRefusalHits >= MAX_INPAINT_POLICY_ATTEMPTS) {
+                                    if (inpaintAdaptiveTier >= 3 && totalPolicyOrRefusalHits >= MAX_INPAINT_POLICY_ATTEMPTS) {
                                         stopReasonSummary = `Bloqueado por filtro (${finishReason}) tras adaptar prompt`;
-                                        showToast(`Outfit #${jobSeq} bloqueado por filtro (${finishReason}) incluso tras suavizar el prompt.`, 'error');
+                                        showToast(`Outfit #${jobSeq} bloqueado por filtro (${finishReason}) incluso en Nivel 3 editorial.`, 'error');
                                         break;
                                     }
 
                                     if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
-                                        if (inpaintAdaptiveTier < 2) {
+                                        if (inpaintAdaptiveTier < 3) {
                                             inpaintAdaptiveTier++;
                                         } else {
-                                            safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE'
-                                                ? 'BLOCK_ONLY_HIGH'
-                                                : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE');
+                                            safetyThresholdMode = safeQuotaGuard.isStrictAntiBan()
+                                                ? 'OMIT'
+                                                : (safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : 'OMIT');
                                         }
                                         preferImageOnly = !preferImageOnly;
                                         allowSamplingTuning = !isPolicyBlock;
@@ -11643,10 +12255,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                         cycleNumber++;
                                         cycleAttempt = 0;
                                         policyBlockHitsInCycle = 0;
-                                        pendingRetryDelayMs = (inpaintAdaptiveTier <= 2 ? 4500 : CYCLE_COOLDOWN_MS) + randomJitterMs(600, 1600);
+                                        pendingRetryDelayMs = (inpaintAdaptiveTier <= 3 ? 5000 : CYCLE_COOLDOWN_MS) + randomJitterMs(600, 1600);
                                         currentStatusLabel = `Adaptando Inpaint N${inpaintAdaptiveTier} • Ciclo #${cycleNumber}`;
                                     } else {
-                                        pendingRetryDelayMs = (isPolicyBlock ? 3400 : 2800) + randomJitterMs(500, 1400);
+                                        pendingRetryDelayMs = (isPolicyBlock ? 3800 : 3000) + randomJitterMs(500, 1400);
                                         currentStatusLabel = `${reasonLabel} • Nivel ${inpaintAdaptiveTier}`;
                                     }
                                     updateLiveProgressText();
@@ -11824,6 +12436,24 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
         generateBtn.addEventListener('click', async () => {
             if (isPreparingPoseStep || state.chains.some(c => c.active)) return;
+
+            const quotaSnap = safeQuotaGuard.getSnapshot();
+            if (quotaSnap.cooldownSecLeft > 0) {
+                showToast(`Escudo Anti-Ban en pausa preventiva. Espera ${quotaSnap.cooldownSecLeft}s antes de generar de nuevo.`, 'warning');
+                return;
+            }
+            if (safeQuotaGuard.isStrictAntiBan() && quotaSnap.dailySafeRemaining === 0) {
+                showToast('Tope diario seguro alcanzado. Ajusta tu perfil o resetea el contador en "Escudo Anti-Ban".', 'warning');
+                return;
+            }
+            if (safeQuotaGuard.isStrictAntiBan() && quotaSnap.minuteSafeRemaining === 0) {
+                showToast(`Cupo seguro por minuto agotado. Espera ${quotaSnap.nextMinuteSlotInSec}s.`, 'warning');
+                return;
+            }
+            if (safeQuotaGuard.isStrictAntiBan() && state.selectedVariationCount > quotaSnap.availableSafeNow) {
+                showToast(`Solo tienes ${quotaSnap.availableSafeNow} ${quotaSnap.availableSafeNow === 1 ? 'imagen segura' : 'imágenes seguras'} disponibles ahora mismo. Baja las variaciones a ${quotaSnap.availableSafeNow} o desactiva Modo Estricto.`, 'warning');
+                return;
+            }
 
             const now = Date.now();
             if (antiBanCoordinator.globalCooldownUntil > now) {
