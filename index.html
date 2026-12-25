@@ -125,13 +125,22 @@
           <p class="text-xs text-slate-400 mt-1">Sube tus personajes u objetos. Modifica proporciones con IA, personaliza ropa, analiza asimetrías y previsualiza en HD.</p>
         </div>
 
-        <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm transition border border-graphite hover:border-emerald-500/50 shadow-md group">
-          <svg class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-          </svg>
-          Subir Personajes / Objetos
-          <input type="file" id="image-upload-input" multiple accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-        </label>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="createTextOnlyCharacter()" class="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-950/60 hover:bg-indigo-900/80 text-indigo-200 font-medium text-sm transition border border-indigo-500/40 hover:border-indigo-400 shadow-md">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            + Añadir Personaje (Texto)
+          </button>
+
+          <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm transition border border-graphite hover:border-emerald-500/50 shadow-md group">
+            <svg class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Subir Personajes / Objetos
+            <input type="file" id="image-upload-input" multiple accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+          </label>
+        </div>
       </div>
 
       <div id="drop-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" 
@@ -682,6 +691,401 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
         };
       }
       return scene.poseCoach;
+    }
+
+    const MASTER_RENDER_PROMPT_SYSTEM = `Actúa como un Director de Fotografía y Especialista en Consistencia Visual para cómics y Webtoon.
+Tu única función es recibir:
+1. Los nombres y descripciones/imágenes de referencia de los personajes.
+2. La idea cruda de una escena.
+3. El formato de encuadre (aspect ratio) y el tipo de toma.
+
+Tu objetivo es devolver EXCLUSIVAMENTE el prompt final en lenguaje natural claro y directo (sin etiquetas XML, sin JSON, sin markdown, sin asteriscos, sin títulos, sin numeraciones y sin comentarios extra) listo para copiarse y pegarse en un generador de imágenes.
+
+REGLAS INQUEBRANTABLES DE CONSISTENCIA (CERO MUTACIONES):
+1. EXTRACCIÓN FIEL: Analiza cada personaje de forma independiente. Conserva con exactitud su peinado, color de cabello, rasgos faciales, complexión, prendas de ropa, accesorios y paleta de colores original. Está prohibido inventar, quitar, modernizar, reinterpretar o cambiar cualquier prenda o detalle del diseño original.
+2. CERO CONTAMINACIÓN CRUZADA (COLOR BLEEDING): Mantén estrictamente aislados los rasgos y colores de cada personaje. Si hay dos o más personajes, ancla cada uno a una zona espacial distinta (izquierda/derecha o primer plano/plano medio) para que sus colores, ropas y siluetas no se mezclen.
+3. ESTILO INTACTO: Conserva fielmente el estilo de dibujo de las referencias proporcionadas (Webtoon coreano moderno, línea limpia, sombreado cel shading nítido). No apliques filtros realistas ni alteres el acabado.
+4. FONDO Y LIMPIEZA ABSOLUTA: El fondo debe ser siempre 100% blanco sólido puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas.
+
+REGLAS DE DIRECCIÓN DE CÁMARA Y EMOCIÓN:
+1. FOTOGRAMA ÚNICO: Convierte la idea narrativa en un solo instante congelado (keyframe) de máxima tensión visual.
+2. COHERENCIA ENCUADRE-POSE: Nunca describas partes del cuerpo que queden fuera del plano elegido (si pides plano medio-corto del pecho hacia arriba, no describas manos en la cadera ni pies).
+3. JERARQUÍA DE PROFUNDIDAD: Evita composiciones planas tipo "pantalla de selección de videojuegos". En escenas de tensión o duelo, usa profundidad real (ejemplo: over-the-shoulder, diagonal o distinto plano entre personajes). Si un personaje está en primer plano de espaldas, describe solo su espalda, hombro, nuca y línea mandibular; no fuerces ojos ni cejas en ese personaje.
+4. EMOCIÓN FÍSICA, NO ABSTRACTA: Traduce emociones ("furiosa", "asustada", "tensa") en rasgos anatómicos visibles (ceño fruncido, sombra dura bajo las cejas, pupilas contraídas, mandíbula apretada, boca tensa y asimétrica, tendones del cuello marcados, hombros levantados).
+5. ANCLAS CORTAS: Incluye un ancla visual breve (ej. color de cabello y prenda principal) dentro de la descripción de cada personaje para reforzar la consistencia en ángulos difíciles.
+
+FORMATO DE SALIDA OBLIGATORIO:
+Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN escribir los nombres "Párrafo 1", "Párrafo 2", etc.):
+- Párrafo 1: Estilo, fondo 100% blanco sólido (#FFFFFF), formato/relación de aspecto y regla de fotograma único sin texto.
+- Párrafo 2: Tipo de plano, ángulo de cámara y encuadre exacto.
+- Párrafo 3: Descripción del personaje principal o en primer plano/zona izquierda (ancla visual, orientación, postura y expresión física).
+- Párrafo 4 (SOLO si existen 2 o más personajes activos en la escena; si hay 1 solo personaje NO inventes un segundo personaje y termina en 3 párrafos): Descripción del segundo personaje en plano medio o zona derecha (separación espacial clara, ancla visual, orientación, postura, microexpresión y dinámica física de cabello/ropa).`;
+
+    const RENDER_PROMPT_LENSES = [
+      {
+        label: 'Propuesta 1 · Fiel al Encuadre',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+        directive: 'Respeta literalmente el tipo de toma elegido, priorizando claridad anatómica, anclas de consistencia exactas y máxima fidelidad a las referencias.'
+      },
+      {
+        label: 'Propuesta 2 · Profundidad & Tensión',
+        badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+        directive: 'Refuerza la jerarquía de profundidad real (eje diagonal, distinta distancia focal u over-the-shoulder si hay 2+ personajes) y traduce la emoción en rasgos faciales y musculares más intensos y dramáticos.'
+      },
+      {
+        label: 'Propuesta 3 · Intimidad & Dinámica',
+        badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+        directive: 'Propón una variante íntima o cinematográfica con postura asimétrica, microexpresión contenida y dinámica física sutil de cabello o ropa congelada en el instante exacto.'
+      }
+    ];
+
+    function ensureSceneRenderPromptDirector(scene) {
+      if (!scene.renderPromptDirector) {
+        scene.renderPromptDirector = {
+          showPanel: false,
+          isLoading: false,
+          regeneratingIndex: null,
+          extraHint: '',
+          versions: [],
+          activeIndex: null,
+          activePromptText: ''
+        };
+      }
+      return scene.renderPromptDirector;
+    }
+
+    function toggleSceneRenderPromptPanel(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      rpd.showPanel = !rpd.showPanel;
+      renderSingleScene(sceneId);
+    }
+
+    function updateSceneRenderPromptHint(sceneId, value) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      rpd.extraHint = value;
+    }
+
+    function updateSceneRenderPromptVersionText(sceneId, idx, value) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      if (!rpd.versions[idx]) return;
+      rpd.versions[idx].text = value;
+      if (rpd.activeIndex === idx) {
+        rpd.activePromptText = value;
+      }
+    }
+
+    function selectRenderPromptVersion(sceneId, idx) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const version = rpd.versions[idx];
+      if (!version || !version.text || !version.text.trim()) return;
+
+      rpd.activeIndex = idx;
+      rpd.activePromptText = version.text.trim();
+      renderSingleScene(sceneId);
+      showToast(`Prompt #${idx + 1} activado para generar imágenes en ${scene.title} (modo cero texto / cero mutaciones).`, 'success');
+    }
+
+    function clearActiveRenderPrompt(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      rpd.activeIndex = null;
+      rpd.activePromptText = '';
+      renderSingleScene(sceneId);
+      showToast(`Se desactivó el Prompt de Render. ${scene.title} volverá a usar la idea cruda.`, 'info');
+    }
+
+    function updateSceneCameraIndexFromRpd(sceneId, index) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      scene.selectedCameraIndex = parseInt(index, 10) || 0;
+      renderSingleScene(sceneId);
+    }
+
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {}
+      }
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (_) {}
+      document.body.removeChild(helper);
+      return copied;
+    }
+
+    function flashCopyButtonState(btnId, originalHtml) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg><span>¡Copiado!</span>`;
+      btn.classList.add('border-emerald-400', 'text-emerald-300', 'bg-emerald-950/60');
+      setTimeout(() => {
+        const liveBtn = document.getElementById(btnId);
+        if (liveBtn) {
+          liveBtn.innerHTML = originalHtml;
+          liveBtn.classList.remove('border-emerald-400', 'text-emerald-300', 'bg-emerald-950/60');
+        }
+      }, 2000);
+    }
+
+    async function copyRenderPromptToClipboard(sceneId, idx) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const version = rpd.versions[idx];
+      if (!version || !version.text) return;
+
+      const ok = await copyTextWithFallback(version.text.trim());
+      if (ok) {
+        const originalHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg><span>Copiar Prompt</span>`;
+        flashCopyButtonState(`rpd-copy-btn-${sceneId}-${idx}`, originalHtml);
+        showToast(`Prompt #${idx + 1} copiado al portapapeles.`, 'success');
+      } else {
+        showToast('No se pudo copiar automáticamente. Selecciona el texto y usa Ctrl+C.', 'error');
+      }
+    }
+
+    async function copyActiveRenderPrompt(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      if (!rpd.activePromptText || !rpd.activePromptText.trim()) return;
+
+      const ok = await copyTextWithFallback(rpd.activePromptText.trim());
+      if (ok) {
+        const originalHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg><span>Copiar</span>`;
+        flashCopyButtonState(`rpd-active-copy-btn-${sceneId}`, originalHtml);
+        showToast('Prompt activo copiado al portapapeles.', 'success');
+      } else {
+        showToast('No se pudo copiar automáticamente. Usa Ctrl+C.', 'error');
+      }
+    }
+
+    function cleanNaturalRenderPromptText(rawText) {
+      return String(rawText || '')
+        .replace(/```[a-z]*\n?/gi, '')
+        .replace(/```/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/^\s*Párrafo\s*\d+\s*:\s*/gim, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    async function buildSingleRenderPromptRequest(scene, activeChars, lensIndex, previousText = '') {
+      const activeList = scene.cameraCategory === 'cinema' ? state.cinemaOptions : state.yuriOptions;
+      const selectedCam = activeList[scene.selectedCameraIndex] || { label: 'Plano Medio', value: 'medium shot' };
+      const lens = RENDER_PROMPT_LENSES[lensIndex % RENDER_PROMPT_LENSES.length];
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const rawIdea = (scene.prompt || scene.directorFields?.action || '').trim();
+
+      const parts = [];
+      activeChars.forEach((char) => {
+        if (char.dataUrl && char.dataUrl.includes(',')) {
+          const mimeMatch = char.dataUrl.match(/data:(.*?);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || 'image/png');
+          const base64Data = char.dataUrl.split(',')[1];
+          parts.push({
+            inlineData: {
+              mimeType: mimeType,
+              data: base64Data
+            }
+          });
+        }
+
+        const anchorText = (char.anchors || '').trim()
+          ? char.anchors.trim()
+          : 'Sin anclas manuales extra (extraer exclusivamente de la imagen de referencia adjunta).';
+        parts.push({
+          text: `PERSONAJE ACTIVO: "${char.name || 'Personaje'}" | Anclas de consistencia inmutables: ${anchorText}`
+        });
+      });
+
+      const charCountRule = activeChars.length === 1
+        ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: 1 (${activeChars[0].name || 'Personaje'}). Entrega exactamente 3 párrafos cortos. NO inventes ni agregues un segundo personaje.`
+        : activeChars.length > 1
+          ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: ${activeChars.length}. Describe y separa espacialmente a cada uno para evitar contaminación cruzada de colores y prendas.`
+          : `No se adjuntaron personajes de la Bóveda: extrae únicamente los personajes mencionados explícitamente en la idea cruda de la escena.`;
+
+      const extraHintBlock = (rpd.extraHint || '').trim()
+        ? `\nINDICACIÓN ADICIONAL DEL USUARIO: ${rpd.extraHint.trim()}\n`
+        : '';
+
+      const regenerateBlock = previousText
+        ? `\nPROPUESTA ANTERIOR A EVITAR (genera un ángulo, composición o microexpresión claramente distinta sin cambiar ropa ni identidad):\n"${previousText.slice(0, 500)}"\n`
+        : '';
+
+      const promptBody = `Redacta UN prompt final en lenguaje natural listo para renderizar con estas especificaciones:\n` +
+        `- RELACIÓN DE ASPECTO: ${scene.aspectRatio}\n` +
+        `- TIPO DE TOMA BASE: ${selectedCam.label} (${selectedCam.value})\n` +
+        `- ${charCountRule}\n` +
+        `- IDEA CRUDA DE LA ESCENA: "${rawIdea}"\n` +
+        `${extraHintBlock}` +
+        `- ENFOQUE DE ESTA PROPUESTA (${lens.label}): ${lens.directive}\n` +
+        `${regenerateBlock}` +
+        `\nDevuelve EXCLUSIVAMENTE los párrafos en español natural limpio (sin XML, sin JSON, sin markdown y sin comentarios extra).`;
+
+      parts.push({ text: promptBody });
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: parts }],
+          systemInstruction: { parts: [{ text: MASTER_RENDER_PROMPT_SYSTEM }] },
+          generationConfig: {
+            temperature: previousText ? 0.92 : (0.55 + lensIndex * 0.16),
+            topP: 0.9
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleanText = cleanNaturalRenderPromptText(rawText);
+      if (!cleanText) {
+        throw new Error('Respuesta vacía de la IA');
+      }
+      return cleanText;
+    }
+
+    async function generateThreeRenderPrompts(sceneId) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+
+      const rawIdea = (scene.prompt || scene.directorFields?.action || '').trim();
+      if (!rawIdea) {
+        showToast(`Escribe primero la idea cruda de la escena en ${scene.title}.`, 'error');
+        return;
+      }
+
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      rpd.showPanel = true;
+      rpd.isLoading = true;
+      renderSingleScene(sceneId);
+
+      showToast(`Redactando 3 Prompts de Render en lenguaje natural para ${scene.title}...`, 'info');
+
+      try {
+        const results = await Promise.allSettled([
+          buildSingleRenderPromptRequest(scene, activeChars, 0, ''),
+          buildSingleRenderPromptRequest(scene, activeChars, 1, ''),
+          buildSingleRenderPromptRequest(scene, activeChars, 2, '')
+        ]);
+
+        const built = [];
+        results.forEach((res, idx) => {
+          if (res.status === 'fulfilled' && res.value) {
+            built.push({
+              id: `rpd_${Date.now()}_${idx}`,
+              label: RENDER_PROMPT_LENSES[idx].label,
+              badgeClass: RENDER_PROMPT_LENSES[idx].badgeClass,
+              text: res.value
+            });
+          } else if (res.status === 'rejected') {
+            console.warn(`[Render Prompt #${idx + 1}] Error:`, res.reason);
+          }
+        });
+
+        if (built.length === 0) {
+          throw new Error('No se pudo generar ninguna propuesta. Revisa tu conexión o intenta de nuevo.');
+        }
+
+        rpd.versions = built;
+        rpd.activeIndex = null;
+        rpd.activePromptText = '';
+        showToast(`¡${built.length} propuesta(s) en lenguaje natural listas para copiar o generar en ${scene.title}!`, 'success');
+      } catch (err) {
+        console.error('Error generando 3 Prompts de Render:', err);
+        showToast('Error al generar los Prompts de Render: ' + err.message, 'error');
+      } finally {
+        rpd.isLoading = false;
+        renderSingleScene(sceneId);
+      }
+    }
+
+    async function regenerateSingleRenderPrompt(sceneId, idx) {
+      const scene = state.scenes.find(s => s.id === sceneId);
+      if (!scene) return;
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const current = rpd.versions[idx];
+      if (!current) return;
+
+      const rawIdea = (scene.prompt || scene.directorFields?.action || '').trim();
+      if (!rawIdea) {
+        showToast(`Escribe la idea cruda de ${scene.title} antes de regenerar.`, 'error');
+        return;
+      }
+
+      const activeChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
+      rpd.regeneratingIndex = idx;
+      renderSingleScene(sceneId);
+
+      try {
+        const freshText = await buildSingleRenderPromptRequest(scene, activeChars, idx, current.text || '');
+        rpd.versions[idx].text = freshText;
+        if (rpd.activeIndex === idx) {
+          rpd.activePromptText = freshText;
+        }
+        showToast(`Propuesta #${idx + 1} regenerada con un nuevo ángulo/emoción.`, 'success');
+      } catch (err) {
+        console.error(`Error regenerando Prompt #${idx + 1}:`, err);
+        showToast('No se pudo regenerar esa propuesta: ' + err.message, 'error');
+      } finally {
+        rpd.regeneratingIndex = null;
+        renderSingleScene(sceneId);
+      }
+    }
+
+    function buildRenderPromptDirect(naturalPromptText, activeChars, variationNumber, aspectRatio) {
+      const activeNames = activeChars.map(c => `"${c.name || 'elemento'}"`).join(', ');
+      const anchorNotes = activeChars
+        .filter(c => (c.anchors || '').trim())
+        .map(c => `- ${c.name || 'Personaje'}: ${c.anchors.trim()}`)
+        .join('\n');
+
+      const anchorsBlock = anchorNotes
+        ? `\nINMUTABLE CHARACTER CONSISTENCY ANCHORS (ZERO MUTATION):\n${anchorNotes}\n`
+        : '';
+
+      const variationCue = variationNumber === 2
+        ? `VARIATION PASS #2: Compose a subtle alternative dynamic framing nuance while strictly keeping the exact same natural-language scene description, pure #FFFFFF white background, and identical character outfits/colors.`
+        : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene description below.`;
+
+      return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (STRICT ZERO-MUTATION & ZERO-TEXT):\n` +
+        `1. PRIMARY IDENTITY AUTHORITY: Attached Vault reference images and their XML blueprints are the 100% absolute source of truth for faces, hair, colors, clothing, footwear, left/right asymmetry, and exact art style.\n` +
+        `2. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette in their assigned spatial zone.\n` +
+        `3. ABSOLUTE PURE WHITE BACKGROUND (#FFFFFF): Solid seamless pure white background ONLY. No scenery, no rooms, no floor lines, no textures, no gradients, no tinted ambient lighting.\n` +
+        `4. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
+        `5. NO DESIGN SHEETS & ZERO DEFORMATIONS: Never render turnarounds, model sheets, or duplicate copies of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
+        `6. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
+        anchorsBlock +
+        `\n${MASTER_WEBTOON_STYLE_PROMPT}\n\n` +
+        `SCENE RENDER PROMPT (FOLLOW EXACTLY):\n${naturalPromptText.trim()}\n\n` +
+        `${variationCue}`;
     }
 
     function toggleScenePosePanel(sceneId) {
@@ -1456,6 +1860,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           const newChar = {
             id: charId,
             name: initialName,
+            anchors: '',
             dataUrl: e.target.result,
             thumbUrl: optUrls.thumbUrl,
             hdUrl: optUrls.hdUrl,
@@ -1549,6 +1954,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     async function analyzeCharacterWithAI(charId) {
       const char = state.characters.find(c => c.id === charId);
       if (!char) return;
+      if (!char.dataUrl) {
+        showToast(`Sube una imagen de referencia para "${char.name}" antes de analizar su XML con IA.`, 'info');
+        return;
+      }
 
       char.isAnalyzing = true;
       renderVaultGrid();
@@ -1652,6 +2061,75 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       }
     }
 
+    function updateCharacterAnchorsSilent(id, anchorsText) {
+      const char = state.characters.find(c => c.id === id);
+      if (char) {
+        char.anchors = anchorsText;
+      }
+    }
+
+    function createTextOnlyCharacter() {
+      const nextNum = state.characters.length + 1;
+      const charId = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+      const initialName = `Personaje ${nextNum}`;
+      const initialXml = generateDefaultXml(charId, initialName);
+
+      const newChar = {
+        id: charId,
+        name: initialName,
+        anchors: '',
+        dataUrl: '',
+        thumbUrl: '',
+        hdUrl: '',
+        mimeType: '',
+        active: true,
+        xmlProfile: initialXml,
+        isAnalyzing: false,
+        showXmlDrawer: false,
+        showConfigurator: false,
+        configSliders: { bust: 50, waist: 50, hips: 50, thighs: 50, glutes: 50, wardrobe: '' },
+        modifiedPreviewUrl: null,
+        modifiedPreviewBlobUrl: null,
+        isModifying: false
+      };
+
+      state.characters.push(newChar);
+      state.scenes.forEach(scene => {
+        if (!scene.activeCharIds.includes(charId)) {
+          scene.activeCharIds.push(charId);
+        }
+      });
+
+      renderVaultGrid();
+      renderScenes();
+      showToast(`"${initialName}" añadido. Fija sus Anclas de Consistencia o sube una imagen opcional.`, 'success');
+    }
+
+    function handleReplaceCharImage(charId, event) {
+      const file = event?.target?.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const char = state.characters.find(c => c.id === charId);
+      if (!char) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        revokeObjectUrlSafe(char.thumbUrl);
+        if (char.hdUrl !== char.thumbUrl) {
+          revokeObjectUrlSafe(char.hdUrl);
+        }
+        const optUrls = await createVaultOptimizedUrls(e.target.result);
+        char.dataUrl = e.target.result;
+        char.thumbUrl = optUrls.thumbUrl;
+        char.hdUrl = optUrls.hdUrl;
+        char.mimeType = file.type;
+        renderVaultGrid();
+        renderScenes();
+        showToast(`Imagen de referencia actualizada para "${char.name}".`, 'success');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
     function syncSceneCharacterNames() {
       renderScenes();
     }
@@ -1712,6 +2190,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     async function generateCharacterModificationAI(charId) {
       const char = state.characters.find(c => c.id === charId);
       if (!char) return;
+      if (!char.dataUrl) {
+        showToast(`Sube una imagen de referencia para "${char.name}" antes de usar la Modificación IA.`, 'info');
+        return;
+      }
 
       char.isModifying = true;
       renderVaultGrid();
@@ -1780,6 +2262,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const newChar = {
         id: newCharId,
         name: newName,
+        anchors: char.anchors || '',
         dataUrl: char.modifiedPreviewUrl,
         thumbUrl: optUrls.thumbUrl,
         hdUrl: optUrls.hdUrl,
@@ -1843,23 +2326,37 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             <div class="group relative bg-obsidian border border-graphite rounded-xl overflow-hidden shadow-lg transition-all hover:border-emerald-500/50 flex flex-col">
               
               <div class="flex items-center gap-3 p-3 bg-charcoal/90 border-b border-graphite/50">
-                <div class="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-black/40 border border-graphite relative cursor-pointer group/img" onclick="openBovedaHDModal('${char.id}')">
-                  <img src="${char.thumbUrl || char.dataUrl}" alt="${char.name}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover/img:scale-105 transition-transform">
-                  <div class="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                ${char.dataUrl ? `
+                  <div class="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-black/40 border border-graphite relative cursor-pointer group/img" onclick="openBovedaHDModal('${char.id}')">
+                    <img src="${char.thumbUrl || char.dataUrl}" alt="${escapeHtml(char.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover/img:scale-105 transition-transform">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity">
+                      <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </div>
+                    <div class="absolute bottom-0 right-0 left-0 text-[8px] uppercase font-extrabold text-center py-0.5 ${char.active ? 'bg-emerald-500/90 text-obsidian' : 'bg-slate-800/90 text-slate-400'}">
+                      ${char.active ? 'Bóveda' : 'Off'}
+                    </div>
                   </div>
-                  <div class="absolute bottom-0 right-0 left-0 text-[8px] uppercase font-extrabold text-center py-0.5 ${char.active ? 'bg-emerald-500/90 text-obsidian' : 'bg-slate-800/90 text-slate-400'}">
-                    ${char.active ? 'Bóveda' : 'Off'}
-                  </div>
-                </div>
+                ` : `
+                  <label title="Subir imagen de referencia opcional" class="w-16 h-16 rounded-lg shrink-0 bg-obsidian/90 border border-dashed border-indigo-500/50 hover:border-indigo-400 flex flex-col items-center justify-center text-center cursor-pointer transition p-1">
+                    <svg class="w-4 h-4 text-indigo-400 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="text-[8px] font-bold text-indigo-300 leading-tight uppercase">Subir Img</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="handleReplaceCharImage('${char.id}', event)">
+                  </label>
+                `}
 
                 <div class="flex-grow space-y-1">
                   <div class="flex items-center justify-between">
                     <label class="text-[9px] uppercase font-bold text-slate-400">Nombre Personaje/Objeto</label>
                     <div class="flex items-center gap-1.5">
-                      <button onclick="openBovedaHDModal('${char.id}')" title="Ver en HD" class="text-slate-400 hover:text-emerald-400 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                      </button>
+                      <label title="Subir o cambiar imagen de referencia" class="cursor-pointer text-slate-400 hover:text-indigo-400 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleReplaceCharImage('${char.id}', event)">
+                      </label>
+                      ${char.dataUrl ? `
+                        <button onclick="openBovedaHDModal('${char.id}')" title="Ver en HD" class="text-slate-400 hover:text-emerald-400 transition">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        </button>
+                      ` : ''}
                       <button onclick="deleteCharacter('${char.id}')" title="Eliminar" class="text-slate-500 hover:text-red-400 transition">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                       </button>
@@ -1871,6 +2368,18 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                     placeholder="Ej: Dayana" 
                     class="w-full bg-obsidian/80 border border-graphite/80 rounded-md px-2 py-1 text-xs font-semibold text-slate-100 focus:outline-none focus:border-emerald-500 transition">
                 </div>
+              </div>
+
+              <!-- Anclas de Consistencia Fijas -->
+              <div class="px-3 py-2 bg-obsidian/70 border-b border-graphite/40 space-y-1">
+                <label for="char-anchors-${char.id}" class="text-[9px] uppercase font-bold text-indigo-300 tracking-wider flex items-center justify-between">
+                  <span>Anclas de Consistencia (Fijas)</span>
+                  <span class="text-[9px] text-slate-500 font-normal normal-case">Cabello, ropa, paleta y detalles inmutables</span>
+                </label>
+                <textarea id="char-anchors-${char.id}" rows="2"
+                  oninput="updateCharacterAnchorsSilent('${char.id}', this.value)"
+                  placeholder="Ej: cabello castaño en coleta alta, chaqueta azul marino con cuello blanco, ojos ámbar, sin guantes..."
+                  class="w-full bg-charcoal/80 border border-graphite/80 rounded-md px-2 py-1.5 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition resize-none leading-snug">${escapeHtml(char.anchors || '')}</textarea>
               </div>
 
               <!-- XML & Configurator Actions Toolbar -->
@@ -2079,6 +2588,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         const activeCharacters = state.characters.filter(c => c.active);
 
         activeCharacters.forEach((char) => {
+          if (!char.dataUrl) return;
           const mimeMatch = char.dataUrl.match(/data:(.*?);/);
           const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
           const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
@@ -2129,6 +2639,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           const newProp = {
             id: itemId,
             name: wishText,
+            anchors: '',
             dataUrl: wishedImageUrl,
             thumbUrl: optUrls.thumbUrl,
             hdUrl: optUrls.hdUrl,
@@ -2448,6 +2959,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const activeList = scene.cameraCategory === 'cinema' ? state.cinemaOptions : state.yuriOptions;
       const selectedCam = activeList[scene.selectedCameraIndex] || activeList[0] || { label: 'Plano General', value: 'cinematic', description: '' };
       const pc = ensureScenePoseCoach(scene);
+      const rpd = ensureSceneRenderPromptDirector(scene);
 
       const activeCharsForScene = state.characters.filter(c => scene.activeCharIds.includes(c.id));
 
@@ -2504,10 +3016,17 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="block text-sm font-semibold text-slate-200 tracking-wide">
-                  Idea o Acción del Personaje para ${escapeHtml(scene.title)} <span class="text-emerald-400">*</span>
+                  Idea Cruda de la Escena para ${escapeHtml(scene.title)} <span class="text-emerald-400">*</span>
                 </label>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-[11px] text-slate-500 font-normal hidden lg:inline">Soporta diálogos "..." y pensamientos "..."</span>
+                  <button type="button" onclick="toggleSceneRenderPromptPanel('${scene.id}')"
+                    class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg border transition cursor-pointer ${
+                      rpd.showPanel || rpd.activePromptText
+                        ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-200 hover:bg-emerald-900/70 shadow-sm shadow-emerald-500/20'
+                        : 'bg-obsidian/80 border-emerald-500/35 text-emerald-300 hover:bg-emerald-950/50 hover:border-emerald-400'
+                    }">
+                    <span>🎥 3 Prompts de Render (IA)${rpd.activePromptText ? ' · Activo' : ''}</span>
+                  </button>
                   <button type="button" onclick="toggleScenePosePanel('${scene.id}')"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-lg border transition cursor-pointer ${
                       pc.showPanel || pc.suggestions.length > 0
@@ -2529,8 +3048,155 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
               </div>
               <textarea id="scene-prompt-${scene.id}" rows="3" 
                 oninput="updateScenePrompt('${scene.id}', this.value)"
-                placeholder='Ejemplo: Dayana dice "¡Hola a todos!" mientras sostiene un corazón de peluche. Luego piensa "Espero que funcione..."'
+                placeholder='Ejemplo: Dayana mira con tensión y furia contenida por encima del hombro mientras sostiene la mirada hacia adelante...'
                 class="w-full bg-obsidian/90 border border-graphite rounded-xl p-4 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all resize-none">${escapeHtml(scene.prompt)}</textarea>
+
+              ${rpd.activePromptText && !rpd.showPanel ? `
+                <div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="min-w-0 space-y-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Prompt de Render Activo #${(rpd.activeIndex ?? 0) + 1}</span>
+                      <span class="text-[10px] text-slate-400">Modo lenguaje natural · Fondo #FFFFFF · Cero texto</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 truncate">${escapeHtml(rpd.activePromptText)}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="rpd-active-copy-btn-${scene.id}" onclick="copyActiveRenderPrompt('${scene.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-200 bg-obsidian/90 hover:bg-slate-800 border border-graphite px-2.5 py-1 rounded-lg transition cursor-pointer">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                      <span>Copiar</span>
+                    </button>
+                    <button type="button" onclick="toggleSceneRenderPromptPanel('${scene.id}')" class="text-[11px] font-semibold text-emerald-300 bg-obsidian/90 hover:bg-emerald-950/60 border border-emerald-500/40 px-2.5 py-1 rounded-lg transition cursor-pointer">Ver / Editar</button>
+                    <button type="button" onclick="clearActiveRenderPrompt('${scene.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-red-300 bg-obsidian/90 border border-graphite hover:border-red-500/40 px-2 py-1 rounded-lg transition cursor-pointer">Desactivar</button>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${rpd.showPanel ? `
+                <div class="p-4 sm:p-5 rounded-xl bg-slate-950/95 border border-emerald-500/40 space-y-4 shadow-xl">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-900/50 pb-2.5">
+                    <div>
+                      <span class="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                        🎥 Director de Fotografía IA · 3 Versiones en Lenguaje Natural
+                      </span>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Convierte tu idea cruda en 3 prompts limpios (#FFFFFF, cero texto, cero mutaciones) usando tus personajes y sus Anclas de Consistencia antes de generar la imagen.</p>
+                    </div>
+                    <button type="button" onclick="toggleSceneRenderPromptPanel('${scene.id}')" class="text-[11px] text-slate-400 hover:text-slate-200 transition px-2 py-1 self-start sm:self-center">Cerrar</button>
+                  </div>
+
+                  <!-- Resumen sincronizado de Encuadre, Aspect Ratio y Personajes -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-obsidian/70 border border-graphite/70 rounded-xl p-3">
+                    <div class="space-y-1.5">
+                      <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Relación de Aspecto (sincronizada)</label>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${aspectRatios.map(ar => `
+                          <button type="button" onclick="setSceneAspectRatio('${scene.id}', '${ar.id}')"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              scene.aspectRatio === ar.id
+                                ? 'bg-emerald-950/70 border-emerald-500 text-emerald-300'
+                                : 'bg-charcoal/80 border-graphite text-slate-400 hover:text-slate-200'
+                            }">${ar.id}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="rpd-cam-select-${scene.id}" class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider">Tipo de Toma Rápida (sincronizada)</label>
+                      <select id="rpd-cam-select-${scene.id}" onchange="updateSceneCameraIndexFromRpd('${scene.id}', this.value)"
+                        class="w-full bg-charcoal border border-graphite rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                        ${activeList.map((opt, idx) => `
+                          <option value="${idx}" ${idx === scene.selectedCameraIndex ? 'selected' : ''}>${escapeHtml(opt.label)}</option>
+                        `).join('')}
+                      </select>
+                    </div>
+
+                    <div class="md:col-span-2 flex flex-wrap items-center gap-1.5 pt-1 border-t border-graphite/50">
+                      <span class="text-[10px] uppercase font-bold text-slate-400 mr-1">Personajes activos (${activeCharsForScene.length}):</span>
+                      ${activeCharsForScene.length === 0
+                        ? `<span class="text-[11px] text-slate-500 italic">Sin personajes en Bóveda (se tomarán de la idea cruda).</span>`
+                        : activeCharsForScene.map(c => `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-charcoal border border-graphite text-[10px] text-slate-200">
+                              <span class="font-semibold text-emerald-300">${escapeHtml(c.name || 'Personaje')}</span>
+                              <span class="text-slate-500">·</span>
+                              <span class="${c.dataUrl ? 'text-cyan-300' : 'text-slate-500'}">${c.dataUrl ? 'Img' : 'Texto'}</span>
+                              ${(c.anchors || '').trim() ? `<span class="text-indigo-300">· Anclas</span>` : ''}
+                            </span>
+                          `).join('')
+                      }
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="rpd-hint-${scene.id}" type="text" value="${escapeHtml(rpd.extraHint || '')}"
+                      oninput="updateSceneRenderPromptHint('${scene.id}', this.value)"
+                      placeholder="Nota extra opcional: ej. duelo tenso, mirada desviada, postura de espaldas en primer plano..."
+                      class="flex-grow bg-obsidian border border-graphite rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="generateThreeRenderPrompts('${scene.id}')" ${rpd.isLoading ? 'disabled' : ''}
+                      class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-obsidian text-xs font-extrabold transition shadow-md shadow-emerald-500/20 shrink-0 disabled:opacity-50 cursor-pointer">
+                      ${rpd.isLoading ? `
+                        <svg class="w-3.5 h-3.5 animate-spin text-obsidian" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>Generando 3 Prompts...</span>
+                      ` : `
+                        <span>${rpd.versions.length > 0 ? '↻ Regenerar 3 Propuestas' : 'Generar Prompt de Render (x3)'}</span>
+                      `}
+                    </button>
+                  </div>
+
+                  ${rpd.versions.length > 0 ? `
+                    <div class="space-y-3 pt-1">
+                      ${rpd.versions.map((ver, vIdx) => {
+                        const isSelected = rpd.activeIndex === vIdx;
+                        const isRegen = rpd.regeneratingIndex === vIdx;
+                        return `
+                          <div class="p-3.5 rounded-xl border transition-all space-y-2.5 ${
+                            isSelected
+                              ? 'bg-emerald-950/35 border-emerald-400 shadow-lg shadow-emerald-500/15'
+                              : 'bg-obsidian/90 border-graphite hover:border-emerald-500/40'
+                          }">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                              <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${ver.badgeClass || 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'}">${escapeHtml(ver.label)}</span>
+                                ${isSelected ? `<span class="text-[10px] font-extrabold text-emerald-300">✓ Activo para Generar</span>` : ''}
+                              </div>
+                              <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" id="rpd-copy-btn-${scene.id}-${vIdx}" onclick="copyRenderPromptToClipboard('${scene.id}', ${vIdx})"
+                                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-charcoal hover:bg-slate-800 text-slate-200 text-[11px] font-semibold border border-graphite transition cursor-pointer">
+                                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                  <span>Copiar Prompt</span>
+                                </button>
+                                <button type="button" onclick="regenerateSingleRenderPrompt('${scene.id}', ${vIdx})" ${isRegen || rpd.isLoading ? 'disabled' : ''}
+                                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-300 text-[11px] font-semibold border border-cyan-800/60 transition cursor-pointer disabled:opacity-50">
+                                  ${isRegen ? `<span>Regenerando...</span>` : `<span>↻ Regenerar</span>`}
+                                </button>
+                                <button type="button" onclick="selectRenderPromptVersion('${scene.id}', ${vIdx})"
+                                  class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-emerald-500 text-obsidian'
+                                      : 'bg-emerald-950/70 hover:bg-emerald-500 text-emerald-300 hover:text-obsidian border border-emerald-500/50'
+                                  }">
+                                  <span>${isSelected ? '✓ Seleccionado' : 'Usar para Generar'}</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <textarea id="rpd-text-${scene.id}-${vIdx}" rows="6"
+                              oninput="updateSceneRenderPromptVersionText('${scene.id}', ${vIdx}, this.value)"
+                              class="w-full bg-slate-950/90 border border-graphite/80 rounded-lg p-3 text-xs text-slate-200 leading-relaxed focus:outline-none focus:border-emerald-500 transition resize-y">${escapeHtml(ver.text)}</textarea>
+                          </div>
+                        `;
+                      }).join('')}
+
+                      ${rpd.activePromptText ? `
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-900/40">
+                          <span class="text-[11px] text-emerald-300 font-medium">Al generar imágenes abajo se usará el Prompt #${(rpd.activeIndex ?? 0) + 1} (respetando cero texto y fondo #FFFFFF).</span>
+                          <button type="button" onclick="clearActiveRenderPrompt('${scene.id}')" class="text-[11px] text-slate-400 hover:text-red-300 transition cursor-pointer">Desactivar y volver a idea cruda</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  ` : `
+                    <p class="text-[11px] text-slate-500 italic">Pulsa "Generar Prompt de Render (x3)" para ver 3 versiones en lenguaje natural listas para copiar o usar en generación sin perder tu idea cruda.</p>
+                  `}
+                </div>
+              ` : ''}
 
               ${pc.showPanel ? `
                 <div class="p-4 rounded-xl bg-slate-950/90 border border-purple-500/35 space-y-3">
@@ -2850,15 +3516,18 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                           ? 'bg-emerald-950/40 border-emerald-500/60 text-slate-100 shadow-md shadow-emerald-500/10' 
                           : 'bg-obsidian/60 border-graphite text-slate-500 hover:text-slate-300 opacity-60'
                       }">
-                      <div class="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-700">
-                        <img src="${char.thumbUrl || char.dataUrl}" alt="${char.name}" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                      <div class="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-700 flex items-center justify-center bg-slate-900">
+                        ${char.dataUrl
+                          ? `<img src="${char.thumbUrl || char.dataUrl}" alt="${escapeHtml(char.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
+                          : `<span class="text-xs font-bold text-indigo-300">${escapeHtml((char.name || 'P').charAt(0).toUpperCase())}</span>`
+                        }
                       </div>
                       <div class="flex flex-col">
                         <span class="text-xs font-semibold tracking-tight ${isCharActiveInScene ? 'text-emerald-300' : 'text-slate-400'}">
                           ${escapeHtml(char.name || 'Sin nombre')}
                         </span>
                         <span class="text-[9px] uppercase font-bold tracking-wider ${isCharActiveInScene ? 'text-emerald-500' : 'text-slate-600'}">
-                          ${isCharActiveInScene ? 'En esta escena' : 'Desactivado'}
+                          ${isCharActiveInScene ? ((char.anchors || '').trim() ? 'En escena · Anclas' : 'En esta escena') : 'Desactivado'}
                         </span>
                       </div>
                     </button>
@@ -2898,6 +3567,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     }
 
     function renderSceneGenerateBtnInnerHtml(scene) {
+      const rpd = ensureSceneRenderPromptDirector(scene);
       if (scene.isGenerating) {
         return `
           <svg class="w-5 h-5 animate-spin text-obsidian" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2907,11 +3577,14 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           <span>Generando para ${escapeHtml(scene.title)}...</span>
         `;
       }
+      const labelSuffix = rpd.activePromptText && rpd.activePromptText.trim()
+        ? ` (con Prompt de Render #${(rpd.activeIndex ?? 0) + 1})`
+        : '';
       return `
         <svg class="w-5 h-5 text-obsidian group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
         </svg>
-        <span>Generar 2 Variaciones para ${escapeHtml(scene.title)}</span>
+        <span>Generar 2 Variaciones para ${escapeHtml(scene.title)}${labelSuffix}</span>
       `;
     }
 
@@ -3081,19 +3754,25 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const payloadParts = [];
 
       activeChars.forEach((char) => {
-        const mimeMatch = char.dataUrl.match(/data:(.*?);/);
-        const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
-        const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
+        if (char.dataUrl && char.dataUrl.includes(',')) {
+          const mimeMatch = char.dataUrl.match(/data:(.*?);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
+          const base64Data = char.dataUrl.split(',')[1];
+
+          payloadParts.push({
+            inlineData: {
+              mimeType: mimeType,
+              data: base64Data
+            }
+          });
+        }
+
+        const anchorBlock = (char.anchors || '').trim()
+          ? `\n[FIXED CONSISTENCY ANCHORS FOR "${char.name}" — MUST NEVER MUTATE]:\n${char.anchors.trim()}`
+          : '';
 
         payloadParts.push({
-          inlineData: {
-            mimeType: mimeType,
-            data: base64Data
-          }
-        });
-
-        payloadParts.push({
-          text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}`
+          text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}${anchorBlock}`
         });
       });
 
@@ -3170,10 +3849,13 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const scene = state.scenes.find(s => s.id === sceneId);
       if (!scene) return;
 
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const activeRenderPrompt = (rpd.activePromptText || '').trim();
+      const usingRenderPrompt = activeRenderPrompt.length > 0;
       const activeCharsForScene = state.characters.filter(c => scene.activeCharIds.includes(c.id));
 
-      if (!scene.prompt.trim()) {
-        showToast(`Escribe la idea o acción para ${scene.title}`, 'error');
+      if (!usingRenderPrompt && !scene.prompt.trim()) {
+        showToast(`Escribe la idea cruda o activa un Prompt de Render para ${scene.title}`, 'error');
         return;
       }
 
@@ -3189,11 +3871,14 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const selectedCamera = activeList[scene.selectedCameraIndex] || { label: 'Plano General', value: 'cinematic framing' };
       const selectedRatio = scene.aspectRatio;
       const selectedSize = normalizeImageSize(scene.imageSize || state.globalImageSize);
+      const promptDisplayLabel = usingRenderPrompt ? activeRenderPrompt : scene.prompt;
 
       showToast(
         scene.continuitySource
           ? `Analizando continuidad forense y generando 2 variaciones en ${selectedSize} para ${scene.title}...`
-          : `Generando 2 variaciones en ${selectedSize} nativo para ${scene.title}...`,
+          : usingRenderPrompt
+            ? `Generando 2 variaciones con Prompt de Render #${(rpd.activeIndex ?? 0) + 1} en ${selectedSize}...`
+            : `Generando 2 variaciones en ${selectedSize} nativo para ${scene.title}...`,
         'info'
       );
 
@@ -3205,8 +3890,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           continuationParts = buildContinuationParts(scene.continuitySource, forensicXml);
         }
 
-        const prompt1 = buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 1, selectedRatio, scene.directorFields);
-        const prompt2 = buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 2, selectedRatio, scene.directorFields);
+        const prompt1 = usingRenderPrompt
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 1, selectedRatio)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 1, selectedRatio, scene.directorFields);
+        const prompt2 = usingRenderPrompt
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 2, selectedRatio)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 2, selectedRatio, scene.directorFields);
 
         const [res1, res2] = await Promise.all([
           fetchGeminiImage(payloadParts, prompt1, selectedRatio, selectedSize, continuationParts),
@@ -3231,10 +3920,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
 
         const newVariations = [];
         if (opt1) {
-          newVariations.push({ id: 'v1', title: `Variación 1 (${scene.title})`, dataUrl: opt1.hdUrl, previewUrl: opt1.previewUrl, nativeDimensions: opt1.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
+          newVariations.push({ id: 'v1', title: `Variación 1 (${scene.title})`, dataUrl: opt1.hdUrl, previewUrl: opt1.previewUrl, nativeDimensions: opt1.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: promptDisplayLabel, aspectRatio: selectedRatio, isGenerating: false });
         }
         if (opt2) {
-          newVariations.push({ id: 'v2', title: `Variación 2 (${scene.title})`, dataUrl: opt2.hdUrl, previewUrl: opt2.previewUrl, nativeDimensions: opt2.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: scene.prompt, aspectRatio: selectedRatio, isGenerating: false });
+          newVariations.push({ id: 'v2', title: `Variación 2 (${scene.title})`, dataUrl: opt2.hdUrl, previewUrl: opt2.previewUrl, nativeDimensions: opt2.nativeDimensions, imageSize: selectedSize, camera: selectedCamera.label, prompt: promptDisplayLabel, aspectRatio: selectedRatio, isGenerating: false });
         }
 
         if (newVariations.length > 0) {
@@ -3258,6 +3947,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const varIndex = scene.generatedVariations.findIndex(v => v.id === varId);
       if (varIndex === -1) return;
 
+      const rpd = ensureSceneRenderPromptDirector(scene);
+      const activeRenderPrompt = (rpd.activePromptText || '').trim();
+      const usingRenderPrompt = activeRenderPrompt.length > 0;
+      const promptDisplayLabel = usingRenderPrompt ? activeRenderPrompt : scene.prompt;
+
       const activeCharsForScene = state.characters.filter(c => scene.activeCharIds.includes(c.id));
       const activeList = scene.cameraCategory === 'cinema' ? state.cinemaOptions : state.yuriOptions;
       const selectedCamera = activeList[scene.selectedCameraIndex] || { label: 'Plano General', value: 'cinematic framing' };
@@ -3277,7 +3971,9 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           continuationParts = buildContinuationParts(scene.continuitySource, forensicXml);
         }
 
-        const freshPrompt = buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, varIndex + 1, selectedRatio, scene.directorFields);
+        const freshPrompt = usingRenderPrompt
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, varIndex + 1, selectedRatio)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, varIndex + 1, selectedRatio, scene.directorFields);
 
         const newImageDataUrl = await fetchGeminiImage(payloadParts, freshPrompt, selectedRatio, selectedSize, continuationParts);
 
@@ -3307,7 +4003,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             nativeDimensions: opt.nativeDimensions,
             imageSize: selectedSize,
             camera: selectedCamera.label,
-            prompt: scene.prompt,
+            prompt: promptDisplayLabel,
             aspectRatio: selectedRatio,
             isGenerating: false
           };
@@ -3345,6 +4041,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     function openBovedaHDModal(charId) {
       const char = state.characters.find(c => c.id === charId);
       if (!char) return;
+      if (!char.dataUrl) {
+        showToast(`"${char.name}" aún no tiene imagen de referencia subida.`, 'info');
+        return;
+      }
 
       const modal = document.getElementById('hd-modal');
       const modalImg = document.getElementById('modal-image');
