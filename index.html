@@ -703,39 +703,46 @@ Tu objetivo es devolver EXCLUSIVAMENTE el prompt final en lenguaje natural claro
 
 REGLAS INQUEBRANTABLES DE CONSISTENCIA (CERO MUTACIONES):
 1. EXTRACCIÓN FIEL: Analiza cada personaje de forma independiente. Conserva con exactitud su peinado, color de cabello, rasgos faciales, complexión, prendas de ropa, accesorios y paleta de colores original. Está prohibido inventar, quitar, modernizar, reinterpretar o cambiar cualquier prenda o detalle del diseño original.
-2. CERO CONTAMINACIÓN CRUZADA (COLOR BLEEDING): Mantén estrictamente aislados los rasgos y colores de cada personaje. Si hay dos o más personajes, ancla cada uno a una zona espacial distinta (izquierda/derecha o primer plano/plano medio) para que sus colores, ropas y siluetas no se mezclen.
+2. CERO CONTAMINACIÓN CRUZADA (COLOR BLEEDING): Mantén estrictamente aislados los rasgos y colores de cada personaje. Si hay dos o más personajes, ancla cada uno a una zona espacial distinta y plano de profundidad separado para que sus colores, ropas y siluetas no se mezclen.
 3. ESTILO INTACTO: Conserva fielmente el estilo de dibujo de las referencias proporcionadas (Webtoon coreano moderno, línea limpia, sombreado cel shading nítido). No apliques filtros realistas ni alteres el acabado.
 4. FONDO Y LIMPIEZA ABSOLUTA: El fondo debe ser siempre 100% blanco sólido puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas.
 
-REGLAS DE DIRECCIÓN DE CÁMARA Y EMOCIÓN:
-1. FOTOGRAMA ÚNICO: Convierte la idea narrativa en un solo instante congelado (keyframe) de máxima tensión visual.
-2. COHERENCIA ENCUADRE-POSE: Nunca describas partes del cuerpo que queden fuera del plano elegido (si pides plano medio-corto del pecho hacia arriba, no describas manos en la cadera ni pies).
-3. JERARQUÍA DE PROFUNDIDAD: Evita composiciones planas tipo "pantalla de selección de videojuegos". En escenas de tensión o duelo, usa profundidad real (ejemplo: over-the-shoulder, diagonal o distinto plano entre personajes). Si un personaje está en primer plano de espaldas, describe solo su espalda, hombro, nuca y línea mandibular; no fuerces ojos ni cejas en ese personaje.
-4. EMOCIÓN FÍSICA, NO ABSTRACTA: Traduce emociones ("furiosa", "asustada", "tensa") en rasgos anatómicos visibles (ceño fruncido, sombra dura bajo las cejas, pupilas contraídas, mandíbula apretada, boca tensa y asimétrica, tendones del cuello marcados, hombros levantados).
-5. ANCLAS CORTAS: Incluye un ancla visual breve (ej. color de cabello y prenda principal) dentro de la descripción de cada personaje para reforzar la consistencia en ángulos difíciles.
+REGLAS ESTRICTAS DE COMPOSICIÓN Y ACTUACIÓN (BLOQUEADAS — PROHIBIDO ROMPERLAS):
+1. PROHIBIDA LA SIMETRÍA DE VIDEOJUEGO: Nunca pongas a dos personajes del mismo tamaño, de cuerpo entero o desde medio muslo, uno en el lado izquierdo y otro en el lado derecho mirando hacia el centro en el mismo plano. Si la escena tiene 2 o más personajes, aplica OBLIGATORIAMENTE una de estas composiciones cinematográficas:
+   - Over-the-shoulder (un personaje de espaldas en primer plano ocupando el borde del encuadre, y el otro de frente en foco total).
+   - Diagonal de profundidad (un personaje mucho más cerca y grande en primer plano en un lado, y el otro más atrás y pequeño en el lado opuesto).
+   - Plano cerrado/medio-corto (del pecho o los hombros hacia arriba) para priorizar microexpresiones.
+2. PROHIBIDO BRAZOS CAÍDOS O POSES NEUTRAS: Toda descripción de personaje debe especificar exactamente qué hacen sus brazos, manos y peso del cuerpo (ej. torso inclinado hacia adelante, hombros levantados o encogidos, puños crispados a la altura del pecho, mano rígida cerca del hombro, cabeza baja mirando por encima de las cejas). Si un personaje está de espaldas en over-the-shoulder, describe con precisión su espalda, la inclinación de su hombro, su nuca y su línea mandibular, sin forzar ojos ni cejas.
+3. PROHIBIDAS LAS PALABRAS DE EMOCIÓN ABSTRACTAS: Está terminantemente prohibido usar las palabras vacías "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" o "enojo" como sustituto de la descripción física. Cada emoción debe traducirse en al menos 3 rasgos anatómicos visibles (ej. ceño hundido con sombra dura sobre los ojos, pupilas contraídas, mandíbula apretada, boca asimétrica o entreabierta mostrando tensión dental, tendones del cuello marcados).
+4. ÁNGULO OBLIGATORIO CON INTENCIÓN: Nunca uses cámara frontal recta a la altura de la cintura. Usa siempre un ángulo con propósito narrativo (ángulo holandés sutil, contrapicado para poder o amenaza, picado para vulnerabilidad o ligero tres cuartos cerrado).
+5. ANCLAJE DE FOCO: En el prompt final, deja explícitamente claro cuál personaje tiene el foco dramático principal y qué parte exacta de su rostro o postura concentra la energía de la viñeta.
+6. FOTOGRAMA ÚNICO Y COHERENCIA ENCUADRE-POSE: Convierte la idea en un solo instante congelado (keyframe). Nunca describas partes del cuerpo que queden fuera del plano elegido (si encuadras del pecho hacia arriba, no menciones caderas, rodillas ni pies). Incluye siempre un ancla visual breve (color de cabello y prenda principal) en cada personaje.
 
 FORMATO DE SALIDA OBLIGATORIO:
 Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN escribir los nombres "Párrafo 1", "Párrafo 2", etc.):
 - Párrafo 1: Estilo, fondo 100% blanco sólido (#FFFFFF), formato/relación de aspecto y regla de fotograma único sin texto.
-- Párrafo 2: Tipo de plano, ángulo de cámara y encuadre exacto.
-- Párrafo 3: Descripción del personaje principal o en primer plano/zona izquierda (ancla visual, orientación, postura y expresión física).
-- Párrafo 4 (SOLO si existen 2 o más personajes activos en la escena; si hay 1 solo personaje NO inventes un segundo personaje y termina en 3 párrafos): Descripción del segundo personaje en plano medio o zona derecha (separación espacial clara, ancla visual, orientación, postura, microexpresión y dinámica física de cabello/ropa).`;
+- Párrafo 2: Composición cinematográfica obligatoria, ángulo narrativo exacto (prohibido frontal recto a la altura de la cintura) y declaración explícita de qué personaje tiene el foco dramático principal y qué rasgo/postura concentra la energía de la viñeta.
+- Párrafo 3: Descripción del personaje en primer plano o zona principal (ancla visual, orientación, qué hacen exactamente sus brazos/manos/peso corporal —o espalda/hombro/nuca/mandíbula si va de espaldas— y mínimo 3 rasgos anatómicos visibles si su rostro es visible).
+- Párrafo 4 (SOLO si existen 2 o más personajes activos en la escena; si hay 1 solo personaje NO inventes un segundo personaje y termina en 3 párrafos): Descripción del segundo personaje en plano separado o eje diagonal opuesto (separación espacial y diferencia de escala clara, ancla visual, orientación, qué hacen brazos/manos/peso corporal, mínimo 3 rasgos anatómicos visibles y dinámica física de cabello/ropa).`;
 
     const RENDER_PROMPT_LENSES = [
       {
-        label: 'Propuesta 1 · Fiel al Encuadre',
+        label: 'Propuesta 1 · Over-the-Shoulder',
         badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-        directive: 'Respeta literalmente el tipo de toma elegido, priorizando claridad anatómica, anclas de consistencia exactas y máxima fidelidad a las referencias.'
+        multiCharRule: 'OBLIGATORIO Over-the-Shoulder: coloca a un personaje de espaldas ocupando el borde del primer plano (solo espalda, hombro, nuca y línea mandibular, sin forzar ojos ni cejas) y al otro de frente en foco dramático total en el plano medio, con ligero ángulo contrapicado o picado según corresponda.',
+        singleCharRule: 'OBLIGATORIO Tres Cuartos Cerrado en profundidad: encuadre del pecho hacia arriba con un hombro adelantado en el borde cercano, ligero contrapicado o picado con intención narrativa, foco dramático absoluto en ojos, ceño y línea mandibular.'
       },
       {
-        label: 'Propuesta 2 · Profundidad & Tensión',
+        label: 'Propuesta 2 · Diagonal de Profundidad',
         badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
-        directive: 'Refuerza la jerarquía de profundidad real (eje diagonal, distinta distancia focal u over-the-shoulder si hay 2+ personajes) y traduce la emoción en rasgos faciales y musculares más intensos y dramáticos.'
+        multiCharRule: 'OBLIGATORIO Diagonal de Profundidad: sitúa a un personaje mucho más cerca y visiblemente más grande en primer plano en un extremo y al otro mucho más atrás y pequeño en el extremo opuesto, evitando cualquier igualdad de tamaño o simetría. Añade ángulo holandés sutil.',
+        singleCharRule: 'OBLIGATORIO Ángulo Holandés Sutil con escorzo: torso inclinado hacia adelante rompiendo la vertical, un brazo o puño proyectado ligeramente hacia el primer plano y cabeza inclinada mirando por encima de las cejas, concentrando el foco dramático en el rostro.'
       },
       {
-        label: 'Propuesta 3 · Intimidad & Dinámica',
+        label: 'Propuesta 3 · Plano Cerrado / Microexpresión',
         badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
-        directive: 'Propón una variante íntima o cinematográfica con postura asimétrica, microexpresión contenida y dinámica física sutil de cabello o ropa congelada en el instante exacto.'
+        multiCharRule: 'OBLIGATORIO Plano Cerrado / Medio-Corto (del pecho o los hombros hacia arriba): dos planos de profundidad distintos con encuadre tres cuartos cerrado y ligero ángulo narrativo, priorizando microexpresiones con al menos 3 rasgos anatómicos visibles y brazos/manos activos dentro del encuadre.',
+        singleCharRule: 'OBLIGATORIO Primer Plano / Medio-Corto (del pecho o los hombros hacia arriba): ligero picado o contrapicado tres cuartos cerrado, priorizando microexpresiones con al menos 3 rasgos anatómicos visibles (ceño, pupilas, mandíbula, cuello) y una mano o hombro activo en cuadro.'
       }
     ];
 
@@ -777,6 +784,14 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       rpd.versions[idx].text = value;
       if (rpd.activeIndex === idx) {
         rpd.activePromptText = value;
+      }
+
+      const activeCharCount = state.characters.filter(c => scene.activeCharIds.includes(c.id)).length;
+      const liveAudit = auditRenderPromptRules(value, activeCharCount);
+      rpd.versions[idx].ruleAudit = liveAudit;
+      const badgeEl = document.getElementById(`rpd-audit-badge-${sceneId}-${idx}`);
+      if (badgeEl) {
+        badgeEl.outerHTML = renderAuditBadgeHtml(sceneId, idx, liveAudit);
       }
     }
 
@@ -889,12 +904,105 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         .trim();
     }
 
+    function auditRenderPromptRules(text, activeCharCount = 1) {
+      const clean = String(text || '').trim();
+      const violations = [];
+
+      const abstractEmotionRegex = /\b(tensi[oó]n|tenso|tensa)\b(?!\s+(dental|muscular|en\s+(?:el|los|la|las)\s+(?:cuello|mand[ií]bula|hombros|brazos|manos|dedos)))|\b(frialdad|furiosa|furioso|furia|desafiante|asustada|asustado|enojada|enojado|enojo)\b/gi;
+      const emotionHits = [...new Set((clean.match(abstractEmotionRegex) || []).map(w => w.toLowerCase()))];
+      if (emotionHits.length > 0) {
+        violations.push(`Palabra(s) emocional(es) abstracta(s): ${emotionHits.join(', ')}`);
+      }
+
+      const flatPatterns = [
+        { re: /\bmismo\s+tama[ñn]o\b/i, msg: 'Simetría prohibida ("mismo tamaño")' },
+        { re: /\bsim[eé]tric[oa]s?\b|\bsimetr[ií]a\b/i, msg: 'Composición simétrica prohibida' },
+        { re: /\bamb[oa]s\s+de\s+cuerpo\s+entero\b/i, msg: 'Ambos personajes de cuerpo entero prohibido' },
+        { re: /\bc[aá]mara\s+frontal\s+recta\b|\ba\s+la\s+altura\s+de\s+la\s+cintura\b/i, msg: 'Cámara frontal recta a altura de cintura prohibida' },
+        { re: /\bbrazos\s+ca[ií]dos\b|\bpose\s+neutra\b|\bpostura\s+neutra\b/i, msg: 'Brazos caídos o pose neutra prohibida' },
+        { re: /\buno\s+en\s+el\s+lado\s+izquierdo\s+y\s+(?:el\s+)?otro\s+en\s+el\s+lado\s+derecho\b/i, msg: 'Distribución plana izquierda/derecha prohibida' }
+      ];
+      flatPatterns.forEach(p => {
+        if (p.re.test(clean)) violations.push(p.msg);
+      });
+
+      const hasIntentionalAngle = /\b(over-the-shoulder|sobre\s+el\s+hombro|diagonal|contrapicado|picado|holand[eé]s|aberrante|tres\s+cuartos|plano\s+cerrado|medio-corto|primer\s+plano|escorzo)\b/i.test(clean);
+      if (!hasIntentionalAngle) {
+        violations.push('Falta ángulo narrativo obligatorio');
+      }
+
+      const hasActiveBodyCue = /\b(brazo|brazos|mano|manos|pu[ñn]o|pu[ñn]os|dedo|dedos|hombro|hombros|torso|pecho|peso|inclinad|encogid|espalda|nuca|codo|codos|mu[ñn]eca|mu[ñn]ecas)\b/i.test(clean);
+      if (!hasActiveBodyCue) {
+        violations.push('Falta acción explícita de brazos, manos o peso corporal');
+      }
+
+      const hasFocusAnchor = /\b(foco|enfoque|concentra\s+la\s+energ[ií]a|energ[ií]a\s+de\s+la\s+vi[ñn]eta|atenci[oó]n\s+principal|protagonis|centro\s+dram[aá]tico|domina\s+el\s+encuadre|n[ií]tido|n[ií]tida|nitidez)\b/i.test(clean);
+      if (!hasFocusAnchor) {
+        violations.push('Falta anclaje explícito del foco dramático principal');
+      }
+
+      const paragraphs = clean.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const minParagraphs = activeCharCount >= 2 ? 4 : 3;
+      if (paragraphs.length < minParagraphs) {
+        violations.push(`Se requieren al menos ${minParagraphs} párrafos (detectados: ${paragraphs.length})`);
+      }
+
+      return {
+        passed: violations.length === 0,
+        violations: violations,
+        repaired: false
+      };
+    }
+
+    function renderAuditBadgeHtml(sceneId, idx, audit) {
+      if (!audit) return '';
+      if (audit.passed) {
+        const suffix = audit.repaired ? ' · Auto-corregido' : '';
+        return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="Las 5 reglas estrictas de composición y actuación están verificadas" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-950/70 text-emerald-300 border-emerald-500/50">🔒 5/5 Reglas OK${suffix}</span>`;
+      }
+      const titleMsg = escapeHtml((audit.violations || []).join(' | '));
+      return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="${titleMsg}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-950/70 text-amber-300 border-amber-500/50 cursor-help">⚠ ${(audit.violations || []).length} regla(s) por revisar</span>`;
+    }
+
+    async function repairRenderPromptWithAI(badText, violations, lensRule, charCountRule, aspectRatio) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const repairInstruction = `REESCRITURA DE CUMPLIMIENTO ESTRICTO — CORRIGE TODAS ESTAS INFRACCIONES SIN ALTERAR ROPA, CABELLO, ANCLAS NI FONDO #FFFFFF:\n` +
+        violations.map(v => `- ${v}`).join('\n') +
+        `\n\nCOMPOSICIÓN OBLIGATORIA: ${lensRule}\n` +
+        `${charCountRule}\n` +
+        `RELACIÓN DE ASPECTO: ${aspectRatio}\n\n` +
+        `TEXTO A CORREGIR:\n${badText}\n\n` +
+        `INSTRUCCIÓN FINAL: Sustituye cualquier palabra emocional abstracta prohibida ("tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado", "enojo") por al menos 3 rasgos anatómicos visibles concretos. Mantén brazos/manos/peso corporal explícitos, ángulo narrativo real y deja claro qué personaje y rasgo concentran el foco dramático principal. Devuelve EXCLUSIVAMENTE los párrafos en español natural limpio.`;
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: repairInstruction }] }],
+          systemInstruction: { parts: [{ text: MASTER_RENDER_PROMPT_SYSTEM }] },
+          generationConfig: {
+            temperature: 0.25,
+            topP: 0.85
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Repair HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      return cleanNaturalRenderPromptText(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
+    }
+
     async function buildSingleRenderPromptRequest(scene, activeChars, lensIndex, previousText = '') {
       const activeList = scene.cameraCategory === 'cinema' ? state.cinemaOptions : state.yuriOptions;
       const selectedCam = activeList[scene.selectedCameraIndex] || { label: 'Plano Medio', value: 'medium shot' };
       const lens = RENDER_PROMPT_LENSES[lensIndex % RENDER_PROMPT_LENSES.length];
       const rpd = ensureSceneRenderPromptDirector(scene);
       const rawIdea = (scene.prompt || scene.directorFields?.action || '').trim();
+      const effectiveCharCount = activeChars.length;
+      const isMulti = effectiveCharCount >= 2;
+      const lensRule = isMulti ? lens.multiCharRule : lens.singleCharRule;
 
       const parts = [];
       activeChars.forEach((char) => {
@@ -918,27 +1026,29 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         });
       });
 
-      const charCountRule = activeChars.length === 1
+      const charCountRule = effectiveCharCount === 1
         ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: 1 (${activeChars[0].name || 'Personaje'}). Entrega exactamente 3 párrafos cortos. NO inventes ni agregues un segundo personaje.`
-        : activeChars.length > 1
-          ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: ${activeChars.length}. Describe y separa espacialmente a cada uno para evitar contaminación cruzada de colores y prendas.`
-          : `No se adjuntaron personajes de la Bóveda: extrae únicamente los personajes mencionados explícitamente en la idea cruda de la escena.`;
+        : effectiveCharCount > 1
+          ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: ${effectiveCharCount}. Entrega exactamente 4 párrafos cortos (o más si hay 3+ personajes) separando espacialmente y por escala/profundidad a cada personaje para prohibir simetría plana y contaminación cruzada.`
+          : `No se adjuntaron personajes de la Bóveda: extrae únicamente los personajes mencionados explícitamente en la idea cruda de la escena, aplicando las mismas 5 reglas estrictas de composición y actuación.`;
 
       const extraHintBlock = (rpd.extraHint || '').trim()
         ? `\nINDICACIÓN ADICIONAL DEL USUARIO: ${rpd.extraHint.trim()}\n`
         : '';
 
       const regenerateBlock = previousText
-        ? `\nPROPUESTA ANTERIOR A EVITAR (genera un ángulo, composición o microexpresión claramente distinta sin cambiar ropa ni identidad):\n"${previousText.slice(0, 500)}"\n`
+        ? `\nPROPUESTA ANTERIOR A EVITAR (genera una perspectiva, postura de brazos/peso y microexpresión física claramente distintas sin cambiar ropa ni identidad):\n"${previousText.slice(0, 500)}"\n`
         : '';
 
       const promptBody = `Redacta UN prompt final en lenguaje natural listo para renderizar con estas especificaciones:\n` +
         `- RELACIÓN DE ASPECTO: ${scene.aspectRatio}\n` +
-        `- TIPO DE TOMA BASE: ${selectedCam.label} (${selectedCam.value})\n` +
+        `- REFERENCIA DE TOMA BASE (adáptala SIEMPRE para cumplir el ángulo narrativo y jamás usar cámara frontal recta a la altura de la cintura): ${selectedCam.label} (${selectedCam.value})\n` +
         `- ${charCountRule}\n` +
         `- IDEA CRUDA DE LA ESCENA: "${rawIdea}"\n` +
         `${extraHintBlock}` +
-        `- ENFOQUE DE ESTA PROPUESTA (${lens.label}): ${lens.directive}\n` +
+        `- COMPOSICIÓN OBLIGATORIA (${lens.label}): ${lensRule}\n` +
+        `- LISTA NEGRA LÉXICA: NO escribas en ninguna parte las palabras "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" ni "enojo" (solo se permite "tensión dental" o "tensión muscular"). Traduce toda emoción en al menos 3 rasgos anatómicos visibles.\n` +
+        `- CHECKLIST FINAL OBLIGATORIO: (a) cero simetría de videojuego, (b) acción exacta de brazos/manos/peso corporal en cada personaje visible, (c) mínimo 3 rasgos anatómicos visibles en cada rostro visible, (d) ángulo con intención narrativa, (e) declarar explícitamente qué personaje tiene el foco dramático principal y qué parte de su rostro/postura concentra la energía de la viñeta.\n` +
         `${regenerateBlock}` +
         `\nDevuelve EXCLUSIVAMENTE los párrafos en español natural limpio (sin XML, sin JSON, sin markdown y sin comentarios extra).`;
 
@@ -952,7 +1062,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
           contents: [{ parts: parts }],
           systemInstruction: { parts: [{ text: MASTER_RENDER_PROMPT_SYSTEM }] },
           generationConfig: {
-            temperature: previousText ? 0.92 : (0.55 + lensIndex * 0.16),
+            temperature: previousText ? 0.88 : (0.50 + lensIndex * 0.14),
             topP: 0.9
           }
         })
@@ -963,12 +1073,32 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       }
 
       const data = await response.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const cleanText = cleanNaturalRenderPromptText(rawText);
+      let cleanText = cleanNaturalRenderPromptText(data.candidates?.[0]?.content?.parts?.[0]?.text || '');
       if (!cleanText) {
         throw new Error('Respuesta vacía de la IA');
       }
-      return cleanText;
+
+      let audit = auditRenderPromptRules(cleanText, effectiveCharCount);
+      if (!audit.passed) {
+        try {
+          const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio);
+          if (repairedText) {
+            const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount);
+            if (reAudit.violations.length <= audit.violations.length) {
+              cleanText = repairedText;
+              audit = {
+                passed: reAudit.passed,
+                violations: reAudit.violations,
+                repaired: true
+              };
+            }
+          }
+        } catch (repairErr) {
+          console.warn('[Auto-Reparación Reglas] Falló silenciosamente, conservando prompt original:', repairErr);
+        }
+      }
+
+      return { text: cleanText, audit: audit };
     }
 
     async function generateThreeRenderPrompts(sceneId) {
@@ -987,7 +1117,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       rpd.isLoading = true;
       renderSingleScene(sceneId);
 
-      showToast(`Redactando 3 Prompts de Render en lenguaje natural para ${scene.title}...`, 'info');
+      showToast(`Redactando y auditando 3 Prompts de Render anti-escenas planas para ${scene.title}...`, 'info');
 
       try {
         const results = await Promise.allSettled([
@@ -998,12 +1128,13 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
 
         const built = [];
         results.forEach((res, idx) => {
-          if (res.status === 'fulfilled' && res.value) {
+          if (res.status === 'fulfilled' && res.value && res.value.text) {
             built.push({
               id: `rpd_${Date.now()}_${idx}`,
               label: RENDER_PROMPT_LENSES[idx].label,
               badgeClass: RENDER_PROMPT_LENSES[idx].badgeClass,
-              text: res.value
+              text: res.value.text,
+              ruleAudit: res.value.audit
             });
           } else if (res.status === 'rejected') {
             console.warn(`[Render Prompt #${idx + 1}] Error:`, res.reason);
@@ -1014,10 +1145,11 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
           throw new Error('No se pudo generar ninguna propuesta. Revisa tu conexión o intenta de nuevo.');
         }
 
+        const passedCount = built.filter(b => b.ruleAudit?.passed).length;
         rpd.versions = built;
         rpd.activeIndex = null;
         rpd.activePromptText = '';
-        showToast(`¡${built.length} propuesta(s) en lenguaje natural listas para copiar o generar en ${scene.title}!`, 'success');
+        showToast(`¡${built.length} propuesta(s) listas (${passedCount}/${built.length} con las 5 reglas verificadas)!`, 'success');
       } catch (err) {
         console.error('Error generando 3 Prompts de Render:', err);
         showToast('Error al generar los Prompts de Render: ' + err.message, 'error');
@@ -1045,12 +1177,18 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       renderSingleScene(sceneId);
 
       try {
-        const freshText = await buildSingleRenderPromptRequest(scene, activeChars, idx, current.text || '');
-        rpd.versions[idx].text = freshText;
+        const freshResult = await buildSingleRenderPromptRequest(scene, activeChars, idx, current.text || '');
+        rpd.versions[idx].text = freshResult.text;
+        rpd.versions[idx].ruleAudit = freshResult.audit;
         if (rpd.activeIndex === idx) {
-          rpd.activePromptText = freshText;
+          rpd.activePromptText = freshResult.text;
         }
-        showToast(`Propuesta #${idx + 1} regenerada con un nuevo ángulo/emoción.`, 'success');
+        showToast(
+          freshResult.audit?.passed
+            ? `Propuesta #${idx + 1} regenerada con las 5 reglas bloqueadas.`
+            : `Propuesta #${idx + 1} regenerada (revisa el aviso de reglas).`,
+          freshResult.audit?.passed ? 'success' : 'info'
+        );
       } catch (err) {
         console.error(`Error regenerando Prompt #${idx + 1}:`, err);
         showToast('No se pudo regenerar esa propuesta: ' + err.message, 'error');
@@ -1072,16 +1210,19 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         : '';
 
       const variationCue = variationNumber === 2
-        ? `VARIATION PASS #2: Compose a subtle alternative dynamic framing nuance while strictly keeping the exact same natural-language scene description, pure #FFFFFF white background, and identical character outfits/colors.`
-        : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene description below.`;
+        ? `VARIATION PASS #2: Compose a subtle alternative dynamic camera angle nuance while keeping the exact same depth hierarchy, non-symmetric blocking, active arm/hand/weight pose, pure #FFFFFF white background, and identical character outfits/colors.`
+        : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene description and depth hierarchy below.`;
 
-      return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (STRICT ZERO-MUTATION & ZERO-TEXT):\n` +
+      return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (LOCKED ANTI-FLAT, ZERO-MUTATION & ZERO-TEXT):\n` +
         `1. PRIMARY IDENTITY AUTHORITY: Attached Vault reference images and their XML blueprints are the 100% absolute source of truth for faces, hair, colors, clothing, footwear, left/right asymmetry, and exact art style.\n` +
-        `2. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette in their assigned spatial zone.\n` +
+        `2. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette in their assigned depth plane.\n` +
         `3. ABSOLUTE PURE WHITE BACKGROUND (#FFFFFF): Solid seamless pure white background ONLY. No scenery, no rooms, no floor lines, no textures, no gradients, no tinted ambient lighting.\n` +
         `4. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
-        `5. NO DESIGN SHEETS & ZERO DEFORMATIONS: Never render turnarounds, model sheets, or duplicate copies of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
-        `6. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
+        `5. LOCKED ANTI-FLAT CINEMATIC COMPOSITION (MANDATORY — DO NOT BREAK):\n` +
+        `   - STRICTLY FORBIDDEN: video-game symmetry (two characters of equal size standing left vs. right in the same plane looking toward center), flat waist-level straight-on camera, dropped arms, or neutral mannequin poses.\n` +
+        `   - MANDATORY: preserve real depth hierarchy (over-the-shoulder foreground occlusion, diagonal scale contrast, or tight chest-up/shoulders-up framing), intentional narrative camera angle (subtle Dutch tilt, low-angle power, high-angle vulnerability, or tight three-quarter angle), explicit active arm/hand/weight placement, visible anatomical micro-expressions, and a single unmistakable dramatic focal character.\n` +
+        `6. NO DESIGN SHEETS & ZERO DEFORMATIONS: Never render turnarounds, model sheets, or duplicate copies of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
+        `7. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
         anchorsBlock +
         `\n${MASTER_WEBTOON_STYLE_PROMPT}\n\n` +
         `SCENE RENDER PROMPT (FOLLOW EXACTLY):\n${naturalPromptText.trim()}\n\n` +
@@ -3153,8 +3294,9 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                               : 'bg-obsidian/90 border-graphite hover:border-emerald-500/40'
                           }">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                              <div class="flex items-center gap-2">
+                              <div class="flex items-center gap-2 flex-wrap">
                                 <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${ver.badgeClass || 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'}">${escapeHtml(ver.label)}</span>
+                                ${renderAuditBadgeHtml(scene.id, vIdx, ver.ruleAudit)}
                                 ${isSelected ? `<span class="text-[10px] font-extrabold text-emerald-300">✓ Activo para Generar</span>` : ''}
                               </div>
                               <div class="flex items-center gap-1.5 flex-wrap">
@@ -3834,7 +3976,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `13. ASPECT RATIO COMPOSITION: Composition framing MUST strictly respect aspect ratio format ${aspectRatio}.\n` +
         `14. ABSOLUTE NO DESIGN SHEETS IN SCENES RULE (SCENES ONLY): Even if the attached Vault reference images are character design sheets, model sheets, turnarounds (front/side/back views), expression sheets, or multi-pose references, NEVER render a design sheet, character sheet, turnaround, multi-view layout, reference grid, color palette swatches, annotation labels, or duplicate copies of the same character in this scene. Each active character MUST appear strictly ONCE as a live participant in ONE unified scene composition.\n` +
         `15. ABSOLUTE ZERO DEFORMATION & ANATOMICAL INTEGRITY RULE (SCENES ONLY): Strictly ZERO anatomical, facial, structural, or proportional deformations. NEVER render extra or missing fingers, mutated or fused hands, extra or missing limbs, twisted or broken joints, misaligned or warped eyes, melted facial features, distorted heads, or deformed body silhouettes. Maintain clean, natural, anatomically accurate proportions and crisp line-art faithful to the reference image.\n` +
-        `16. STRICT ANTI-TEXT-LEAKAGE RULE: NEVER draw camera names, bracketed labels, pose descriptions, depth notes, or emotional tone descriptions as visible text on the image. ONLY quoted speech/thought texts (dice "..." / piensa "...") and explicit [Onomatopeya: "..."] sound effects may appear as comic lettering.\n\n` +
+        `16. STRICT ANTI-TEXT-LEAKAGE RULE: NEVER draw camera names, bracketed labels, pose descriptions, depth notes, or emotional tone descriptions as visible text on the image. ONLY quoted speech/thought texts (dice "..." / piensa "...") and explicit [Onomatopeya: "..."] sound effects may appear as comic lettering.\n` +
+        `17. LOCKED ANTI-SYMMETRY COMPOSITION RULE (ZERO FLAT VIDEO-GAME SCENES): NEVER place two characters at equal size from full-body or mid-thigh left vs. right facing the center on the same flat plane. When 2+ characters interact, OBLIGATORILY enforce either (a) Over-the-shoulder foreground occlusion with the second character sharp in focus, (b) Diagonal depth contrast (one much closer/larger vs. one further/smaller opposite), or (c) Tight chest-up/shoulders-up framing focused on micro-expressions.\n` +
+        `18. LOCKED ACTIVE POSE & WEIGHT RULE (NO DROPPED ARMS / NO NEUTRAL POSES): NEVER draw dropped arms or stiff neutral mannequin poses. Every visible character MUST show intentional weight shift, shoulder tilt, torso lean, and specific arm/hand action (or back/shoulder/nape/jawline if back-facing over-the-shoulder).\n` +
+        `19. LOCKED ANATOMICAL EMOTION RULE: Express emotion ONLY through at least 3 concrete physical cues (furrowed brow with hard eye shadow, contracted pupils, clenched jaw, asymmetric/parted mouth with clenched teeth, tense neck tendons, raised shoulders).\n` +
+        `20. LOCKED INTENTIONAL CAMERA ANGLE & DRAMATIC FOCUS RULE: NEVER use a flat straight-on waist-level camera. Always apply a purposeful narrative angle (subtle Dutch angle, low-angle power, high-angle vulnerability, or tight three-quarter framing) and establish ONE unmistakable dramatic focal character whose face/posture concentrates the panel energy.\n\n` +
         `${MASTER_WEBTOON_STYLE_PROMPT}\n\n` +
         `CHARACTER ACTION & DIALOGUE: "${ideaText}"` +
         `${technicalDirectionBlock}\n` +
