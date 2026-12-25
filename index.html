@@ -702,7 +702,8 @@ Tu única función es recibir:
 Tu objetivo es devolver EXCLUSIVAMENTE el prompt final en lenguaje natural claro y directo (sin etiquetas XML, sin JSON, sin markdown, sin asteriscos, sin títulos, sin numeraciones y sin comentarios extra) listo para copiarse y pegarse en un generador de imágenes.
 
 REGLAS INQUEBRANTABLES DE CONSISTENCIA (CERO MUTACIONES):
-1. EXTRACCIÓN FIEL: Analiza cada personaje de forma independiente. Conserva con exactitud su peinado, color de cabello, rasgos faciales, complexión, prendas de ropa, accesorios y paleta de colores original. Está prohibido inventar, quitar, modernizar, reinterpretar o cambiar cualquier prenda o detalle del diseño original.
+0. JERARQUÍA SUPREMA (DESIGN SHEET > TEXTO): Las imágenes Design Sheet adjuntas son la ÚNICA autoridad visual verdadera para rostro, flequillo, peinado, color de cabello, ojos, complexión, prendas, mangas, guantes, medias, calzado, accesorios, asimetrías y vista trasera (útil para personajes DE ESPALDAS en Over-the-Shoulder). Si cualquier texto o suposición contradice los píxeles del Design Sheet adjunto, DESCARTA el texto y describe fielmente lo que ves en la imagen. PROHIBIDO inventar ropa, colores o rasgos que no existan en el Design Sheet.
+1. EXTRACCIÓN FIEL: Analiza cada personaje de forma independiente mirando directamente su Design Sheet numerado (#1, #2, etc.). Conserva con exactitud su peinado, color de cabello, rasgos faciales, complexión, prendas de ropa, accesorios y paleta de colores original. Está prohibido inventar, quitar, modernizar, reinterpretar o cambiar cualquier prenda o detalle del diseño original.
 2. CERO CONTAMINACIÓN CRUZADA (COLOR BLEEDING): Mantén estrictamente aislados los rasgos y colores de cada personaje. Si hay dos o más personajes, ancla cada uno a una zona espacial distinta y plano de profundidad separado para que sus colores, ropas y siluetas no se mezclen.
 3. ESTILO INTACTO: Conserva fielmente el estilo de dibujo de las referencias proporcionadas (Webtoon coreano moderno, línea limpia, sombreado cel shading nítido). No apliques filtros realistas ni alteres el acabado.
 4. FONDO BLANCO PLANO PURO Y LIMPIEZA ABSOLUTA: El fondo debe ser siempre 100% blanco plano puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados de fondo, sin sombras grises en la base, sin sombra de suelo ni de contacto, sin viñeteado y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas.
@@ -990,25 +991,30 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="${titleMsg}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-950/70 text-amber-300 border-amber-500/50 cursor-help">⚠ ${(audit.violations || []).length} regla(s) por revisar</span>`;
     }
 
-    async function repairRenderPromptWithAI(badText, violations, lensRule, charCountRule, aspectRatio, isMulti = false) {
+    async function repairRenderPromptWithAI(badText, violations, lensRule, charCountRule, aspectRatio, isMulti = false, refParts = []) {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       const gazeRepairRule = isMulti
-        ? `OBLIGATORIO PARA 2+ PERSONAJES: Aplica Over-the-Shoulder estricto (personaje en primer plano ocupando un tercio lateral estrictamente DE ESPALDAS con nuca, cabello y hombro, SIN rostro completo; personaje en plano medio opuesto DE FRENTE mirando directamente hacia la nuca del primero, con la mirada cruzando la pantalla). PROHIBIDO mirar a cámara, al espectador o a la nada.`
+        ? `OBLIGATORIO PARA 2+ PERSONAJES: Aplica Over-the-Shoulder estricto (personaje en primer plano ocupando un tercio lateral estrictamente DE ESPALDAS con nuca, cabello y hombro, SIN rostro completo, copiando la vista trasera de su Design Sheet; personaje en plano medio opuesto DE FRENTE mirando directamente hacia la nuca del primero, con la mirada cruzando la pantalla). PROHIBIDO mirar a cámara, al espectador o a la nada.`
         : `Mantén mirada con intención clara dentro del eje narrativo.`;
-      const repairInstruction = `REESCRITURA DE CUMPLIMIENTO ESTRICTO — CORRIGE TODAS ESTAS INFRACCIONES SIN ALTERAR ROPA, CABELLO, ANCLAS NI FONDO BLANCO PLANO #FFFFFF:\n` +
+      const repairInstruction = `REESCRITURA DE CUMPLIMIENTO ESTRICTO — MIRA DIRECTAMENTE LOS DESIGN SHEETS ADJUNTOS (AUTORIDAD VISUAL #1) Y CORRIGE TODAS ESTAS INFRACCIONES SIN INVENTAR NI ALTERAR ROPA, CABELLO, COLORES, ANCLAS NI FONDO BLANCO PLANO #FFFFFF:\n` +
         violations.map(v => `- ${v}`).join('\n') +
         `\n\nCOMPOSICIÓN OBLIGATORIA: ${lensRule}\n` +
         `${gazeRepairRule}\n` +
         `${charCountRule}\n` +
         `RELACIÓN DE ASPECTO: ${aspectRatio}\n\n` +
         `TEXTO A CORREGIR:\n${badText}\n\n` +
-        `INSTRUCCIÓN FINAL: Declara en el primer párrafo un fondo blanco plano puro (#FFFFFF), sin degradados, sin sombras grises en la base ni viñeteado. Sustituye cualquier palabra emocional abstracta prohibida ("tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado", "enojo") por al menos 3 rasgos anatómicos visibles concretos. Mantén brazos/manos/peso corporal explícitos, ángulo narrativo real y deja claro qué personaje y rasgo concentran el foco dramático principal. Devuelve EXCLUSIVAMENTE los párrafos en español natural limpio.`;
+        `INSTRUCCIÓN FINAL: Si el texto a corregir contradice cualquier detalle visible en los Design Sheets adjuntos, corrígelo para que coincida 100% con los píxeles de las imágenes. Declara en el primer párrafo un fondo blanco plano puro (#FFFFFF), sin degradados, sin sombras grises en la base ni viñeteado. Sustituye cualquier palabra emocional abstracta prohibida ("tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado", "enojo") por al menos 3 rasgos anatómicos visibles concretos. Mantén brazos/manos/peso corporal explícitos, ángulo narrativo real y deja claro qué personaje y rasgo concentran el foco dramático principal. Devuelve EXCLUSIVAMENTE los párrafos en español natural limpio.`;
+
+      const repairContentsParts = [
+        ...(Array.isArray(refParts) ? refParts : []),
+        { text: repairInstruction }
+      ];
 
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: repairInstruction }] }],
+          contents: [{ parts: repairContentsParts }],
           systemInstruction: { parts: [{ text: MASTER_RENDER_PROMPT_SYSTEM }] },
           generationConfig: {
             temperature: 0.22,
@@ -1034,32 +1040,41 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       const isMulti = effectiveCharCount >= 2;
       const lensRule = isMulti ? lens.multiCharRule : lens.singleCharRule;
 
-      const parts = [];
-      activeChars.forEach((char) => {
-        if (char.dataUrl && char.dataUrl.includes(',')) {
-          const mimeMatch = char.dataUrl.match(/data:(.*?);/);
-          const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || 'image/png');
-          const base64Data = char.dataUrl.split(',')[1];
-          parts.push({
-            inlineData: {
-              mimeType: mimeType,
-              data: base64Data
-            }
-          });
-        }
+      const refParts = [];
+      let sheetNumber = 0;
+      const sheetIndexLines = [];
 
+      for (const char of activeChars) {
+        const refPart = await prepareDesignSheetRefPart(char);
         const anchorText = (char.anchors || '').trim()
           ? char.anchors.trim()
-          : 'Sin anclas manuales extra (extraer exclusivamente de la imagen de referencia adjunta).';
-        parts.push({
-          text: `PERSONAJE ACTIVO: "${char.name || 'Personaje'}" | Anclas de consistencia inmutables: ${anchorText}`
-        });
-      });
+          : 'Sin anclas manuales extra (extraer exclusivamente de los píxeles del Design Sheet adjunto).';
+
+        if (refPart) {
+          sheetNumber += 1;
+          refParts.push({
+            text: `[DESIGN SHEET #${sheetNumber} — IDENTIDAD VISUAL EXACTA DE "${char.name || 'Personaje'}". OBSERVA TODAS LAS VISTAS (FRENTE, PERFIL, ESPALDA, ROSTRO) Y NO INVENTES NI CAMBIES NINGÚN COLOR, PRENDA NI ACCESORIO]:`
+          });
+          refParts.push({ inlineData: refPart });
+          refParts.push({
+            text: `[ANCLAS INMUTABLES DE "${char.name || 'Personaje'}" (DESIGN SHEET #${sheetNumber})]: ${anchorText}`
+          });
+          sheetIndexLines.push(`- "${char.name || 'Personaje'}" -> DESIGN SHEET #${sheetNumber}`);
+        } else {
+          refParts.push({
+            text: `[PERSONAJE SIN IMAGEN ADJUNTA — "${char.name || 'Personaje'}"]: Anclas de consistencia: ${anchorText}`
+          });
+        }
+      }
+
+      const sheetMapBlock = sheetIndexLines.length > 0
+        ? `\nMAPA EXACTO DE DESIGN SHEETS ADJUNTOS (DESCRIBIR SOLO LO VISIBLE EN CADA HOJA):\n${sheetIndexLines.join('\n')}\n`
+        : '';
 
       const charCountRule = effectiveCharCount === 1
         ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: 1 (${activeChars[0].name || 'Personaje'}). Entrega exactamente 3 párrafos cortos. NO inventes ni agregues un segundo personaje.`
         : effectiveCharCount > 1
-          ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: ${effectiveCharCount}. Entrega exactamente 4 párrafos cortos (o más si hay 3+ personajes) aplicando OBLIGATORIAMENTE Over-the-Shoulder con un personaje estrictamente de espaldas en un tercio lateral (nuca, cabello, hombro, SIN rostro completo) y el otro de frente en el plano medio opuesto mirando directamente hacia la nuca del primero.`
+          ? `CANTIDAD EXACTA DE PERSONAJES ACTIVOS: ${effectiveCharCount}. Entrega exactamente 4 párrafos cortos (o más si hay 3+ personajes) aplicando OBLIGATORIAMENTE Over-the-Shoulder con un personaje estrictamente de espaldas en un tercio lateral (nuca, cabello, hombro fieles a la vista trasera de su Design Sheet, SIN rostro completo) y el otro de frente en el plano medio opuesto mirando directamente hacia la nuca del primero.`
           : `No se adjuntaron personajes de la Bóveda: extrae únicamente los personajes mencionados explícitamente en la idea cruda de la escena; si hay 2 personajes aplica obligatoriamente Over-the-Shoulder y eje de mirada conectado.`;
 
       const extraHintBlock = (rpd.extraHint || '').trim()
@@ -1067,23 +1082,25 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         : '';
 
       const regenerateBlock = previousText
-        ? `\nPROPUESTA ANTERIOR A EVITAR (genera una perspectiva, postura de brazos/peso y microexpresión física claramente distintas sin cambiar ropa ni identidad, manteniendo el OTS y el eje de mirada conectado si hay 2+ personajes):\n"${previousText.slice(0, 500)}"\n`
+        ? `\nPROPUESTA ANTERIOR A EVITAR (genera una perspectiva, postura de brazos/peso y microexpresión física claramente distintas sin cambiar ropa ni identidad de los Design Sheets, manteniendo el OTS y el eje de mirada conectado si hay 2+ personajes):\n"${previousText.slice(0, 500)}"\n`
         : '';
 
       const promptBody = `Redacta UN prompt final en lenguaje natural listo para renderizar con estas especificaciones:\n` +
+        sheetMapBlock +
         `- RELACIÓN DE ASPECTO: ${scene.aspectRatio}\n` +
         `- REFERENCIA DE TOMA BASE (adáptala SIEMPRE para cumplir el OTS en escenas de 2+ personajes, ángulo narrativo y jamás usar cámara frontal recta a la altura de la cintura): ${selectedCam.label} (${selectedCam.value})\n` +
         `- ${charCountRule}\n` +
         `- IDEA CRUDA DE LA ESCENA: "${rawIdea}"\n` +
         `${extraHintBlock}` +
         `- COMPOSICIÓN OBLIGATORIA (${lens.label}): ${lensRule}\n` +
+        `- PRIORIDAD DESIGN SHEET: Describe cada cabello, color, prenda, manga, guante, accesorio y vista trasera fielmente según lo que ves en su Design Sheet numerado. Prohibido inventar detalles ajenos.\n` +
         `- FONDO BLANCO PLANO OBLIGATORIO: En el párrafo 1 escribe explícitamente que el fondo es blanco plano puro (#FFFFFF), sin degradados, sin sombras grises en la base ni viñeteado.\n` +
         `- LISTA NEGRA LÉXICA: NO escribas en ninguna parte las palabras "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" ni "enojo" (solo se permite "tensión dental" o "tensión muscular"). Traduce toda emoción en al menos 3 rasgos anatómicos visibles.\n` +
         `- CHECKLIST FINAL OBLIGATORIO: (a) cero simetría de videojuego y cero mirada a cámara/espectador/a la nada, (b) en 2+ personajes: Over-the-Shoulder obligatorio con personaje A de espaldas en un tercio lateral (nuca/cabello/hombro) y personaje B de frente mirando directamente hacia la nuca de A cruzando la pantalla, (c) acción exacta de brazos/manos/peso corporal en cada personaje visible, (d) mínimo 3 rasgos anatómicos visibles en cada rostro visible, (e) ángulo con intención narrativa, (f) foco dramático explícito, (g) fondo blanco plano puro #FFFFFF sin degradados, sin sombras grises en la base ni viñeteado.\n` +
         `${regenerateBlock}` +
         `\nDevuelve EXCLUSIVAMENTE los párrafos en español natural limpio (sin XML, sin JSON, sin markdown y sin comentarios extra).`;
 
-      parts.push({ text: promptBody });
+      const parts = [...refParts, { text: promptBody }];
 
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       const response = await fetch(apiUrl, {
@@ -1112,7 +1129,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       let audit = auditRenderPromptRules(cleanText, effectiveCharCount);
       if (!audit.passed) {
         try {
-          const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti);
+          const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti, refParts);
           if (repairedText) {
             const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount);
             if (reAudit.violations.length <= audit.violations.length) {
@@ -1229,7 +1246,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       }
     }
 
-    function buildRenderPromptDirect(naturalPromptText, activeChars, variationNumber, aspectRatio) {
+    function buildRenderPromptDirect(naturalPromptText, activeChars, variationNumber, aspectRatio, refMapText = '') {
       const activeNames = activeChars.map(c => `"${c.name || 'elemento'}"`).join(', ');
       const anchorNotes = activeChars
         .filter(c => (c.anchors || '').trim())
@@ -1240,24 +1257,34 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         ? `\nINMUTABLE CHARACTER CONSISTENCY ANCHORS (ZERO MUTATION):\n${anchorNotes}\n`
         : '';
 
-      const variationCue = variationNumber === 2
-        ? `VARIATION PASS #2: Compose a subtle alternative dynamic camera angle nuance while keeping the exact same connected eye-line axis, back-facing over-the-shoulder foreground blocking (when 2+ characters), active arm/hand/weight pose, flat pure #FFFFFF background with zero base shadows or vignette, and identical character outfits/colors.`
-        : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene description, eye-line axis, and over-the-shoulder depth hierarchy below.`;
+      const refMappingBlock = refMapText
+        ? `\nMANDATORY CHARACTER -> DESIGN SHEET MAPPING:\n${refMapText}\n`
+        : '';
 
-      return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (LOCKED EYE-LINE, OTS DUEL, FLAT #FFFFFF & ZERO-MUTATION):\n` +
-        `1. PRIMARY IDENTITY AUTHORITY: Attached Vault reference images and their XML blueprints are the 100% absolute source of truth for faces, hair, colors, clothing, footwear, left/right asymmetry, and exact art style.\n` +
-        `2. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette in their assigned depth plane.\n` +
-        `3. ABSOLUTE FLAT PURE WHITE BACKGROUND (#FFFFFF): Flat solid seamless pure white background ONLY. STRICTLY FORBIDDEN: scenery, rooms, floor lines, textures, background gradients, grey bottom/base drop shadows, ground/contact shadows, corner vignetting, or tinted ambient lighting.\n` +
-        `4. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
-        `5. LOCKED EYE-LINE & OVER-THE-SHOULDER DUEL COMPOSITION (NO POSTER GAZE — MANDATORY):\n` +
+      const variationCue = variationNumber === 2
+        ? `VARIATION PASS #2: Compose a subtle alternative dynamic camera angle nuance while keeping the exact same connected eye-line axis, back-facing over-the-shoulder foreground blocking (when 2+ characters), active arm/hand/weight pose, flat pure #FFFFFF background with zero base shadows or vignette, and identical character faces/hair/outfits/colors copied from the attached Design Sheet image(s).`
+        : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene direction below while copying EVERY character identity pixel-for-pixel from the attached Design Sheet image(s).`;
+
+      return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (SUPREME DESIGN-SHEET AUTHORITY, LOCKED EYE-LINE, OTS DUEL, FLAT #FFFFFF):\n` +
+        `0. SUPREME PRIORITY HIERARCHY (DESIGN SHEET IMAGES > TEXT — NEVER VIOLATE):\n` +
+        `   - The attached Design Sheet image(s) above are the 100% SUPREME VISUAL AUTHORITY for face shape, eyes, eyebrows, nose, mouth, hair cut, bangs, hair length, exact colors, skin tone, clothing pieces, patterns, sleeves, gloves, legwear, footwear, belts, accessories, body proportions, left/right asymmetry, and exact art style.\n` +
+        `   - If ANY sentence in the text prompt below conflicts with, omits, simplifies, or alters ANY visual detail present in the attached Design Sheet image(s), IGNORE THE CONFLICTING TEXT AND COPY THE DESIGN SHEET PIXEL-FOR-PIXEL.\n` +
+        `   - When drawing a character strictly FROM BEHIND in an Over-the-Shoulder shot, COPY the exact back of their hair, nape, collar, jacket/shirt back, straps, or markings from the BACK VIEW on that character's Design Sheet.\n` +
+        `   - Use the text prompt below strictly for CAMERA FRAMING, DEPTH, EYE-LINE, POSE, AND FACIAL EXPRESSION — NEVER to redesign the characters.\n` +
+        refMappingBlock +
+        `1. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette matching ONLY their own assigned Design Sheet.\n` +
+        `2. ABSOLUTE FLAT PURE WHITE BACKGROUND (#FFFFFF): Flat solid seamless pure white background ONLY. STRICTLY FORBIDDEN: scenery, rooms, floor lines, textures, background gradients, grey bottom/base drop shadows, ground/contact shadows, corner vignetting, or tinted ambient lighting.\n` +
+        `3. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
+        `4. LOCKED EYE-LINE & OVER-THE-SHOULDER DUEL COMPOSITION (NO POSTER GAZE — MANDATORY):\n` +
         `   - STRICTLY FORBIDDEN: looking at the camera/viewer or staring blankly into nothingness, movie-poster layout (foreground character facing viewer while another stands behind), video-game symmetry (equal-size left vs. right standing flat), waist-level straight-on camera, dropped arms, or neutral mannequin poses.\n` +
         `   - MANDATORY FOR 2+ CHARACTERS (DEFAULT DUEL FRAMING): Over-the-shoulder (OTS) composition with connected eye-line axis — Character A occupies one lateral third in the foreground strictly FROM BEHIND (showing nape, hair, and shoulder only, NO full face); Character B stands in the opposite midground FACING toward Character A with gaze crossing the frame directly onto Character A's nape.\n` +
         `   - MANDATORY ACTING: intentional narrative camera angle (subtle Dutch tilt, low-angle power, high-angle vulnerability, or tight three-quarter angle), explicit active arm/hand/weight placement, visible anatomical micro-expressions, and a single unmistakable dramatic focal character.\n` +
-        `6. NO DESIGN SHEETS & ZERO DEFORMATIONS: Never render turnarounds, model sheets, or duplicate copies of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
-        `7. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
+        `5. NO DESIGN SHEETS IN OUTPUT & ZERO DEFORMATIONS: Study the attached Design Sheets as reference ONLY — NEVER output a turnaround, model sheet, reference grid, or duplicate copy of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
+        `6. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
         anchorsBlock +
         `\n${MASTER_WEBTOON_STYLE_PROMPT}\n\n` +
-        `SCENE RENDER PROMPT (FOLLOW EXACTLY):\n${naturalPromptText.trim()}\n\n` +
+        `SCENE DIRECTION PROMPT (APPLY POSE/CAMERA/EXPRESSION ONLY — DO NOT OVERRIDE DESIGN SHEETS):\n${naturalPromptText.trim()}\n\n` +
+        `${refMappingBlock ? `FINAL PIXEL-LOCK REMINDER BEFORE RENDERING:${refMappingBlock}Copy every character's exact face, hair, outfit, accessories, colors, and left/right asymmetry straight from their attached Design Sheet image(s). NEVER invent characters from text alone.\n\n` : ''}` +
         `${variationCue}`;
     }
 
@@ -2291,6 +2318,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           revokeObjectUrlSafe(char.hdUrl);
         }
         const optUrls = await createVaultOptimizedUrls(e.target.result);
+        invalidateCharRefCache(char);
         char.dataUrl = e.target.result;
         char.thumbUrl = optUrls.thumbUrl;
         char.hdUrl = optUrls.hdUrl;
@@ -3924,15 +3952,162 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       `;
     }
 
+    function invalidateCharRefCache(char) {
+      if (!char) return;
+      char._cachedRefKey = null;
+      char._cachedRefPart = null;
+    }
+
+    function hasCustomXmlProfile(char) {
+      if (!char || !char.xmlProfile) return false;
+      const xml = String(char.xmlProfile).trim();
+      if (!xml) return false;
+      if (xml.includes('<strict_garment_inventory>')) return true;
+      const defaultXml = generateDefaultXml(char.id, char.name).trim();
+      return xml !== defaultXml;
+    }
+
+    function prepareDesignSheetRefPart(char, maxDim = 1536, quality = 0.93) {
+      return new Promise((resolve) => {
+        if (!char || !char.dataUrl || !char.dataUrl.includes(',')) {
+          resolve(null);
+          return;
+        }
+
+        const cacheKey = `${maxDim}:${quality}:${char.dataUrl.length}:${char.dataUrl.slice(0, 48)}:${char.dataUrl.slice(-32)}`;
+        if (char._cachedRefPart && char._cachedRefKey === cacheKey) {
+          resolve(char._cachedRefPart);
+          return;
+        }
+
+        const fallbackFromDataUrl = () => {
+          const mimeMatch = char.dataUrl.match(/data:(.*?);/);
+          const rawMime = (mimeMatch ? mimeMatch[1] : (char.mimeType || 'image/png')).toLowerCase();
+          const safeMime = (rawMime === 'image/png' || rawMime === 'image/jpeg' || rawMime === 'image/webp') ? rawMime : 'image/png';
+          const base64Data = char.dataUrl.split(',')[1];
+          if (!base64Data || base64Data.length < 100) return null;
+          const part = { mimeType: safeMime, data: base64Data };
+          char._cachedRefKey = cacheKey;
+          char._cachedRefPart = part;
+          return part;
+        };
+
+        const img = new Image();
+        img.onload = function() {
+          try {
+            let width = img.naturalWidth || img.width;
+            let height = img.naturalHeight || img.height;
+            if (!width || !height) {
+              resolve(fallbackFromDataUrl());
+              return;
+            }
+            if (width > maxDim || height > maxDim) {
+              const ratio = Math.min(maxDim / width, maxDim / height);
+              width = Math.max(1, Math.round(width * ratio));
+              height = Math.max(1, Math.round(height * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+            canvas.width = 0;
+            canvas.height = 0;
+            const base64Data = jpegDataUrl.includes(',') ? jpegDataUrl.split(',')[1] : '';
+            if (!base64Data || base64Data.length < 100) {
+              resolve(fallbackFromDataUrl());
+              return;
+            }
+
+            const refPart = {
+              mimeType: 'image/jpeg',
+              data: base64Data
+            };
+            char._cachedRefKey = cacheKey;
+            char._cachedRefPart = refPart;
+            resolve(refPart);
+          } catch (err) {
+            console.warn(`[Design Sheet] Fallback directo para "${char.name}":`, err);
+            resolve(fallbackFromDataUrl());
+          }
+        };
+        img.onerror = function() {
+          resolve(fallbackFromDataUrl());
+        };
+        img.src = char.dataUrl;
+      });
+    }
+
+    async function buildVerifiedReferencePayloadAsync(activeChars) {
+      const payloadParts = [];
+      const refMapLines = [];
+      const missingNames = [];
+      let attachedCount = 0;
+
+      for (const char of activeChars) {
+        const refPart = await prepareDesignSheetRefPart(char);
+        const charName = char.name || 'Personaje';
+
+        if (refPart) {
+          attachedCount += 1;
+          payloadParts.push({
+            text: `[ATTACHED DESIGN SHEET #${attachedCount} — SUPREME PIXEL-PERFECT VISUAL REFERENCE FOR "${charName}"]:\nStudy ALL views inside this image (front, side, back, close-ups, expressions) as ONE single character. COPY exact face geometry, eyes, bangs, hair shape & color, skin tone, clothing pieces, sleeves, gloves, legwear, footwear, belts, accessories, left/right asymmetry, and back-view details directly from this image. Do NOT redesign or substitute anything.`
+          });
+          payloadParts.push({ inlineData: refPart });
+
+          const anchorText = (char.anchors || '').trim();
+          if (anchorText) {
+            payloadParts.push({
+              text: `[REINFORCING ANCHORS FOR "${charName}" (DESIGN SHEET #${attachedCount})]: ${anchorText}`
+            });
+          }
+
+          if (hasCustomXmlProfile(char)) {
+            payloadParts.push({
+              text: `[ANALYZED XML BLUEPRINT FOR "${charName}" (SUBORDINATE TO DESIGN SHEET #${attachedCount})]:\n${char.xmlProfile}`
+            });
+          }
+
+          refMapLines.push(`- "${charName}" -> ATTACHED DESIGN SHEET #${attachedCount} (COPY 100% PIXEL-FOR-PIXEL; IMAGE OVERRIDES TEXT)`);
+        } else {
+          missingNames.push(charName);
+          const anchorBlock = (char.anchors || '').trim()
+            ? `\n[TEXT-ONLY ANCHORS FOR "${charName}"]: ${char.anchors.trim()}`
+            : '';
+          payloadParts.push({
+            text: `[CHARACTER "${charName}" — NO DESIGN SHEET IMAGE ATTACHED]:${anchorBlock}\n${hasCustomXmlProfile(char) ? char.xmlProfile : ''}`
+          });
+        }
+      }
+
+      return {
+        payloadParts: payloadParts,
+        attachedCount: attachedCount,
+        missingNames: missingNames,
+        refMapText: refMapLines.join('\n')
+      };
+    }
+
     function buildCharacterMultimodalPayload(activeChars) {
       const payloadParts = [];
+      let sheetIdx = 0;
 
       activeChars.forEach((char) => {
         if (char.dataUrl && char.dataUrl.includes(',')) {
+          sheetIdx += 1;
           const mimeMatch = char.dataUrl.match(/data:(.*?);/);
           const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
           const base64Data = char.dataUrl.split(',')[1];
 
+          payloadParts.push({
+            text: `[ATTACHED DESIGN SHEET #${sheetIdx} — SUPREME PIXEL-PERFECT VISUAL REFERENCE FOR "${char.name || 'Personaje'}"]:`
+          });
           payloadParts.push({
             inlineData: {
               mimeType: mimeType,
@@ -3942,25 +4117,29 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         }
 
         const anchorBlock = (char.anchors || '').trim()
-          ? `\n[FIXED CONSISTENCY ANCHORS FOR "${char.name}" — MUST NEVER MUTATE]:\n${char.anchors.trim()}`
+          ? `\n[FIXED CONSISTENCY ANCHORS FOR "${char.name}"]:\n${char.anchors.trim()}`
           : '';
-
-        payloadParts.push({
-          text: `[CHARACTER XML BLUEPRINT DATA FOR "${char.name}"]:\n${char.xmlProfile || generateDefaultXml(char.id, char.name)}${anchorBlock}`
-        });
+        if (anchorBlock || hasCustomXmlProfile(char)) {
+          payloadParts.push({
+            text: `${anchorBlock}${hasCustomXmlProfile(char) ? `\n${char.xmlProfile}` : ''}`
+          });
+        }
       });
 
       return payloadParts;
     }
 
-    const MASTER_WEBTOON_STYLE_PROMPT = `[MASTER STYLE STANDARD — MODERN ANIME WEBTOON CLEAN CEL]:\n` +
-      `- LINEART ARCHITECTURE: Crisp, smooth, clean vector-quality 2D linework with closed contours and subtly tapered line endings. Use a consistent medium-fine outer contour weight around silhouettes and noticeably finer, delicate interior lines for facial features, eyelids, hair divisions, collarbone, hands, and cloth folds. Tint lineart slightly to harmonize cleanly with each local fill color (e.g., deep dark brown/warm charcoal on skin and warm tones, dark slate/charcoal on cool/dark fabrics) keeping identical stroke smoothness and cleanliness across every character.\n` +
-      `- CLEAN CEL-SHADING SYSTEM: Clean solid base color fills sampled strictly 1:1 from each character's own reference image, paired with a disciplined 2-tone clean cel shadow layer. Keep shadow edges crisp and legible with selective subtle smooth gradient falloff solely on curved skin, cheeks, and rounded hair volume. Keep specular highlights clean, crisp, and restrained on irises, hair crown ribbons, and lips.\n` +
-      `- DETAIL ECONOMY & COHESION: Group hair into clean sculpted ribbon clusters with tidy tapered tips. Draw fabric folds cleanly and sparingly so garments look smooth, tailored, and modern. Render anatomy, eyes, hands, and clothing across all active characters (solo or grouped together) with identical stroke weight, cel-shadow hardness, highlight polish, and detail density as one cohesive modern anime webtoon studio pass.\n` +
-      `- IDENTITY BOUNDARY: Apply this block purely as the technical drawing, lineart, and cel-shading standard. Each character's own hair color, skin tone, face geometry, masculinity/femininity, eye shape, eyebrow thickness, blush presence, seams, and accessories remain 100% exclusive to that character's own reference image and XML blueprint.`;
+    const MASTER_WEBTOON_STYLE_PROMPT = `[SUBORDINATE STYLE POLISH STANDARD — NEVER OVERRIDE ATTACHED DESIGN SHEETS]:\n` +
+      `- DESIGN SHEET FIRST: If attached Design Sheet images exist, match THEIR exact lineart weight, eye style, face geometry, body proportions, hair rendering, and shading technique FIRST. Use the notes below purely to keep rendering crisp and cohesive across characters.\n` +
+      `- LINEART & SHADING POLISH: Smooth, clean closed 2D linework with disciplined cel shadows and crisp readable edges harmonized with each character's own 1:1 sampled reference colors. Keep hair clusters tidy and fabric folds clean.\n` +
+      `- IDENTITY BOUNDARY: NEVER replace, simplify, or homogenize any character's face, eye shape, eyebrow thickness, hair silhouette, skin tone, seams, asymmetry, or accessories away from their own attached Design Sheet image.`;
 
-    function buildStrictPrompt(ideaText, selectedCamera, activeChars, variationNumber, aspectRatio, directorFields = null) {
+    function buildStrictPrompt(ideaText, selectedCamera, activeChars, variationNumber, aspectRatio, directorFields = null, refMapText = '') {
       const activeNames = activeChars.map(c => `"${c.name || 'elemento'}"`).join(', ');
+      const refMappingHeader = refMapText
+        ? `0. SUPREME PRIORITY HIERARCHY (DESIGN SHEET IMAGES > TEXT — NEVER VIOLATE): If ANY text description below conflicts with, omits, or alters ANY visual detail visible in the attached Design Sheet image(s), IGNORE the conflicting text and COPY the Design Sheet pixel-for-pixel (including BACK VIEW for Over-the-Shoulder shots).\n` +
+          `MANDATORY CHARACTER -> DESIGN SHEET MAPPING:\n${refMapText}\n\n`
+        : '';
 
       const actingDirections = [];
       if (directorFields) {
@@ -3989,7 +4168,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         ? `VARIATION PASS #2: Compose a distinct dynamic pose nuance and framing angle variation while strictly obeying the requested camera framing, exact character designs, and pure white background.`
         : `VARIATION PASS #1: Primary canonical framing and clean composition.`;
 
-      return `CRITICAL MANDATORY RULES (STRICT COMPLIANCE REQUIRED):\n` +
+      return refMappingHeader + `CRITICAL MANDATORY RULES (STRICT COMPLIANCE REQUIRED):\n` +
         `1. ABSOLUTE CHROMATIC COLOR LOCK 1:1 RULE: Every single color (hair, skin, eyes, clothes, shadows, highlights) MUST be sampled directly and identically from the attached reference image. NO color mutations, NO hue shifts, NO saturation changes across render passes or regenerations.\n` +
         `2. ABSOLUTE LATERAL ASYMMETRY & CHIRALITY LOCK: Respect LEFT vs RIGHT anatomical orientation with 100% precision. NEVER mirror, flip, or duplicate unilateral features. If a modification, prosthetic arm, glove, scar, or dyed hair streak is present on the RIGHT side only, render it ONLY on the RIGHT side. The LEFT side MUST remain unmodified as shown in the reference image. Do NOT copy right-side traits to the left side or vice-versa.\n` +
         `3. ABSOLUTE ZERO CLOTHING / ACCESSORY MUTATION RULE: Maintain 100% exact garment fidelity from reference image and XML blueprint. NEVER add unrequested clothing or accessories (e.g. DO NOT add gloves to bare hands). NEVER remove existing clothing (e.g. DO NOT remove shoes, boots, socks, stockings, or gloves if worn in reference image). Preserve exact footwear type (boots stay boots, sneakers stay sneakers, heels stay heels).\n` +
@@ -4051,17 +4230,18 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const selectedSize = normalizeImageSize(scene.imageSize || state.globalImageSize);
       const promptDisplayLabel = usingRenderPrompt ? activeRenderPrompt : scene.prompt;
 
-      showToast(
-        scene.continuitySource
-          ? `Analizando continuidad forense y generando 2 variaciones en ${selectedSize} para ${scene.title}...`
-          : usingRenderPrompt
-            ? `Generando 2 variaciones con Prompt de Render #${(rpd.activeIndex ?? 0) + 1} en ${selectedSize}...`
-            : `Generando 2 variaciones en ${selectedSize} nativo para ${scene.title}...`,
-        'info'
-      );
-
       try {
-        const payloadParts = buildCharacterMultimodalPayload(activeCharsForScene);
+        const refBundle = await buildVerifiedReferencePayloadAsync(activeCharsForScene);
+        const payloadParts = refBundle.payloadParts;
+
+        if (refBundle.missingNames.length > 0 && refBundle.attachedCount > 0) {
+          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) bloqueados · Aviso: sin imagen para ${refBundle.missingNames.join(', ')}`, 'info');
+        } else if (refBundle.attachedCount > 0) {
+          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) inyectados como prioridad #1 · Generando en ${selectedSize}...`, 'info');
+        } else {
+          showToast(`Generando en ${selectedSize} sin Design Sheet (solo texto) para ${scene.title}...`, 'info');
+        }
+
         let continuationParts = [];
         if (scene.continuitySource) {
           const forensicXml = await analyzePreviousImageForContinuity(scene.continuitySource, activeCharsForScene);
@@ -4069,11 +4249,11 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         }
 
         const prompt1 = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 1, selectedRatio)
-          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 1, selectedRatio, scene.directorFields);
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 1, selectedRatio, refBundle.refMapText)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 1, selectedRatio, scene.directorFields, refBundle.refMapText);
         const prompt2 = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 2, selectedRatio)
-          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 2, selectedRatio, scene.directorFields);
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 2, selectedRatio, refBundle.refMapText)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 2, selectedRatio, scene.directorFields, refBundle.refMapText);
 
         const [res1, res2] = await Promise.all([
           fetchGeminiImage(payloadParts, prompt1, selectedRatio, selectedSize, continuationParts),
@@ -4142,7 +4322,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       showToast(`Rehaciendo variación #${varIndex + 1} de ${scene.title} en ${selectedSize} nativo...`, 'info');
 
       try {
-        const payloadParts = buildCharacterMultimodalPayload(activeCharsForScene);
+        const refBundle = await buildVerifiedReferencePayloadAsync(activeCharsForScene);
+        const payloadParts = refBundle.payloadParts;
+        if (refBundle.attachedCount > 0) {
+          showToast(`🔒 Rehaciendo con ${refBundle.attachedCount} Design Sheet(s) bloqueados en ${selectedSize}...`, 'info');
+        }
+
         let continuationParts = [];
         if (scene.continuitySource) {
           const forensicXml = await analyzePreviousImageForContinuity(scene.continuitySource, activeCharsForScene);
@@ -4150,8 +4335,8 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         }
 
         const freshPrompt = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, varIndex + 1, selectedRatio)
-          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, varIndex + 1, selectedRatio, scene.directorFields);
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, varIndex + 1, selectedRatio, refBundle.refMapText)
+          : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, varIndex + 1, selectedRatio, scene.directorFields, refBundle.refMapText);
 
         const newImageDataUrl = await fetchGeminiImage(payloadParts, freshPrompt, selectedRatio, selectedSize, continuationParts);
 
