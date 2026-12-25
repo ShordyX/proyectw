@@ -918,7 +918,7 @@
                 </div>
             </section>
 
-            <!-- SECCIÓN 2B: COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (SOLO TEXTO • FONDO BLANCO) -->
+            <!-- SECCIÓN 2B: COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (BLUEPRINT GEOMÉTRICO + MANIQUÍ 3D OPCIONAL • FONDO BLANCO) -->
             <section id="poseRefCopyCard" class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 mb-4 border-b border-white/10">
                     <div class="flex items-center gap-3 min-w-0">
@@ -930,24 +930,32 @@
                         </div>
                         <div class="min-w-0">
                             <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
-                                <span>2B. Copia de Cámara, Pose y Expresión</span>
+                                <span>2B. Copia Exacta de Cámara, Pose y Expresión</span>
                                 <span id="poseRefStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Inactivo • Opcional</span>
                             </h2>
-                            <p class="text-xs text-zinc-400 mt-0.5">Sube cualquier anime o foto: la IA extrae <strong>solo</strong> cámara, pose y gesto facial a texto PG-13 (la imagen jamás se envía al generador) manteniendo tu personaje y fondo blanco.</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">Extrae un <strong>plano geométrico exacto en coordenadas de pantalla</strong> (cámara, recorte, ángulos, curva S, brazos izquierdo/derecho en pantalla y gesto facial). Jamás copia identidad, ropa, estilo ni fondo.</p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2 flex-wrap shrink-0">
-                        <label for="poseRefWhiteBgCheck" title="Mantiene el fondo blanco puro de estudio aunque la imagen subida tenga otro escenario" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-blue-400/40 transition-all">
+                        <label for="poseRefWhiteBgCheck" title="Mantiene el fondo blanco puro de estudio aunque la imagen subida tenga otro escenario" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 hover:border-blue-400/40 transition-all">
                             <input type="checkbox" id="poseRefWhiteBgCheck" checked class="accent-blue-400 rounded">
-                            <span class="text-[11px] font-medium text-zinc-200">Fondo blanco puro</span>
+                            <span class="text-[11px] font-medium text-zinc-200">Fondo blanco</span>
                         </label>
-                        <label for="poseRefAutoAnalyzeCheck" title="Analiza y llena automáticamente el prompt apenas subas una imagen" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-blue-400/40 transition-all">
+                        <label for="poseRefKeepPropCheck" title="Si está desactivado, mantiene solo la posición exacta de la mano sin copiar latas, vasos ni objetos de la imagen de referencia" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 hover:border-blue-400/40 transition-all">
+                            <input type="checkbox" id="poseRefKeepPropCheck" class="accent-blue-400 rounded">
+                            <span class="text-[11px] font-medium text-zinc-200">Copiar objeto de mano</span>
+                        </label>
+                        <label for="poseRefMannequinToggle" title="Opcional: genera una plantilla anónima de maniquí gris liso sin rostro/ropa para clavar 1:1 la cámara, recorte, inclinación y curva S (con respaldo automático a solo texto si la API lo filtra)" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 hover:border-violet-400/40 transition-all">
+                            <input type="checkbox" id="poseRefMannequinToggle" class="accent-violet-400 rounded">
+                            <span class="text-[11px] font-medium text-violet-200">Guía Maniquí 3D</span>
+                        </label>
+                        <label for="poseRefAutoAnalyzeCheck" title="Analiza y llena automáticamente el prompt apenas subas una imagen" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 hover:border-blue-400/40 transition-all">
                             <input type="checkbox" id="poseRefAutoAnalyzeCheck" checked class="accent-blue-400 rounded">
                             <span class="text-[11px] font-medium text-zinc-200">Auto-analizar</span>
                         </label>
-                        <label for="poseRefActiveToggle" title="Inyecta la descripción de cámara, pose y expresión al generar sin tocar el flujo normal cuando está apagado" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-emerald-400/40 transition-all">
-                            <span class="text-[11px] font-medium text-emerald-200">Aplicar al generar</span>
+                        <label for="poseRefActiveToggle" title="Inyecta el blueprint exacto al generar sin tocar el flujo normal cuando está apagado" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-emerald-400/40 transition-all">
+                            <span class="text-[11px] font-medium text-emerald-200">Aplicar</span>
                             <span class="relative inline-flex items-center">
                                 <input type="checkbox" id="poseRefActiveToggle" class="sr-only peer">
                                 <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-emerald-500/80 peer-checked:border-emerald-300/60 transition-all"></span>
@@ -969,27 +977,37 @@
                     </div>
                     <div class="text-center sm:text-left">
                         <p class="text-sm font-medium text-zinc-200">Arrastra o haz clic para subir una imagen de pose/cámara (anime, 3D o foto)</p>
-                        <p class="text-xs text-zinc-400 mt-0.5">Solo lectura por visión → genera texto descriptivo limpio sin copiar identidad, ropa, estilo ni fondo de la imagen subida.</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Solo lectura por visión → mapa exacto de cámara, recorte, ángulos, brazos y expresión facial sobre fondo blanco.</p>
                     </div>
                 </div>
 
-                <!-- Panel Activo con Miniatura + Campos Editables -->
+                <!-- Panel Activo con Miniatura + Maniquí Opcional + Blueprint Editable -->
                 <div id="poseRefWorkspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <!-- Vista Previa + Controles de Imagen -->
+                    <!-- Vista Previa + Maniquí 3D Anónimo + Botones -->
                     <div class="lg:col-span-3 flex flex-col gap-2.5">
-                        <div class="aero-subpanel-f1 relative rounded-xl overflow-hidden aspect-[3/4] max-h-[300px] w-full flex items-center justify-center bg-zinc-950/70">
+                        <div class="aero-subpanel-f1 relative rounded-xl overflow-hidden aspect-[3/4] max-h-[260px] w-full flex items-center justify-center bg-zinc-950/70">
                             <img id="poseRefPreviewImg" src="" alt="Referencia de pose y cámara" class="w-full h-full object-contain cursor-zoom-in">
                             <span class="aero-glass-bar-f1 absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-mono text-blue-200">SOLO LECTURA IA</span>
                             <button id="poseRefReplaceBtn" type="button" title="Cambiar imagen" class="aero-glass-bar-f1 absolute bottom-2 right-2 px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-100 hover:text-white transition-all">
                                 Cambiar
                             </button>
                         </div>
+
+                        <!-- Vista previa del Maniquí 3D Gris Anónimo (opcional) -->
+                        <div id="poseRefMannequinCard" class="hidden aero-subpanel-f1 relative rounded-xl overflow-hidden aspect-[3/4] max-h-[200px] w-full flex items-center justify-center bg-white">
+                            <img id="poseRefMannequinImg" src="" alt="Guía Maniquí 3D anónimo" class="w-full h-full object-contain cursor-zoom-in">
+                            <span id="poseRefMannequinBadge" class="aero-glass-bar-f1 absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[9px] font-mono text-violet-200">MANIQUÍ 3D ANÓNIMO</span>
+                        </div>
+
                         <p id="poseRefFileName" class="text-[11px] font-mono text-zinc-400 truncate text-center"></p>
                         <button id="poseRefApplyRatioBtn" type="button" class="hidden aero-btn-f1 w-full py-1.5 px-2.5 rounded-lg text-[11px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">
                             Usar formato sugerido
                         </button>
                         <button id="poseRefAnalyzeBtn" type="button" class="aero-btn-primary-f1 w-full py-2 px-3 rounded-xl text-xs font-semibold text-white transition-all active:scale-95 disabled:opacity-50">
-                            Analizar y Llenar Prompt
+                            Analizar Exacto y Llenar
+                        </button>
+                        <button id="poseRefGenMannequinBtn" type="button" class="aero-btn-f1 w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-violet-200 hover:text-white transition-all active:scale-95 disabled:opacity-50">
+                            Generar Maniquí 3D (1:1)
                         </button>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button id="poseRefCopyBtn" type="button" class="aero-btn-f1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-zinc-200 hover:text-white transition-all active:scale-95">
@@ -1001,49 +1019,57 @@
                         </div>
                     </div>
 
-                    <!-- Desglose Editable de Cámara, Pose, Expresión y Prompt Final -->
+                    <!-- Desglose Geométrico Editable -->
                     <div class="lg:col-span-9 flex flex-col gap-3">
                         <div id="poseRefLoadingBar" class="hidden aero-subpanel-f1 rounded-xl px-3.5 py-2.5 border-blue-400/35 bg-blue-950/20 flex items-center gap-2.5 text-xs text-blue-200">
                             <span class="w-3.5 h-3.5 rounded-full border-2 border-blue-300 border-t-transparent animate-spin shrink-0"></span>
-                            <span id="poseRefLoadingText">Analizando ángulo de cámara, pose exacta y gestos faciales (sin copiar identidad ni fondo)...</span>
+                            <span id="poseRefLoadingText">Extrayendo mapa geométrico de cámara, pose exacta y micro-gestos faciales...</span>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
                                 <label for="poseRefCameraInput" class="text-[11px] font-semibold text-blue-200 flex items-center justify-between">
-                                    <span>Cámara / Ángulo / Encuadre</span>
-                                    <span class="text-[10px] font-mono text-zinc-400">Óptica y plano</span>
+                                    <span>Cámara / Ángulos / Límites de Recorte</span>
+                                    <span class="text-[10px] font-mono text-zinc-400">Pitch, Yaw, Bordes</span>
                                 </label>
-                                <textarea id="poseRefCameraInput" rows="2" placeholder="Ej: Contrapicado ligero en ángulo 3/4, plano americano desde muslos, inclinación sutil de horizonte..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+                                <textarea id="poseRefCameraInput" rows="3" placeholder="Ej: Contrapicado ligero (-10°), giro 3/4 hacia la derecha (+35°), borde superior corta el brazo elevado, borde inferior corta a mitad alta de muslos..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
                             </div>
 
                             <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
                                 <label for="poseRefExpressionInput" class="text-[11px] font-semibold text-blue-200 flex items-center justify-between">
-                                    <span>Expresión y Gestos Faciales</span>
-                                    <span class="text-[10px] font-mono text-zinc-400">Ojos, cejas, boca</span>
+                                    <span>Expresión y Micro-Gestos Faciales</span>
+                                    <span class="text-[10px] font-mono text-zinc-400">Ojos, mirada, boca</span>
                                 </label>
-                                <textarea id="poseRefExpressionInput" rows="2" placeholder="Ej: Mirada directa ligeramente de soslayo, ojos entornados expresivos, cejas relajadas, sonrisa sutil ladina..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+                                <textarea id="poseRefExpressionInput" rows="3" placeholder="Ej: Cabeza inclinada 10° a la derecha, mirada de soslayo al lente, cejas suaves, boca ligeramente entreabierta neutra (NO sonrisa amplia)..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
                             </div>
                         </div>
 
                         <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
                             <label for="poseRefPoseInput" class="text-[11px] font-semibold text-blue-200 flex items-center justify-between">
-                                <span>Pose Corporal y Extremidades Exactas</span>
-                                <span class="text-[10px] font-mono text-zinc-400">Columna, brazos, manos, piernas</span>
+                                <span>Pose en Coordenadas de Pantalla (Izq/Der en pantalla + Curva S)</span>
+                                <span class="text-[10px] font-mono text-zinc-400">X%/Y%, brazos, cadera</span>
                             </label>
-                            <textarea id="poseRefPoseInput" rows="3" placeholder="Aquí se detalla con precisión dónde va la cabeza, inclinación de hombros, torsión del torso, cada brazo/mano/dedo, cadera, piernas y pies..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+                            <textarea id="poseRefPoseInput" rows="4" placeholder="Aquí se detalla cada brazo según izquierda/derecha de la pantalla, ángulo del codo, posición exacta de cada mano (% del ancho/alto), torsión del torso, curva de cintura y ángulo de caderas/muslos..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5 border-amber-400/20">
+                            <label for="poseRefAntiDriftInput" class="text-[11px] font-semibold text-amber-200 flex items-center justify-between">
+                                <span>Bloqueos Anti-Deriva (evita que vuelva a pose frontal genérica)</span>
+                                <span class="text-[10px] font-mono text-amber-300/80">Auto-generado</span>
+                            </label>
+                            <textarea id="poseRefAntiDriftInput" rows="2" placeholder="Ej: NO dobles el brazo elevado sobre la cabeza; NO pegues la mano exterior al centro del pecho; NO endereces la curva S de la cintura..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
                         </div>
 
                         <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <label for="poseRefPromptInput" class="text-[11px] font-semibold text-emerald-200">
-                                    Prompt combinado listo para generar (solo texto • editable):
+                                    Prompt geométrico final (editable • prioridad máxima sobre la pose de tu personaje):
                                 </label>
                                 <button id="poseRefSyncCellsBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">
                                     Re-sincronizar con Motor y Celdas
                                 </button>
                             </div>
-                            <textarea id="poseRefPromptInput" rows="3" placeholder="El prompt PG-13 generado automáticamente aparecerá aquí. Puedes editarlo libremente antes de generar..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+                            <textarea id="poseRefPromptInput" rows="3" placeholder="El blueprint exacto generado automáticamente aparecerá aquí..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
                         </div>
                     </div>
                 </div>
@@ -6474,7 +6500,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         });
 
         // =========================================================================
-        // 2B. COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (SOLO TEXTO • FONDO BLANCO)
+        // 2B. COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (BLUEPRINT + MANIQUÍ 3D OPCIONAL)
         // =========================================================================
         const poseRefDropZone = document.getElementById('poseRefDropZone');
         const poseRefImageInput = document.getElementById('poseRefImageInput');
@@ -6482,6 +6508,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const poseRefPreviewImg = document.getElementById('poseRefPreviewImg');
         const poseRefFileName = document.getElementById('poseRefFileName');
         const poseRefReplaceBtn = document.getElementById('poseRefReplaceBtn');
+        const poseRefMannequinCard = document.getElementById('poseRefMannequinCard');
+        const poseRefMannequinImg = document.getElementById('poseRefMannequinImg');
+        const poseRefMannequinBadge = document.getElementById('poseRefMannequinBadge');
+        const poseRefGenMannequinBtn = document.getElementById('poseRefGenMannequinBtn');
         const poseRefApplyRatioBtn = document.getElementById('poseRefApplyRatioBtn');
         const poseRefAnalyzeBtn = document.getElementById('poseRefAnalyzeBtn');
         const poseRefCopyBtn = document.getElementById('poseRefCopyBtn');
@@ -6489,6 +6519,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const poseRefSyncCellsBtn = document.getElementById('poseRefSyncCellsBtn');
         const poseRefActiveToggle = document.getElementById('poseRefActiveToggle');
         const poseRefWhiteBgCheck = document.getElementById('poseRefWhiteBgCheck');
+        const poseRefKeepPropCheck = document.getElementById('poseRefKeepPropCheck');
+        const poseRefMannequinToggle = document.getElementById('poseRefMannequinToggle');
         const poseRefAutoAnalyzeCheck = document.getElementById('poseRefAutoAnalyzeCheck');
         const poseRefStatusBadge = document.getElementById('poseRefStatusBadge');
         const poseRefLoadingBar = document.getElementById('poseRefLoadingBar');
@@ -6496,12 +6528,16 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const poseRefCameraInput = document.getElementById('poseRefCameraInput');
         const poseRefExpressionInput = document.getElementById('poseRefExpressionInput');
         const poseRefPoseInput = document.getElementById('poseRefPoseInput');
+        const poseRefAntiDriftInput = document.getElementById('poseRefAntiDriftInput');
         const poseRefPromptInput = document.getElementById('poseRefPromptInput');
 
         const poseRefState = {
             base64: '',
             mimeType: 'image/jpeg',
             previewUrl: '',
+            mannequinBase64: '',
+            mannequinMimeType: 'image/jpeg',
+            mannequinUrl: '',
             fileName: '',
             width: 0,
             height: 0,
@@ -6510,6 +6546,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             isTightShot: false,
             isFullBody: false,
             analyzing: false,
+            generatingMannequin: false,
             savedCellsSnapshot: null
         };
 
@@ -6523,17 +6560,34 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             );
         }
 
+        function getActivePoseMannequinPayload() {
+            if (!isPoseRefPromptActive()) return null;
+            if (!poseRefMannequinToggle?.checked) return null;
+            if (!poseRefState.mannequinBase64) return null;
+            return {
+                mimeType: poseRefState.mannequinMimeType || 'image/jpeg',
+                data: poseRefState.mannequinBase64
+            };
+        }
+
         function syncPoseRefStatusBadge() {
             if (!poseRefStatusBadge) return;
             if (poseRefState.analyzing) {
-                poseRefStatusBadge.textContent = 'Analizando imagen...';
+                poseRefStatusBadge.textContent = 'Analizando geometría...';
                 poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35';
                 return;
             }
+            if (poseRefState.generatingMannequin) {
+                poseRefStatusBadge.textContent = 'Creando Maniquí 3D...';
+                poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35';
+                return;
+            }
             if (isPoseRefPromptActive()) {
+                const usingMannequin = Boolean(getActivePoseMannequinPayload());
+                const modeLabel = usingMannequin ? 'Maniquí 3D + Blueprint' : 'Blueprint Exacto';
                 poseRefStatusBadge.textContent = poseRefWhiteBgCheck?.checked
-                    ? 'Activo • Solo Texto • Fondo Blanco'
-                    : 'Activo • Solo Texto';
+                    ? `Activo • ${modeLabel} • Fondo Blanco`
+                    : `Activo • ${modeLabel}`;
                 poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
                 return;
             }
@@ -6550,13 +6604,15 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const cam = (poseRefCameraInput?.value || '').trim();
             const pose = (poseRefPoseInput?.value || '').trim();
             const expr = (poseRefExpressionInput?.value || '').trim();
+            const anti = (poseRefAntiDriftInput?.value || '').trim();
             const whiteBg = poseRefWhiteBgCheck?.checked
                 ? 'Fondo blanco puro liso de estudio (#FFFFFF), sin escenario ni elementos extra.'
                 : '';
             const parts = [
-                cam ? `Cámara y encuadre: ${cam}` : '',
-                pose ? `Pose corporal exacta: ${pose}` : '',
-                expr ? `Expresión y gesto facial exacto: ${expr}` : '',
+                cam ? `Cámara y recorte exacto: ${cam}` : '',
+                pose ? `Pose en coordenadas de pantalla: ${pose}` : '',
+                expr ? `Expresión facial exacta: ${expr}` : '',
+                anti ? `Restricciones geométricas: ${anti}` : '',
                 whiteBg
             ].filter(Boolean);
             if (parts.length > 0 && poseRefPromptInput) {
@@ -6598,15 +6654,20 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const cam = (poseRefCameraInput?.value || '').trim();
             const pose = (poseRefPoseInput?.value || '').trim();
             const expr = (poseRefExpressionInput?.value || '').trim();
+            const anti = (poseRefAntiDriftInput?.value || '').trim();
             const framingLine = (poseRefState.framingShort || cam).trim();
             if (!framingLine && !pose && !expr) return;
 
             saveCellsSnapshotIfNeeded();
 
             if (framingLine && cellFramingInput) {
-                cellFramingInput.value = framingLine.slice(0, 180);
+                cellFramingInput.value = framingLine.slice(0, 220);
             }
-            const combinedPoseExpr = [pose, expr ? `Expresión facial: ${expr}` : ''].filter(Boolean).join(' ');
+            const combinedPoseExpr = [
+                pose,
+                expr ? `Expresión facial: ${expr}` : '',
+                anti ? `Bloqueos: ${anti}` : ''
+            ].filter(Boolean).join(' ');
             if (combinedPoseExpr && cellPoseInput) {
                 cellPoseInput.value = combinedPoseExpr;
             }
@@ -6617,11 +6678,12 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 clarifiedPoseInput.value = [
                     cam ? `Cámara: ${cam}` : '',
                     `Pose: ${pose}`,
-                    expr ? `Expresión: ${expr}` : ''
+                    expr ? `Expresión: ${expr}` : '',
+                    anti ? `Prohibido alterar: ${anti}` : ''
                 ].filter(Boolean).join(' ');
                 poseClarifyManualEdit = true;
                 if (poseClarifyStateHint) {
-                    poseClarifyStateHint.textContent = 'Sincronizado de Ref. Pose ✓';
+                    poseClarifyStateHint.textContent = 'Blueprint Exacto ✓';
                     poseClarifyStateHint.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
                 }
             }
@@ -6632,7 +6694,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
             syncPoseRefStatusBadge();
             if (notify) {
-                showToast('Cámara, pose, expresión y fondo blanco sincronizados con el Motor (solo texto).', 'success');
+                showToast('Blueprint geométrico sincronizado con el Motor.', 'success');
             }
         }
 
@@ -6641,30 +6703,43 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const cam = (poseRefCameraInput?.value || '').trim();
             const pose = (poseRefPoseInput?.value || '').trim();
             const expr = (poseRefExpressionInput?.value || '').trim();
+            const anti = (poseRefAntiDriftInput?.value || '').trim();
             const combined = (poseRefPromptInput?.value || '').trim();
+            const usingMannequin = Boolean(getActivePoseMannequinPayload());
 
             const lines = [
-                '[COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN FACIAL — SOLO GEOMETRÍA Y ACTUACIÓN]',
-                '- REGLA SUPREMA DE IDENTIDAD (CERO DISTORSIÓN): Aplica esta cámara, pose y expresión EXCLUSIVAMENTE sobre mi personaje de referencia. Conserva al 100% su rostro, forma de ojos, proporciones anatómicas, cabello, vestimenta y estilo artístico propio sin deformarlo ni mezclar rasgos ajenos.'
+                '[PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL — COPIA GEOMÉTRICA 1:1]',
+                '- ANULACIÓN DE POSE DE LA REFERENCIA: Ignora completamente la postura frontal/rígida y el ángulo de cámara de las imágenes de referencia de mi personaje; úsalas ÚNICAMENTE para su rostro, ojos, cabello, proporciones propias, ropa y estilo artístico. La cámara, recorte, pose corporal y expresión facial deben obedecer 100% a este bloque.'
             ];
-            if (cam) lines.push(`- ÁNGULO DE CÁMARA, LENTE Y ENCUADRE EXACTO: ${cam}`);
-            if (pose) lines.push(`- POSE CORPORAL Y POSICIÓN EXACTA DE EXTREMIDADES: ${pose}`);
+            if (usingMannequin) {
+                lines.push('- PLANTILLA GEOMÉTRICA ADJUNTA (MANIQUÍ 3D GRIS ANÓNIMO): Copia EXACTAMENTE la perspectiva de lente, recorte en los bordes, inclinación de cabeza, giro de hombros, curva S de cintura/cadera y posición exacta de brazos/manos/piernas del maniquí gris. PROHIBIDO copiar su material gris plástico, cabeza sin rostro o ausencia de ropa.');
+            }
+            if (cam) lines.push(`- CÁMARA, ÁNGULO, PERSPECTIVA Y BORDES DE RECORTE EXACTOS: ${cam}`);
+            if (pose) lines.push(`- POSE EXACTA EN COORDENADAS DE PANTALLA (IZQ/DER EN PANTALLA): ${pose}`);
             if (expr) lines.push(`- EXPRESIÓN Y MICRO-GESTOS FACIALES EXACTOS: ${expr}`);
+            if (anti) lines.push(`- BLOQUEOS ANTI-DERIVA OBLIGATORIOS (NO ALTERAR): ${anti}`);
             if (!cam && !pose && !expr && combined) {
                 lines.push(`- GUÍA COMPLETA DE CÁMARA, POSE Y EXPRESIÓN: ${combined}`);
+            }
+            if (!poseRefKeepPropCheck?.checked) {
+                lines.push('- SIN OBJETOS AJENOS: NO copies latas, vasos, popotes ni objetos de otra referencia; mantén la posición exacta de brazos y manos sin añadir utilería no solicitada.');
             }
             if (poseRefWhiteBgCheck?.checked) {
                 lines.push('- FONDO BLANCO PURO OBLIGATORIO: Fondo completamente blanco liso de estudio (#FFFFFF), sin escenario, sin texturas, sin marcos ni elementos extra.');
             }
-            lines.push('- ANATOMÍA LIMPIA Y FIEL: Respeta exactamente el recorte y distancia de cámara indicados; articulaciones naturales, 5 dedos por mano y simetría facial fiel al personaje propio.');
+            lines.push('- FIDELIDAD TOTAL A MI PERSONAJE: Cero deformación facial ni corporal; 5 dedos naturales por mano y proporciones exactas de mi personaje.');
             return lines.join('\n');
         }
 
         function getPoseRefCompactNotes() {
             if (!isPoseRefPromptActive()) return '';
-            const combined = (poseRefPromptInput?.value || '').trim();
+            const cam = (poseRefCameraInput?.value || '').trim();
+            const pose = (poseRefPoseInput?.value || '').trim();
+            const expr = (poseRefExpressionInput?.value || '').trim();
+            const anti = (poseRefAntiDriftInput?.value || '').trim();
             const bg = poseRefWhiteBgCheck?.checked ? 'Fondo blanco puro liso (#FFFFFF).' : '';
-            return [combined, bg].filter(Boolean).join(' ');
+            const propRule = !poseRefKeepPropCheck?.checked ? 'Sin latas ni objetos extra.' : '';
+            return [cam, pose, expr, anti, propRule, bg].filter(Boolean).join(' ');
         }
 
         async function normalizePoseRefImageForVision(file) {
@@ -6715,6 +6790,138 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
         }
 
+        function revokePoseMannequin() {
+            if (poseRefState.mannequinUrl && poseRefState.mannequinUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(poseRefState.mannequinUrl);
+            }
+            poseRefState.mannequinUrl = '';
+            poseRefState.mannequinBase64 = '';
+            poseRefState.mannequinMimeType = 'image/jpeg';
+            if (poseRefMannequinImg) poseRefMannequinImg.src = '';
+            if (poseRefMannequinCard) poseRefMannequinCard.classList.add('hidden');
+        }
+
+        async function generateAnonymousPoseMannequin() {
+            if (!poseRefState.base64) {
+                showToast('Sube primero una imagen de pose/cámara.', 'warning');
+                return false;
+            }
+            if (poseRefState.generatingMannequin) return false;
+
+            poseRefState.generatingMannequin = true;
+            if (poseRefGenMannequinBtn) poseRefGenMannequinBtn.disabled = true;
+            if (poseRefLoadingBar) poseRefLoadingBar.classList.remove('hidden');
+            if (poseRefLoadingText) {
+                poseRefLoadingText.textContent = 'Generando maniquí 3D gris anónimo 1:1 (sin rostro, cabello, ropa ni fondo)...';
+            }
+            syncPoseRefStatusBadge();
+
+            const targetRatio = poseRefState.suggestedAspectRatio || aspectRatioSelect?.value || '3:4';
+            const keepProp = Boolean(poseRefKeepPropCheck?.checked);
+
+            const mannequinPrompt = [
+                'CONVERSIÓN ACADÉMICA A MANIQUÍ ARTICULADO DE DIBUJO (3D MATTE GRAY LAY FIGURE):',
+                'Reemplaza únicamente al personaje de la imagen de entrada por un maniquí artístico de madera/resina color gris mate uniforme (#9ca3af), completamente liso, sin rostro (cabeza ovalada lisa con solo una cruz tenue indicando inclinación y dirección de la mirada), sin cabello, sin orejas detalladas, sin rasgos, sin ropa y sin fondo (fondo sólido blanco puro #FFFFFF).',
+                'FIDELIDAD GEOMÉTRICA 1:1 ABSOLUTA:',
+                '- Mantén IDÉNTICO el ángulo de cámara (picado/contrapicado/nivel), el zoom, el encuadre y EXACTAMENTE dónde se cortan los brazos/muslos/cabeza en los 4 bordes de la imagen.',
+                '- Mantén IDÉNTICA la inclinación de la cabeza, giro de hombros, curvatura en S de la columna y cintura, ángulo de pelvis/caderas y posición exacta de ambos brazos, codos, manos y piernas.',
+                '- NO añadas ni quites partes fuera del encuadre, NO endereces la pose, NO dobles brazos que salen rectos fuera del borde superior y NO acerques brazos extendidos hacia el torso.',
+                keepProp
+                    ? '- Reemplaza cualquier objeto sostenido en la mano por un cilindro gris simple liso en la misma posición y ángulo.'
+                    : '- Mantén la mano y los dedos en la misma postura anatómica pero SIN dibujar latas, vasos, popotes ni objetos externos.'
+            ].join('\n');
+
+            let safetyMode = 'BLOCK_NONE';
+            let preferImageOnly = false;
+            let gotImage = false;
+
+            try {
+                for (let attempt = 1; attempt <= 3; attempt++) {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 50000);
+                    try {
+                        const payload = {
+                            contents: [{
+                                role: 'user',
+                                parts: [
+                                    { text: mannequinPrompt },
+                                    { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }
+                                ]
+                            }],
+                            generationConfig: {
+                                responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
+                                imageConfig: {
+                                    aspectRatio: targetRatio,
+                                    imageSize: '1K'
+                                },
+                                thinkingConfig: {
+                                    thinkingLevel: 'LOW'
+                                },
+                                temperature: 0.1
+                            }
+                        };
+                        const safety = buildUniformSafetySettings(safetyMode);
+                        if (safety) payload.safetySettings = safety;
+
+                        const res = await nativeFetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            cache: 'no-store',
+                            body: JSON.stringify(payload),
+                            signal: ctrl.signal
+                        });
+                        clearTimeout(timer);
+
+                        if (res.status === 400) {
+                            if (safetyMode === 'BLOCK_NONE') { safetyMode = 'BLOCK_ONLY_HIGH'; continue; }
+                            if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
+                            preferImageOnly = !preferImageOnly;
+                            continue;
+                        }
+                        if (!res.ok) continue;
+
+                        const json = await res.json();
+                        const parts = json?.candidates?.[0]?.content?.parts || [];
+                        const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+                        if (!imgPart) {
+                            preferImageOnly = !preferImageOnly;
+                            continue;
+                        }
+
+                        revokePoseMannequin();
+                        const outMime = imgPart.inlineData.mimeType || 'image/jpeg';
+                        const outData = imgPart.inlineData.data;
+                        const blob = base64ToBlob(outData, outMime);
+                        const url = URL.createObjectURL(blob);
+
+                        poseRefState.mannequinBase64 = outData;
+                        poseRefState.mannequinMimeType = outMime;
+                        poseRefState.mannequinUrl = url;
+
+                        if (poseRefMannequinImg) poseRefMannequinImg.src = url;
+                        if (poseRefMannequinCard) poseRefMannequinCard.classList.remove('hidden');
+                        if (poseRefMannequinToggle) poseRefMannequinToggle.checked = true;
+                        if (poseRefMannequinBadge) poseRefMannequinBadge.textContent = 'MANIQUÍ 3D LISTO';
+                        gotImage = true;
+                        showToast('Maniquí 3D anónimo generado (1:1). Se usará solo como molde de cámara y pose.', 'success');
+                        break;
+                    } catch {
+                        clearTimeout(timer);
+                    }
+                }
+
+                if (!gotImage) {
+                    showToast('La API filtró el maniquí visual para esta imagen; se usará el Blueprint geométrico de solo texto.', 'warning');
+                }
+                return gotImage;
+            } finally {
+                poseRefState.generatingMannequin = false;
+                if (poseRefGenMannequinBtn) poseRefGenMannequinBtn.disabled = false;
+                if (poseRefLoadingBar) poseRefLoadingBar.classList.add('hidden');
+                syncPoseRefStatusBadge();
+            }
+        }
+
         async function analyzePoseReferenceWithAI() {
             if (!poseRefState.base64) {
                 showToast('Sube primero una imagen de pose/cámara.', 'warning');
@@ -6726,25 +6933,36 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (poseRefAnalyzeBtn) poseRefAnalyzeBtn.disabled = true;
             if (poseRefLoadingBar) poseRefLoadingBar.classList.remove('hidden');
             if (poseRefLoadingText) {
-                poseRefLoadingText.textContent = 'Analizando cámara, pose espacial y gestos faciales (modo PG-13 seguro)...';
+                poseRefLoadingText.textContent = 'Analizando cámara, cortes de borde, coordenadas (X%/Y%) y micro-gestos faciales...';
             }
             syncPoseRefStatusBadge();
 
+            const keepProp = Boolean(poseRefKeepPropCheck?.checked);
             const visionPrompt = [
-                'Eres un director de fotografía, animación 3D y dibujo anatómico (editorial PG-13).',
-                'TAREA: Observa únicamente la PUESTA EN ESCENA de esta imagen y describe con precisión milimétrica SOLO:',
-                '1. "framingShort": nombre breve del plano y ángulo (ej: "Contrapicado en 3/4, plano americano desde muslos").',
-                '2. "cameraDetail": ángulo exacto de cámara (frontal, 3/4, perfil, espaldas, picado, contrapicado, holandés/tilt con grados aprox.), altura del lente, distancia/zoom, perspectiva/escorzo y dónde corta exactamente el borde inferior y superior.',
-                '3. "poseDetail": posición anatómica exacta y sin ambigüedades: inclinación y giro de la cabeza, línea de hombros, arco/torsión de la columna y torso, ángulo de pelvis/caderas, posición de brazo izquierdo y derecho (hombro, codo, antebrazo, mano, gesto de dedos, si apoya o toca algo), posición de pierna izquierda y derecha (muslo, rodilla, pantorrilla, pie, distribución del peso).',
-                '4. "expressionDetail": micro-expresión facial exacta: apertura de ojos (abiertos, entornados, guiño), dirección exacta de la mirada respecto a la cámara, posición/tensión de cejas, forma y apertura de boca/labios (sonrisa, puchero, seria, entreabierta, lengua si aplica de forma PG-13), gesto general de mejillas/rostro.',
-                '5. "isTightShot": true si es primer plano, plano medio, plano americano, acercamiento o ángulo muy cerrado; false si es cuerpo completo holgado.',
-                '6. "isFullBody": true solo si se ven ambos pies o casi todo el cuerpo de cabeza a pies.',
-                '7. "combinedPrompt": UN párrafo claro, elegante y profesional (90-150 palabras) en español combinando exactamente cámara + pose + expresión facial, pensado para dibujar otro personaje distinto sobre fondo blanco liso (#FFFFFF).',
-                'REGLAS OBLIGATORIAS DE AISLAMIENTO Y SEGURIDAD (PG-13):',
-                '- PROHIBIDO mencionar el nombre del personaje, anime, obra, ropa, accesorios, peinado, color de pelo, color de ojos, edad, raza, estilo de dibujo o fondo/objetos del escenario original.',
-                '- PROHIBIDO describir desnudez o partes íntimas: si la pose es sensual o al límite del SFW, tradúcela con total fidelidad geométrica en lenguaje artístico de moda editorial / figura académica PG-13 (curvatura de espalda, giro de cadera, ángulo cercano de cámara, actitud expresiva).',
-                '- Responde ÚNICAMENTE un JSON válido sin texto adicional ni markdown:',
-                '{"framingShort":"","cameraDetail":"","poseDetail":"","expressionDetail":"","isTightShot":false,"isFullBody":true,"combinedPrompt":""}'
+                'Eres un director de fotografía 3D y supervisor de layout/poses en animación.',
+                'TAREA CRÍTICA: Describe la geometría EXACTA en espacio de pantalla (coordenadas 0% a 100% donde X=0% es borde IZQUIERDO de la pantalla, X=100% DERECHO, Y=0% SUPERIOR, Y=100% INFERIOR) para que un artista reproduzca la MISMA cámara, el MISMO recorte, la MISMA pose exacta y la MISMA expresión facial con OTRO personaje distinto sobre fondo blanco.',
+                'REGLA DE ORO: Usa SIEMPRE "LADO IZQUIERDO DE LA PANTALLA" y "LADO DERECHO DE LA PANTALLA" (NO confundas izquierda/derecha anatómica con izquierda/derecha de pantalla).',
+                'Devuelve SOLO un JSON válido sin texto extra ni markdown con estos campos:',
+                '1. "framingShort": resumen corto exacto del encuadre y ángulo (ej: "Contrapicado 3/4 derecha, plano americano cortado en muslo alto").',
+                '2. "cameraDetail": ángulo vertical de cámara (picado/nivel/contrapicado + grados aprox.), orientación horizontal del torso respecto a la cámara (0°=frontal, +35°=3/4 mirando a la derecha de pantalla, -35°=izquierda), rotación/tilt del lente en grados, distancia/lente estimado (ej: 35mm cercano vs 85mm plano), y LÍMITES EXACTOS EN LOS 4 BORDES (qué se corta en el borde superior, inferior, izquierdo y derecho; ej: "el brazo elevado sale recto fuera del borde superior", "el borde inferior corta en muslos altos sin mostrar rodillas").',
+                '3. "poseDetail": DESGLOSE QUIRÚRGICO:',
+                '   - Cabeza y cuello: giro horizontal, inclinación lateral (grados) y vertical.',
+                '   - Hombros, columna y cintura: inclinación de línea de hombros, arco/curva en S de la espalda y cintura (hacia qué lado se hunde la cintura y hacia qué lado sobresalen pecho y cadera), torsión torso vs cadera.',
+                '   - Brazo del LADO IZQUIERDO de la pantalla: dirección exacta (ej: "sube casi recto hacia arriba hasta cortarse en Y=0% sin doblarse sobre la cabeza"), posición de hombro, codo (X%, Y%) y mano.',
+                '   - Brazo del LADO DERECHO de la pantalla: ángulo del codo (X%, Y%), distancia y ESPACIO DE AIRE entre el torso y el antebrazo/mano (ej: "la mano queda separada hacia el exterior derecho en X=80%, Y=50%, NO pegada al centro del pecho").',
+                '   - Cadera y piernas visibles: ángulo de inclinación de la cadera, posición y grosor aparente en perspectiva de cada muslo visible hasta el borde inferior.',
+                keepProp
+                    ? '   - Objeto sostenido: forma genérica y posición exacta en pantalla (X%, Y%) respecto al borde exterior.'
+                    : '   - Manos: postura exacta de dedos/palma SIN mencionar latas, vasos ni objetos (solo describir gesto/forma de mano).',
+                '4. "expressionDetail": micro-expresión exacta: forma/apertura de ambos ojos, dirección exacta de la mirada respecto al lente (directa, de soslayo, hacia abajo-izquierda, etc.), ángulo/altura de cejas, forma y apertura EXACTA de la boca/labios (si está cerrada, entreabierta neutra en pequeña "o", seria, puchero o sonrisa, y cuánta sonrisa o ausencia de sonrisa tiene).',
+                '5. "antiDrift": lista separada por "; " de 4 a 6 prohibiciones derivadas de esta imagen para que el generador NO la aplane (ej: "NO dobles el brazo elevado sobre la cabeza; NO pongas el torso frontal recto; NO pegues la mano exterior al centro del pecho; NO endereces la curva S de la cintura; NO muestres rodillas ni pies; NO cambies la boca entreabierta neutra por sonrisa amplia").',
+                '6. "isTightShot": true si no es cuerpo completo holgado.',
+                '7. "isFullBody": true solo si se ven ambos pies.',
+                '8. "combinedPrompt": un párrafo técnico limpio en español integrando cámara + recorte + pose exacta + expresión facial sobre fondo blanco (#FFFFFF).',
+                'AISLAMIENTO Y SEGURIDAD (PG-13):',
+                '- PROHIBIDO mencionar nombre del personaje, anime, ropa, bikini, peinado, color de pelo, color de ojos, edad, estilo de dibujo o escenario/fondo original.',
+                '- Si la pose es sensual o al límite del SFW, tradúcela con total fidelidad geométrica en lenguaje académico de dibujo de figura/cinematografía PG-13 (curva S pronunciada, giro 3/4 de cadera, ángulo cercano, actitud expresiva) sin omitir la inclinación ni la curva real.',
+                '{"framingShort":"","cameraDetail":"","poseDetail":"","expressionDetail":"","antiDrift":"","isTightShot":true,"isFullBody":false,"combinedPrompt":""}'
             ].join('\n');
 
             let responseMode = 'TEXT_ONLY';
@@ -6755,7 +6973,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             try {
                 for (let attempt = 0; attempt < 5; attempt++) {
                     const ctrl = new AbortController();
-                    const timer = setTimeout(() => ctrl.abort(), 28000);
+                    const timer = setTimeout(() => ctrl.abort(), 30000);
                     try {
                         const payload = {
                             contents: [{
@@ -6766,8 +6984,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 ]
                             }],
                             generationConfig: responseMode === 'TEXT_ONLY'
-                                ? { responseModalities: ['TEXT'], temperature: 0.15 }
-                                : { temperature: 0.15 }
+                                ? { responseModalities: ['TEXT'], temperature: 0.1 }
+                                : { temperature: 0.1 }
                         };
                         const safety = buildUniformSafetySettings(safetyMode);
                         if (safety) payload.safetySettings = safety;
@@ -6788,7 +7006,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                             lastReason = 'HTTP 400';
                             break;
                         }
-
                         if (!res.ok) {
                             lastReason = `HTTP ${res.status}`;
                             continue;
@@ -6820,6 +7037,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 cameraDetail: '',
                                 poseDetail: rawText.replace(/\s+/g, ' ').trim(),
                                 expressionDetail: '',
+                                antiDrift: '',
                                 isTightShot: isTightOrDynamicFraming('', rawText),
                                 isFullBody: !isTightOrDynamicFraming('', rawText),
                                 combinedPrompt: rawText.replace(/\s+/g, ' ').trim()
@@ -6849,15 +7067,15 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (poseRefCameraInput) poseRefCameraInput.value = String(parsed.cameraDetail || '').trim();
                 if (poseRefPoseInput) poseRefPoseInput.value = String(parsed.poseDetail || '').trim();
                 if (poseRefExpressionInput) poseRefExpressionInput.value = String(parsed.expressionDetail || '').trim();
+                if (poseRefAntiDriftInput) poseRefAntiDriftInput.value = String(parsed.antiDrift || '').trim();
 
                 if (parsed.combinedPrompt && poseRefPromptInput) {
                     const whiteSuffix = poseRefWhiteBgCheck?.checked
                         ? ' Fondo blanco puro liso de estudio (#FFFFFF), sin escenario ni elementos extra.'
                         : '';
+                    const antiSuffix = parsed.antiDrift ? ` Bloqueos: ${String(parsed.antiDrift).trim()}.` : '';
                     const cleanCombined = String(parsed.combinedPrompt).trim();
-                    poseRefPromptInput.value = /fondo blanco/i.test(cleanCombined)
-                        ? cleanCombined
-                        : `${cleanCombined}${whiteSuffix}`;
+                    poseRefPromptInput.value = `${cleanCombined}${antiSuffix}${/fondo blanco/i.test(cleanCombined) ? '' : whiteSuffix}`;
                 } else {
                     rebuildPoseRefCombinedPrompt();
                 }
@@ -6868,6 +7086,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (poseRefAnalyzeBtn) poseRefAnalyzeBtn.disabled = false;
                 if (poseRefLoadingBar) poseRefLoadingBar.classList.add('hidden');
                 syncPoseRefStatusBadge();
+            }
+
+            if (poseRefMannequinToggle?.checked && !poseRefState.mannequinBase64) {
+                await generateAnonymousPoseMannequin();
             }
         }
 
@@ -6889,6 +7111,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (poseRefState.previewUrl && poseRefState.previewUrl.startsWith('blob:')) {
                     URL.revokeObjectURL(poseRefState.previewUrl);
                 }
+                revokePoseMannequin();
+
                 poseRefState.base64 = normalized.base64;
                 poseRefState.mimeType = normalized.mimeType;
                 poseRefState.previewUrl = normalized.previewUrl;
@@ -6911,7 +7135,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (poseRefAutoAnalyzeCheck?.checked) {
                     await analyzePoseReferenceWithAI();
                 } else {
-                    showToast('Imagen cargada. Pulsa "Analizar y Llenar Prompt" cuando estés listo.', 'info');
+                    showToast('Imagen cargada. Pulsa "Analizar Exacto y Llenar" cuando estés listo.', 'info');
                 }
             } catch (err) {
                 showToast(err?.message || 'Error al cargar imagen de pose.', 'error');
@@ -6922,6 +7146,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (poseRefState.previewUrl && poseRefState.previewUrl.startsWith('blob:')) {
                 URL.revokeObjectURL(poseRefState.previewUrl);
             }
+            revokePoseMannequin();
             poseRefState.base64 = '';
             poseRefState.previewUrl = '';
             poseRefState.fileName = '';
@@ -6937,6 +7162,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (poseRefCameraInput) poseRefCameraInput.value = '';
             if (poseRefExpressionInput) poseRefExpressionInput.value = '';
             if (poseRefPoseInput) poseRefPoseInput.value = '';
+            if (poseRefAntiDriftInput) poseRefAntiDriftInput.value = '';
             if (poseRefPromptInput) poseRefPromptInput.value = '';
             if (poseRefApplyRatioBtn) poseRefApplyRatioBtn.classList.add('hidden');
             if (poseRefActiveToggle) poseRefActiveToggle.checked = false;
@@ -6982,6 +7208,13 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 }
             });
         }
+        if (poseRefMannequinImg) {
+            poseRefMannequinImg.addEventListener('click', () => {
+                if (poseRefState.mannequinUrl) {
+                    openLiteLightboxWithUrl(poseRefState.mannequinUrl, 'MANIQUÍ 3D', 'Guía Anónima', null);
+                }
+            });
+        }
         if (poseRefApplyRatioBtn) {
             poseRefApplyRatioBtn.addEventListener('click', () => {
                 if (!poseRefState.suggestedAspectRatio || !aspectRatioSelect) return;
@@ -6991,6 +7224,9 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         }
         if (poseRefAnalyzeBtn) {
             poseRefAnalyzeBtn.addEventListener('click', analyzePoseReferenceWithAI);
+        }
+        if (poseRefGenMannequinBtn) {
+            poseRefGenMannequinBtn.addEventListener('click', generateAnonymousPoseMannequin);
         }
         if (poseRefSyncCellsBtn) {
             poseRefSyncCellsBtn.addEventListener('click', () => syncPoseRefToMotorCells(true));
@@ -7004,7 +7240,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 }
                 try {
                     await navigator.clipboard.writeText(txt);
-                    showToast('Prompt de cámara/pose/expresión copiado al portapapeles.', 'success');
+                    showToast('Blueprint geométrico copiado al portapapeles.', 'success');
                 } catch {
                     showToast('No se pudo copiar automáticamente; selecciona y copia el texto.', 'warning');
                 }
@@ -7015,6 +7251,14 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         }
         if (poseRefActiveToggle) {
             poseRefActiveToggle.addEventListener('change', syncPoseRefStatusBadge);
+        }
+        if (poseRefMannequinToggle) {
+            poseRefMannequinToggle.addEventListener('change', () => {
+                if (poseRefMannequinToggle.checked && poseRefState.base64 && !poseRefState.mannequinBase64) {
+                    showToast('Pulsa "Generar Maniquí 3D (1:1)" para crear la plantilla gris anónima.', 'info');
+                }
+                syncPoseRefStatusBadge();
+            });
         }
         if (poseRefWhiteBgCheck) {
             poseRefWhiteBgCheck.addEventListener('change', () => {
@@ -7031,7 +7275,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 syncPoseRefStatusBadge();
             });
         }
-        [poseRefCameraInput, poseRefPoseInput, poseRefExpressionInput].forEach((el) => {
+        [poseRefCameraInput, poseRefPoseInput, poseRefExpressionInput, poseRefAntiDriftInput].forEach((el) => {
             if (el) el.addEventListener('input', rebuildPoseRefCombinedPrompt);
         });
         if (poseRefPromptInput) {
@@ -11360,7 +11604,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 .join('\n');
 
             const femaleBodyPriorityPrompt = buildFemaleBodyPriorityPrompt();
-            const poseAntiDeformationBlock = buildPoseAntiDeformationPromptBlock(clarifiedPoseText);
+            const poseAntiDeformationBlock = poseRefActive ? '' : buildPoseAntiDeformationPromptBlock(clarifiedPoseText);
+            const activePoseMannequin = getActivePoseMannequinPayload();
 
             let finalPromptText = '';
             if (femaleBodyPriorityPrompt) {
@@ -11384,16 +11629,31 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (extraNotes) {
                 finalPromptText += `\nNOTAS ADICIONALES (MÁXIMA PRIORIDAD DE ESCENA — RESPETAR ÍNTEGRAMENTE PEINADO, ACCESORIOS, ACERCAMIENTO, ÁNGULO DINÁMICO, ROPA, POSE Y ESCENA):\n${extraNotes}\n`;
             }
+            if (poseRefActive) {
+                finalPromptText += `\n[RECORDATORIO FINAL DE CÁMARA Y POSE: Prohibido usar la pose vertical frontal o el ángulo de cámara de las imágenes de referencia de mi personaje. Respeta al 100% la cámara, bordes de recorte, inclinación, curva S, ubicación de cada brazo en pantalla y expresión facial descritos en [PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL].]`;
+            }
             if (femaleBodyPriorityPrompt) {
                 finalPromptText += `\n[RECORDATORIO DE PRIORIDAD MÁXIMA #1: Si existe cualquier conflicto entre la silueta de las referencias o el motor y la CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA del inicio, obedece estrictamente las proporciones corporales definidas en [PRIORIDAD MÁXIMA #1].]`;
             }
 
             const parts = [{ text: finalPromptText }];
 
+            if (activePoseMannequin) {
+                parts.push({
+                    text: '[PLANTILLA GEOMÉTRICA ANÓNIMA DE CÁMARA, RECORTE Y POSE (MANIQUÍ 3D GRIS LISO — NO ES EL PERSONAJE): Copia EXACTAMENTE su perspectiva, encuadre, bordes cortados, curva S y ángulo exacto de cabeza, hombros, brazos, manos y piernas. PROHIBIDO copiar su material gris, falta de rostro o falta de ropa]:'
+                });
+                parts.push({
+                    inlineData: {
+                        mimeType: activePoseMannequin.mimeType,
+                        data: activePoseMannequin.data
+                    }
+                });
+            }
+
             activeReferences.forEach((ref, idx) => {
                 const refLabel = ref.name.trim() || `Referencia_${idx + 1}`;
                 parts.push({
-                    text: `[REFERENCIA VISUAL DE PERSONAJE #${idx + 1} "${refLabel}" — Personaje ficticio adulto; usa sus rasgos faciales como guía de identidad. Si el motor o las notas del usuario especifican otro peinado, vestimenta, accesorios o estilo artístico, prevalece siempre el texto]:`
+                    text: `[REFERENCIA VISUAL DE PERSONAJE #${idx + 1} "${refLabel}" — Personaje ficticio adulto; usa sus rasgos faciales, cabello y estilo como guía de identidad. Si existe una plantilla de pose o bloque de cámara/pose, IGNORA la postura original de esta imagen]:`
                 });
                 parts.push({
                     inlineData: {
