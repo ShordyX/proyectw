@@ -291,7 +291,7 @@
       directorScript: {
         concept: '',
         sceneCount: 4,
-        aspectRatio: '9:16',
+        aspectRatio: '1:1',
         cameraMode: 'auto',
         applyMode: 'replace',
         isGenerating: false
@@ -305,7 +305,7 @@
           imageSize: '1K',
           customResolution: false,
           cameraCategory: 'cinema',
-          selectedCameraIndex: 0,
+          selectedCameraIndex: 6,
           activeCharIds: [],
           continuitySource: null,
           directorFields: null,
@@ -350,6 +350,21 @@
 
       for (let attempt = 1; attempt <= totalAttempts; attempt++) {
         const modalities = (attempt === totalAttempts) ? ["TEXT", "IMAGE"] : ["IMAGE"];
+        const generationConfig = {
+          responseModalities: modalities,
+          imageConfig: {
+            aspectRatio: aspectRatio || "1:1",
+            imageSize: normalizedSize
+          }
+        };
+
+        if (attempt <= 2) {
+          generationConfig.thinkingConfig = {
+            thinkingLevel: "HIGH",
+            includeThoughts: false
+          };
+        }
+
         const payload = {
           contents: [
             {
@@ -357,13 +372,7 @@
               parts: parts
             }
           ],
-          generationConfig: {
-            responseModalities: modalities,
-            imageConfig: {
-              aspectRatio: aspectRatio || "1:1",
-              imageSize: normalizedSize
-            }
-          }
+          generationConfig: generationConfig
         };
 
         try {
@@ -377,7 +386,10 @@
             const result = await response.json();
             const candidates = result?.candidates || [];
             for (const candidate of candidates) {
-              const imagePart = candidate?.content?.parts?.find(p => p.inlineData && p.inlineData.data);
+              const candidateParts = candidate?.content?.parts || [];
+              const finalImagePart = candidateParts.find(p => !p.thought && p.inlineData && p.inlineData.data);
+              const fallbackImagePart = candidateParts.filter(p => p.inlineData && p.inlineData.data).pop();
+              const imagePart = finalImagePart || fallbackImagePart;
               if (imagePart && imagePart.inlineData) {
                 const mime = imagePart.inlineData.mimeType || 'image/png';
                 return {
@@ -630,7 +642,7 @@ Nota: cameraIndex debe ser un entero entre 0 y ${maxCamIdx}. No inventes objetos
             id: 'scene_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
             title: `Escena ${startIdx + idx + 1}`,
             prompt: composePromptFromDirectorFields(dirFields),
-            aspectRatio: ds.aspectRatio || '9:16',
+            aspectRatio: ds.aspectRatio || '1:1',
             imageSize: state.globalImageSize || '1K',
             customResolution: false,
             cameraCategory: camCat,
@@ -1245,34 +1257,30 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     <attachment_ref>${charId}_img</attachment_ref>
   </identity>
   <chromatic_color_lock>
-    STRICT 1:1 COLOR SAMPLING DIRECTLY FROM ATTACHED IMAGE. Hair, skin tones, eyes, and clothing colors MUST NOT mutate, shift hue, or change saturation in subsequent passes or regenerations.
+    Sample every single color 1:1 directly from the attached reference image. Keep exact hair hue, warm-neutral skin tone, iris color, linework tone, highlight softness, and garment shades identical across every generation.
   </chromatic_color_lock>
+  <rendering_and_skin_lock>
+    Reproduce the exact 2D digital illustration technique, clean consistent outline weight, soft smooth cel-shading, and evenly blended smooth airbrushed cheek blush shown in the reference image. Facial skin surface stays smooth and softly shaded.
+  </rendering_and_skin_lock>
   <asymmetry_and_chirality_lock>
-    STRICT LEFT-RIGHT LATERAL ISOLATION RULE:
-- Do NOT mirror, flip, or duplicate asymmetrical features.
-- If a feature (arm modification, glove, scar, hair highlight, tattoo, accessory) is on the RIGHT side only, render it ONLY on the RIGHT side.
-- If a feature is on the LEFT side only, render it ONLY on the LEFT side.
-- NEVER convert a unilateral feature into a bilateral feature (e.g. NEVER copy a modified right arm onto the left arm).
+    Preserve the exact left-to-right visual orientation shown in the reference image. Each unilateral trait (hair parting, bangs direction, single-sided accessory, pose chirality, scar, or limb detail) stays exclusively on the exact same side shown in the reference image.
   </asymmetry_and_chirality_lock>
   <clothing_and_accessories_lock>
-    INVIOLABLE ZERO-MUTATION GARMENT RULE: DO NOT ADD, REMOVE, OMIT, OR SUBSTITUTE ANY CLOTHING ITEM OR ACCESSORY FROM THE REFERENCE IMAGE.
-- GLOVES: Render gloves IF AND ONLY IF present in reference image. NEVER add gloves to bare hands, nor remove gloves if present.
-- FOOTWEAR: Preserve exact footwear type (boots stay boots, sneakers stay sneakers, heels stay heels). NEVER render barefoot or change shoes.
-- LEGWEAR: Preserve exact stockings, pantyhose, socks, or bare legs. DO NOT add or remove stockings/socks.
-- ACCESSORIES & LAYERS: Maintain all belts, zippers, straps, and jacket layers without additions or omissions.
+    Match the exact visible garment count, fabric smoothness, seam simplicity, collar shape, sleeve fit, wrist state, and jewelry size directly from the reference image. Keep bare areas bare and keep exact earrings, footwear, legwear, belts, and straps identical to the reference image.
   </clothing_and_accessories_lock>
+  <expression_and_lighting_lock>
+    Maintain the exact canonical facial proportions, relaxed eyebrow shape, gentle calm eye alignment, soft even neutral lighting, and balanced natural posture from the reference image whenever no conflicting emotion is requested by the scene action.
+  </expression_and_lighting_lock>
   <camera_framing_distortion_lock>
-    CRITICAL CAMERA NON-DISTORTION LOCK: Camera angles (wide, close-up, high angle, low angle, Dutch angle) ONLY change perspective framing and zoom distance. NEVER distort, stretch, simplify, or deform character facial features, head proportions, body shape, or garment details.
+    Camera framing adjusts solely viewing distance and crop. Keep head geometry, eye spacing, nose and lip shape, hand anatomy, body proportions, fabric texture, and crisp linework faithfully preserved across every shot.
   </camera_framing_distortion_lock>
-  <priority_instruction>
-    EXTRAE PIXEL POR PIXEL LA ROPA, ASIMETRIAS Y DETALLES CROMATICOS. EXTRACT PIXEL BY PIXEL ALL CLOTHING TEXTURES, ASYMMETRICAL UNILATERAL TRAITS, ACCESSORIES, AND MINUTE VISUAL FEATURES DIRECTLY FROM REFERENCE IMAGE.
-  </priority_instruction>
-  <visual_details_to_never_forget>
-    <facial_features>Mantener estructura facial y expresión exacta</facial_features>
-    <asymmetric_traits>Preservar orientación exacta izquierda vs derecha de peinados, mechones de color, parches, cicatrices o modificaciones de extremidades.</asymmetric_traits>
-    <color_sampling_rule>Extraer gama de colores 1:1 de la imagen adjunta mediante visión. No asumir, no alterar ni cambiar tonalidades bajo ninguna circunstancia.</color_sampling_rule>
-    <clothing_layers>Extraer silueta y prendas de vestir píxel a píxel sin alterar ninguna pieza.</clothing_layers>
-  </visual_details_to_never_forget>
+  <visual_details_to_preserve>
+    <facial_features>Preservar estructura facial exacta, forma de ojos, cejas relajadas, sonrisa sutil y sombreado liso de la imagen de referencia.</facial_features>
+    <asymmetric_traits>Preservar exactamente el lado izquierdo y derecho del flequillo, mechones, accesorios y postura según la imagen de referencia.</asymmetric_traits>
+    <color_sampling_rule>Muestrear directamente la paleta de colores 1:1 de la imagen adjunta con iluminación neutra, pareja y consistente.</color_sampling_rule>
+    <clothing_and_accessories>Conservar tela lisa y uniforme, diseño exacto de cuello y mangas, estado exacto de muñecas y tamaño exacto de joyería según la imagen de referencia.</clothing_and_accessories>
+    <background_rule>Fondo blanco puro, plano, sólido y uniforme (#FFFFFF) de borde a borde.</background_rule>
+  </visual_details_to_preserve>
 </character_blueprint>`;
     }
 
@@ -1307,47 +1315,44 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
         const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
 
-        const systemInstruction = "Eres un analista de visibilidad de personajes e IA para generación artística. Genera únicamente un archivo XML limpio y estructurado sin etiquetas de código adicionales ni markdown extra. Sé exhaustivo con los rasgos asimétricos (lado izquierdo vs. derecho), ropa (guantes, medias, calzado, cinturones) e instruye explícitamente la prohibición de duplicar o alterar detalles unilaterales o deformar rasgos con el ángulo de cámara.";
+        const systemInstruction = "Eres un analista visual de personajes e IA para generación artística con Gemini 3.1 Flash Image. Responde únicamente con un bloque XML limpio sin markdown ni comentarios extra. Describe SIEMPRE en lenguaje afirmativo exacto lo que se observa directamente en la imagen: acabado de piel y rubor, grosor de línea, simplicidad o costuras exactas de la tela, estado exacto de muñecas y manos, tamaño y forma exacta de aretes/joyería, dirección exacta del flequillo/peinado y rasgos asimétricos izquierda vs derecha.";
 
-        const promptText = `Analiza detalladamente esta imagen de personaje para crear su Blueprint XML oficial con Candados de Asimetría Lateral, Ropa, Antidistorsión y Color.
-        
-        Sigue ESTRICTAMENTE esta estructura XML:
+        const promptText = `Analiza esta imagen de personaje con precisión forense para crear su Blueprint XML oficial optimizado para Gemini 3.1 Flash Image.
+
+        Sigue ESTRICTAMENTE esta estructura XML describiendo únicamente hechos observables en positivo:
         <character_blueprint id="${char.id}">
           <identity>
             <name>${char.name}</name>
             <attachment_ref>${char.id}_img</attachment_ref>
           </identity>
           <chromatic_color_lock>
-            STRICT CHROMATIC LOCK: Sample exact hex/hue/saturation values from attached image for hair, skin, eyes, and clothes. Do not hallucinate or vary colors across renders.
+            Sample exact colors 1:1 from the attached image for hair, skin warmth, eyes, lips, blush, outlines, and clothing layers.
           </chromatic_color_lock>
+          <rendering_and_skin_lock>
+            <art_medium_and_style>Describe estilo exacto de trazo, grosor de línea, sombreado y paleta.</art_medium_and_style>
+            <skin_and_blush_finish>Describe exactamente el acabado de la piel y el rubor en mejillas (ej: rubor rosado suave y difuminado con textura lisa).</skin_and_blush_finish>
+            <expression_baseline>Describe postura exacta de cejas, forma y apertura de ojos, tipo de sonrisa y ángulo de cabeza base.</expression_baseline>
+          </rendering_and_skin_lock>
           <asymmetry_and_chirality_lock>
-            STRICT CHIRALITY & ASYMMETRY LOCK:
-- Explicitly declare unilateral features for LEFT vs RIGHT sides.
-- DO NOT mirror, flip, or duplicate asymmetrical items (e.g. if a single arm has a modification, glove, or armor, state explicitly that the OTHER arm is normal and MUST remain normal).
-- DO NOT shift single-sided hair highlights or eye heterochromia to the opposite side.
+            Describe exactamente la orientación izquierda vs derecha del flequillo, raya del cabello, mechones, accesorios unilaterales y postura corporal según la imagen.
           </asymmetry_and_chirality_lock>
-          <clothing_and_accessories_lock>
-            INVIOLABLE GARMENT MUTATION LOCK: DO NOT ADD, REMOVE, OR SUBSTITUTE ANY CLOTHING PIECE OR ACCESSORY.
-- GLOVES RULE: Explicitly state if gloves are worn or bare hands. NEVER add gloves to bare hands or remove gloves if worn.
-- FOOTWEAR RULE: Keep exact shoes/boots/heels. Do not draw barefoot or switch shoe style.
-- LEGWEAR RULE: State clearly if thigh-high stockings, pantyhose, socks, or bare legs are present. Maintain strictly.
-          </clothing_and_accessories_lock>
-          <camera_framing_distortion_lock>
-            STRICT CAMERA NON-DISTORTION LOCK: Close-ups, wide angles, or tilted perspectives MUST NOT warp face shape, eyes, body proportions, or clothes. Keep line-art and details perfectly intact regardless of camera angle.
-          </camera_framing_distortion_lock>
           <strict_garment_inventory>
-            <upper_body_clothing>Describe exactamente la prenda superior (chaqueta, camiseta, cuello alto, cierres, mangas)</upper_body_clothing>
-            <left_vs_right_arm_asymmetry>DECLARACIÓN EXPLICITA DE BRAZOS: Indicar si el brazo IZQUIERDO es igual o diferente al DERECHO (ej: brazo derecho con equipamiento/guante, brazo izquierdo normal).</left_vs_right_arm_asymmetry>
-            <handwear_gloves>DECLARACION EXPLICITA: Indicar si lleva GUANTES (tipo, dedos descubiertos) O SI TIENE MANOS DESCUBIERTAS (sin guantes).</handwear_gloves>
-            <lower_body_clothing>Describe prenda inferior (pantalón cargo, falda plisada, leggings)</lower_body_clothing>
-            <legwear_stockings>DECLARACION EXPLICITA: Indicar si lleva MEDIAS/CALCETINES (altura, opacidad) O SI TIENE PIERNAS DESCUBIERTAS.</legwear_stockings>
-            <footwear>DECLARACION EXPLICITA: Tipo exacto de calzado (botas de combate, tenis deportivos, botines de tacón).</footwear>
-            <belts_and_accessories>Describe cinturones, hebillas, cierres, parches o accesorios.</belts_and_accessories>
+            <upper_body_clothing>Describe exactamente la prenda superior, cuello, mangas y ajuste.</upper_body_clothing>
+            <fabric_surface_and_seams>Describe exactamente si la tela es lisa y uniforme o qué costuras exactas son visibles.</fabric_surface_and_seams>
+            <left_vs_right_arm_asymmetry>Describe si el brazo izquierdo y derecho coinciden o qué diferencia exacta tiene cada lado.</left_vs_right_arm_asymmetry>
+            <handwear_and_wrists>Describe exactamente el estado de manos y muñecas visibles (ej: manos y muñecas descubiertas, o prenda/accesorio exacto).</handwear_and_wrists>
+            <jewelry_and_earrings>Describe exactamente la forma, color y tamaño exacto de aretes o joyería visible.</jewelry_and_earrings>
+            <lower_body_clothing>Describe la prenda inferior visible o indica que el encuadre es de plano superior.</lower_body_clothing>
+            <legwear_stockings>Describe exactamente el estado de piernas/medias visible o indica que el encuadre es de plano superior.</legwear_stockings>
+            <footwear>Describe exactamente el calzado visible o indica que el encuadre es de plano superior.</footwear>
           </strict_garment_inventory>
-          <visual_details_to_never_forget>
-            <hair_and_face>Describe peinado exacto, ubicación precisa de mechones teñidos (izq/der), forma de cara y rasgo facial</hair_and_face>
-            <art_medium_and_style>Estilo artístico exacto (ej: 2D cel-shading anime)</art_medium_and_style>
-          </visual_details_to_never_forget>
+          <camera_framing_distortion_lock>
+            Keep head proportions, facial features, line thickness, clothing smoothness, and natural hand anatomy identical to the reference image across every framing distance.
+          </camera_framing_distortion_lock>
+          <visual_details_to_preserve>
+            <hair_and_face>Describe peinado exacto, dirección exacta del flequillo, forma de ojos, color de iris, forma de nariz/labios y proporciones faciales.</hair_and_face>
+            <background_rule>Fondo blanco puro, sólido y plano (#FFFFFF) de borde a borde con iluminación suave y uniforme.</background_rule>
+          </visual_details_to_preserve>
         </character_blueprint>`;
 
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
@@ -2721,10 +2726,14 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
     function buildCharacterMultimodalPayload(activeChars) {
       const payloadParts = [];
 
-      activeChars.forEach((char) => {
+      activeChars.forEach((char, idx) => {
         const mimeMatch = char.dataUrl.match(/data:(.*?);/);
         const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
         const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
+
+        payloadParts.push({
+          text: `REFERENCE IMAGE #${idx + 1} — PRIMARY CANONICAL SOURCE FOR "${char.name}": Copy this image's exact identity, face geometry, relaxed eye/brow proportions, hair parting direction, warm-neutral color palette, outline thickness, soft smooth cel-shading, smooth airbrushed blush finish, smooth garment surface, wrist state, and exact jewelry size faithfully 1:1.`
+        });
 
         payloadParts.push({
           inlineData: {
@@ -2747,57 +2756,51 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       const actingDirections = [];
       if (directorFields) {
         if (directorFields.poses && directorFields.poses.trim()) {
-          actingDirections.push(`- 3D Poses & Spatial Placement: ${directorFields.poses.trim()}`);
+          actingDirections.push(`- Spatial placement and posture: ${directorFields.poses.trim()}`);
         }
         if (directorFields.depth && directorFields.depth.trim()) {
-          actingDirections.push(`- Spatial Depth & Focus Distance: ${directorFields.depth.trim()}`);
+          actingDirections.push(`- Depth and focus distance: ${directorFields.depth.trim()}`);
         }
         if (directorFields.facial && directorFields.facial.trim()) {
-          actingDirections.push(`- Facial Expression & Gaze: ${directorFields.facial.trim()}`);
+          actingDirections.push(`- Facial expression and gaze: ${directorFields.facial.trim()}`);
         }
         if (directorFields.body && directorFields.body.trim()) {
-          actingDirections.push(`- Body Language & Posture: ${directorFields.body.trim()}`);
+          actingDirections.push(`- Body language: ${directorFields.body.trim()}`);
         }
         if (directorFields.feeling && directorFields.feeling.trim()) {
-          actingDirections.push(`- Character Emotional Tone (apply ONLY to facial expression & acting, NEVER darken or paint background): ${directorFields.feeling.trim()}`);
+          actingDirections.push(`- Emotional acting tone (applied exclusively to facial expression and posture): ${directorFields.feeling.trim()}`);
         }
       }
 
       const technicalDirectionBlock = actingDirections.length > 0
-        ? `\nTECHNICAL ACTING & SPATIAL DIRECTION (VISUAL ACTING ONLY — DO NOT RENDER AS TEXT):\n${actingDirections.join('\n')}\n`
+        ? `\nActing and spatial direction (render visually as acting only):\n${actingDirections.join('\n')}\n`
         : '';
 
       const variationCue = variationNumber === 2
-        ? `VARIATION PASS #2: Compose a distinct dynamic pose nuance and framing angle variation while strictly obeying the requested camera framing, exact character designs, and pure white background.`
-        : `VARIATION PASS #1: Primary canonical framing and clean composition.`;
+        ? `Canonical render pass #2: Preserve the exact same reference framing distance, exact left-to-right pose orientation, exact relaxed canonical expression, exact smooth blush shading, exact smooth garment finish, exact wrist state, exact earring size, and exact flat pure white #FFFFFF background as pass #1.`
+        : `Canonical render pass #1: Match the primary canonical reference framing, exact left-to-right orientation, exact relaxed expression baseline, smooth airbrushed shading, smooth garment surface, and exact flat pure white #FFFFFF background.`;
 
-      return `CRITICAL MANDATORY RULES (STRICT COMPLIANCE REQUIRED):\n` +
-        `1. ABSOLUTE CHROMATIC COLOR LOCK 1:1 RULE: Every single color (hair, skin, eyes, clothes, shadows, highlights) MUST be sampled directly and identically from the attached reference image. NO color mutations, NO hue shifts, NO saturation changes across render passes or regenerations.\n` +
-        `2. ABSOLUTE LATERAL ASYMMETRY & CHIRALITY LOCK: Respect LEFT vs RIGHT anatomical orientation with 100% precision. NEVER mirror, flip, or duplicate unilateral features. If a modification, prosthetic arm, glove, scar, or dyed hair streak is present on the RIGHT side only, render it ONLY on the RIGHT side. The LEFT side MUST remain unmodified as shown in the reference image. Do NOT copy right-side traits to the left side or vice-versa.\n` +
-        `3. ABSOLUTE ZERO CLOTHING / ACCESSORY MUTATION RULE: Maintain 100% exact garment fidelity from reference image and XML blueprint. NEVER add unrequested clothing or accessories (e.g. DO NOT add gloves to bare hands). NEVER remove existing clothing (e.g. DO NOT remove shoes, boots, socks, stockings, or gloves if worn in reference image). Preserve exact footwear type (boots stay boots, sneakers stay sneakers, heels stay heels).\n` +
-        `4. ABSOLUTE CAMERA & FRAMING NON-DISTORTION LOCK: Applying camera angles (close-ups, wide shots, high/low angles, Dutch angle) MUST ONLY alter the camera distance and perspective crop. DO NOT warp, stretch, distort, blur, or simplify facial features, eye details, anatomical proportions, clothing textures, or line-art quality. Face symmetry, expressions, and character details MUST stay crisp, perfectly proportioned, and faithful to the reference image in ALL camera angles. Note: internal camera crop (e.g. close-up or waist-up) is expected for framing, while the outer canvas edges must feel cleanly framed.\n` +
-        `5. COMIC DIALOGUE & THOUGHT BUBBLE ENCAPSULATION RULE:\n` +
-        `   - SPEECH BUBBLES: Whenever the user prompt contains dialogue spoken by a character enclosed in quotes (e.g. [Character] dice "...", [Character] habla "..."), you MUST render a classic comic book speech bubble (a clean white balloon with a sharp black outline and a pointer tail leading directly to that speaking character's mouth). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible comic text.\n` +
-        `   - THOUGHT BUBBLES: Whenever the user prompt contains internal thoughts of a character enclosed in quotes (e.g. [Character] piensa "...", [Character] reflexiona "..."), you MUST render a cloud-shaped comic thought bubble (a scalloped white cloud balloon with a sequence of small trailing cloud dots/circles pointing down to that character's head). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible text.\n` +
-        `   - BUBBLE PLACEMENT: Position bubbles above or beside the corresponding character cleanly, ensuring they do NOT obscure faces, eyes, or critical character features.\n` +
-        `6. ABSOLUTE PURE SOLID WHITE BACKGROUND RULE: Every single generated image MUST have a 100% solid, seamless, pure clean white background (#FFFFFF). Absolutely NO room background, NO scenery, NO walls, NO floors, NO cafe interiors, NO street background, NO nature, NO dark mood tinting on the background, and NO background elements whatsoever.\n` +
-        `7. STRICT ELEMENT CONSTRAINTS: Render ONLY the explicitly selected active character(s) or prop(s) [${activeNames || 'Personaje'}]. Do NOT invent or draw any unrequested background objects or animals.\n` +
-        `8. ACTION & POSE LOGIC: If the user prompt describes an action involving an object (e.g. 'sitting on a chair', 'holding a mug'), render the character in that exact pose ON THE PURE WHITE BACKGROUND. Do NOT draw a chair or mug UNLESS an image of that specific object was explicitly uploaded and included as an active reference element! If only the character image is provided, draw ONLY the character in the pose placed seamlessly on the solid pure white background.\n` +
-        `9. XML BLUEPRINT ENFORCEMENT: Read and strictly follow every instruction in the provided <character_blueprint>, <asymmetry_and_chirality_lock>, and <clothing_and_accessories_lock> XML blocks.\n` +
-        `10. NO PROMPT EMBELLISHMENT: Do NOT rewrite, expand, or add photorealistic/artistic buzzwords to the user's prompt.\n` +
-        `11. EXACT ART STYLE EXTRACTION: Extract and preserve 100% of the exact visual medium, line-art, coloring, and character identity of ${activeNames} from the uploaded reference image. Do NOT turn 2D anime or digital drawings into 3D renders or real-life photographs.\n` +
-        `12. SINGLE SHOT SCENE ONLY: Render exactly ONE unified single scene image. NO design sheets, turnarounds, or multi-pose collages.\n` +
-        `13. ASPECT RATIO COMPOSITION: Composition framing MUST strictly respect aspect ratio format ${aspectRatio}.\n` +
-        `14. ABSOLUTE NO DESIGN SHEETS IN SCENES RULE (SCENES ONLY): Even if the attached Vault reference images are character design sheets, model sheets, turnarounds (front/side/back views), expression sheets, or multi-pose references, NEVER render a design sheet, character sheet, turnaround, multi-view layout, reference grid, color palette swatches, annotation labels, or duplicate copies of the same character in this scene. Each active character MUST appear strictly ONCE as a live participant in ONE unified scene composition.\n` +
-        `15. ABSOLUTE ZERO DEFORMATION & ANATOMICAL INTEGRITY RULE (SCENES ONLY): Strictly ZERO anatomical, facial, structural, or proportional deformations. NEVER render extra or missing fingers, mutated or fused hands, extra or missing limbs, twisted or broken joints, misaligned or warped eyes, melted facial features, distorted heads, or deformed body silhouettes. Maintain clean, natural, anatomically accurate proportions and crisp line-art faithful to the reference image.\n` +
-        `16. STRICT ANTI-TEXT-LEAKAGE RULE: NEVER draw camera names, bracketed labels, pose descriptions, depth notes, or emotional tone descriptions as visible text on the image. ONLY quoted speech/thought texts (dice "..." / piensa "...") and explicit [Onomatopeya: "..."] sound effects may appear as comic lettering.\n\n` +
-        `CHARACTER ACTION & DIALOGUE: "${ideaText}"` +
+      return `Create one single unified 2D illustration scene featuring strictly ${activeNames || 'the active character'}, faithful 1:1 to the attached reference image(s) and their XML blueprints.\n\n` +
+        `Scene framing and canvas:\n` +
+        `- Aspect ratio: ${aspectRatio}.\n` +
+        `- Camera framing: ${selectedCamera.label} (${selectedCamera.value}). Apply this camera distance strictly as the viewport crop while keeping head proportions, face geometry, eyes, hands, and line weight crisp and faithfully proportioned to the reference image.\n` +
+        `- Background: Completely flat, solid, uniform pure white (#FFFFFF) edge to edge across the entire canvas with soft, even, neutral lighting.\n` +
+        `- Composition: Show each active character once inside one cohesive scene silhouette placed cleanly on the flat white background.\n\n` +
+        `Identity, art style, and visual consistency locks:\n` +
+        `- Reproduce the exact 2D digital illustration medium, clean dark line-art weight, exact color palette, soft neutral highlights, and smooth blended cel-shading directly from the attached reference image(s).\n` +
+        `- Keep skin surface smooth and clean, with softly diffused airbrushed blush matching the exact intensity and smoothness shown in the reference image.\n` +
+        `- Maintain the exact left-to-right visual chirality from the reference image for bangs, hair parting, unilateral traits, accessories, and limb orientation.\n` +
+        `- Keep garment silhouettes, collar structure, sleeve shapes, fabric smoothness, seam simplicity, wrist state, and jewelry shape and size identical to the reference image(s).\n` +
+        `- Keep hands anatomically natural with five properly proportioned fingers and clean linework matching the reference style.\n` +
+        `- Preserve the reference character's calm canonical facial proportions and relaxed eyebrows as the baseline, adjusting expression only as explicitly described in the scene action.\n\n` +
+        `Comic lettering and dialogue:\n` +
+        `- When the scene action includes spoken dialogue inside quotes (such as dice "..." or habla "..."), draw a crisp white comic speech bubble with a clean dark outline and a pointer tail directed toward the speaker's mouth, positioned cleanly beside the character's head so the entire face and eyes remain fully visible.\n` +
+        `- When the scene action includes an internal thought inside quotes (such as piensa "..." or reflexiona "..."), draw a clean scalloped white comic thought cloud with small trailing dots leading toward the thinker's head, positioned cleanly outside the face area.\n` +
+        `- Render only quoted dialogue, quoted thoughts, and explicit [Onomatopeya: "..."] sound effects as visible lettering inside the image, written clearly in clean dark comic text.\n\n` +
+        `Scene action and dialogue: "${ideaText}"` +
         `${technicalDirectionBlock}\n` +
-        `CAMERA Framing: ${selectedCamera.label} (${selectedCamera.value})\n` +
-        `BACKGROUND: 100% Solid Pure White Background (#FFFFFF)\n` +
-        `ASPECT RATIO: ${aspectRatio}\n` +
         `${variationCue}\n` +
-        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
+        `Render strictly the listed active element(s) on the solid flat pure white #FFFFFF background, matching the attached reference image(s) with exact chromatic, stylistic, structural, and anatomical consistency.`;
     }
 
     async function generateSceneVariations(sceneId) {
