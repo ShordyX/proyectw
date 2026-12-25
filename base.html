@@ -9195,7 +9195,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const versionPart = outfitItem?.assetVersion
                 ? String(outfitItem.assetVersion).replace(/[^a-z0-9._-]/gi, '_')
                 : `${(outfitPayload?.data || '').length}_${String(outfitPayload?.data || '').slice(0, 24).replace(/[^a-z0-9]/gi, '')}`;
-            return `isolated_garment_v2_${scopeKey}_${cleanId}_${versionPart}`;
+            return `isolated_garment_v1_${scopeKey}_${cleanId}_${versionPart}`;
         }
 
         function base64ToBlob(base64Data, mimeType = 'image/png') {
@@ -9558,43 +9558,24 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             outBase64Data,
             outMimeType,
             framingProfile,
-            signal = null,
-            outfitTinyJpeg = null
+            signal = null
         ) {
             const outTinyJpeg = await makeTinyInspectionJpegBase64(outBase64Data, outMimeType, 384);
             const expectedCropped = Boolean(framingProfile && framingProfile.isFullBody === false);
-            const hasTargetOutfit = Boolean(outfitTinyJpeg);
 
             const auditPrompt = [
-                hasTargetOutfit
-                    ? 'Compara IMAGEN A (base original), IMAGEN B (resultado tras cambiar la ropa) e IMAGEN C (prenda objetivo que debe vestir).'
-                    : 'Compara la IMAGEN A (original base) contra la IMAGEN B (resultado tras cambiar la ropa).',
-                'Sé riguroso detectando ÚNICAMENTE errores reales:',
+                'Compara la IMAGEN A (original base) contra la IMAGEN B (resultado tras cambiar la ropa).',
+                'Sé riguroso detectando ÚNICAMENTE errores reales de contaminación del maniquí de ropa:',
                 '1. "framingChangedToFullBody": true SOLO si la IMAGEN A está recortada (sin pies) y la IMAGEN B alejó la cámara para mostrar cuerpo completo o pies.',
-                '2. "poseFlipped": true si en la IMAGEN B el torso/cadera giró de espalda a frente o viceversa, si pasó a pose rígida T-pose/A-pose/de pie que no tenía en la IMAGEN A, o si levantó piernas/pies apoyados.',
+                '2. "poseFlipped": true si en la IMAGEN B el torso/cadera giró de espalda a frente o viceversa, si el personaje pasó a una pose rígida T-pose/A-pose/de pie que no tenía en la IMAGEN A, o si levantó piernas/pies que estaban apoyados.',
                 '3. "faceOrHairCorrupted": true si en la IMAGEN B desapareció el rostro/cabello, se volvió cabeza de maniquí vacía/sin cara o cambió drásticamente la identidad facial.',
-                '4. "bodyOrStyleContaminated": true SOLO si cambió el tono de piel a plástico de maniquí, se reemplazó el fondo por fondo gris de catálogo o cambió drásticamente la estatura/cabeza. PROHIBIDO marcar true solo porque la nueva prenda (uniforme, blusa, suéter, falda, traje de baño o bikini) cubra o descubra piel según corresponda a la IMAGEN C.',
-                hasTargetOutfit
-                    ? '5. "outfitNotApplied": true si en la IMAGEN B NO coincide realmente con la IMAGEN C (por ejemplo: si conservó la ropa/bikini previo de la IMAGEN A en vez de vestir la ropa de la IMAGEN C; si añadió camisetas, mangas o ropa inventada cuando la IMAGEN C es un bikini/top/traje de baño; si dejó piel descubierta donde la IMAGEN C tiene tela; o si cambió el tipo/color/corte de la prenda).'
-                    : '5. "outfitNotApplied": false.',
+                '4. "bodyOrStyleContaminated": true si en la IMAGEN B cambió drásticamente el tono de piel, se volvió textura plástica de maniquí, se reemplazó el fondo original por fondo gris/blanco de catálogo, o cambiaron de forma muy notoria el grosor corporal, anchura de hombros o estatura (NO marques true por volumen natural normal de una chaqueta o falda plisada).',
                 expectedCropped
                     ? 'NOTA: La IMAGEN A es recortada; evalúa con máxima atención framingChangedToFullBody.'
                     : 'NOTA: La IMAGEN A muestra cuerpo completo.',
                 'Responde SOLO un JSON válido sin texto extra ni markdown:',
-                '{"framingChangedToFullBody":false,"poseFlipped":false,"faceOrHairCorrupted":false,"bodyOrStyleContaminated":false,"outfitNotApplied":false,"reason":"resumen breve en español o vacío"}'
+                '{"framingChangedToFullBody":false,"poseFlipped":false,"faceOrHairCorrupted":false,"bodyOrStyleContaminated":false,"reason":"resumen breve en español o vacío"}'
             ].join('\n');
-
-            const auditParts = [
-                { text: auditPrompt },
-                { text: 'IMAGEN A (BASE ORIGINAL):' },
-                { inlineData: { mimeType: 'image/jpeg', data: baseTinyJpeg } },
-                { text: 'IMAGEN B (RESULTADO DEL INPAINTING):' },
-                { inlineData: { mimeType: 'image/jpeg', data: outTinyJpeg } }
-            ];
-            if (hasTargetOutfit) {
-                auditParts.push({ text: 'IMAGEN C (PRENDA OBJETIVO QUE DEBE VESTIR):' });
-                auditParts.push({ inlineData: { mimeType: 'image/jpeg', data: outfitTinyJpeg } });
-            }
 
             let responseMode = 'TEXT_ONLY';
             let safetyMode = 'BLOCK_NONE';
@@ -9608,7 +9589,16 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                 try {
                     const payload = {
-                        contents: [{ role: 'user', parts: auditParts }],
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: auditPrompt },
+                                { text: 'IMAGEN A (BASE ORIGINAL):' },
+                                { inlineData: { mimeType: 'image/jpeg', data: baseTinyJpeg } },
+                                { text: 'IMAGEN B (RESULTADO DEL INPAINTING):' },
+                                { inlineData: { mimeType: 'image/jpeg', data: outTinyJpeg } }
+                            ]
+                        }],
                         generationConfig: responseMode === 'TEXT_ONLY'
                             ? { responseModalities: ['TEXT'], temperature: 0.0 }
                             : { temperature: 0.0 }
@@ -9648,7 +9638,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                             poseFlipped: Boolean(parsed.poseFlipped),
                             faceOrHairCorrupted: Boolean(parsed.faceOrHairCorrupted),
                             bodyOrStyleContaminated: Boolean(parsed.bodyOrStyleContaminated),
-                            outfitNotApplied: Boolean(parsed.outfitNotApplied),
                             reason: String(parsed.reason || '').trim()
                         };
                     }
@@ -10910,8 +10899,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             styleLockEnabled = true,
             outfitSpecsList = [],
             hasAnyUnisolatedMannequin = false,
-            faceAnchorImgIndex = 0,
-            outfitMismatchCount = 0
+            faceAnchorImgIndex = 0
         ) {
             const imgRef = outfitCount === 1 ? 'la Imagen 2' : 'las Imágenes 2 en adelante';
             const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody) : null;
@@ -10920,92 +10908,93 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const cutDesc = framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1';
 
             const universalLocks = [
-                'REEMPLAZO TEXTIL TOTAL Y COBERTURA EXACTA DE LA IMAGEN 2 (PRIORIDAD #1 DE VESTUARIO):',
-                `- ELIMINA POR COMPLETO toda la ropa previa de la Imagen 1 (cualquier uniforme, camiseta, bikini, traje de baño, falda, pantalón o prenda base anterior) y REEMPLÁZALA al 100% por el diseño, corte, colores, capas y cobertura EXACTOS de ${imgRef}.`,
-                `- FIDELIDAD SIMÉTRICA DE COBERTURA: Si ${imgRef} es ropa que cubre torso, hombros, cintura o piernas (ej. uniforme escolar, blusa, suéter, chaqueta, vestido, falda plisada, pantalón), DEBES cubrir por completo esas zonas con su tela real (NO dejes piel ni prendas mínimas previas de la Imagen 1). Si ${imgRef} es una prenda ligera o descubierta (ej. bikini, traje de baño, crop-top, sin mangas, short), aplica EXACTAMENTE ese corte y cobertura (NO inventes blusas, mangas ni capas extra que no existan en ${imgRef}).`,
-                'BLOQUEO DE POSE, ESQUELETO, ROSTRO Y ESCENA:',
-                `- ${imgRef} sirve EXCLUSIVAMENTE como diseño de vestimenta (telas, costuras, colores, cortes, patrones, tiras, lazos y accesorios); ignora cualquier maniquí, rostro vacío, pose T-pose/A-pose o fondo presente en ${imgRef}.`,
-                '- Conserva la estatura, postura exacta, rotación de cabeza/torso/pelvis, posición de brazos, manos, dedos, piernas y pies de la Imagen 1.',
-                '- Conserva idénticos el rostro, ojos, pestañas, cejas, labios, expresión, cabello, tono de piel natural en las zonas que queden descubiertas según la nueva prenda, iluminación, sombras, estilo artístico/render y fondo de la Imagen 1.'
+                'BLOQUEO ABSOLUTO DE POSE, ESQUELETO Y ANATOMÍA (MANIQUÍ 3D CONGELADO):',
+                `- Trata la Imagen 1 como una fotografía/render 3D COMPLETAMENTE CONGELADO. ${imgRef} sirve EXCLUSIVAMENTE como paleta textil (telas, costuras, colores, cortes y accesorios); IGNORA al 100% cualquier cuerpo, silueta femenina, figura sin rostro, tono de piel, pose T-pose/A-pose, iluminación o fondo presente en ${imgRef}.`,
+                '- PROHIBIDO contaminar la anatomía de la Imagen 1: conserva intactos la estatura, anchura de hombros, tamaño de pecho, cintura, caderas, muslos, glúteos, grosor de brazos/piernas y tono de piel exactos de la Imagen 1.',
+                '- PROHIBIDO cambiar la pose bajo ninguna circunstancia: mantén en coordenadas idénticas la cabeza, cuello, inclinación de la columna, ángulo del pecho, rotación de la cadera/pelvis, posición de brazos, codos, manos, dedos, posición de muslos, rodillas, pantorrillas, tobillos y pies.',
+                '- PROHIBIDO girar el torso hacia la cámara, PROHIBIDO invertir la pelvis, PROHIBIDO abrir brazos en T-pose, PROHIBIDO doblar o levantar las piernas al aire y PROHIBIDO borrar/alterar el rostro o cabello.',
+                '- PROTECCIÓN EXTREMA DE NITIDEZ Y ROSTRO: NO suavices, NO desenfoques ni redibujes el rostro, iris, pupilas, pestañas, cejas, labios, cabello, manos ni el lineart/detalle fino de la Imagen 1.',
+                '- SIMULACIÓN FÍSICA REAL: Envuelve la tela de la nueva ropa directamente SOBRE la geometría corporal existente de la Imagen 1, siguiendo su gravedad, tensión, arrugas, costuras y perspectiva real.'
             ];
 
             if (faceAnchorImgIndex > 0) {
                 universalLocks.push(
-                    `- ANCLA DE NITIDEZ FACIAL (IMAGEN ${faceAnchorImgIndex}): Zoom HD del rostro original de la Imagen 1 para preservar ojos, expresión y trazos nítidos sin cambiar el encuadre.`
+                    `- ANCLA DE NITIDEZ FACIAL (IMAGEN ${faceAnchorImgIndex}): La Imagen ${faceAnchorImgIndex} es un zoom HD del rostro original de la Imagen 1. Úsala exclusivamente para preservar ojos, iris, pestañas, cejas, labios, expresión, tono de piel y trazos con máxima nitidez; jamás cambies el encuadre ni el zoom de la Imagen 1.`
                 );
             }
 
             if (hasAnyUnisolatedMannequin) {
                 universalLocks.push(
-                    `- ADVERTENCIA ANTI-MANIQUÍ: ${imgRef} incluye un soporte corporal sin rostro/cabello. NO copies su piel plástica, postura rígida ni fondo de estudio; copia 100% la prenda y su corte exacto.`
+                    `- ADVERTENCIA ANTI-MANIQUÍ: ${imgRef} contiene una figura corporal sin rostro/cabello usada SOLO como soporte de la prenda. Está TERMINANTEMENTE PROHIBIDO copiar su silueta femenina, su cuello cortado, su textura plástica, su color de piel, su postura rígida o su fondo de estudio.`
+                );
+            }
+
+            if (state.femaleBody?.enabled && typeof buildFemaleBodyPrioritySummaryLine === 'function') {
+                universalLocks.push(
+                    `- PRIORIDAD CORPORAL DE LA IMAGEN 1: Mantén estrictamente las proporciones femeninas ya definidas en la Imagen 1 (${buildFemaleBodyPrioritySummaryLine()}); jamás las reemplaces por la complexión de ${imgRef}.`
                 );
             }
 
             const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
             if (validSpecs.length > 0) {
                 universalLocks.push(
-                    `- INVENTARIO EXACTO DE PRENDAS A VESTIR (RESPETAR TAL CUAL, SIN AÑADIR NI QUITAR PIEZAS): ${validSpecs.join(' | ')}`
+                    `- FICHA TEXTIL PURA A TRANSFERIR (SIN CUERPO): ${validSpecs.join(' | ')}`
                 );
             }
 
             const orientationRules = buildOrientationAndOcclusionRules(framingProfile);
 
             const styleLockRule = styleLockEnabled
-                ? 'ESTILO Y ESCENA: Conserva el rostro, cabello, pose, iluminación, estilo artístico y fondo exactos de la Imagen 1. El vestuario SÍ debe cambiarse al 100% por el diseño y cobertura exactos de la Imagen 2.'
-                : 'Conserva la identidad facial, cabello, pose, fondo y estilo artístico de la Imagen 1 reemplazando al 100% la ropa por el diseño exacto de la Imagen 2.';
+                ? 'BLINDAJE TOTAL DE IDENTIDAD, ESTILO Y ESCENA: Conserva píxel a píxel e idénticos el rostro, ojos, expresión, cabello, tono de piel, anatomía, proporciones corporales, iluminación, sombras proyectadas en el suelo, estilo artístico/render y fondo de la Imagen 1. Únicamente reemplaza el atuendo.'
+                : 'Conserva intactos el rostro, cabello, pose, anatomía, fondo y estilo artístico de la Imagen 1. Únicamente reemplaza el atuendo.';
 
             const retryWarnings = [];
-            if (outfitMismatchCount > 0) {
-                retryWarnings.push(
-                    `ADVERTENCIA CRÍTICA DE VESTUARIO #${outfitMismatchCount}: En el intento anterior NO copiaste fielmente la ropa de ${imgRef} (dejaste la ropa/bikini previo de la Imagen 1, o añadiste/quitaste piezas que no corresponden a ${imgRef}). BORRA por completo la ropa anterior de la Imagen 1 y aplica exactamente el corte, capas, colores y cobertura reales de ${imgRef}.`
-                );
-            }
             if (cropMismatchCount > 0) {
                 retryWarnings.push(
-                    `ADVERTENCIA CRÍTICA DE ENCUADRE #${cropMismatchCount}: En el intento anterior alejaste la cámara y dibujaste el cuerpo completo o los pies. Mantén el encuadre recortado exacto de la Imagen 1.`
+                    `ADVERTENCIA CRÍTICA DE ENCUADRE #${cropMismatchCount}: En el intento anterior alejaste la cámara y dibujaste el cuerpo completo o los pies. ESO ESTÁ PROHIBIDO. Mantén el encuadre recortado exacto de la Imagen 1.`
                 );
             }
             if (poseMismatchReason) {
                 retryWarnings.push(
-                    `ADVERTENCIA CRÍTICA DE CONTAMINACIÓN/POSE: En el intento anterior ocurrió este error -> "${poseMismatchReason}". Corrige manteniendo rostro, cabello, pose, orientación y fondo de la Imagen 1, pero CON la ropa exacta de ${imgRef}.`
+                    `ADVERTENCIA CRÍTICA DE CONTAMINACIÓN/POSE: En el intento anterior ocurrió este error prohibido -> "${poseMismatchReason}". Corrige estrictamente manteniendo el rostro, cabello, cuerpo, piel, orientación, posición de extremidades y fondo EXACTOS de la Imagen 1.`
                 );
             }
 
             if (isFullBody === true) {
                 const fullScopeMap = {
-                    full: 'el atuendo completo exacto de la referencia (parte superior, parte inferior/falda/pantalón/vestido/traje de baño, medias/calcetines, lazos/tiras y calzado exacto si existe, adaptado a la posición actual de ambos pies)',
-                    top: 'únicamente la prenda superior exacta de la referencia (con sus mangas, cuello, tiras o accesorios superiores reales)',
-                    bottom: 'únicamente la parte inferior exacta de la referencia (falda/pantalón/short/parte inferior de baño, cinturón/tiras, medias y calzado si existe)',
-                    dress: 'el vestido, conjunto o pieza principal exacta de la referencia junto con sus accesorios, medias y calzado si existen'
+                    full: 'el atuendo completo que corresponde a la vista actual (prenda superior, prenda inferior/falda/pantalón/vestido, medias/calcetines/ligueros, cinturones, accesorios y el calzado exacto adaptado a la posición existente de ambos pies)',
+                    top: 'únicamente la prenda superior (camisa/blusa/suéter/chaqueta, cuello y accesorios superiores visibles según la orientación real)',
+                    bottom: 'únicamente la parte inferior (falda/pantalón/short, cinturón, medias/calcetines/ligueros y calzado adaptado a la posición actual de los pies)',
+                    dress: 'el vestido o conjunto principal junto con sus lazos/cinturones, medias y calzado adaptado a la posición actual de los pies'
                 };
                 return [
-                    `INPAINTING DE REEMPLAZO TOTAL DE ROPA SOBRE LA IMAGEN 1: Quita toda la ropa previa y viste al personaje con ${fullScopeMap[scopeKey] || fullScopeMap.full} tomado exactamente de ${imgRef}.`,
+                    `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por ${fullScopeMap[scopeKey] || fullScopeMap.full} tomado de ${imgRef}.`,
                     ...universalLocks,
                     ...orientationRules,
-                    'ADAPTACIÓN DE PRENDAS Y CALZADO SIN RE-POSAR: Incluye exactamente las piezas visibles desde este ángulo de cámara sin mover piernas ni pies.',
+                    'ADAPTACIÓN DE PRENDAS Y CALZADO SIN RE-POSAR: Incluye todas las piezas que sean naturalmente visibles desde este ángulo de cámara (incluyendo medias y calzado sobre los pies en su posición exacta actual), sin mover jamás las piernas ni los pies para exhibirlos.',
                     ...retryWarnings,
                     styleLockRule
                 ].join('\n');
             }
 
             if (isFullBody === false) {
-                let visibleRegionDesc = 'la parte superior exacta visible dentro del encuadre';
+                let visibleRegionDesc = 'únicamente la parte superior del cuerpo visible dentro del encuadre';
                 if (hasKnees) {
-                    visibleRegionDesc = 'la parte superior y la prenda inferior/medias superiores hasta la altura visible (sin pies)';
+                    visibleRegionDesc = 'la prenda superior y la prenda inferior/falda/medias superiores hasta la altura visible (sin pies)';
                 } else if (hasHips) {
-                    visibleRegionDesc = 'la parte superior exacta y la porción de la prenda inferior que entra hasta el corte de los muslos';
+                    visibleRegionDesc = 'únicamente la prenda superior, cuello/cinturón y la parte de la falda/pantalón/short que entra hasta el corte de los muslos';
                 }
 
                 const croppedScopeMap = {
-                    full: `${visibleRegionDesc} tomada exactamente de ${imgRef}`,
-                    top: `la prenda superior exacta con sus detalles visibles de ${imgRef}`,
-                    bottom: `la porción de prenda inferior de ${imgRef} que entra dentro del encuadre actual`,
-                    dress: `la porción visible del vestido/conjunto exacto de ${imgRef} que entra dentro del encuadre actual`
+                    full: `${visibleRegionDesc} tomado de ${imgRef}`,
+                    top: `únicamente la prenda superior y accesorios superiores visibles de ${imgRef}`,
+                    bottom: `únicamente la parte de prenda inferior que entra dentro del encuadre actual de la Imagen 1, tomada de ${imgRef}`,
+                    dress: `únicamente la parte del vestido/conjunto de ${imgRef} que entra dentro del encuadre actual de la Imagen 1`
                 };
 
                 return [
-                    `INPAINTING DE REEMPLAZO TOTAL DE ROPA SOBRE LA IMAGEN 1: Quita toda la ropa previa y viste al personaje con ${croppedScopeMap[scopeKey] || croppedScopeMap.full}.`,
-                    `BLOQUEO ESTRICTO DE ENCUADRE Y ZOOM: La Imagen 1 está recortada en ${cutDesc}. Mantén EXACTAMENTE el mismo zoom, tamaño de cabeza y corte inferior. PROHIBIDO alejar la cámara o dibujar piernas/pies fuera de plano.`,
+                    `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por ${croppedScopeMap[scopeKey] || croppedScopeMap.full}.`,
+                    `BLOQUEO ESTRICTO DE ENCUADRE Y ZOOM: La Imagen 1 está recortada en ${cutDesc} y NO muestra el resto del cuerpo. Mantén EXACTAMENTE el mismo zoom, tamaño de cabeza/rostro y el mismo corte en el borde inferior. PROHIBIDO alejar la cámara, PROHIBIDO encoger al personaje y PROHIBIDO dibujar piernas inferiores, pies, zapatos o tacones que no existen en la Imagen 1.`,
                     ...universalLocks,
                     ...orientationRules,
                     ...retryWarnings,
@@ -11014,8 +11003,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
 
             return [
-                `INPAINTING DE REEMPLAZO TOTAL DE ROPA SOBRE LA IMAGEN 1: Quita toda la ropa previa y viste al personaje con el atuendo exacto de ${imgRef}, respetando su corte/cobertura real y la pose, orientación 3D y encuadre de la Imagen 1.`,
-                'REGLA DE ENCUADRE: Mantén el mismo zoom, tamaño de cabeza y límites de corte de la Imagen 1.',
+                `INPAINTING ESTRICTO DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual de la Imagen 1 por la vestimenta correspondiente de ${imgRef} respetando estrictamente la pose, orientación 3D y encuadre actual de la Imagen 1.`,
+                'REGLA DE ENCUADRE: Mantén exactamente el mismo zoom, tamaño de cabeza y límites de corte de la Imagen 1. Si ya muestra pies, viste los pies en esa misma posición sin moverlos; si está recortada por muslos, cintura o pecho, PROHIBIDO alejar la cámara o dibujar piernas/pies faltantes.',
                 ...universalLocks,
                 ...orientationRules,
                 ...retryWarnings,
@@ -11032,33 +11021,32 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         ) {
             const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
             const scopeDescMap = {
-                full: 'el atuendo completo exacto visible dentro del encuadre actual',
-                top: 'la prenda superior exacta visible',
-                bottom: 'la prenda inferior exacta visible',
-                dress: 'el vestido o conjunto exacto visible'
+                full: 'el atuendo completo visible dentro del encuadre actual',
+                top: 'únicamente la prenda superior visible',
+                bottom: 'únicamente la prenda inferior visible',
+                dress: 'el vestido o conjunto principal visible'
             };
             const scopeDesc = scopeDescMap[scopeKey] || scopeDescMap.full;
             const cropNote = framingProfile && framingProfile.isFullBody === false
-                ? `Conserva el mismo acercamiento y recorte (${framingProfile.bottomCut || 'mismo límite inferior'}) sin alejar la cámara ni añadir piernas/pies fuera de plano.`
-                : 'Conserva el mismo encuadre, acercamiento, ángulo de cámara y postura de la Imagen 1.';
+                ? `Conserva exactamente el mismo acercamiento y recorte (${framingProfile.bottomCut || 'mismo límite inferior'}) sin alejar la cámara ni añadir piernas/pies fuera de plano.`
+                : 'Conserva exactamente el mismo encuadre, acercamiento, ángulo de cámara y postura de la Imagen 1.';
 
             if (inpaintAdaptiveTier >= 2) {
                 return [
-                    `Edición de vestuario PG-13 sobre el personaje adulto ficticio de la Imagen 1: retira la ropa anterior y aplica exactamente ${scopeDesc} de la Imagen 2, respetando su cobertura, corte y colores reales sin añadir ni quitar piezas.`,
+                    `Edición artística de moda PG-13 sobre el personaje adulto ficticio de la Imagen 1: viste al personaje con ${scopeDesc} siguiendo el diseño textil y colores de la Imagen 2.`,
                     cropNote,
-                    validSpecs.length > 0 ? `Prendas exactas: ${validSpecs.join(' | ')}.` : '',
-                    'Mantén el rostro, cabello, expresión, pose, iluminación y fondo de la Imagen 1.'
+                    validSpecs.length > 0 ? `Detalles textiles: ${validSpecs.join(' | ')}.` : '',
+                    'Mantén idénticos el rostro, cabello, accesorios existentes, tono de piel, expresión, pose dinámica, silueta, iluminación y fondo de la Imagen 1.'
                 ].filter(Boolean).join('\n');
             }
 
             return [
-                `REEMPLAZO COMPLETO DE VESTUARIO PG-13 SOBRE LA IMAGEN 1: Elimina la ropa anterior del personaje adulto ficticio de la Imagen 1 y aplica fielmente ${scopeDesc} exacto de la Imagen 2.`,
-                'Respeta la cobertura y diseño real de la Imagen 2 (no dejes prendas anteriores de la Imagen 1 ni inventes capas extra que no estén en la Imagen 2).',
+                `EDICIÓN EDITORIAL DE VESTUARIO PG-13 SOBRE LA IMAGEN 1: Reemplaza únicamente la ropa actual del personaje adulto ficticio en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`,
                 cropNote,
-                'Conserva la pose, ángulo dinámico, orientación corporal, rostro, cabello, iluminación y fondo de la Imagen 1.',
-                validSpecs.length > 0 ? `Prendas reales a transferir: ${validSpecs.join(' | ')}.` : '',
+                'Conserva con fidelidad la pose, ángulo dinámico de cámara, orientación corporal (frente/perfil/espalda), silueta curvilínea, rostro, cabello, accesorios, tono de piel, iluminación y fondo exactos de la Imagen 1.',
+                validSpecs.length > 0 ? `Referencia puramente textil a transferir: ${validSpecs.join(' | ')}.` : '',
                 styleLockEnabled
-                    ? 'Aplica los pliegues, costuras y caída natural de la prenda manteniendo el estilo artístico de la Imagen 1.'
+                    ? 'Aplica la textura y caída natural de la prenda sobre la geometría existente de la Imagen 1 manteniendo exactamente el mismo estilo artístico y atmósfera.'
                     : 'Mantén la identidad, pose, encuadre y estilo visual de la Imagen 1.'
             ].filter(Boolean).join('\n');
         }
@@ -11137,7 +11125,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             let framingMismatchCount = 0;
             let poseMismatchCount = 0;
             let contaminationMismatchCount = 0;
-            let outfitMismatchCount = 0;
             let lastPoseMismatchReason = '';
             let consecutiveAuthErrors = 0;
             let safetyThresholdMode = 'BLOCK_NONE';
@@ -11238,9 +11225,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                     const outfitSpecsList = outfitSnapshot.map(o => o.garmentOnlySpec || '');
                     const hasAnyUnisolatedMannequin = outfitSnapshot.some(o => !o.isolated && o.hadMannequin);
-                    const targetOutfitTinyJpeg = outfitSnapshot[0]
-                        ? await makeTinyInspectionJpegBase64(outfitSnapshot[0].data, outfitSnapshot[0].mimeType, 384)
-                        : null;
                     const framingProfile = baseData.framingProfile;
                     const faceProfile = baseData.faceProfile || null;
 
@@ -11287,8 +11271,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                     styleLockEnabled,
                                     outfitSpecsList,
                                     hasAnyUnisolatedMannequin,
-                                    faceAnchorImgIndex,
-                                    outfitMismatchCount
+                                    faceAnchorImgIndex
                                 )
                                 : buildSoftAdaptiveInpaintPrompt(
                                     scopeKey,
@@ -11342,9 +11325,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                             };
                             if (allowSamplingTuning) {
                                 sessionGenConfig.seed = sessionSeed;
-                                sessionGenConfig.temperature = outfitMismatchCount > 0
-                                    ? (styleLockEnabled ? 0.38 : 0.45)
-                                    : (styleLockEnabled ? 0.24 : 0.34);
+                                sessionGenConfig.temperature = styleLockEnabled ? 0.12 : 0.22;
                             }
 
                             const sessionPayload = {
@@ -11438,32 +11419,24 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                     antiBanCoordinator.consecutiveRateLimits = Math.max(0, antiBanCoordinator.consecutiveRateLimits - 1);
 
                                     const shouldAudit = Boolean(
-                                        (targetOutfitTinyJpeg && outfitMismatchCount < 3) ||
                                         (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 3) ||
                                         poseMismatchCount < 2 ||
                                         contaminationMismatchCount < 2
                                     );
 
                                     if (shouldAudit) {
-                                        currentStatusLabel = 'Auditando ropa aplicada, pose y rostro...';
+                                        currentStatusLabel = 'Auditando contaminación, pose y rostro...';
                                         updateLiveProgressText();
                                         const audit = await inspectInpaintContamination(
                                             baseTinyJpeg,
                                             imagePart.inlineData.data,
                                             imagePart.inlineData.mimeType,
                                             framingProfile,
-                                            job.controller.signal,
-                                            targetOutfitTinyJpeg
+                                            job.controller.signal
                                         );
                                         if (!job.active) break;
 
                                         if (audit) {
-                                            if (targetOutfitTinyJpeg && outfitMismatchCount < 3 && audit.outfitNotApplied) {
-                                                const outfitErr = new Error(audit.reason || 'No aplicó la ropa real de la referencia (dejó bikini o prenda distinta)');
-                                                outfitErr.code = 'OUTFIT_NOT_APPLIED_MISMATCH';
-                                                outfitErr.reasonDetail = outfitErr.message;
-                                                throw outfitErr;
-                                            }
                                             if (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 3 && audit.framingChangedToFullBody) {
                                                 const cropErr = new Error(audit.reason || 'El modelo recreó el cuerpo completo cuando la base es recortada');
                                                 cropErr.code = 'FRAMING_CHANGED_MISMATCH';
@@ -11622,21 +11595,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                                 if (job.controller.signal.aborted) break;
 
-                                if (err.code === 'OUTFIT_NOT_APPLIED_MISMATCH' && job.active) {
-                                    outfitMismatchCount++;
-                                    lastPoseMismatchReason = err.reasonDetail || 'No aplicó la prenda objetivo real';
-                                    setLastReasonBanner(`C${cycleNumber}: ${lastPoseMismatchReason}`);
-                                    if (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) {
-                                        cycleNumber++;
-                                        cycleAttempt = 0;
-                                        policyBlockHitsInCycle = 0;
-                                        pendingRetryDelayMs = CYCLE_COOLDOWN_MS + randomJitterMs(600, 1800);
-                                    } else {
-                                        pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200);
-                                    }
-                                    currentStatusLabel = 'Ropa no aplicada • Reintentando cobertura completa';
-                                    updateLiveProgressText();
-                                } else if (err.code === 'CONTAMINATION_DETECTED_MISMATCH' && job.active) {
+                                if (err.code === 'CONTAMINATION_DETECTED_MISMATCH' && job.active) {
                                     contaminationMismatchCount++;
                                     lastPoseMismatchReason = err.reasonDetail || 'La referencia de ropa contaminó el cuerpo/rostro/fondo';
                                     setLastReasonBanner(`C${cycleNumber}: ${lastPoseMismatchReason}`);
