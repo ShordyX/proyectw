@@ -156,7 +156,7 @@
           <p class="text-xs text-slate-500 mt-1">Soporta selección múltiple (PNG, JPG, WEBP)</p>
         </div>
 
-        <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+        <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start hidden">
           <!-- Character Vault Cards injected by JS -->
         </div>
       </div>
@@ -547,6 +547,7 @@
               if (hasImg) sheetCounter += 1;
               const hasXml = typeof hasCustomXmlProfile === 'function' && hasCustomXmlProfile(c);
               const hasAnchors = Boolean((c.anchors || '').trim());
+              const magicText = String(c.magicType || '').trim();
               return `
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-charcoal border border-graphite text-[10px] text-slate-200">
                   <span class="font-semibold text-emerald-300">${escapeHtml(c.name || `Personaje ${idx + 1}`)}</span>
@@ -554,6 +555,7 @@
                   <span class="${hasImg ? 'text-cyan-300' : 'text-slate-500'}">${hasImg ? `Sheet #${sheetCounter}` : 'Texto'}</span>
                   ${hasAnchors ? `<span class="text-indigo-300">· Anclas</span>` : ''}
                   ${hasXml ? `<span class="text-amber-300 font-semibold">· XML</span>` : ''}
+                  <span class="${magicText ? 'text-fuchsia-300 font-semibold' : 'text-slate-500'}">· ${magicText ? `✨ ${escapeHtml(magicText)}` : 'Sin magia'}</span>
                 </span>
               `;
             }).join('')
@@ -740,11 +742,13 @@
       const refBundle = await buildVerifiedReferencePayloadAsync(availableChars);
 
       const charListDesc = availableChars.length > 0
-        ? availableChars.map((c, idx) => {
+        ? availableChars.map((c) => {
             const anchorInfo = (c.anchors || '').trim() ? ` | Anclas fijas: ${c.anchors.trim()}` : '';
-            return `- "${c.name}" (${c.dataUrl ? `con Design Sheet adjunto` : `solo texto`})${anchorInfo}`;
+            const magicInfo = (c.magicType || '').trim() ? ` | MAGIA BLOQUEADA: "${c.magicType.trim()}"` : ` | SIN MAGIA`;
+            return `- "${c.name}" (${c.dataUrl ? `con Design Sheet adjunto` : `solo texto`})${anchorInfo}${magicInfo}`;
           }).join('\n')
         : '- Personaje Principal (no hay fichas en Bóveda)';
+      const chapterMagicLockEs = buildMagicLockBlock(availableChars, 'es');
 
       const maxCinemaIdx = Math.max(0, state.cinemaOptions.length - 1);
       const maxYuriIdx = Math.max(0, state.yuriOptions.length - 1);
@@ -782,6 +786,8 @@ ELENCO DISPONIBLE EN LA BÓVEDA (usa sus nombres EXACTOS en "characterNames"):
 ${charListDesc}
 
 ${refBundle.refMapText ? `MAPA DE DESIGN SHEETS ADJUNTOS:\n${refBundle.refMapText}\n` : ''}
+${chapterMagicLockEs}
+REGLA DE MAGIA DE EPISODIO: Respeta el bloqueo de magia anterior en TODAS las escenas del capítulo. Un personaje marcado SIN MAGIA jamás emite hechizos, aura, runas ni partículas mágicas propias. Un personaje con MAGIA BLOQUEADA conserva SIEMPRE ese mismo tipo, elemento y color en cada escena donde use magia (nunca la cambies ni la mezcles con otro personaje).
 CATÁLOGO DE PLANOS:
 ${camCatalogInstruction}
 
@@ -1684,8 +1690,10 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         ? `- PARTÍCULAS DE MAGIA / VFX OBLIGATORIAS: El usuario pidió explícitamente efectos mágicos/partículas. INCLÚYELOS de forma visible y protagónica como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes de color oscuros o definidos (estrellas de 4 puntas, orbes saturados con borde nítido, esquirlas/rombos y cintas de energía) para que destaquen claramente sobre el fondo blanco plano puro #FFFFFF (nunca pálidos ni blancos invisibles).\n`
         : '';
 
+      const magicLockEs = buildMagicLockBlock(activeChars, 'es');
       const promptBody = `Redacta UN prompt final en lenguaje natural listo para renderizar con estas especificaciones:\n` +
         sheetMapBlock +
+        magicLockEs +
         `- RELACIÓN DE ASPECTO: ${scene.aspectRatio}\n` +
         `- REFERENCIA DE TOMA BASE (${camAdaptationRule}): ${selectedCam.label} (${selectedCam.value})\n` +
         `- ${charCountRule}\n` +
@@ -1905,6 +1913,8 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
 
       const vfxDirective = buildHighContrastVfxDirective(naturalPromptText);
 
+      const magicLockBlock = buildMagicLockBlock(activeChars, 'en');
+
       return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (SUPREME DESIGN-SHEET AUTHORITY, ${isMultiScene ? 'LOCKED OTS DUEL' : 'SOLO ANTI-POSTER'}, FLAT #FFFFFF):\n` +
         `0. SUPREME PRIORITY HIERARCHY (DESIGN SHEET IMAGES > TEXT — NEVER VIOLATE):\n` +
         `   - The attached Design Sheet image(s) above are the 100% SUPREME VISUAL AUTHORITY for face shape, eyes, eyebrows, nose, mouth, hair cut, bangs, hair length, exact colors, skin tone, clothing pieces, patterns, sleeves, gloves, legwear, footwear, belts, accessories, body proportions, left/right asymmetry, and exact art style.\n` +
@@ -1912,6 +1922,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         backViewInstruction +
         `   - Use the text prompt below strictly for CAMERA FRAMING, DEPTH, EYE-LINE, POSE, FACIAL EXPRESSION, AND ANY EXPLICITLY REQUESTED MAGIC/VFX PARTICLES — NEVER to redesign the characters.\n` +
         refMappingBlock +
+        magicLockBlock +
         `1. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette matching ONLY their own assigned Design Sheet.\n` +
         `2. ABSOLUTE FLAT PURE WHITE BACKGROUND (#FFFFFF) WITH VFX EXCEPTION: Flat solid seamless pure white background ONLY. STRICTLY FORBIDDEN: scenery, rooms, floor lines, textures, background gradients, grey bottom/base drop shadows, ground/contact shadows, corner vignetting, or tinted ambient lighting. EXCEPTION: Any explicitly requested magic particles, sparkles, runes, aura, spells, flames, lightning, or VFX MUST be rendered in crisp, vivid, high-saturation 2D cel-shaded style with defined dark/colored rims so they clearly POP against the pure white #FFFFFF background.\n` +
         `3. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
@@ -2699,6 +2710,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             id: charId,
             name: initialName,
             anchors: '',
+            magicType: '',
             dataUrl: e.target.result,
             thumbUrl: optUrls.thumbUrl,
             hdUrl: optUrls.hdUrl,
@@ -2789,9 +2801,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       }
     }
 
+    let xmlAnalysisQueue = Promise.resolve();
+
     async function analyzeCharacterWithAI(charId) {
       const char = state.characters.find(c => c.id === charId);
       if (!char) return;
+      if (char.isAnalyzing) return;
       if (!char.dataUrl) {
         showToast(`Sube una imagen de referencia para "${char.name}" antes de analizar su XML con IA.`, 'info');
         return;
@@ -2799,91 +2814,128 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
 
       char.isAnalyzing = true;
       renderVaultGrid();
-      showToast(`Analizando ropa, asimetrías y colores de "${char.name}" con IA...`, 'info');
+      showToast(`En cola de análisis XML para "${char.name}"...`, 'info');
 
-      try {
-        const mimeMatch = char.dataUrl.match(/data:(.*?);/);
-        const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
-        const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
+      const runTask = async () => {
+        try {
+          const refPart = await prepareDesignSheetRefPart(char, 1536, 0.92);
+          let imagePart = refPart;
+          if (!imagePart) {
+            const mimeMatch = char.dataUrl.match(/data:(.*?);/);
+            const mimeType = mimeMatch ? mimeMatch[1] : (char.mimeType || "image/png");
+            const base64Data = char.dataUrl.includes(',') ? char.dataUrl.split(',')[1] : char.dataUrl;
+            imagePart = { mimeType: mimeType, data: base64Data };
+          }
 
-        const systemInstruction = "Eres un analista de visibilidad de personajes e IA para generación artística. Genera únicamente un archivo XML limpio y estructurado sin etiquetas de código adicionales ni markdown extra. Sé exhaustivo con los rasgos asimétricos (lado izquierdo vs. derecho), ropa (guantes, medias, calzado, cinturones) e instruye explícitamente la prohibición de duplicar o alterar detalles unilaterales o deformar rasgos con el ángulo de cámara.";
+          const systemInstruction = "Eres un analista visual de personajes para generación artística. Responde ÚNICAMENTE con un bloque XML limpio <character_blueprint>...</character_blueprint> sin markdown, sin comentarios ni texto extra. Sé exhaustivo con los rasgos asimétricos (lado izquierdo vs. derecho), ropa (guantes, medias, calzado, cinturones) y vista trasera si aparece. NO inventes ni incluyas poderes ni tipos de magia en el XML.";
 
-        const promptText = `Analiza detalladamente esta imagen de personaje para crear su Blueprint XML oficial con Candados de Asimetría Lateral, Ropa, Antidistorsión y Color.
-        
-        Sigue ESTRICTAMENTE esta estructura XML:
-        <character_blueprint id="${char.id}">
-          <identity>
-            <name>${char.name}</name>
-            <attachment_ref>${char.id}_img</attachment_ref>
-          </identity>
-          <chromatic_color_lock>
-            STRICT CHROMATIC LOCK: Sample exact hex/hue/saturation values from attached image for hair, skin, eyes, and clothes. Do not hallucinate or vary colors across renders.
-          </chromatic_color_lock>
-          <asymmetry_and_chirality_lock>
-            STRICT CHIRALITY & ASYMMETRY LOCK:
-- Explicitly declare unilateral features for LEFT vs RIGHT sides.
-- DO NOT mirror, flip, or duplicate asymmetrical items (e.g. if a single arm has a modification, glove, or armor, state explicitly that the OTHER arm is normal and MUST remain normal).
-- DO NOT shift single-sided hair highlights or eye heterochromia to the opposite side.
-          </asymmetry_and_chirality_lock>
-          <clothing_and_accessories_lock>
-            INVIOLABLE GARMENT MUTATION LOCK: DO NOT ADD, REMOVE, OR SUBSTITUTE ANY CLOTHING PIECE OR ACCESSORY.
-- GLOVES RULE: Explicitly state if gloves are worn or bare hands. NEVER add gloves to bare hands or remove gloves if worn.
-- FOOTWEAR RULE: Keep exact shoes/boots/heels. Do not draw barefoot or switch shoe style.
-- LEGWEAR RULE: State clearly if thigh-high stockings, pantyhose, socks, or bare legs are present. Maintain strictly.
-          </clothing_and_accessories_lock>
-          <camera_framing_distortion_lock>
-            STRICT CAMERA NON-DISTORTION LOCK: Close-ups, wide angles, or tilted perspectives MUST NOT warp face shape, eyes, body proportions, or clothes. Keep line-art and details perfectly intact regardless of camera angle.
-          </camera_framing_distortion_lock>
-          <strict_garment_inventory>
-            <upper_body_clothing>Describe exactamente la prenda superior (chaqueta, camiseta, cuello alto, cierres, mangas)</upper_body_clothing>
-            <left_vs_right_arm_asymmetry>DECLARACIÓN EXPLICITA DE BRAZOS: Indicar si el brazo IZQUIERDO es igual o diferente al DERECHO (ej: brazo derecho con equipamiento/guante, brazo izquierdo normal).</left_vs_right_arm_asymmetry>
-            <handwear_gloves>DECLARACION EXPLICITA: Indicar si lleva GUANTES (tipo, dedos descubiertos) O SI TIENE MANOS DESCUBIERTAS (sin guantes).</handwear_gloves>
-            <lower_body_clothing>Describe prenda inferior (pantalón cargo, falda plisada, leggings)</lower_body_clothing>
-            <legwear_stockings>DECLARACION EXPLICITA: Indicar si lleva MEDIAS/CALCETINES (altura, opacidad) O SI TIENE PIERNAS DESCUBIERTAS.</legwear_stockings>
-            <footwear>DECLARACION EXPLICITA: Tipo exacto de calzado (botas de combate, tenis deportivos, botines de tacón).</footwear>
-            <belts_and_accessories>Describe cinturones, hebillas, cierres, parches o accesorios.</belts_and_accessories>
-          </strict_garment_inventory>
-          <visual_details_to_never_forget>
-            <hair_and_face>Describe peinado exacto, ubicación precisa de mechones teñidos (izq/der), forma de cara y rasgo facial</hair_and_face>
-            <art_medium_and_style>Estilo artístico exacto (ej: 2D cel-shading anime)</art_medium_and_style>
-          </visual_details_to_never_forget>
-        </character_blueprint>`;
+          const promptText = `Analiza detalladamente esta imagen de personaje para crear su Blueprint XML oficial con Candados de Asimetría Lateral, Ropa, Antidistorsión y Color.
 
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-        
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { inlineData: { mimeType: mimeType, data: base64Data } },
-                { text: promptText }
-              ]
-            }],
-            systemInstruction: { parts: [{ text: systemInstruction }] }
-          })
-        });
+Sigue ESTRICTAMENTE esta estructura XML:
+<character_blueprint id="${char.id}">
+  <identity>
+    <name>${escapeXml(char.name)}</name>
+    <attachment_ref>${char.id}_img</attachment_ref>
+  </identity>
+  <chromatic_color_lock>
+    STRICT CHROMATIC LOCK: Sample exact hue/saturation values from attached image for hair, skin, eyes, and clothes. Do not hallucinate or vary colors across renders.
+  </chromatic_color_lock>
+  <asymmetry_and_chirality_lock>
+    STRICT CHIRALITY & ASYMMETRY LOCK: Explicitly declare unilateral features for LEFT vs RIGHT sides. Do NOT mirror, flip, or duplicate asymmetrical items.
+  </asymmetry_and_chirality_lock>
+  <clothing_and_accessories_lock>
+    INVIOLABLE GARMENT MUTATION LOCK: DO NOT ADD, REMOVE, OR SUBSTITUTE ANY CLOTHING PIECE, GLOVES, LEGWEAR, OR FOOTWEAR FROM THE REFERENCE IMAGE.
+  </clothing_and_accessories_lock>
+  <camera_framing_distortion_lock>
+    STRICT CAMERA NON-DISTORTION LOCK: Close-ups, wide angles, or tilted perspectives MUST NOT warp face shape, eyes, body proportions, or clothes.
+  </camera_framing_distortion_lock>
+  <strict_garment_inventory>
+    <upper_body_clothing>Describe exactamente la prenda superior (chaqueta, camiseta, vestido, cuello, cierres, mangas)</upper_body_clothing>
+    <left_vs_right_arm_asymmetry>DECLARACION EXPLICITA DE BRAZOS: Indicar si el brazo IZQUIERDO es igual o diferente al DERECHO.</left_vs_right_arm_asymmetry>
+    <handwear_gloves>DECLARACION EXPLICITA: Indicar si lleva GUANTES o MANOS DESCUBIERTAS.</handwear_gloves>
+    <lower_body_clothing>Describe prenda inferior (falda, pantalón, vestido, shorts)</lower_body_clothing>
+    <legwear_stockings>DECLARACION EXPLICITA: Indicar si lleva MEDIAS/CALCETINES o PIERNAS DESCUBIERTAS.</legwear_stockings>
+    <footwear>DECLARACION EXPLICITA: Tipo y color exacto de calzado.</footwear>
+    <belts_and_accessories>Describe cinturones, hebillas, aretes, lazos, collares o accesorios.</belts_and_accessories>
+  </strict_garment_inventory>
+  <visual_details_to_never_forget>
+    <hair_and_face>Describe peinado exacto, flequillo, color, vista trasera si existe, forma de cara y color de ojos.</hair_and_face>
+    <art_medium_and_style>Estilo artístico exacto (ej: 2D cel-shading anime webtoon).</art_medium_and_style>
+  </visual_details_to_never_forget>
+</character_blueprint>`;
 
-        const data = await response.json();
-        let xmlResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        xmlResponse = xmlResponse.replace(/```xml/g, '').replace(/```/g, '').trim();
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const maxAttempts = 3;
+          let lastError = null;
+          let cleanXml = '';
 
-        if (xmlResponse.includes('<character_blueprint')) {
-          char.xmlProfile = xmlResponse;
+          for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+              const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [
+                      { inlineData: imagePart },
+                      { text: promptText }
+                    ]
+                  }],
+                  systemInstruction: { parts: [{ text: systemInstruction }] },
+                  generationConfig: {
+                    temperature: 0.25,
+                    maxOutputTokens: 2500
+                  }
+                })
+              });
+
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status} al analizar con Gemini`);
+              }
+
+              const data = await response.json();
+              let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              rawText = rawText.replace(/```xml/gi, '').replace(/```/g, '').trim();
+
+              const xmlMatch = rawText.match(/<character_blueprint[\s\S]*?<\/character_blueprint>/i);
+              if (xmlMatch && xmlMatch[0]) {
+                cleanXml = xmlMatch[0];
+                break;
+              } else if (rawText.includes('<character_blueprint')) {
+                cleanXml = rawText.endsWith('</character_blueprint>') ? rawText : `${rawText}\n</character_blueprint>`;
+                break;
+              } else {
+                throw new Error('Respuesta incompleta sin etiqueta <character_blueprint>');
+              }
+            } catch (attemptErr) {
+              lastError = attemptErr;
+              console.warn(`[XML IA "${char.name}"] Intento ${attempt}/${maxAttempts} falló:`, attemptErr.message);
+              if (attempt < maxAttempts) {
+                const waitMs = attempt * 900 + Math.floor(Math.random() * 400);
+                await new Promise(resolve => setTimeout(resolve, waitMs));
+              }
+            }
+          }
+
+          if (!cleanXml) {
+            throw lastError || new Error('No se generó un XML válido tras 3 intentos.');
+          }
+
+          char.xmlProfile = cleanXml;
           char.showXmlDrawer = true;
-          showToast(`¡XML con Candado Asimétrico y Antidistorsión generado para "${char.name}"!`, 'success');
-        } else {
-          throw new Error('No se generó un XML válido.');
+          showToast(`¡XML generado para "${char.name}"! (Tu campo de magia permanece separado e intacto).`, 'success');
+        } catch (err) {
+          console.error('Error generando XML con IA:', err);
+          showToast(`Error al analizar "${char.name}": ${err.message}`, 'error');
+        } finally {
+          char.isAnalyzing = false;
+          renderVaultGrid();
+          await new Promise(resolve => setTimeout(resolve, 350));
         }
+      };
 
-      } catch (err) {
-        console.error('Error generando XML con IA:', err);
-        showToast('Error al analizar personaje con IA: ' + err.message, 'error');
-      } finally {
-        char.isAnalyzing = false;
-        renderVaultGrid();
-      }
+      xmlAnalysisQueue = xmlAnalysisQueue.then(runTask, runTask);
+      await xmlAnalysisQueue;
     }
 
     function updateCharacterNameSilent(id, newName) {
@@ -2908,6 +2960,44 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
       }
     }
 
+    function updateCharacterMagicSilent(id, magicText) {
+      const char = state.characters.find(c => c.id === id);
+      if (!char) return;
+      char.magicType = magicText;
+
+      const badgeEl = document.getElementById(`char-magic-badge-${id}`);
+      if (badgeEl) {
+        const hasMagic = Boolean(String(magicText || '').trim());
+        badgeEl.className = hasMagic
+          ? 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-fuchsia-950/80 text-fuchsia-300 border border-fuchsia-500/40'
+          : 'text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 border border-graphite';
+        badgeEl.textContent = hasMagic ? '🔒 Magia bloqueada' : 'Sin magia';
+      }
+
+      updateScriptwriterCastUI();
+    }
+
+    function buildMagicLockBlock(activeChars, lang = 'en') {
+      if (!Array.isArray(activeChars) || activeChars.length === 0) return '';
+      const lines = activeChars.map((c) => {
+        const name = c.name || 'Personaje';
+        const magic = String(c.magicType || '').trim();
+        if (magic) {
+          return lang === 'es'
+            ? `- "${name}": MAGIA BLOQUEADA = "${magic}" (si usa magia, SIEMPRE debe ser exactamente de este tipo, color y elemento en TODO el capítulo; PROHIBIDO cambiarla o mezclarla con la magia de otro personaje).`
+            : `- "${name}": LOCKED MAGIC TYPE = "${magic}" (Whenever this character uses or emits magic, it MUST strictly be "${magic}" with its exact element and color — NEVER mutate, swap, or blend with another character's magic).`;
+        }
+        return lang === 'es'
+          ? `- "${name}": SIN MAGIA (campo vacío; CARECE de magia. PROHIBIDO darle hechizos, aura, runas o partículas mágicas propias en ninguna escena).`
+          : `- "${name}": NO MAGIC (empty magic field; this character HAS NO MAGIC. STRICTLY FORBIDDEN to emit spells, aura, runes, or personal magic particles from this character).`;
+      });
+
+      if (lang === 'es') {
+        return `\n[BLOQUEO ESTRICTO DE MAGIA POR PERSONAJE — INDEPENDIENTE DEL XML E INMUTABLE EN TODO EL CAPÍTULO]:\n${lines.join('\n')}\n`;
+      }
+      return `\n[STRICT PER-CHARACTER MAGIC TYPE LOCK — SEPARATE FROM XML & EPISODE-WIDE]:\n${lines.join('\n')}\n`;
+    }
+
     function createTextOnlyCharacter() {
       const nextNum = state.characters.length + 1;
       const charId = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
@@ -2918,6 +3008,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         id: charId,
         name: initialName,
         anchors: '',
+        magicType: '',
         dataUrl: '',
         thumbUrl: '',
         hdUrl: '',
@@ -3105,6 +3196,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         id: newCharId,
         name: newName,
         anchors: char.anchors || '',
+        magicType: char.magicType || '',
         dataUrl: char.modifiedPreviewUrl,
         thumbUrl: optUrls.thumbUrl,
         hdUrl: optUrls.hdUrl,
@@ -3224,6 +3316,18 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                   oninput="updateCharacterAnchorsSilent('${char.id}', this.value)"
                   placeholder="Ej: cabello castaño en coleta alta, chaqueta azul marino con cuello blanco, ojos ámbar, sin guantes..."
                   class="w-full bg-charcoal/80 border border-graphite/80 rounded-md px-2 py-1.5 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition resize-none leading-snug">${escapeHtml(char.anchors || '')}</textarea>
+              </div>
+
+              <!-- Tipo de Magia (Bloqueada · Separado del XML) -->
+              <div class="px-3 py-2 bg-obsidian/80 border-b border-graphite/40 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="char-magic-${char.id}" class="text-[9px] uppercase font-bold text-fuchsia-300 tracking-wider">Tipo de Magia (Separado del XML)</label>
+                  <span id="char-magic-badge-${char.id}" class="${(char.magicType || '').trim() ? 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-fuchsia-950/80 text-fuchsia-300 border border-fuchsia-500/40' : 'text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 border border-graphite'}">${(char.magicType || '').trim() ? '🔒 Magia bloqueada' : 'Sin magia'}</span>
+                </div>
+                <input id="char-magic-${char.id}" type="text" value="${escapeHtml(char.magicType || '')}"
+                  oninput="updateCharacterMagicSilent('${char.id}', this.value)"
+                  placeholder="Vacío = sin magia. Ej: fuego carmesí, hielo celeste, magia verde esmeralda..."
+                  class="w-full bg-charcoal/80 border border-graphite/80 rounded-md px-2 py-1.5 text-[11px] text-fuchsia-100 placeholder-slate-600 focus:outline-none focus:border-fuchsia-500 transition">
               </div>
 
               <!-- XML & Configurator Actions Toolbar -->
@@ -3485,6 +3589,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             id: itemId,
             name: wishText,
             anchors: '',
+            magicType: '',
             dataUrl: wishedImageUrl,
             thumbUrl: optUrls.thumbUrl,
             hdUrl: optUrls.hdUrl,
@@ -4714,6 +4819,13 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
             });
           }
 
+          const magicText = (char.magicType || '').trim();
+          payloadParts.push({
+            text: magicText
+              ? `[LOCKED MAGIC TYPE FOR "${charName}" (SEPARATE FROM XML)]: "${magicText}". NEVER change element, color, or style of this character's magic.`
+              : `[LOCKED MAGIC STATUS FOR "${charName}" (SEPARATE FROM XML)]: NO MAGIC. This character MUST NOT cast spells or emit personal magic particles.`
+          });
+
           if (hasCustomXmlProfile(char)) {
             payloadParts.push({
               text: `[ANALYZED XML BLUEPRINT FOR "${charName}" (SUBORDINATE TO DESIGN SHEET #${attachedCount})]:\n${char.xmlProfile}`
@@ -4846,9 +4958,10 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `CAMERA Framing: ${selectedCamera.label} (${selectedCamera.value})\n` +
         `BACKGROUND: 100% Solid Pure White Background (#FFFFFF)\n` +
         `ASPECT RATIO: ${aspectRatio}\n` +
+        `${buildMagicLockBlock(activeChars, 'en')}` +
         `${buildHighContrastVfxDirective(ideaText)}\n` +
         `${variationCue}\n` +
-        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, visible high-contrast cel-shaded magic particles/VFX whenever requested by the user, and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
+        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, visible high-contrast cel-shaded magic particles/VFX strictly obeying each character's locked magic type (NO magic on characters with NO MAGIC), and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
     }
 
     async function generateSceneVariations(sceneId) {
