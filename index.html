@@ -763,7 +763,7 @@ REGLAS INQUEBRANTABLES PARA DIRIGIR EL CAPÍTULO:
    - Escena con 2+ personajes (characterNames con 2+ elementos): MODO DUELO/INTERACCIÓN. PROHIBIDA la simetría plana izquierda/derecha y PROHIBIDA la mirada a cámara/póster. Usa SIEMPRE Over-the-Shoulder (OTS) con eje de mirada conectado (uno en primer plano estrictamente de espaldas mostrando nuca/cabello/hombro según la vista trasera de su Design Sheet; el otro de frente mirando hacia esa nuca cruzando la pantalla). En escenas consecutivas de 2+ personajes, alterna plano y contra-plano (A espalda → B frente / B espalda → A frente) respetando la ley de los 180°. El campo "renderPrompt" DEBE tener exactamente 4 párrafos cortos.
 4. CERO PALABRAS EMOCIONALES ABSTRACTAS: En "poses", "facial", "body", "feeling" y "renderPrompt" quedan PROHIBIDAS las palabras vacías "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" y "enojo" (solo se permite "tensión dental" o "tensión muscular"). Traduce toda emoción en al menos 3 rasgos anatómicos visibles.
 5. CERO BRAZOS CAÍDOS / POSES NEUTRAS: Especifica siempre qué hacen exactamente brazos, manos, hombros y peso del cuerpo. Prohibida cámara frontal recta a la altura de la cintura.
-6. FONDO BLANCO PLANO PURO (#FFFFFF): En el primer párrafo de cada "renderPrompt" escribe explícitamente fondo blanco plano puro (#FFFFFF), sin degradados, sin sombras grises en la base ni viñeteado, y regla de fotograma único sin texto, globos ni onomatopeyas.`;
+6. FONDO BLANCO PLANO PURO (#FFFFFF) + EXCEPCIÓN DE MAGIA/VFX: En el primer párrafo de cada "renderPrompt" escribe explícitamente fondo blanco plano puro (#FFFFFF), sin degradados de fondo, sin sombras grises en la base ni viñeteado, y regla de fotograma único sin texto, globos ni onomatopeyas. Si la sinopsis menciona magia, hechizos, partículas, destellos, runas, aura, llamas o rayos, INCLÚYELOS explícitamente en "action", "poses" y "renderPrompt" como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes oscuros o definidos (estrellas de 4 puntas, orbes saturados con halo definido, rombos/esquirlas) para que sean 100% VISIBLES sobre el fondo blanco puro #FFFFFF.`;
 
       const promptText = `Dirige un capítulo completo de exactamente ${targetCount} escenas secuenciales basado en esta sinopsis/escaleta:
 "${ds.concept.trim()}"
@@ -874,7 +874,7 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
           };
 
           const rawRenderPrompt = cleanNaturalRenderPromptText(item.renderPrompt || '');
-          const initialAudit = rawRenderPrompt ? auditRenderPromptRules(rawRenderPrompt, sceneChars.length) : null;
+          const initialAudit = rawRenderPrompt ? auditRenderPromptRules(rawRenderPrompt, sceneChars.length, `${item.action || ''} ${item.poses || ''}`) : null;
           const lensLabel = isMulti ? RENDER_PROMPT_LENSES[0].multiLabel : RENDER_PROMPT_LENSES[0].singleLabel;
 
           const newScene = {
@@ -1080,7 +1080,7 @@ REGLAS INQUEBRANTABLES DE CONSISTENCIA (CERO MUTACIONES):
 1. EXTRACCIÓN FIEL: Analiza cada personaje de forma independiente mirando directamente su Design Sheet numerado (#1, #2, etc.). Conserva con exactitud su peinado, color de cabello, rasgos faciales, complexión, prendas de ropa, accesorios y paleta de colores original. Está prohibido inventar, quitar, modernizar, reinterpretar o cambiar cualquier prenda o detalle del diseño original.
 2. CERO CONTAMINACIÓN CRUZADA (COLOR BLEEDING): Mantén estrictamente aislados los rasgos y colores de cada personaje. Si hay dos o más personajes, ancla cada uno a una zona espacial distinta y plano de profundidad separado para que sus colores, ropas y siluetas no se mezclen.
 3. ESTILO INTACTO: Conserva fielmente el estilo de dibujo de las referencias proporcionadas (Webtoon coreano moderno, línea limpia, sombreado cel shading nítido). No apliques filtros realistas ni alteres el acabado.
-4. FONDO BLANCO PLANO PURO Y LIMPIEZA ABSOLUTA: El fondo debe ser siempre 100% blanco plano puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados de fondo, sin sombras grises en la base, sin sombra de suelo ni de contacto, sin viñeteado y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas.
+4. FONDO BLANCO PLANO PURO, LIMPIEZA Y EXCEPCIÓN DE MAGIA/VFX: El fondo debe ser siempre 100% blanco plano puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados de fondo, sin sombras grises en la base, sin sombra de suelo ni de contacto, sin viñeteado y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas. EXCEPCIÓN OBLIGATORIA DE VFX: Si la idea o indicación del usuario pide partículas de magia, chispas, destellos, runas, aura, llamas, rayos o energía, DEBES incluirlas explícitamente y describirlas como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes de color oscuros o definidos (estrellas de 4 puntas, orbes saturados con halo de borde nítido, esquirlas/rombos y cintas de energía) para que sean 100% VISIBLES sobre el fondo #FFFFFF (nunca pálidas ni translúcidas blancas). El fondo abierto detrás de las partículas sigue siendo blanco plano puro #FFFFFF.
 
 REGLAS ESTRICTAS DE COMPOSICIÓN, LÍNEA DE MIRADA Y ACTUACIÓN (BLOQUEADAS — PROHIBIDO ROMPERLAS):
 1. CONDICIÓN POR NÚMERO DE PERSONAJES (OBLIGATORIO RESPETAR EL MODO INDICADO):
@@ -1283,7 +1283,30 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         .trim();
     }
 
-    function auditRenderPromptRules(text, activeCharCount = 1) {
+    function hasExplicitVfxRequest(text) {
+      if (!text) return false;
+      const normalized = String(text)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const withoutNegations = normalized.replace(
+        /\b(sin|no|cero|ningun|ninguna|prohibid[oa]s?|evita(?:r|ndo)?)\s+(?:ningun\s+|ninguna\s+|las?\s+|los?\s+)?(?:particulas?|magia|destellos?|chispas?|aura|hechizos?|runas?|llamas?|fuego|rayos?|relampagos?|vfx|sparkles?|magic|particles?|glow|flames?)\b/g,
+        ' '
+      );
+      return /\b(magia|magico|magica|magicos|magicas|particula|particulas|destello|destellos|chispa|chispas|aura|hechizo|hechizos|encantamiento|runa|runas|polvo\s+estelar|polvo\s+magico|polvo\s+de\s+estrellas|esfera\s+magica|orbe|orbes|resplandor|luminiscente|centella|centellas|estela\s+magica|estelas?\s+de\s+(?:luz|energia|magia)|energia\s+(?:magica|azul|roja|dorada|violeta|morada|verde|cyan|rosa|oscura|brillante|electrica|vital|celeste|purpura|carmesi|negra|blanca)|petalos?\s+(?:flotantes|magicos|brillantes)|cristales?\s+flotantes|humo\s+magico|niebla\s+magica|relampago|relampagos|rayo|rayos|llama|llamas|fuego|brilla(?:ndo)?\s+con\s+(?:luz|energia|magia)|magic|magical|particle|particles|sparkle|sparkles|spell|spells|rune|runes|embers|floating\s+orbs?|vfx|lightning|flames|mana)\b/.test(withoutNegations);
+    }
+
+    function buildHighContrastVfxDirective(sourceText) {
+      if (!hasExplicitVfxRequest(sourceText)) return '';
+      return `\n\n[MANDATORY EXPLICIT VFX / MAGIC PARTICLES OVERRIDE — HIGH-CONTRAST ON #FFFFFF]:\n` +
+        `- EXCEPTION AUTHORIZED: The user EXPLICITLY requested magic particles / VFX / energy effects. You MUST RENDER THEM clearly and unmistakably. They are 100% EXEMPT from the "no floating elements" / "no unuploaded objects" restrictions.\n` +
+        `- PURE WHITE VISIBILITY PHYSICS (CRITICAL): On a pure #FFFFFF background, pale, white, washed-out, or faint translucent glows become INVISIBLE. Therefore, render ALL requested magic particles in VIVID, HIGH-SATURATION 2D anime/webtoon cel-shaded style with crisp defined outer contours/colored rims so EVERY particle pops sharply against #FFFFFF:\n` +
+        `  * Sharp 4-point sparkle stars, faceted diamond shards, saturated glowing orbs with deep colored outer rims, crisp swirling energy ribbons, and distinct drifting motes/embers (match the color requested by the user; if no color was specified, use vivid saturated magic hues harmonizing with the scene without mutating character colors).\n` +
+        `  * Place particles cleanly around hands, spell focal points, and silhouettes so they feel actively integrated with the character's pose and action — NEVER omit them.\n` +
+        `- BACKGROUND PRESERVATION: Keep the open background strictly flat pure white (#FFFFFF) behind and between the particles — NO dark rooms, NO full-canvas color wash, NO ground/base grey shadow, and NO corner vignetting.\n`;
+    }
+
+    function auditRenderPromptRules(text, activeCharCount = 1, sourceIdeaText = '') {
       const clean = String(text || '').trim();
       const violations = [];
       const isMulti = activeCharCount >= 2;
@@ -1309,9 +1332,14 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       const negatedBgRegex = /\b(?:sin|no|prohibid[oa]s?|cero)\s+(?:el\s+|la\s+|los\s+|las\s+|un\s+|una\s+|ning[uú]n\s+|ninguna\s+)?(?:degradados?(?:\s+de\s+fondo)?|vi[ñn]eteado|vi[ñn]etas?|sombras?\s+grises?(?:\s+en\s+la\s+base)?|sombras?\s+en\s+la\s+base|sombras?\s+de\s+(?:suelo|piso|contacto))/gi;
       const bgCheckText = clean
         .replace(/,?\s*\bni\s+(?:degradados?(?:\s+de\s+fondo)?|vi[ñn]eteado|vi[ñn]etas?|sombras?\s+grises?(?:\s+en\s+la\s+base)?|sombras?\s+en\s+la\s+base|sombras?\s+de\s+(?:suelo|piso|contacto))/gi, ' ')
-        .replace(negatedBgRegex, ' ');
-      if (/\b(degradado|degradados|vi[ñn]eteado|sombras?\s+grises?(?:\s+en\s+la\s+base)?|sombras?\s+en\s+la\s+base|sombras?\s+de\s+(?:suelo|piso|contacto))\b/i.test(bgCheckText)) {
-        violations.push('Fondo prohibido: se detectó degradado, sombra gris en la base o viñeteado');
+        .replace(negatedBgRegex, ' ')
+        .replace(/\bdegradados?\s+(?:interno|propio|en\s+las?\s+part[ií]culas|de\s+la\s+energ[ií]a|del\s+hechizo|del\s+aura|m[aá]gico)\b/gi, ' ');
+      if (/\b(degradados?\s+de\s+fondo|degradado\s+en\s+el\s+fondo|vi[ñn]eteado|sombras?\s+grises?(?:\s+en\s+la\s+base)?|sombras?\s+en\s+la\s+base|sombras?\s+de\s+(?:suelo|piso|contacto))\b/i.test(bgCheckText)) {
+        violations.push('Fondo prohibido: se detectó degradado de fondo, sombra gris en la base o viñeteado');
+      }
+
+      if (hasExplicitVfxRequest(sourceIdeaText) && !hasExplicitVfxRequest(clean)) {
+        violations.push('Se omitieron las partículas mágicas / VFX solicitados explícitamente por el usuario (inclúyelas saturadas y con borde nítido visible sobre #FFFFFF)');
       }
 
       const gazeCheckText = clean.replace(/\b(?:no|sin|nunca|prohibid[oa])\s+(?:mira(?:ndo)?\s+(?:a|hacia)\s+(?:la\s+)?c[aá]mara|mira(?:ndo)?\s+(?:al|hacia\s+el)\s+espectador|mira(?:ndo)?\s+a\s+la\s+nada|mira(?:ndo)?\s+al\s+vac[ií]o|mirada\s+vac[ií]a|mirada\s+de\s+p[oó]ster|pose\s+de\s+retrato)/gi, ' ');
@@ -1488,6 +1516,12 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         ? `\nPROPUESTA ANTERIOR A EVITAR (genera una perspectiva, postura de brazos/peso y microexpresión física claramente distintas sin cambiar ropa ni identidad de los Design Sheets${isMulti ? ', manteniendo el OTS y el eje de mirada conectado' : ', manteniendo escena sola sin OTS ni mirada vacía'}):\n"${previousText.slice(0, 500)}"\n`
         : '';
 
+      const vfxSourceText = `${rawIdea} ${rpd.extraHint || ''}`;
+      const hasVfx = hasExplicitVfxRequest(vfxSourceText);
+      const vfxPromptLine = hasVfx
+        ? `- PARTÍCULAS DE MAGIA / VFX OBLIGATORIAS: El usuario pidió explícitamente efectos mágicos/partículas. INCLÚYELOS de forma visible y protagónica como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes de color oscuros o definidos (estrellas de 4 puntas, orbes saturados con borde nítido, esquirlas/rombos y cintas de energía) para que destaquen claramente sobre el fondo blanco plano puro #FFFFFF (nunca pálidos ni blancos invisibles).\n`
+        : '';
+
       const promptBody = `Redacta UN prompt final en lenguaje natural listo para renderizar con estas especificaciones:\n` +
         sheetMapBlock +
         `- RELACIÓN DE ASPECTO: ${scene.aspectRatio}\n` +
@@ -1495,9 +1529,10 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         `- ${charCountRule}\n` +
         `- IDEA CRUDA DE LA ESCENA: "${rawIdea}"\n` +
         `${extraHintBlock}` +
+        vfxPromptLine +
         `- COMPOSICIÓN OBLIGATORIA (${lensLabel}): ${lensRule}\n` +
         `- PRIORIDAD DESIGN SHEET: Describe cada cabello, color, prenda, manga, guante, accesorio${isMulti ? ' y vista trasera' : ''} fielmente según lo que ves en su Design Sheet numerado. Prohibido inventar detalles ajenos.\n` +
-        `- FONDO BLANCO PLANO OBLIGATORIO: En el párrafo 1 escribe explícitamente que el fondo es blanco plano puro (#FFFFFF), sin degradados, sin sombras grises en la base ni viñeteado.\n` +
+        `- FONDO BLANCO PLANO OBLIGATORIO: En el párrafo 1 escribe explícitamente que el fondo es blanco plano puro (#FFFFFF), sin degradados de fondo, sin sombras grises en la base ni viñeteado.\n` +
         `- LISTA NEGRA LÉXICA: NO escribas en ninguna parte las palabras "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" ni "enojo" (solo se permite "tensión dental" o "tensión muscular"). Traduce toda emoción en al menos 3 rasgos anatómicos visibles.\n` +
         `- CHECKLIST FINAL OBLIGATORIO: ${checklistRule}\n` +
         `${regenerateBlock}` +
@@ -1529,12 +1564,12 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         throw new Error('Respuesta vacía de la IA');
       }
 
-      let audit = auditRenderPromptRules(cleanText, effectiveCharCount);
+      let audit = auditRenderPromptRules(cleanText, effectiveCharCount, vfxSourceText);
       if (!audit.passed) {
         try {
           const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti, refParts);
           if (repairedText) {
-            const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount);
+            const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount, vfxSourceText);
             if (reAudit.violations.length <= audit.violations.length) {
               cleanText = repairedText;
               audit = {
@@ -1697,23 +1732,26 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
           : `VARIATION PASS #2: Compose a subtle alternative dynamic camera angle nuance for this single character (NO second person, NO OTS) while keeping purposeful off-screen gaze direction, active arm/hand/weight pose, flat pure #FFFFFF background with zero base shadows or vignette, and identical character face/hair/outfit/colors copied from the attached Design Sheet image.`
         : `VARIATION PASS #1: Primary canonical keyframe composition faithfully matching the scene direction below while copying EVERY character identity pixel-for-pixel from the attached Design Sheet image(s).`;
 
+      const vfxDirective = buildHighContrastVfxDirective(naturalPromptText);
+
       return `DIRECT NATURAL-LANGUAGE RENDER PROTOCOL (SUPREME DESIGN-SHEET AUTHORITY, ${isMultiScene ? 'LOCKED OTS DUEL' : 'SOLO ANTI-POSTER'}, FLAT #FFFFFF):\n` +
         `0. SUPREME PRIORITY HIERARCHY (DESIGN SHEET IMAGES > TEXT — NEVER VIOLATE):\n` +
         `   - The attached Design Sheet image(s) above are the 100% SUPREME VISUAL AUTHORITY for face shape, eyes, eyebrows, nose, mouth, hair cut, bangs, hair length, exact colors, skin tone, clothing pieces, patterns, sleeves, gloves, legwear, footwear, belts, accessories, body proportions, left/right asymmetry, and exact art style.\n` +
         `   - If ANY sentence in the text prompt below conflicts with, omits, simplifies, or alters ANY visual detail present in the attached Design Sheet image(s), IGNORE THE CONFLICTING TEXT AND COPY THE DESIGN SHEET PIXEL-FOR-PIXEL.\n` +
         backViewInstruction +
-        `   - Use the text prompt below strictly for CAMERA FRAMING, DEPTH, EYE-LINE, POSE, AND FACIAL EXPRESSION — NEVER to redesign the characters.\n` +
+        `   - Use the text prompt below strictly for CAMERA FRAMING, DEPTH, EYE-LINE, POSE, FACIAL EXPRESSION, AND ANY EXPLICITLY REQUESTED MAGIC/VFX PARTICLES — NEVER to redesign the characters.\n` +
         refMappingBlock +
         `1. ZERO COLOR BLEEDING: Keep every active character [${activeNames || 'Personaje'}] isolated in color, garment, and silhouette matching ONLY their own assigned Design Sheet.\n` +
-        `2. ABSOLUTE FLAT PURE WHITE BACKGROUND (#FFFFFF): Flat solid seamless pure white background ONLY. STRICTLY FORBIDDEN: scenery, rooms, floor lines, textures, background gradients, grey bottom/base drop shadows, ground/contact shadows, corner vignetting, or tinted ambient lighting.\n` +
+        `2. ABSOLUTE FLAT PURE WHITE BACKGROUND (#FFFFFF) WITH VFX EXCEPTION: Flat solid seamless pure white background ONLY. STRICTLY FORBIDDEN: scenery, rooms, floor lines, textures, background gradients, grey bottom/base drop shadows, ground/contact shadows, corner vignetting, or tinted ambient lighting. EXCEPTION: Any explicitly requested magic particles, sparkles, runes, aura, spells, flames, lightning, or VFX MUST be rendered in crisp, vivid, high-saturation 2D cel-shaded style with defined dark/colored rims so they clearly POP against the pure white #FFFFFF background.\n` +
         `3. ABSOLUTE ZERO TEXT / ZERO BUBBLES: DO NOT render any text, speech bubbles, thought bubbles, onomatopoeia, labels, annotations, or multi-panel splits. Single unified keyframe image ONLY.\n` +
         compositionBlock +
         `5. NO DESIGN SHEETS IN OUTPUT & ZERO DEFORMATIONS: Study the attached Design Sheets as reference ONLY — NEVER output a turnaround, model sheet, reference grid, or duplicate copy of the same character. Strictly zero extra/missing fingers, warped eyes, or anatomical mutations.\n` +
         `6. ASPECT RATIO: Strictly respect ${aspectRatio}.\n` +
         anchorsBlock +
         `\n${MASTER_WEBTOON_STYLE_PROMPT}\n\n` +
-        `SCENE DIRECTION PROMPT (APPLY POSE/CAMERA/EXPRESSION ONLY — DO NOT OVERRIDE DESIGN SHEETS):\n${naturalPromptText.trim()}\n\n` +
-        `${refMappingBlock ? `FINAL PIXEL-LOCK REMINDER BEFORE RENDERING:${refMappingBlock}Copy every character's exact face, hair, outfit, accessories, colors, and left/right asymmetry straight from their attached Design Sheet image(s). NEVER invent characters from text alone.\n\n` : ''}` +
+        `SCENE DIRECTION PROMPT (APPLY POSE/CAMERA/EXPRESSION/VFX ONLY — DO NOT OVERRIDE DESIGN SHEETS):\n${naturalPromptText.trim()}` +
+        vfxDirective +
+        `\n\n${refMappingBlock ? `FINAL PIXEL-LOCK REMINDER BEFORE RENDERING:${refMappingBlock}Copy every character's exact face, hair, outfit, accessories, colors, and left/right asymmetry straight from their attached Design Sheet image(s). NEVER invent characters from text alone.\n\n` : ''}` +
         `${variationCue}`;
     }
 
@@ -3247,8 +3285,9 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           `1. TARGET SUBJECT TO DRAW: "${wishText}". You MUST draw STRICTLY AND ONLY "${wishText}".\n` +
           `2. ABSOLUTE ZERO HUMAN / CHARACTER LOCK (MANDATORY): DO NOT DRAW ANY PEOPLE, GIRLS, WOMEN, BOYS, MEN, ANIME FACES, EYES, HAIR, HANDS, CLOTHES, OR HUMAN BODIES! The reference images provided are ONLY to copy their 2D digital art rendering technique, line weight, shading method, and color palette.\n` +
           `3. FORMAT: ${formatPromptInstruction}\n` +
-          `4. BACKGROUND: 100% Solid Pure Clean White Background (#FFFFFF) with NO room, NO walls, NO floors, NO scenery.\n` +
-          `5. EXPLICIT SUBJECT CONSTRAINTS: Draw EXCLUSIVELY "${wishText}". If "${wishText}" is an object, plush, animal, or item (e.g. "un corazon de peluche"), render ONLY that item isolated on white. DO NOT place it in a character's hand, DO NOT draw a character holding it, and DO NOT render any character nearby. ONLY draw the item itself!\n\n` +
+          `4. BACKGROUND: 100% Solid Pure Clean White Background (#FFFFFF) with NO room, NO walls, NO floors, NO scenery, NO grey base shadow, and NO vignetting.\n` +
+          `5. EXPLICIT SUBJECT CONSTRAINTS: Draw EXCLUSIVELY "${wishText}". If "${wishText}" is an object, plush, animal, or item (e.g. "un corazon de peluche"), render ONLY that item isolated on white. DO NOT place it in a character's hand, DO NOT draw a character holding it, and DO NOT render any character nearby. ONLY draw the item itself!\n` +
+          `${buildHighContrastVfxDirective(wishText)}\n` +
           `${MASTER_WEBTOON_STYLE_PROMPT}`;
 
         const targetSize = normalizeImageSize(state.globalImageSize);
@@ -4613,9 +4652,9 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `   - SPEECH BUBBLES: Whenever the user prompt contains dialogue spoken by a character enclosed in quotes (e.g. [Character] dice "...", [Character] habla "..."), you MUST render a classic comic book speech bubble (a clean white balloon with a sharp black outline and a pointer tail leading directly to that speaking character's mouth). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible comic text.\n` +
         `   - THOUGHT BUBBLES: Whenever the user prompt contains internal thoughts of a character enclosed in quotes (e.g. [Character] piensa "...", [Character] reflexiona "..."), you MUST render a cloud-shaped comic thought bubble (a scalloped white cloud balloon with a sequence of small trailing cloud dots/circles pointing down to that character's head). Inside the bubble, write the EXACT quoted text in clean, dark, crisp, legible text.\n` +
         `   - BUBBLE PLACEMENT: Position bubbles above or beside the corresponding character cleanly, ensuring they do NOT obscure faces, eyes, or critical character features.\n` +
-        `6. ABSOLUTE FLAT PURE SOLID WHITE BACKGROUND RULE: Every single generated image MUST have a 100% flat, solid, seamless, pure clean white background (#FFFFFF). Absolutely NO room background, NO scenery, NO walls, NO floors, NO cafe interiors, NO street background, NO nature, NO background gradients, NO grey shadows at the bottom/base, NO ground/contact shadows, NO vignetting, NO dark mood tinting on the background, and NO background elements whatsoever.\n` +
-        `7. STRICT ELEMENT CONSTRAINTS: Render ONLY the explicitly selected active character(s) or prop(s) [${activeNames || 'Personaje'}]. Do NOT invent or draw any unrequested background objects or animals.\n` +
-        `8. ACTION & POSE LOGIC: If the user prompt describes an action involving an object (e.g. 'sitting on a chair', 'holding a mug'), render the character in that exact pose ON THE PURE WHITE BACKGROUND. Do NOT draw a chair or mug UNLESS an image of that specific object was explicitly uploaded and included as an active reference element! If only the character image is provided, draw ONLY the character in the pose placed seamlessly on the solid pure white background.\n` +
+        `6. ABSOLUTE FLAT PURE SOLID WHITE BACKGROUND RULE (WITH EXPLICIT VFX EXCEPTION): Every single generated image MUST have a 100% flat, solid, seamless, pure clean white background (#FFFFFF). Absolutely NO room background, NO scenery, NO walls, NO floors, NO cafe interiors, NO street background, NO nature, NO background gradients, NO grey shadows at the bottom/base, NO ground/contact shadows, NO vignetting, and NO dark mood tinting on the background. EXPLICIT EXCEPTION: If the user prompt asks for magic particles, sparkles, aura, spells, runes, flames, lightning, or glowing VFX, YOU MUST render them clearly in vivid, high-saturation 2D cel-shaded style with sharp colored outlines/rims so they visibly POP on the pure white #FFFFFF background.\n` +
+        `7. STRICT ELEMENT CONSTRAINTS: Render ONLY the explicitly selected active character(s) or prop(s) [${activeNames || 'Personaje'}] plus any explicitly requested magic particles/VFX effects. Do NOT invent unrequested background furniture, scenery, objects, or animals.\n` +
+        `8. ACTION, POSE & VFX LOGIC: If the user prompt describes an action involving a physical prop (e.g. 'sitting on a chair', 'holding a mug'), do NOT draw that prop unless its image was uploaded as an active reference element. HOWEVER, intangible VFX/magic effects explicitly requested in the prompt (magic particles, sparkles, glowing orbs, energy ribbons, runes, embers, aura) DO NOT require an uploaded image and MUST be rendered visibly with high contrast on #FFFFFF!\n` +
         `9. XML BLUEPRINT ENFORCEMENT: Read and strictly follow every instruction in the provided <character_blueprint>, <asymmetry_and_chirality_lock>, and <clothing_and_accessories_lock> XML blocks.\n` +
         `10. NO PROMPT EMBELLISHMENT: Do NOT rewrite, expand, or add photorealistic/artistic buzzwords to the user's prompt.\n` +
         `11. EXACT ART STYLE EXTRACTION: Extract and preserve 100% of the exact visual medium, line-art, coloring, and character identity of ${activeNames} from the uploaded reference image. Do NOT turn 2D anime or digital drawings into 3D renders or real-life photographs.\n` +
@@ -4636,8 +4675,9 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         `CAMERA Framing: ${selectedCamera.label} (${selectedCamera.value})\n` +
         `BACKGROUND: 100% Solid Pure White Background (#FFFFFF)\n` +
         `ASPECT RATIO: ${aspectRatio}\n` +
+        `${buildHighContrastVfxDirective(ideaText)}\n` +
         `${variationCue}\n` +
-        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
+        `RENDER PASS: Render with 100% chromatic and asymmetric fidelity, ZERO facial or detail distortion from camera angles, crisp speech/thought bubbles if dialogue is present, visible high-contrast cel-shaded magic particles/VFX whenever requested by the user, and ZERO garment mutations using reference images and XML blueprints. Crisp silhouetting on pure white background.`;
     }
 
     async function generateSceneVariations(sceneId) {
@@ -4672,12 +4712,15 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         const refBundle = await buildVerifiedReferencePayloadAsync(activeCharsForScene);
         const payloadParts = refBundle.payloadParts;
 
+        const vfxBadge = hasExplicitVfxRequest(usingRenderPrompt ? activeRenderPrompt : scene.prompt)
+          ? ' · ✨ VFX alto contraste activo'
+          : '';
         if (refBundle.missingNames.length > 0 && refBundle.attachedCount > 0) {
-          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) bloqueados · Aviso: sin imagen para ${refBundle.missingNames.join(', ')}`, 'info');
+          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) bloqueados${vfxBadge} · Sin imagen: ${refBundle.missingNames.join(', ')}`, 'info');
         } else if (refBundle.attachedCount > 0) {
-          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) inyectados como prioridad #1 · Generando en ${selectedSize}...`, 'info');
+          showToast(`🔒 ${refBundle.attachedCount} Design Sheet(s) inyectados${vfxBadge} · Generando en ${selectedSize}...`, 'info');
         } else {
-          showToast(`Generando en ${selectedSize} sin Design Sheet (solo texto) para ${scene.title}...`, 'info');
+          showToast(`Generando en ${selectedSize} sin Design Sheet${vfxBadge}...`, 'info');
         }
 
         let continuationParts = [];
