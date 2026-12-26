@@ -12971,8 +12971,9 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     showToast('Sube primero una imagen ya hecha.', 'warning');
                     return;
                 }
-                if (cameraFaceLockSelect) {
-                    cameraFaceLockSelect.value = 'anchor_and_restore';
+                const faceLockSelectEl = document.getElementById('cameraFaceLockSelect');
+                if (faceLockSelectEl) {
+                    faceLockSelectEl.value = 'anchor_and_restore';
                 }
                 const selectedOutRes = uploadedBaseResSelect?.value || 'auto';
                 sendSourceToCameraStudio({
@@ -14099,8 +14100,9 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (!file) return;
                 try {
                     const prepared = await prepareUploadedImageForStudio(file);
-                    if (cameraFaceLockSelect) {
-                        cameraFaceLockSelect.value = 'anchor_and_restore';
+                    const faceLockSelectEl = document.getElementById('cameraFaceLockSelect');
+                    if (faceLockSelectEl) {
+                        faceLockSelectEl.value = 'anchor_and_restore';
                     }
                     await sendSourceToCameraStudio(prepared, true);
                     if (cameraApplyOutfitToSourceBtn) {
