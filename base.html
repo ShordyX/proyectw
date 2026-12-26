@@ -925,6 +925,62 @@
                     </div>
                     <textarea id="extraNotesInput" rows="3" placeholder="Escribe libremente detalles extra, escena, composición, portada cinematográfica de cuerpo entero o wallpaper panorámico con iluminación suave de atardecer..." class="aero-input-f1 w-full min-h-[92px] max-h-[260px] rounded-xl text-sm text-zinc-100 px-3.5 py-3 outline-none resize-y leading-relaxed overflow-y-auto placeholder:text-zinc-500"></textarea>
                 </div>
+
+                <!-- Banco Completo de Presets de Miradas Femeninas -->
+                <div id="femaleGazePresetsPanel" class="aero-subpanel-f1 mt-4 rounded-xl p-3.5 sm:p-4">
+                    <div id="femaleGazeHeader" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none">
+                        <div class="min-w-0">
+                            <h3 class="text-xs sm:text-sm font-semibold text-white flex items-center gap-2 flex-wrap">
+                                <span>Presets de Miradas Femeninas (84 Estilos)</span>
+                                <span id="activeFemaleGazeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Sin preset activo</span>
+                            </h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">84 expresiones categorizadas: provocativas, acaloradas, yuri, tímidas, dominantes, dramáticas y cinematográficas.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button id="randomFemaleGazeBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-pink-200 hover:text-white transition-all active:scale-95">
+                                Aleatoria
+                            </button>
+                            <button id="clearFemaleGazeBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white transition-all active:scale-95">
+                                Quitar mirada
+                            </button>
+                            <button id="toggleFemaleGazeBtn" type="button" aria-expanded="false" aria-controls="femaleGazeBody" class="aero-btn-f1 px-3 py-1.5 rounded-lg text-[11px] font-medium text-blue-200 hover:text-white flex items-center gap-1.5 transition-all active:scale-95">
+                                <span id="toggleFemaleGazeLabel">Explorar miradas</span>
+                                <svg id="femaleGazeChevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m6 9 6 6 6-6"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="femaleGazeBody" class="hidden mt-3.5 pt-3.5 border-t border-white/10">
+                        <!-- Controles: Filtro de categorías + Buscador + Destino -->
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
+                            <div id="femaleGazeCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" data-gaze-cat="all" class="gaze-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Todas (84)</button>
+                                <button type="button" data-gaze-cat="provocative" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Provocativas (12)</button>
+                                <button type="button" data-gaze-cat="heated" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Acaloradas / Clímax (12)</button>
+                                <button type="button" data-gaze-cat="yuri" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Yuri / Romance (12)</button>
+                                <button type="button" data-gaze-cat="shy" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Tímidas / Dulces (12)</button>
+                                <button type="button" data-gaze-cat="dominant" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Dominantes / Tsundere (12)</button>
+                                <button type="button" data-gaze-cat="dramatic" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Dramáticas (12)</button>
+                                <button type="button" data-gaze-cat="cinema" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all">Cinematográficas (12)</button>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <input id="femaleGazeSearchInput" type="text" placeholder="Buscar mirada (ej. rubor, labio, yuri)..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-48 placeholder:text-zinc-500">
+                                <select id="femaleGazeTargetSelect" title="Dónde aplicar el preset de mirada seleccionado" class="aero-input-f1 text-[11px] text-blue-200 rounded-lg px-2.5 py-1.5 outline-none cursor-pointer">
+                                    <option value="cell_pose" class="bg-zinc-900">Aplicar en: Celda Expresión y Pose</option>
+                                    <option value="extra_notes" class="bg-zinc-900">Añadir en: Instrucción rápida</option>
+                                    <option value="both" class="bg-zinc-900">Aplicar en: Ambas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Cuadrícula de Presets -->
+                        <div id="femaleGazeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[400px] overflow-y-auto pr-1">
+                            <!-- Inyectado dinámicamente -->
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- SECCIÓN 2B: COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (BLUEPRINT GEOMÉTRICO + MANIQUÍ 3D OPCIONAL • FONDO BLANCO) -->
@@ -1675,6 +1731,9 @@
                                     <div class="pointer-events-auto flex items-center gap-1 flex-wrap">
                                         <button id="cam3dBuild360Btn" type="button" title="Genera las vistas 360° reales de tu personaje (90°, 180°, -90°) con IA para orbitar alrededor completo en tiempo real" class="aero-btn-primary-f1 px-2.5 h-7 rounded-lg text-[10px] font-semibold text-white flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50">
                                             <span id="cam3dBuild360Label">Modelo 360° IA (4 Vistas)</span>
+                                        </button>
+                                        <button id="cam3dExportGlbBtn" type="button" title="Exportar modelo 3D volumétrico (.GLB / glTF 2.0) compatible directamente con Blender" class="aero-glass-bar-f1 px-2.5 h-7 rounded-lg text-[10px] font-semibold text-emerald-200 hover:text-white flex items-center gap-1 transition-all active:scale-95">
+                                            <span>Exportar .GLB</span>
                                         </button>
                                         <button id="cam3dZoomInBtn" type="button" title="Acercar plano (Primer plano)" class="aero-glass-bar-f1 w-7 h-7 rounded-lg text-xs font-bold text-zinc-100 hover:text-white flex items-center justify-center transition-all active:scale-95">+</button>
                                         <button id="cam3dZoomOutBtn" type="button" title="Alejar plano (Cuerpo completo)" class="aero-glass-bar-f1 w-7 h-7 rounded-lg text-xs font-bold text-zinc-100 hover:text-white flex items-center justify-center transition-all active:scale-95">−</button>
@@ -6814,6 +6873,862 @@
             extraNotesInput.focus();
         });
 
+        // =========================================================================
+        // BANCO DE PRESETS DE MIRADAS FEMENINAS (28 ESTILOS PG-13 SEGUROS)
+        // =========================================================================
+        const FEMALE_GAZE_PRESETS = [
+            // --- 1. PROVOCATIVAS & SEDUCTORAS (12) ---
+            {
+                id: 'sultry_half_lidded',
+                cat: 'provocative',
+                catLabel: 'Provocativa',
+                title: 'Mirada Semicerrada Magnética',
+                tags: 'Párpados entornados • Labios entreabiertos',
+                prompt: 'Mirada provocativa intensa y magnética directa al lente con párpados suavemente entornados, pestañas definidas, cejas ligeramente relajadas, mejillas tibias con rubor sutil y labios suaves ligeramente entreabiertos'
+            },
+            {
+                id: 'lip_bite_tease',
+                cat: 'provocative',
+                catLabel: 'Provocativa',
+                title: 'Mordiendo el Labio con Picardía',
+                tags: 'Labio mordido • Brillo intenso',
+                prompt: 'Mirada coqueta y atrevida fija hacia cámara con brillo intenso en las pupilas, cabeza levemente inclinada y mordiendo suavemente el labio inferior con picardía elegante y rubor suave'
+            },
+            {
+                id: 'over_shoulder_allure',
+                cat: 'provocative',
+                catLabel: 'Seductora',
+                title: 'Soslayo Seductor Sobre el Hombro',
+                tags: 'Sobre hombro • Sonrisa sutil',
+                prompt: 'Cabeza girada mirando por encima del hombro con mirada de soslayo cargada de intención hacia el espectador, párpados medio caídos, brillo cálido en los ojos y sonrisa sutil confiada'
+            },
+            {
+                id: 'feline_cat_eye',
+                cat: 'provocative',
+                catLabel: 'Seductora',
+                title: 'Mirada Felina Penetrante',
+                tags: 'Ojos afilados • Mentón inclinado',
+                prompt: 'Mirada felina penetrante y segura con mentón ligeramente inclinado hacia abajo mirando directo desde debajo de las pestañas, cejas estilizadas y sonrisa ladina provocativa'
+            },
+            {
+                id: 'playful_invitation_wink',
+                cat: 'provocative',
+                catLabel: 'Coqueta',
+                title: 'Invitación Coqueta con Ceja Alzada',
+                tags: 'Picardía • Ceja alzada',
+                prompt: 'Mirada coqueta y juguetona con un ojo suavemente entornado, una ceja levemente alzada con picardía, brillo travieso en la mirada y media sonrisa tentadora'
+            },
+            {
+                id: 'bedroom_eyes_relaxed',
+                cat: 'provocative',
+                catLabel: 'Seductora',
+                title: 'Ojos de Dormitorio Relajados',
+                tags: 'Párpados bajos • Calidez directa',
+                prompt: 'Mirada tibia y pausada conocida como ojos de dormitorio: párpados superiores caídos con naturalidad, iris brillantes enfocados directamente en el lente, mejillas suavemente rosadas y sonrisa íntima relajada'
+            },
+            {
+                id: 'finger_lip_secret',
+                cat: 'provocative',
+                catLabel: 'Coqueta',
+                title: 'Secreto Coqueto en los Labios',
+                tags: 'Dedo cerca del labio • Complicidad',
+                prompt: 'Mirada pícara y cómplice con un dedo rozando suavemente el labio inferior, ojos brillantes entornados con picardía elegante, rubor ligero y sonrisa traviesa'
+            },
+            {
+                id: 'sidelong_siren_glance',
+                cat: 'provocative',
+                catLabel: 'Seductora',
+                title: 'Mirada de Sirena de Reojo',
+                tags: 'Reojo magnético • Hombro caído',
+                prompt: 'Rostro en perfil tres cuartos con los ojos girados directamente hacia la cámara en mirada de sirena magnética, pestañas largas enmarcando el iris y labios suavemente curvados'
+            },
+            {
+                id: 'slow_blink_allure',
+                cat: 'provocative',
+                catLabel: 'Provocativa',
+                title: 'Parpadeo Lento Hipnótico',
+                tags: 'Casi cerrados • Sonrisa suave',
+                prompt: 'Expresión cautivadora captada a medio parpadeo lento, ojos casi cerrados brillando entre pestañas densas, cejas relajadas y boca suave ligeramente entreabierta'
+            },
+            {
+                id: 'chin_down_lash_peek',
+                cat: 'provocative',
+                catLabel: 'Provocativa',
+                title: 'Mirada Desde Abajo de las Pestañas',
+                tags: 'Barbilla baja • Ojos arriba',
+                prompt: 'Barbilla inclinada hacia abajo mientras los ojos miran intensamente hacia arriba directo al espectador por debajo de las pestañas superiores, generando una tensión atrevida y elegante'
+            },
+            {
+                id: 'whisper_close_challenge',
+                cat: 'provocative',
+                catLabel: 'Coqueta',
+                title: 'Desafío Cómplice a Corta Distancia',
+                tags: 'Cercana • Media sonrisa',
+                prompt: 'Mirada desafiante y coqueta a corta distancia con ojos enfocados en los labios y ojos del espectador, leve rubor en pómulos y media sonrisa segura'
+            },
+            {
+                id: 'velvet_evening_glamour',
+                cat: 'provocative',
+                catLabel: 'Seductora',
+                title: 'Glamour Nocturno Terciopelo',
+                tags: 'Brillo húmedo • Labios llenos',
+                prompt: 'Mirada de glamour nocturno sofisticado con párpados suavemente entornados, reflejo luminoso cálido en los ojos, cejas perfectamente arqueadas y labios suaves entreabiertos'
+            },
+
+            // --- 2. ACALORADAS, ÉXTASIS & CLÍMAX EMOCIONAL (12) ---
+            {
+                id: 'heated_flush_intense',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Mirada Acalorada en Clímax Emocional',
+                tags: 'Ojos húmedos • Rubor intenso',
+                prompt: 'Expresión intensamente acalorada y arrebatada con mejillas profundamente ruborizadas, ojos húmedos muy brillantes mirando hacia arriba, párpados pesados, cejas suavemente arqueadas con emoción y labios entreabiertos como tras un suspiro contenido'
+            },
+            {
+                id: 'dreamy_languid_breathless',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Mirada Lánguida sin Aliento',
+                tags: 'Ojos nublados • Párpados pesados',
+                prompt: 'Mirada lánguida, tibia y desenfocada de pura emoción contenida, párpados pesados semicerrados, ojos cristalinos brillantes, rubor rosado cruzando mejillas y nariz, y boca suavemente entreabierta'
+            },
+            {
+                id: 'teary_overwhelmed_bliss',
+                cat: 'heated',
+                catLabel: 'Emoción',
+                title: 'Ojos Llorosos de Dicha Desbordada',
+                tags: 'Lágrimas brillantes • Rubor vivo',
+                prompt: 'Expresión abrumada de emoción y dicha intensa: pequeñas lágrimas cristalinas en las comisuras de ojos brillantes mirando hacia arriba, cejas temblorosas arqueadas, rubor encendido y labios entreabiertos'
+            },
+            {
+                id: 'dazed_unfocused_trance',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Mirada Embriagada Desenfocada',
+                tags: 'Pupilas dilatadas • Trance tibio',
+                prompt: 'Mirada ligeramente perdida y desenfocada en trance emocional, pupilas dilatadas llenas de brillo acuoso, párpados caídos a la mitad, rostro ruborizado y respiración entreabierta'
+            },
+            {
+                id: 'arched_brow_soft_gasp',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Jadeo Suave con Cejas Arqueadas',
+                tags: 'Boca entreabierta • Rubor en cuello',
+                prompt: 'Expresión de sobresalto tibio y agitación emocional: boca suavemente abierta en pequeño jadeo, cejas arqueadas hacia el centro, ojos húmedos enfocados y rubor cálido extendido por mejillas y cuello'
+            },
+            {
+                id: 'feverish_heavy_lids',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Mirada Febril de Párpados Pesados',
+                tags: 'Calor facial • Ojos semicerrados',
+                prompt: 'Rostro febril intensamente sonrojado con ligeras gotitas de humedad en sienes, párpados muy pesados dejando ver ojos luminosos cargados de sensación y labios húmedos relajados'
+            },
+            {
+                id: 'upward_rolling_rapture',
+                cat: 'heated',
+                catLabel: 'Éxtasis',
+                title: 'Mirada Elevada de Arrebato',
+                tags: 'Cabeza atrás • Ojos hacia arriba',
+                prompt: 'Cabeza ligeramente inclinada hacia atrás con los ojos elevados y semicerrados en intenso arrebato emocional, cejas curvadas con fuerza, rubor profundo en mejillas y labios entreabiertos'
+            },
+            {
+                id: 'afterglow_serene_exhaustion',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Calma Tibia Tras la Emoción',
+                tags: 'Relajada • Rubor residual',
+                prompt: 'Mirada sumamente relajada y rendida tras un momento intenso: ojos húmedos medio cerrados mirando con dulzura exhausta, rubor suave residual en mejillas y media sonrisa lánguida'
+            },
+            {
+                id: 'heart_pounding_dizzy_stare',
+                cat: 'heated',
+                catLabel: 'Emoción',
+                title: 'Aturdida por Latido Acelerado',
+                tags: 'Mareo dulce • Labios tensos',
+                prompt: 'Expresión aturdida con el corazón acelerado: ojos brillantes ligeramente húmedos fijos en un punto cercano, mejillas encendidas de rojo cálido, cejas juntas vulnerables y boca entreabierta'
+            },
+            {
+                id: 'bitten_lip_shiver',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Escalofrio Conteniendo el Suspiro',
+                tags: 'Labio mordido • Ojos cristalinos',
+                prompt: 'Mirada cargada de escalofrío contenido: mordiendo con fuerza suave el labio inferior para contener un suspiro, ojos cristalinos entornados, cejas inclinadas y rubor intenso en todo el rostro'
+            },
+            {
+                id: 'hot_breath_parted_smile',
+                cat: 'heated',
+                catLabel: 'Acalorada',
+                title: 'Sonrisa Emocionada Entreabierta',
+                tags: 'Brillo cálido • Aliento',
+                prompt: 'Sonrisa tibia y agitada con labios entreabiertos, ojos brillantes húmedos mirando directo con entrega total, párpados suaves y mejillas muy sonrojadas'
+            },
+            {
+                id: 'vulnerable_surrender_gaze',
+                cat: 'heated',
+                catLabel: 'Éxtasis',
+                title: 'Entrega Total sin Defensas',
+                tags: 'Vulnerable • Mirada rendida',
+                prompt: 'Mirada completamente rendida y sin defensas mirando directo hacia arriba, ojos aguados sumamente expresivos, cejas caídas con intensidad tierna y labios suaves separados'
+            },
+
+            // --- 3. YURI / ROMANCE ÍNTIMO & TENSIÓN (12) ---
+            {
+                id: 'yuri_devoted_adoration',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Devota y Enamorada',
+                tags: 'Ojos brillantes • Rubor tierno',
+                prompt: 'Mirada yuri profundamente enamorada y devota fija en quien está cerca, ojos sumamente brillantes y tiernos con reflejos cálidos, rubor rosado suave en mejillas y sonrisa dulce rendida de afecto'
+            },
+            {
+                id: 'yuri_close_tension',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri de Tensión por Cercanía',
+                tags: 'De reojo • Corazón acelerado',
+                prompt: 'Mirada yuri cargada de tensión romántica por cercanía íntima: rostro levemente apartado pero ojos clavados de reojo con intensidad y afecto contenido, mejillas muy ruborizadas y labios tensos entreabiertos'
+            },
+            {
+                id: 'yuri_yearning_upward',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri de Anhelo Suplicante',
+                tags: 'Mirada hacia arriba • Vulnerable',
+                prompt: 'Mirada yuri suplicante llena de anhelo mirando hacia arriba por debajo del flequillo, ojos húmedos brillantes y vulnerables, cejas suavemente inclinadas y rubor cálido intenso'
+            },
+            {
+                id: 'yuri_protective_intense',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Protectora y Posesiva',
+                tags: 'Intensa • Serenidad cercana',
+                prompt: 'Mirada yuri protectora e intensa a corta distancia, ojos fijos sin parpadear llenos de afecto serio, cejas levemente juntas y labios suaves en expresión íntima y decidida'
+            },
+            {
+                id: 'yuri_captivated_awe',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Embelesada / Cautivada',
+                tags: 'Pupilas dilatadas • Asombro suave',
+                prompt: 'Expresión yuri completamente cautivada y embelesada con pupilas ligeramente dilatadas llenas de luz, rubor delicado en las mejillas y boca ligeramente entreabierta de admiración'
+            },
+            {
+                id: 'yuri_shy_whisper',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Susurro Tímido al Oído',
+                tags: 'Cercana • Sonrisa íntima',
+                prompt: 'Mirada yuri íntima y cómplice inclinándose cerca, ojos entornados con ternura y picardía suave, rubor cálido y sonrisa delicada como a punto de susurrar'
+            },
+            {
+                id: 'yuri_forehead_tenderness',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Ternura Frente con Frente',
+                tags: 'Cerca • Párpados suaves',
+                prompt: 'Mirada yuri serena y amorosa a pocos centímetros de distancia, ojos entornados con calidez absoluta, rubor suave y sonrisa pacífica llena de entrega romántica'
+            },
+            {
+                id: 'yuri_jealous_pout',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Celosa Haciendo Puchero',
+                tags: 'Celos tiernos • De reojo',
+                prompt: 'Mirada yuri de celos tiernos mirando de reojo con mejillas infladas en leve puchero, cejas ligeramente fruncidas, rubor marcado y ojos brillantes reclamando atención'
+            },
+            {
+                id: 'yuri_breathless_confession',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Confesión con Voz Temblorosa',
+                tags: 'Emoción sincera • Rubor vivo',
+                prompt: 'Mirada yuri nerviosa y decidida en el instante previo a una confesión romántica: ojos brillantes muy abiertos, rubor profundo en mejillas y labios entreabiertos reuniendo valor'
+            },
+            {
+                id: 'yuri_bittersweet_parting',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Despedida Agridulce',
+                tags: 'Nostalgia • Brillo acuoso',
+                prompt: 'Mirada yuri agridulce y conmovida mirando hacia atrás con ojos cristalinos, cejas suaves ligeramente alzadas y una sonrisa melancólica cargada de amor'
+            },
+            {
+                id: 'yuri_chin_hold_gaze',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Mirada Sosteniendo el Mentón',
+                tags: 'Inclinada • Entrega cercana',
+                prompt: 'Mirada yuri profunda con el rostro inclinado hacia arriba mirando directamente a los ojos de su pareja, pupilas luminosas, rubor en pómulos y labios suaves entreabiertos'
+            },
+            {
+                id: 'yuri_secret_crush_sparkle',
+                cat: 'yuri',
+                catLabel: 'Yuri',
+                title: 'Yuri Destello de Amor Secreto',
+                tags: 'Ilusión • Sonrisa oculta',
+                prompt: 'Mirada yuri iluminada por una ilusión secreta: ojos resplandecientes mirando de reojo con dulzura escondida, rubor rosado tierno y sonrisa sutil enamorada'
+            },
+
+            // --- 4. TÍMIDAS, DULCES & RUBORIZADAS (12) ---
+            {
+                id: 'shy_averted_blush',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Tímida Desviando la Mirada',
+                tags: 'Ojos desviados • Rubor en orejas',
+                prompt: 'Mirada tímida y nerviosa desviando los ojos hacia un costado para evitar el contacto visual, rubor rosado marcado en mejillas y orejas, cejas suaves y labios pequeños fruncidos con dulzura'
+            },
+            {
+                id: 'puppy_pleading_eyes',
+                cat: 'shy',
+                catLabel: 'Dulce',
+                title: 'Mirada Suplicante de Cachorrito',
+                tags: 'Ojos grandes • Puchero suave',
+                prompt: 'Mirada suplicante irresistible con ojos muy abiertos, brillantes y cristalinos mirando hacia arriba, cejas caídas con dulzura inocente y labios en un puchero suave'
+            },
+            {
+                id: 'caught_embarrassed',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Sorprendida y Avergonzada',
+                tags: 'Ojos abiertos • Rubor nasal',
+                prompt: 'Expresión de haber sido sorprendida in fraganti: ojos bien abiertos y avergonzados, rubor intenso cruzando las mejillas y el puente de la nariz, y sonrisa nerviosa encantadora'
+            },
+            {
+                id: 'innocent_curious_tilt',
+                cat: 'shy',
+                catLabel: 'Dulce',
+                title: 'Curiosidad Inocente Ladeada',
+                tags: 'Cabeza ladeada • Ojos limpios',
+                prompt: 'Cabeza ligeramente ladeada con mirada curiosa, limpia e inocente directa hacia el espectador, ojos grandes llenos de chispa dulce y expresión fresca natural'
+            },
+            {
+                id: 'soft_bashful_smile',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Sonrisa Tímida Contenida',
+                tags: 'Mirada baja • Ternura',
+                prompt: 'Mirada tímida ligeramente baja levantando los ojos con dulzura hacia cámara, rubor suave en las mejillas y sonrisa apacible contenida'
+            },
+            {
+                id: 'shy_peeking_fingers',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Espiando Tímida Entre los Dedos',
+                tags: 'Manos cerca • Ojos curiosos',
+                prompt: 'Mirada tímida asomándose con dulzura por encima o entre las manos cerca del rostro, ojos brillantes ruborizados y cejas suavemente arqueadas'
+            },
+            {
+                id: 'nervous_flutter_lashes',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Nerviosa con Pestañas Inquietas',
+                tags: 'Parpadeo tímido • Rubor cálido',
+                prompt: 'Expresión nerviosa y dulce con ojos mirando ligeramente hacia abajo y a un lado, rubor tibio en pómulos y dedos tocándose con timidez'
+            },
+            {
+                id: 'flustered_nose_blush',
+                cat: 'shy',
+                catLabel: 'Ruborizada',
+                title: 'Rubor Intenso de Puente Nasal',
+                tags: 'Sonrojo total • Ojos húmedos',
+                prompt: 'Rostro completamente sonrojado de vergüenza adorable con rubor intenso de oreja a oreja cruzando la nariz, ojos brillantes acuosos y boca apretada tímidamente'
+            },
+            {
+                id: 'starry_eyed_daydream',
+                cat: 'shy',
+                catLabel: 'Dulce',
+                title: 'Soñando Despierta con Estrellas',
+                tags: 'Ojos ilusionados • Fantasía',
+                prompt: 'Mirada dulce e ilusionada mirando ligeramente hacia arriba como soñando despierta, ojos llenos de reflejos luminosos, rubor suave y sonrisa encantada'
+            },
+            {
+                id: 'grateful_tear_sparkle',
+                cat: 'shy',
+                catLabel: 'Dulce',
+                title: 'Emocionada y Agradecida',
+                tags: 'Brillo tierno • Sonrisa cálida',
+                prompt: 'Mirada conmovida y agradecida con ojos grandes brillantes por un leve destello húmedo de felicidad, cejas dulces y sonrisa sincera llena de calidez'
+            },
+            {
+                id: 'awkward_apologetic_wince',
+                cat: 'shy',
+                catLabel: 'Tímida',
+                title: 'Disculpa Torpe Adorable',
+                tags: 'Un ojo cerrado • Sonrisa torpe',
+                prompt: 'Expresión adorable de disculpa torpe cerrando un ojo suavemente en gesto simpático, sonrisa tímida de lado y rubor suave en las mejillas'
+            },
+            {
+                id: 'hopeful_timid_wait',
+                cat: 'shy',
+                catLabel: 'Dulce',
+                title: 'Espera Tímida Llena de Ilusión',
+                tags: 'Expectativa • Ojos brillantes',
+                prompt: 'Mirada expectante y tímida inclinándose apenas hacia adelante con ojos limpios llenos de esperanza, rubor ligero y labios suavemente cerrados en expectativa dulce'
+            },
+
+            // --- 5. DOMINANTES, TSUNDERE, KUUDERE & YANDERE (12) ---
+            {
+                id: 'tsundere_blushing_glare',
+                cat: 'dominant',
+                catLabel: 'Tsundere',
+                title: 'Tsundere Orgullosa Ruborizada',
+                tags: 'Ceño orgulloso • Rubor evidente',
+                prompt: 'Mirada tsundere lateral filosa mirando de reojo con el ceño suavemente fruncido en falso enfado, mejillas encendidas de rubor delator y boca en mohín orgulloso'
+            },
+            {
+                id: 'dominant_cold_lookdown',
+                cat: 'dominant',
+                catLabel: 'Dominante',
+                title: 'Desprecio Elegante desde Arriba',
+                tags: 'Mentón alto • Superioridad',
+                prompt: 'Mirada dominante y elegante desde arriba con el mentón levemente elevado mirando hacia abajo al espectador, párpados semicerrados con superioridad serena y sonrisa fría apenas marcada'
+            },
+            {
+                id: 'kuudere_serene_ice',
+                cat: 'dominant',
+                catLabel: 'Kuudere',
+                title: 'Kuudere Serena e Impenetrable',
+                tags: 'Calma fría • Misterio',
+                prompt: 'Mirada kuudere serena, limpia e imperturbable fija al lente sin exaltación, ojos claros profundos, cejas relajadas y labios rectos con aire elegante y misterioso'
+            },
+            {
+                id: 'yandere_hypnotic_obsession',
+                cat: 'dominant',
+                catLabel: 'Yandere',
+                title: 'Yandere Hipnótica y Obsesiva',
+                tags: 'Pupilas fijas • Sonrisa intensa',
+                prompt: 'Mirada yandere intensa e hipnótica con ojos bien abiertos sin parpadear, pupilas enfocadas con brillo intenso, sutil sombra dramática en la parte superior de los ojos y sonrisa dulce perturbadora'
+            },
+            {
+                id: 'confident_rival_smirk',
+                cat: 'dominant',
+                catLabel: 'Confiada',
+                title: 'Rival Segura / Sonrisa Ladina',
+                tags: 'Ceja alzada • Seguridad total',
+                prompt: 'Mirada directa sumamente segura y desafiante, una ceja levemente arqueada y sonrisa asimétrica confiada con actitud carismática'
+            },
+            {
+                id: 'sadistic_amused_narrow',
+                cat: 'dominant',
+                catLabel: 'Dominante',
+                title: 'Diversión Sádica Elegante',
+                tags: 'Ojos entrecerrados • Sonrisa curva',
+                prompt: 'Mirada divertida y peligrosa con ojos afilados suavemente entrecerrados, pupilas brillantes con aire burlón elegante y sonrisa curvada segura'
+            },
+            {
+                id: 'royal_haughty_disdain',
+                cat: 'dominant',
+                catLabel: 'Realeza',
+                title: 'Mirada Altiva de Realeza',
+                tags: 'Porte noble • Frialdad refinada',
+                prompt: 'Mirada altiva y aristocrática mirando ligeramente por encima del hombro con párpados tranquilos, postura impecable de cabeza y labios firmes refinados'
+            },
+            {
+                id: 'mocking_tilted_chin',
+                cat: 'dominant',
+                catLabel: 'Dominante',
+                title: 'Burla Refinada Ladeada',
+                tags: 'Desafío • Media sonrisa',
+                prompt: 'Cabeza ligeramente ladeada con mirada burlona inteligente, cejas asimétricas y media sonrisa provocadora que denota control absoluto'
+            },
+            {
+                id: 'possessive_dark_stare',
+                cat: 'dominant',
+                catLabel: 'Yandere',
+                title: 'Mirada Posesiva Sin Escapatoria',
+                tags: 'Fija • Sombra intensa',
+                prompt: 'Mirada posesiva intensa fija en el espectador con leve sombra dramática en el entrecejo, pupilas intensas y expresión seria llena de apego absoluto'
+            },
+            {
+                id: 'cold_calculating_assess',
+                cat: 'dominant',
+                catLabel: 'Kuudere',
+                title: 'Evaluación Fría y Analítica',
+                tags: 'Precisa • Cero titubeos',
+                prompt: 'Mirada analítica y fría observando con precisión quirúrgica, ojos serenos penetrantes, cejas rectas y expresión neutra imperturbable'
+            },
+            {
+                id: 'ara_ara_teasing_warmth',
+                cat: 'dominant',
+                catLabel: 'Madura',
+                title: 'Calidez Juguetona Protectora ("Ara Ara")',
+                tags: 'Ojos semicerrados • Ternura picara',
+                prompt: 'Expresión madura, cálida y juguetona con ojos amablemente semicerrados en media luna, cabeza levemente inclinada y sonrisa indulgente llena de encanto pícaro'
+            },
+            {
+                id: 'unyielding_fierce_glare',
+                cat: 'dominant',
+                catLabel: 'Intensa',
+                title: 'Mirada Feroz Inquebrantable',
+                tags: 'Determinación • Ceño firme',
+                prompt: 'Mirada feroz e inquebrantable directa al frente, cejas firmemente inclinadas con determinación absoluta y ojos ardientes llenos de carácter'
+            },
+
+            // --- 6. DRAMÁTICAS, JUGUETONAS & VARIADAS (12) ---
+            {
+                id: 'sparkling_energetic_wink',
+                cat: 'dramatic',
+                catLabel: 'Juguetona',
+                title: 'Guiño Luminoso con Chispa',
+                tags: 'Guiño limpio • Alegría viva',
+                prompt: 'Guiño juguetón expresivo cerrando un ojo con suavidad mientras el otro brilla con energía y alegría, acompañado de una sonrisa radiante y natural'
+            },
+            {
+                id: 'melancholic_distant_gaze',
+                cat: 'dramatic',
+                catLabel: 'Dramática',
+                title: 'Melancolía Poética Distante',
+                tags: 'Fuera de cámara • Brillo acuoso',
+                prompt: 'Mirada melancólica y pensativa perdida a lo lejos fuera de cámara, ojos suavemente cristalinos, cejas ligeramente relajadas con nostalgia poética y labios serenos'
+            },
+            {
+                id: 'mysterious_bangs_peek',
+                cat: 'dramatic',
+                catLabel: 'Enigmática',
+                title: 'Mirada Oculta Tras el Flequillo',
+                tags: 'Un ojo visible • Enigma',
+                prompt: 'Mirada enigmática y profunda mirando de reojo con un ojo parcialmente velado por mechones sueltos del flequillo, iluminación sutil sobre el iris y expresión reservada'
+            },
+            {
+                id: 'delighted_soft_surprise',
+                cat: 'dramatic',
+                catLabel: 'Expresiva',
+                title: 'Sorpresa Delicada Encantada',
+                tags: 'Cejas altas • Boca en "o"',
+                prompt: 'Mirada de sorpresa genuina y encantada con ojos bien abiertos luminosos, cejas ligeramente elevadas y labios formando una pequeña "o" delicada'
+            },
+            {
+                id: 'peaceful_sunset_calm',
+                cat: 'dramatic',
+                catLabel: 'Serena',
+                title: 'Calma Apacible de Atardecer',
+                tags: 'Ojos suaves • Paz interior',
+                prompt: 'Mirada tranquila, cálida y serena mirando directamente con ternura apacible, párpados relajados y una media sonrisa luminosa llena de calma'
+            },
+            {
+                id: 'heartbroken_glistening_tear',
+                cat: 'dramatic',
+                catLabel: 'Dramática',
+                title: 'Tristeza Cristalina con Lágrima',
+                tags: 'Lágrima sutil • Cejas caídas',
+                prompt: 'Mirada conmovedora de tristeza contenida con ojos empañados y una lágrima sutil brillando en el párpado inferior, cejas suavemente inclinadas y labios serenos'
+            },
+            {
+                id: 'defiant_fierce_resolve',
+                cat: 'dramatic',
+                catLabel: 'Dramática',
+                title: 'Determinación Heroica en Lucha',
+                tags: 'Enfoque agudo • Valentía',
+                prompt: 'Mirada intensa llena de coraje y resolución ante un reto: ojos brillantes enfocados, cejas firmes y expresión decidida e imponente'
+            },
+            {
+                id: 'mischievous_fox_grin',
+                cat: 'dramatic',
+                catLabel: 'Juguetona',
+                title: 'Sonrisa Astuta de Zorro',
+                tags: 'Ojos curvados • Travesura',
+                prompt: 'Mirada traviesa y astuta con ambos ojos suavemente curvados en sonrisa pícara y labios dibujando una sonrisa divertida de travesura planeada'
+            },
+            {
+                id: 'shocked_wide_freeze',
+                cat: 'dramatic',
+                catLabel: 'Expresiva',
+                title: 'Asombro Súbito Paralizado',
+                tags: 'Pupilas contraídas • Impacto',
+                prompt: 'Mirada de impacto repentino con ojos muy abiertos, cejas altas y boca entreabierta congelada en genuina incredulidad'
+            },
+            {
+                id: 'wistful_rain_window',
+                cat: 'dramatic',
+                catLabel: 'Dramática',
+                title: 'Nostalgia Contemplando la Lluvia',
+                tags: 'Perfil suave • Reflexión',
+                prompt: 'Mirada suave de perfil tres cuartos observando a través de una ventana imaginaria con calma reflexiva, brillo tenue en el iris y expresión serena'
+            },
+            {
+                id: 'cheeky_tongue_tip_tease',
+                cat: 'dramatic',
+                catLabel: 'Juguetona',
+                title: 'Burla Pícara Sacando la Lengua',
+                tags: 'Guiño • Lengua pícara',
+                prompt: 'Mirada juguetona y divertida haciendo un guiño alegre mientras asoma apenas la punta de la lengua en gesto travieso y desenfadado'
+            },
+            {
+                id: 'sleepy_morning_blink',
+                cat: 'dramatic',
+                catLabel: 'Serena',
+                title: 'Despertar Somnoliento Adorable',
+                tags: 'Ojos adormilados • Dulzura',
+                prompt: 'Mirada somnolienta recién despierta con párpados medio caídos llenos de ternura tranquila, mirada suave desenfocada y labios relajados'
+            },
+
+            // --- 7. CINEMATOGRÁFICAS, EDITORIAL & FANTASÍA (12) ---
+            {
+                id: 'editorial_high_fashion',
+                cat: 'cinema',
+                catLabel: 'Editorial',
+                title: 'Alta Moda Editorial Inmóvil',
+                tags: 'Portada revista • Sofisticada',
+                prompt: 'Mirada editorial de alta moda sumamente fotogénica: ojos enfocados con intensidad serena al lente, mandíbula elegante, pómulos iluminados y labios neutros relajados'
+            },
+            {
+                id: 'ethereal_moonlit_trance',
+                cat: 'cinema',
+                catLabel: 'Fantasía',
+                title: 'Trance Etéreo Bajo la Luna',
+                tags: 'Luminosa • Mística',
+                prompt: 'Mirada etérea y mística con iris luminosos reflejando luz plateada, expresión serena sobrenatural y labios ligeramente separados en calma mágica'
+            },
+            {
+                id: 'enchanting_siren_glow',
+                cat: 'cinema',
+                catLabel: 'Fantasía',
+                title: 'Encanto Hipnótico de Hechicera',
+                tags: 'Brillo mágico • Atracción',
+                prompt: 'Mirada hechizante con sutil resplandor luminoso en el iris, párpados suavemente entornados y sonrisa enigmática irresistible'
+            },
+            {
+                id: 'idol_stage_dazzle',
+                cat: 'cinema',
+                catLabel: 'Idol',
+                title: 'Destello Idol en Escenario',
+                tags: 'Carisma total • Guiño estelar',
+                prompt: 'Mirada radiante de estrella idol en pleno escenario: ojos chispeantes llenos de carisma mirando directo a cámara con sonrisa deslumbrante'
+            },
+            {
+                id: 'noir_femme_fatale',
+                cat: 'cinema',
+                catLabel: 'Cinema',
+                title: 'Femme Fatale Cine Noir',
+                tags: 'Claroscuro • Misterio adulto',
+                prompt: 'Mirada cinematográfica estilo cine noir con sombra elegante sobre un ojo, iris penetrante iluminado por luz lateral y sonrisa sutil enigmática'
+            },
+            {
+                id: 'battle_razor_focus',
+                cat: 'cinema',
+                catLabel: 'Acción',
+                title: 'Enfoque Letal de Combate',
+                tags: 'Pupilas agudas • Adrenalina',
+                prompt: 'Mirada afilada de concentración absoluta en acción: ojos estrechados con precisión milimétrica, cejas tensas y postura facial impávida'
+            },
+            {
+                id: 'magical_starry_radiance',
+                cat: 'cinema',
+                catLabel: 'Fantasía',
+                title: 'Resplandor Estelar Fantástico',
+                tags: 'Ojos cósmicos • Asombro puro',
+                prompt: 'Mirada mágica desbordante de asombro y luz con múltiples destellos estelares en los ojos y sonrisa llena de maravilla'
+            },
+            {
+                id: 'gothic_porcelain_stillness',
+                cat: 'cinema',
+                catLabel: 'Gótica',
+                title: 'Quietud Gótica de Porcelana',
+                tags: 'Pálida • Profunda y fría',
+                prompt: 'Mirada gótica artística de muñeca de porcelana: ojos profundos muy expresivos pero inmóviles, piel delicada y labios serios en calma oscura elegante'
+            },
+            {
+                id: 'golden_hour_windswept',
+                cat: 'cinema',
+                catLabel: 'Cinema',
+                title: 'Mirada Dorada Contra el Viento',
+                tags: 'Luz cálida • Nostalgia viva',
+                prompt: 'Mirada cinematográfica bajo luz dorada de atardecer con mechones cruzando suavemente el rostro, ojos entrecerrados por la brisa cálida y sonrisa serena'
+            },
+            {
+                id: 'cyberpunk_neon_focus',
+                cat: 'cinema',
+                catLabel: 'Sci-Fi',
+                title: 'Enfoque Neón Cyberpunk',
+                tags: 'Reflejos neón • Seguridad fría',
+                prompt: 'Mirada futurista cyberpunk con reflejos de luces neón cian y magenta sobre pupilas enfocadas, cejas definidas y actitud urbana segura'
+            },
+            {
+                id: 'angelic_compassionate_mercy',
+                cat: 'cinema',
+                catLabel: 'Fantasía',
+                title: 'Compasión Angelical Luminosa',
+                tags: 'Mirada pura • Consuelo',
+                prompt: 'Mirada angelical serena cargada de compasión y ternura celestial, ojos suaves luminosos mirando ligeramente hacia abajo con sonrisa dulce pacificadora'
+            },
+            {
+                id: 'villainess_triumphant_eyes',
+                cat: 'cinema',
+                catLabel: 'Villana',
+                title: 'Mirada Triunfante de Villana',
+                tags: 'Ojos afilados • Victoria elegante',
+                prompt: 'Mirada triunfante y carismática de villana elegante: ojos brillantes entornados con absoluta seguridad, ceja arqueada y sonrisa victoriosa refinada'
+            }
+        ];
+
+        const femaleGazeHeader = document.getElementById('femaleGazeHeader');
+        const femaleGazeBody = document.getElementById('femaleGazeBody');
+        const toggleFemaleGazeBtn = document.getElementById('toggleFemaleGazeBtn');
+        const toggleFemaleGazeLabel = document.getElementById('toggleFemaleGazeLabel');
+        const femaleGazeChevron = document.getElementById('femaleGazeChevron');
+        const activeFemaleGazeBadge = document.getElementById('activeFemaleGazeBadge');
+        const randomFemaleGazeBtn = document.getElementById('randomFemaleGazeBtn');
+        const clearFemaleGazeBtn = document.getElementById('clearFemaleGazeBtn');
+        const femaleGazeSearchInput = document.getElementById('femaleGazeSearchInput');
+        const femaleGazeTargetSelect = document.getElementById('femaleGazeTargetSelect');
+        const femaleGazeGrid = document.getElementById('femaleGazeGrid');
+        const gazeCatBtns = document.querySelectorAll('.gaze-cat-btn');
+
+        let activeFemaleGazeCategory = 'all';
+        let selectedFemaleGazeId = null;
+
+        function setFemaleGazeExpanded(expanded) {
+            if (!femaleGazeBody || !toggleFemaleGazeBtn) return;
+            if (expanded) {
+                femaleGazeBody.classList.remove('hidden');
+                toggleFemaleGazeBtn.setAttribute('aria-expanded', 'true');
+                if (toggleFemaleGazeLabel) toggleFemaleGazeLabel.textContent = 'Ocultar miradas';
+                if (femaleGazeChevron) femaleGazeChevron.classList.add('rotate-180');
+            } else {
+                femaleGazeBody.classList.add('hidden');
+                toggleFemaleGazeBtn.setAttribute('aria-expanded', 'false');
+                if (toggleFemaleGazeLabel) toggleFemaleGazeLabel.textContent = 'Explorar miradas';
+                if (femaleGazeChevron) femaleGazeChevron.classList.remove('rotate-180');
+            }
+        }
+
+        function applyFemaleGazePreset(preset) {
+            if (!preset) return;
+            selectedFemaleGazeId = preset.id;
+
+            const targetMode = femaleGazeTargetSelect?.value || 'cell_pose';
+            if (targetMode === 'cell_pose' || targetMode === 'both') {
+                if (cellPoseInput) {
+                    cellPoseInput.value = preset.prompt;
+                    alignMotorPromptWithCells();
+                }
+            }
+            if (targetMode === 'extra_notes' || targetMode === 'both') {
+                if (extraNotesInput) {
+                    const prev = extraNotesInput.value.trim();
+                    const cleanedPrev = prev.replace(/\[MIRADA:[^\]]*\]\s*/gi, '').trim();
+                    const tagBlock = `[MIRADA: ${preset.prompt}]`;
+                    extraNotesInput.value = cleanedPrev ? `${cleanedPrev}\n${tagBlock}` : tagBlock;
+                    syncExtraNotesFieldUI();
+                }
+            }
+
+            if (activeFemaleGazeBadge) {
+                activeFemaleGazeBadge.textContent = `Activa: ${preset.title}`;
+                activeFemaleGazeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35';
+            }
+
+            renderFemaleGazeGrid();
+            showToast(`Mirada aplicada: "${preset.title}".`, 'success');
+        }
+
+        function renderFemaleGazeGrid() {
+            if (!femaleGazeGrid) return;
+            const query = (femaleGazeSearchInput?.value || '').trim().toLowerCase();
+            const filtered = FEMALE_GAZE_PRESETS.filter((p) => {
+                if (activeFemaleGazeCategory !== 'all' && p.cat !== activeFemaleGazeCategory) return false;
+                if (!query) return true;
+                return (
+                    p.title.toLowerCase().includes(query) ||
+                    p.catLabel.toLowerCase().includes(query) ||
+                    p.tags.toLowerCase().includes(query) ||
+                    p.prompt.toLowerCase().includes(query)
+                );
+            });
+
+            femaleGazeGrid.innerHTML = '';
+            if (filtered.length === 0) {
+                femaleGazeGrid.innerHTML = '<p class="col-span-full text-center text-xs text-zinc-400 py-4">No se encontraron miradas con ese filtro.</p>';
+                return;
+            }
+
+            filtered.forEach((preset) => {
+                const isSelected = selectedFemaleGazeId === preset.id;
+                const cardBtn = document.createElement('button');
+                cardBtn.type = 'button';
+                cardBtn.className = isSelected
+                    ? 'aero-pill-active-f1 text-left rounded-xl p-2.5 border transition-all flex flex-col gap-1 active:scale-[0.98]'
+                    : 'aero-pill-idle-f1 text-left rounded-xl p-2.5 border transition-all flex flex-col gap-1 active:scale-[0.98]';
+
+                cardBtn.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 w-full">
+                        <span class="text-xs font-semibold text-white truncate">${escapeHtml(preset.title)}</span>
+                        <span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-200 border border-pink-400/25">${escapeHtml(preset.catLabel)}</span>
+                    </div>
+                    <span class="text-[10px] text-blue-200/90 font-medium truncate">${escapeHtml(preset.tags)}</span>
+                    <span class="text-[10px] text-zinc-400 line-clamp-2 leading-snug">${escapeHtml(preset.prompt)}</span>
+                `;
+                cardBtn.addEventListener('click', () => applyFemaleGazePreset(preset));
+                femaleGazeGrid.appendChild(cardBtn);
+            });
+        }
+
+        if (toggleFemaleGazeBtn) {
+            toggleFemaleGazeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setFemaleGazeExpanded(femaleGazeBody.classList.contains('hidden'));
+            });
+        }
+        if (femaleGazeHeader) {
+            femaleGazeHeader.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                setFemaleGazeExpanded(femaleGazeBody.classList.contains('hidden'));
+            });
+        }
+
+        gazeCatBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeFemaleGazeCategory = btn.getAttribute('data-gaze-cat') || 'all';
+                gazeCatBtns.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('aero-pill-active-f1', active);
+                    b.classList.toggle('aero-pill-idle-f1', !active);
+                });
+                renderFemaleGazeGrid();
+            });
+        });
+
+        if (femaleGazeSearchInput) {
+            femaleGazeSearchInput.addEventListener('input', renderFemaleGazeGrid);
+        }
+
+        if (randomFemaleGazeBtn) {
+            randomFemaleGazeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pool = activeFemaleGazeCategory === 'all'
+                    ? FEMALE_GAZE_PRESETS
+                    : FEMALE_GAZE_PRESETS.filter(p => p.cat === activeFemaleGazeCategory);
+                const chosen = pool[Math.floor(Math.random() * pool.length)] || FEMALE_GAZE_PRESETS[0];
+                applyFemaleGazePreset(chosen);
+            });
+        }
+
+        if (clearFemaleGazeBtn) {
+            clearFemaleGazeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectedFemaleGazeId = null;
+                if (cellPoseInput) {
+                    cellPoseInput.value = state.motorParsedDefaults?.pose || MOTOR_CELL_DEFAULTS.pose;
+                    alignMotorPromptWithCells();
+                }
+                if (extraNotesInput && /\[MIRADA:[^\]]*\]/i.test(extraNotesInput.value)) {
+                    extraNotesInput.value = extraNotesInput.value.replace(/\[MIRADA:[^\]]*\]\s*/gi, '').trim();
+                    syncExtraNotesFieldUI();
+                }
+                if (activeFemaleGazeBadge) {
+                    activeFemaleGazeBadge.textContent = 'Sin preset activo';
+                    activeFemaleGazeBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+                }
+                renderFemaleGazeGrid();
+                showToast('Preset de mirada restaurado.', 'info');
+            });
+        }
+
+        renderFemaleGazeGrid();
+
         downloadSampleMotorBtn.addEventListener('click', () => {
             const sampleText = `MASTER PROMPT - MOTOR NANO BANANA 2.0
 Combina los elementos principales de las imágenes de referencia adjuntas manteniendo sus rasgos y nombres asignados.
@@ -10400,10 +11315,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
             const auditPrompt = [
                 'Compara con lupa anatómica la IMAGEN A (render base limpio) contra la IMAGEN B (vestida con nueva ropa).',
-                'Rechaza cualquier deformación anatómica, articular o de perspectiva:',
-                '1. "anatomyOrLimbDeformed": true si en la IMAGEN B hay MÁS de 2 piernas/brazos/pies, extremidades cortadas o muñones (ej. brazo/codo desconectado del hombro o truncado), rodillas/gemelos/tobillos pellizcados o doblados de forma antinatural, unión imposible entre cuello/hombro/torso, manchas extrañas de piel duplicada, o zapatos sueltos tirados en el suelo.',
-                '2. "poseAltered": true si el personaje cambió su pose o torció su torso/hombros respecto a la IMAGEN A (ej. torció la espalda hacia adelante para mostrar el escote/pecho de una camisa cuando la IMAGEN A estaba de espalda/costado, levantó una pierna, movió brazos/manos o cambió inclinación de cabeza).',
-                '3. "perspectiveOrScaleAltered": true si en la IMAGEN B se deformó la perspectiva o las proporciones corporales respecto a la IMAGEN A (ej. encogió/aplastó caderas o muslos, comprimió o torció las pantorrillas/botas, movió al personaje de lugar o cortó pies que sí se veían completos en la IMAGEN A).',
+                'Rechaza cualquier cambio de pose o deformación:',
+                '1. "poseAltered": true si el personaje cambió su postura respecto a la IMAGEN A, especialmente si dobló las rodillas o levantó las piernas/pies al aire cuando estaban estiradas en el suelo, si movió brazos/manos de lugar, si cambió el arco de la espalda/caderas o torció el torso hacia adelante/atrás.',
+                '2. "anatomyOrLimbDeformed": true si en la IMAGEN B hay MÁS de 2 piernas/brazos/pies, extremidades cortadas o muñones, rodillas/tobillos pellizcados o doblados de forma antinatural, o zapatos sueltos tirados en el suelo.',
+                '3. "perspectiveOrScaleAltered": true si en la IMAGEN B se desplazó al personaje dentro del encuadre, encogió/aplastó caderas o muslos, comprimió las pantorrillas o cambió el ángulo de cámara.',
                 '4. "framingChangedToFullBody": true SOLO si la IMAGEN A es un plano recortado sin pies y la IMAGEN B alejó la cámara para mostrar cuerpo entero o pies.',
                 '5. "faceOrHairCorrupted": true si en la IMAGEN B cambió la identidad del sujeto, se alteró el rostro/cabello o se volvió una cabeza de maniquí.',
                 '6. "skirtElongated": true si en la IMAGEN B el personaje lleva una falda o vestido largo, midi, hasta las rodillas, pantorrillas o tobillos en lugar de una minifalda / falda muy corta (marca false si lleva pantalón, jeans, short o minifalda corta por encima de la mitad del muslo).',
@@ -10412,7 +11327,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     ? 'NOTA: La IMAGEN A es recortada; verifica framingChangedToFullBody.'
                     : 'NOTA: La IMAGEN A muestra cuerpo completo.',
                 'Responde SOLO un JSON válido sin texto extra ni markdown:',
-                '{"anatomyOrLimbDeformed":false,"poseAltered":false,"perspectiveOrScaleAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":"descripción breve exacta del fallo o vacío"}'
+                '{"poseAltered":false,"anatomyOrLimbDeformed":false,"perspectiveOrScaleAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":"descripción breve exacta del fallo o vacío"}'
             ].join('\n');
 
             let responseMode = 'TEXT_ONLY';
@@ -11728,10 +12643,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
             const universalLocks = [
                 'BLOQUEO ESTRICTO DE SUJETO, PERSPECTIVA, CONTINUIDAD ANATÓMICA Y POSE CONGELADA:',
-                `- SUJETO, PERSPECTIVA Y PROPORCIONES INMUTABLES: Trata al personaje de la Imagen 1 como un modelo 3D congelado en su cámara exacta. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, volumen de caderas/muslos/pantorrillas, longitud exacta de piernas/brazos, perspectiva 3D, encuadre completo y posición de cada extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
+                `- SUJETO, PERSPECTIVA Y PROPORCIONES INMUTABLES: Trata al personaje de la Imagen 1 como un modelo 3D congelado en su cámara exacta. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, volumen de caderas/muslos/pantorrillas, longitud exacta de piernas/brazos, perspectiva 3D, encuadre completo y posición exacta de cada extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
+                '- PROHIBIDO DOBLAR RODILLAS O LEVANTAR PIES PARA MOSTRAR CALZADO: Si las piernas de la Imagen 1 están estiradas sobre el suelo o llegan hasta el borde izquierdo/derecho, déjalas exactamente estiradas en ese mismo sitio y ángulo sobre el suelo (recortando los nuevos tenis/botas naturalmente en el borde de la imagen si hace falta). Jamás dobles las rodillas hacia arriba ni levantes los pies al aire.',
                 '- CONTINUIDAD ARTICULAR Y CERO TORSIÓN DE TORSO: Cada hombro, codo, muñeca, cadera, rodilla y tobillo debe conservar exactamente su conexión anatómica natural sin pellizcar rodillas ni truncar brazos. Prohibido torcer las costillas o el hombro para exhibir el frente de una blusa o chaleco cuando la Imagen 1 está de espalda o costado; dibuja únicamente la vista trasera/lateral correspondiente de la prenda.',
                 '- CONTEO ANATÓMICO ESTRICTO (CERO EXTREMIDADES EXTRA NI ZAPATOS SUELTOS): El personaje debe tener estrictamente DOS brazos y DOS piernas correspondientes exclusivamente a las 2 piernas existentes de la Imagen 1. Prohibido dibujar una tercera pierna, pies adicionales o zapatos/tacones sueltos tirados en el suelo.',
-                '- REEMPLAZO LIMPIO DE CALZADO SIN COMPRIMIR NI CORTAR PIERNAS: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies y pantorrillas existentes de la Imagen 1 respetando su longitud, grosor y ubicación exacta dentro del lienzo (sin desplazar ni cortar los pies fuera del borde), y borra por completo cualquier rastro del calzado anterior.',
+                '- REEMPLAZO LIMPIO DE CALZADO EN SU POSICIÓN EXACTA: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies existentes de la Imagen 1 en su misma ubicación y ángulo exactos, borrando por completo cualquier rastro del calzado anterior.',
                 '- LARGO OBLIGATORIO DE FALDA (SIEMPRE MINIFALDA / FALDA MUY CORTA): Siempre que el atuendo o vestido incluya falda (o vuelo inferior), dibújala ESTRICTAMENTE como una minifalda o falda muy corta con dobladillo alto por encima de la mitad del muslo (estilo moda moderna/anime). Nunca alargues la falda hasta las rodillas, pantorrillas o tobillos, y nunca dibujes faldas largas, midi ni túnicas cerradas.',
                 '- ADAPTABILIDAD NATURAL DE PRENDAS: Envuelve la nueva ropa (mangas, cuellos, chaquetas, camisas, minifaldas, pantalones o botas) con caída física realista y pliegues naturales sobre la anatomía y perspectiva intactas de la Imagen 1.',
                 '- Protege con máxima nitidez los rasgos faciales, cabello, manos y el estilo artístico original de la Imagen 1.'
@@ -11853,11 +12769,14 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
             const miniSkirtRuleEs = 'LARGO DE FALDA OBLIGATORIO: Si el atuendo lleva falda o vestido, debe ser SIEMPRE una minifalda o falda muy corta por encima de la mitad del muslo; jamás dibujes faldas largas, midi ni hasta las rodillas o tobillos.';
             const miniSkirtRuleEn = 'SKIRT LENGTH RULE: If the outfit includes a skirt or dress, render it strictly as a very short above-mid-thigh miniskirt—never elongate it into a knee-length, midi, ankle-length, or long conservative skirt.';
+            const legFreezeEs = 'PROHIBIDO DOBLAR RODILLAS O LEVANTAR PIES: Mantén las piernas y pies en la ubicación exacta de la Imagen 1 (si llegan al borde de la imagen, recorta el calzado en el borde sin levantar las piernas al aire).';
+            const legFreezeEn = 'NEVER bend knees upward or lift legs/feet into the air to fit shoes inside the frame—keep legs and feet at the exact coordinates of Image 1 (crop shoes at the edge if needed).';
 
             if (inpaintAdaptiveTier >= 3) {
                 return [
                     `Edit Image 1 (virtual try-on): change only the character's clothing to ${scopeDesc} matching Image 2.`,
                     miniSkirtRuleEn,
+                    legFreezeEn,
                     'Keep the exact frozen pose, strictly 2 arms and 2 legs in identical positions (no extra limbs, no loose shoes on the floor), exact face, hair, skin tone, framing, art style, and background of Image 1.',
                     validSpecs.length > 0 ? `Outfit details: ${validSpecs.join(' | ')}.` : '',
                     correctionNote
@@ -11869,6 +12788,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     `Virtual try-on editorial sobre la Imagen 1: viste al personaje con ${scopeDesc} usando el diseño, telas, capas y colores de la Imagen 2.`,
                     cropNote,
                     poseLockNote,
+                    legFreezeEs,
                     miniSkirtRuleEs,
                     validSpecs.length > 0 ? `Prendas a aplicar: ${validSpecs.join(' | ')}.` : '',
                     'Conserva idénticos el rostro, cabello, pose exacta de 2 brazos y 2 piernas, orientación, iluminación, estilo artístico y fondo de la Imagen 1 (sin extremidades extra ni calzado suelto).',
@@ -11880,6 +12800,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 `PRUEBA VIRTUAL DE VESTUARIO (PG-13) SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`,
                 cropNote,
                 poseLockNote,
+                legFreezeEs,
                 miniSkirtRuleEs,
                 'Adapta las telas, mangas, cuellos, minifalda, pantalón o calzado directamente sobre la postura congelada de la Imagen 1, conservando estrictamente 2 brazos, 2 piernas y 2 pies sin añadir extremidades extra ni dejar zapatos antiguos en el suelo.',
                 validSpecs.length > 0 ? `Detalles de la prenda: ${validSpecs.join(' | ')}.` : '',
@@ -11888,6 +12809,165 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     ? 'Mantén exactamente el mismo estilo visual y atmósfera de la Imagen 1.'
                     : 'Mantén la identidad, pose, encuadre y estilo visual de la Imagen 1.'
             ].filter(Boolean).join('\n');
+        }
+
+        async function detectStudioPoseSilhouetteShift(baseTinyJpeg, outBase64, outMime) {
+            try {
+                const N = 96;
+                const [bImg, oImg] = await Promise.all([
+                    decodeImageElementFromDataUrl(`data:image/jpeg;base64,${baseTinyJpeg}`),
+                    decodeImageElementFromDataUrl(`data:${outMime || 'image/png'};base64,${outBase64}`)
+                ]);
+
+                const extractStudioMask = (img) => {
+                    const c = document.createElement('canvas');
+                    c.width = N;
+                    c.height = N;
+                    const ctx = c.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, N, N);
+                    const px = ctx.getImageData(0, 0, N, N).data;
+                    c.width = 0;
+                    c.height = 0;
+
+                    let sr = 0, sg = 0, sb = 0, bc = 0;
+                    const bPts = [];
+                    for (let x = 0; x < N; x += 2) { bPts.push(x, (N - 1) * N + x); }
+                    for (let y = 0; y < N; y += 2) { bPts.push(y * N, y * N + N - 1); }
+                    bPts.forEach((idx) => {
+                        const p = idx * 4;
+                        sr += px[p]; sg += px[p + 1]; sb += px[p + 2]; bc++;
+                    });
+                    const br = sr / Math.max(1, bc);
+                    const bg = sg / Math.max(1, bc);
+                    const bb = sb / Math.max(1, bc);
+
+                    let nearUniform = 0;
+                    bPts.forEach((idx) => {
+                        const p = idx * 4;
+                        const maxC = Math.max(px[p], px[p + 1], px[p + 2]);
+                        const minC = Math.min(px[p], px[p + 1], px[p + 2]);
+                        if (Math.hypot(px[p] - br, px[p + 1] - bg, px[p + 2] - bb) < 52 || (maxC - minC < 18 && maxC > 195)) {
+                            nearUniform++;
+                        }
+                    });
+                    if (nearUniform / Math.max(1, bc) < 0.60) return null;
+
+                    const mask = new Uint8Array(N * N);
+                    mask.fill(1);
+                    const visited = new Uint8Array(N * N);
+                    const q = new Int32Array(N * N);
+                    let head = 0, tail = 0;
+
+                    const isBg = (idx) => {
+                        const p = idx * 4;
+                        const r = px[p], g = px[p + 1], b = px[p + 2];
+                        const maxC = Math.max(r, g, b);
+                        const minC = Math.min(r, g, b);
+                        const d = Math.hypot(r - br, g - bg, b - bb);
+                        if (br > 190 && bg > 190 && bb > 190) {
+                            return (maxC - minC < 18 && minC > 170) || d < 42;
+                        }
+                        return d < 35;
+                    };
+                    const push = (idx) => {
+                        if (!visited[idx] && isBg(idx)) {
+                            visited[idx] = 1;
+                            mask[idx] = 0;
+                            q[tail++] = idx;
+                        }
+                    };
+                    for (let x = 0; x < N; x++) { push(x); push((N - 1) * N + x); }
+                    for (let y = 0; y < N; y++) { push(y * N); push(y * N + N - 1); }
+                    while (head < tail) {
+                        const cur = q[head++];
+                        const x = cur % N;
+                        const y = (cur - x) / N;
+                        if (x > 0) push(cur - 1);
+                        if (x < N - 1) push(cur + 1);
+                        if (y > 0) push(cur - N);
+                        if (y < N - 1) push(cur + N);
+                    }
+                    return mask;
+                };
+
+                const baseMask = extractStudioMask(bImg);
+                const outMask = extractStudioMask(oImg);
+                bImg.src = '';
+                oImg.src = '';
+                if (!baseMask || !outMask) return { checked: false, shifted: false, reason: '' };
+
+                // Dilatar baseMask 7 celdas (~7.3% margen para ropa suelta)
+                const dilR = 7;
+                const dilated = new Uint8Array(N * N);
+                for (let y = 0; y < N; y++) {
+                    for (let x = 0; x < N; x++) {
+                        let hit = 0;
+                        for (let dy = -dilR; dy <= dilR && !hit; dy++) {
+                            const yy = y + dy;
+                            if (yy < 0 || yy >= N) continue;
+                            for (let dx = -dilR; dx <= dilR; dx++) {
+                                const xx = x + dx;
+                                if (xx < 0 || xx >= N) continue;
+                                if (dx * dx + dy * dy <= dilR * dilR && baseMask[yy * N + xx]) {
+                                    hit = 1;
+                                    break;
+                                }
+                            }
+                        }
+                        dilated[y * N + x] = hit;
+                    }
+                }
+
+                // Erosionar baseMask 2 celdas (núcleo sólido del cuerpo)
+                const erR = 2;
+                let baseArea = 0;
+                let coreArea = 0;
+                let rogueOut = 0;
+                let missingCore = 0;
+
+                for (let y = 0; y < N; y++) {
+                    for (let x = 0; x < N; x++) {
+                        const i = y * N + x;
+                        if (baseMask[i]) baseArea++;
+                        if (outMask[i] && !dilated[i]) rogueOut++;
+
+                        let allCore = 1;
+                        for (let dy = -erR; dy <= erR && allCore; dy++) {
+                            const yy = y + dy;
+                            if (yy < 0 || yy >= N) { allCore = 0; break; }
+                            for (let dx = -erR; dx <= erR; dx++) {
+                                const xx = x + dx;
+                                if (xx < 0 || xx >= N || !baseMask[yy * N + xx]) { allCore = 0; break; }
+                            }
+                        }
+                        if (allCore) {
+                            coreArea++;
+                            if (!outMask[i]) missingCore++;
+                        }
+                    }
+                }
+
+                const rogueRatio = rogueOut / Math.max(1, baseArea);
+                const missingRatio = missingCore / Math.max(1, coreArea);
+
+                if (rogueRatio > 0.085) {
+                    return {
+                        checked: true,
+                        shifted: true,
+                        reason: 'Levantó o desplazó extremidades (piernas/brazos) fuera de la silueta original hacia el aire vacío'
+                    };
+                }
+                if (missingRatio > 0.16) {
+                    return {
+                        checked: true,
+                        shifted: true,
+                        reason: 'Movió la postura original dejando vacía parte del cuerpo/piernas que ocupaba en la Imagen 1'
+                    };
+                }
+                return { checked: true, shifted: false, reason: '' };
+            } catch {
+                return { checked: false, shifted: false, reason: '' };
+            }
         }
 
         function applyOutfitToBaseSource(baseData) {
@@ -12363,19 +13443,33 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 if (imagePart && job.active) {
                                     outfitApiCoordinator.consecutiveRateLimits = Math.max(0, outfitApiCoordinator.consecutiveRateLimits - 1);
 
+                                    if (poseMismatchCount < 4 && totalAttempts <= 6) {
+                                        const silCheck = await detectStudioPoseSilhouetteShift(
+                                            baseTinyJpeg,
+                                            imagePart.inlineData.data,
+                                            imagePart.inlineData.mimeType
+                                        );
+                                        if (silCheck.shifted) {
+                                            const silErr = new Error(silCheck.reason);
+                                            silErr.code = 'POSE_FLIPPED_MISMATCH';
+                                            silErr.reasonDetail = silCheck.reason;
+                                            throw silErr;
+                                        }
+                                    }
+
                                     const shouldAudit = Boolean(
                                         !auxAuthRejected &&
-                                        inpaintAdaptiveTier <= 1 &&
-                                        totalAttempts <= 4 && (
+                                        inpaintAdaptiveTier <= 2 &&
+                                        totalAttempts <= 6 && (
                                             anatomyDeformCount < 3 ||
-                                            poseMismatchCount < 2 ||
+                                            poseMismatchCount < 4 ||
                                             contaminationMismatchCount < 2 ||
                                             (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)
                                         )
                                     );
 
                                     if (shouldAudit) {
-                                        currentStatusLabel = 'Auditando anatomía (2 piernas), pose y sujeto...';
+                                        currentStatusLabel = 'Auditando pose congelada, anatomía (2 piernas) y sujeto...';
                                         updateLiveProgressText();
                                         const audit = await inspectInpaintContamination(
                                             baseTinyJpeg,
@@ -12388,6 +13482,12 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                         if (!job.active) break;
 
                                         if (audit) {
+                                            if (poseMismatchCount < 4 && audit.poseAltered) {
+                                                const poseErr = new Error(audit.reason || 'Alteró la pose (dobló rodillas o movió extremidades respecto a la Imagen 1)');
+                                                poseErr.code = 'POSE_FLIPPED_MISMATCH';
+                                                poseErr.reasonDetail = poseErr.message;
+                                                throw poseErr;
+                                            }
                                             if (anatomyDeformCount < 3 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) {
                                                 const anatErr = new Error(
                                                     audit.reason || (audit.perspectiveOrScaleAltered
@@ -12397,12 +13497,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                                 anatErr.code = 'ANATOMY_DEFORMED_MISMATCH';
                                                 anatErr.reasonDetail = anatErr.message;
                                                 throw anatErr;
-                                            }
-                                            if (poseMismatchCount < 2 && audit.poseAltered) {
-                                                const poseErr = new Error(audit.reason || 'Alteró la pose o torció el torso/extremidades respecto al sujeto base');
-                                                poseErr.code = 'POSE_FLIPPED_MISMATCH';
-                                                poseErr.reasonDetail = poseErr.message;
-                                                throw poseErr;
                                             }
                                             if (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2 && audit.framingChangedToFullBody) {
                                                 const cropErr = new Error(audit.reason || 'El modelo recreó el cuerpo completo cuando la base es recortada');
@@ -12534,14 +13628,14 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                         if (inpaintAdaptiveTier === 0) {
                                             inpaintAdaptiveTier = 1;
                                             forceSkipFaceAnchor = true;
-                                            currentTemp = 0.52;
+                                            currentTemp = 0.34;
                                             safetyThresholdMode = 'BLOCK_ONLY_HIGH';
                                             preferImageOnly = false;
                                         } else if (inpaintAdaptiveTier === 1) {
                                             inpaintAdaptiveTier = 2;
                                             forceSkipFaceAnchor = true;
                                             useOriginalOutfitFallback = true;
-                                            allowSamplingTuning = false;
+                                            currentTemp = 0.42;
                                             safetyThresholdMode = 'OMIT';
                                             activeThinkingLevel = 'MINIMAL';
                                             preferImageOnly = false;
@@ -13852,13 +14946,14 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const cam3dModeBadge = document.getElementById('cam3dModeBadge');
         const cam3dBuild360Btn = document.getElementById('cam3dBuild360Btn');
         const cam3dBuild360Label = document.getElementById('cam3dBuild360Label');
+        const cam3dExportGlbBtn = document.getElementById('cam3dExportGlbBtn');
         const cam3dHudTelemetry = document.getElementById('cam3dHudTelemetry');
         const cam3dZoomInBtn = document.getElementById('cam3dZoomInBtn');
         const cam3dZoomOutBtn = document.getElementById('cam3dZoomOutBtn');
         const cam3dRollZeroBtn = document.getElementById('cam3dRollZeroBtn');
 
         // =========================================================================
-        // MOTOR WEBGL BLENDER 3D EN TIEMPO REAL (MALLA TEXTURIZADA + TURNTABLE 360°)
+        // MOTOR WEBGL BLENDER 3D (RECORTE FLOOD-FILL + VOLUMEN DOBLE CARA + .GLB)
         // =========================================================================
         const cam3dEngine = (() => {
             const GRID_N = 48;
@@ -13918,7 +15013,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     uniform vec2 uSize;
                     uniform float uAngleRad;
                     varying vec2 vUv;
-                    varying float vDepth;
                     void main() {
                         float lx = (aPos.x - 0.5) * uSize.x;
                         float ly = (0.5 - aPos.y) * uSize.y;
@@ -13927,27 +15021,18 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         float s = sin(uAngleRad);
                         vec3 rotPos = vec3(lx * c + lz * s, ly, -lx * s + lz * c);
                         vUv = aPos;
-                        vDepth = aDepth;
                         gl_Position = uMvp * vec4(rotPos, 1.0);
                     }
                     `,
                     `
                     precision mediump float;
                     uniform sampler2D uTex;
-                    uniform vec3 uBgColor;
-                    uniform float uIsStudioBg;
                     uniform float uAlpha;
                     varying vec2 vUv;
-                    varying float vDepth;
                     void main() {
                         vec4 tc = texture2D(uTex, vUv);
-                        float cut = 1.0;
-                        if (uIsStudioBg > 0.5) {
-                            float d = distance(tc.rgb, uBgColor);
-                            cut = smoothstep(0.055, 0.16, d + vDepth * 0.42);
-                        }
-                        if (cut * uAlpha < 0.02) discard;
-                        gl_FragColor = vec4(tc.rgb, tc.a * cut * uAlpha);
+                        if (tc.a * uAlpha < 0.04) discard;
+                        gl_FragColor = vec4(tc.rgb, tc.a * uAlpha);
                     }
                     `
                 );
@@ -13977,21 +15062,25 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     return false;
                 }
 
-                // Malla UV estática 48x48
-                const uvs = new Float32Array(GRID_N * GRID_N * 2);
+                // Malla volumétrica de doble cara (cara frontal + cara trasera soldadas en el contorno)
+                const planeVerts = GRID_N * GRID_N;
+                const uvs = new Float32Array(planeVerts * 2 * 2);
                 let ptr = 0;
-                for (let y = 0; y < GRID_N; y++) {
-                    const v = y / (GRID_N - 1);
-                    for (let x = 0; x < GRID_N; x++) {
-                        uvs[ptr++] = x / (GRID_N - 1);
-                        uvs[ptr++] = v;
+                for (let side = 0; side < 2; side++) {
+                    for (let y = 0; y < GRID_N; y++) {
+                        const v = y / (GRID_N - 1);
+                        for (let x = 0; x < GRID_N; x++) {
+                            uvs[ptr++] = x / (GRID_N - 1);
+                            uvs[ptr++] = v;
+                        }
                     }
                 }
                 uvBuffer = gl.createBuffer();
                 gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
                 gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
 
-                const indices = new Uint16Array((GRID_N - 1) * (GRID_N - 1) * 6);
+                const cells = (GRID_N - 1) * (GRID_N - 1);
+                const indices = new Uint16Array(cells * 6 * 2);
                 let ip = 0;
                 for (let y = 0; y < GRID_N - 1; y++) {
                     for (let x = 0; x < GRID_N - 1; x++) {
@@ -14003,12 +15092,21 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         indices[ip++] = i1; indices[ip++] = i2; indices[ip++] = i3;
                     }
                 }
+                for (let y = 0; y < GRID_N - 1; y++) {
+                    for (let x = 0; x < GRID_N - 1; x++) {
+                        const i0 = planeVerts + y * GRID_N + x;
+                        const i1 = i0 + 1;
+                        const i2 = i0 + GRID_N;
+                        const i3 = i2 + 1;
+                        indices[ip++] = i0; indices[ip++] = i1; indices[ip++] = i2;
+                        indices[ip++] = i1; indices[ip++] = i3; indices[ip++] = i2;
+                    }
+                }
                 idxCount = indices.length;
                 idxBuffer = gl.createBuffer();
                 gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
                 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
-                // Retícula estilo Blender en plano Y = -0.78
                 const floorY = -0.78;
                 const posArr = [];
                 const colArr = [];
@@ -14019,14 +15117,13 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 for (let g = -2.0; g <= 2.001; g += 0.25) {
                     const isMain = Math.abs(g) < 0.01;
                     if (isMain) {
-                        pushLine(-2.0, floorY, 0, 2.0, floorY, 0, 0.92, 0.28, 0.34, 0.72); // Eje X rojo Blender
-                        pushLine(0, floorY, -2.0, 0, floorY, 2.0, 0.28, 0.80, 0.45, 0.72); // Eje Z verde Blender
+                        pushLine(-2.0, floorY, 0, 2.0, floorY, 0, 0.92, 0.28, 0.34, 0.72);
+                        pushLine(0, floorY, -2.0, 0, floorY, 2.0, 0.28, 0.80, 0.45, 0.72);
                     } else {
                         pushLine(g, floorY, -2.0, g, floorY, 2.0, 0.55, 0.62, 0.74, 0.16);
                         pushLine(-2.0, floorY, g, 2.0, floorY, g, 0.55, 0.62, 0.74, 0.16);
                     }
                 }
-                // Flecha frontal en el suelo (+Z)
                 pushLine(0, floorY + 0.005, 1.35, -0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
                 pushLine(0, floorY + 0.005, 1.35, 0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
                 pushLine(-0.14, floorY + 0.005, 1.05, 0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
@@ -14043,65 +15140,159 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 return true;
             }
 
+            // Recorte limpio por Flood-Fill desde los bordes (elimina suelo/estudio sin tocar blancos interiores)
+            function buildCutoutCanvas(imgEl) {
+                const w = imgEl.naturalWidth || imgEl.width || 1;
+                const h = imgEl.naturalHeight || imgEl.height || 1;
+                const maxSide = 768;
+                const scale = Math.max(w, h) > maxSide ? maxSide / Math.max(w, h) : 1;
+                const cw = Math.max(32, Math.round(w * scale));
+                const ch = Math.max(32, Math.round(h * scale));
+
+                const canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(imgEl, 0, 0, cw, ch);
+                const imgData = ctx.getImageData(0, 0, cw, ch);
+                const px = imgData.data;
+
+                // Detectar si los bordes tienen color de estudio relativamente uniforme (blanco/gris/estudio)
+                let sumR = 0, sumG = 0, sumB = 0, bCnt = 0;
+                const borderPts = [];
+                for (let x = 0; x < cw; x += 2) {
+                    borderPts.push(x, (ch - 1) * cw + x);
+                }
+                for (let y = 0; y < ch; y += 2) {
+                    borderPts.push(y * cw, y * cw + cw - 1);
+                }
+                borderPts.forEach((idx) => {
+                    const p = idx * 4;
+                    sumR += px[p]; sumG += px[p + 1]; sumB += px[p + 2];
+                    bCnt++;
+                });
+                const bgR = sumR / Math.max(1, bCnt);
+                const bgG = sumG / Math.max(1, bCnt);
+                const bgB = sumB / Math.max(1, bCnt);
+
+                let nearUniform = 0;
+                borderPts.forEach((idx) => {
+                    const p = idx * 4;
+                    const maxC = Math.max(px[p], px[p + 1], px[p + 2]);
+                    const minC = Math.min(px[p], px[p + 1], px[p + 2]);
+                    const sat = maxC - minC;
+                    const d = Math.hypot(px[p] - bgR, px[p + 1] - bgG, px[p + 2] - bgB);
+                    if (d < 52 || (sat < 18 && maxC > 195)) nearUniform++;
+                });
+
+                const isStudioBg = (nearUniform / Math.max(1, bCnt)) >= 0.60;
+                const fgMask = new Uint8Array(cw * ch);
+                fgMask.fill(1);
+
+                if (isStudioBg) {
+                    const visited = new Uint8Array(cw * ch);
+                    const queue = new Int32Array(cw * ch);
+                    let head = 0;
+                    let tail = 0;
+
+                    const isBgLikePixel = (idx) => {
+                        const p = idx * 4;
+                        if (px[p + 3] < 40) return true;
+                        const r = px[p], g = px[p + 1], b = px[p + 2];
+                        const maxC = Math.max(r, g, b);
+                        const minC = Math.min(r, g, b);
+                        const sat = maxC - minC;
+                        const dBg = Math.hypot(r - bgR, g - bgG, b - bgB);
+                        // Suelo blanco/gris suave (incluye sombras grises suaves del suelo de estudio)
+                        if (bgR > 190 && bgG > 190 && bgB > 190) {
+                            return (sat < 18 && minC > 170) || dBg < 44;
+                        }
+                        return dBg < 36;
+                    };
+
+                    const enqueue = (idx) => {
+                        if (!visited[idx] && isBgLikePixel(idx)) {
+                            visited[idx] = 1;
+                            fgMask[idx] = 0;
+                            queue[tail++] = idx;
+                        }
+                    };
+
+                    for (let x = 0; x < cw; x++) {
+                        enqueue(x);
+                        enqueue((ch - 1) * cw + x);
+                    }
+                    for (let y = 0; y < ch; y++) {
+                        enqueue(y * cw);
+                        enqueue(y * cw + cw - 1);
+                    }
+
+                    while (head < tail) {
+                        const cur = queue[head++];
+                        const x = cur % cw;
+                        const y = (cur - x) / cw;
+                        if (x > 0) enqueue(cur - 1);
+                        if (x < cw - 1) enqueue(cur + 1);
+                        if (y > 0) enqueue(cur - cw);
+                        if (y < ch - 1) enqueue(cur + cw);
+                    }
+
+                    // Suavizado ligero de borde de 1px para eliminar halo blanco
+                    for (let y = 1; y < ch - 1; y++) {
+                        for (let x = 1; x < cw - 1; x++) {
+                            const idx = y * cw + x;
+                            if (!fgMask[idx]) {
+                                px[idx * 4 + 3] = 0;
+                            } else {
+                                const nBg = (1 - fgMask[idx - 1]) + (1 - fgMask[idx + 1]) + (1 - fgMask[idx - cw]) + (1 - fgMask[idx + cw]);
+                                if (nBg > 0) {
+                                    px[idx * 4 + 3] = Math.round(px[idx * 4 + 3] * (1 - nBg * 0.16));
+                                }
+                            }
+                        }
+                    }
+                    for (let x = 0; x < cw; x++) {
+                        if (!fgMask[x]) px[x * 4 + 3] = 0;
+                        const bi = (ch - 1) * cw + x;
+                        if (!fgMask[bi]) px[bi * 4 + 3] = 0;
+                    }
+                    for (let y = 0; y < ch; y++) {
+                        const li = y * cw;
+                        if (!fgMask[li]) px[li * 4 + 3] = 0;
+                        const ri = y * cw + cw - 1;
+                        if (!fgMask[ri]) px[ri * 4 + 3] = 0;
+                    }
+
+                    ctx.putImageData(imgData, 0, 0);
+                }
+
+                return { canvas, cw, ch, fgMask, isStudioBg };
+            }
+
             function buildViewTextureEntry(imgEl, angleDeg) {
                 if (!init() || !imgEl) return null;
                 const w = imgEl.naturalWidth || imgEl.width || 1;
                 const h = imgEl.naturalHeight || imgEl.height || 1;
+                const { canvas: cutoutCanvas, cw, ch, fgMask, isStudioBg } = buildCutoutCanvas(imgEl);
 
-                // Analizar fondo en borde y calcular malla de relieve 3D (48x48)
-                const probeCanvas = document.createElement('canvas');
-                probeCanvas.width = GRID_N;
-                probeCanvas.height = GRID_N;
-                const pCtx = probeCanvas.getContext('2d');
-                pCtx.drawImage(imgEl, 0, 0, GRID_N, GRID_N);
-                const px = pCtx.getImageData(0, 0, GRID_N, GRID_N).data;
-                probeCanvas.width = 0;
-                probeCanvas.height = 0;
-
-                // Muestrear borde para detectar fondo uniforme de estudio
-                let sumR = 0, sumG = 0, sumB = 0, bCount = 0;
-                const borderSamples = [];
-                for (let y = 0; y < GRID_N; y++) {
-                    for (let x = 0; x < GRID_N; x++) {
-                        if (y < 2 || y >= GRID_N - 2 || x < 2 || x >= GRID_N - 2) {
-                            const idx = (y * GRID_N + x) * 4;
-                            sumR += px[idx]; sumG += px[idx + 1]; sumB += px[idx + 2];
-                            borderSamples.push(px[idx], px[idx + 1], px[idx + 2]);
-                            bCount++;
-                        }
-                    }
-                }
-                const bgR = sumR / Math.max(1, bCount);
-                const bgG = sumG / Math.max(1, bCount);
-                const bgB = sumB / Math.max(1, bCount);
-
-                let nearBg = 0;
-                for (let i = 0; i < borderSamples.length; i += 3) {
-                    const d = Math.hypot(borderSamples[i] - bgR, borderSamples[i + 1] - bgG, borderSamples[i + 2] - bgB);
-                    if (d < 28) nearBg++;
-                }
-                const isStudioBg = (nearBg / Math.max(1, bCount)) >= 0.55;
-
-                // Máscara de silueta y relieve suave en Z (+Z hacia el espectador de esa vista)
-                let depth = new Float32Array(GRID_N * GRID_N);
-                for (let y = 0; y < GRID_N; y++) {
-                    for (let x = 0; x < GRID_N; x++) {
-                        const i = y * GRID_N + x;
-                        const p = i * 4;
+                // Construir campo de profundidad 3D suave (GRID_N x GRID_N) a partir de la máscara recortada
+                let depthGrid = new Float32Array(GRID_N * GRID_N);
+                for (let gy = 0; gy < GRID_N; gy++) {
+                    const sy = Math.min(ch - 1, Math.round((gy / (GRID_N - 1)) * (ch - 1)));
+                    for (let gx = 0; gx < GRID_N; gx++) {
+                        const sx = Math.min(cw - 1, Math.round((gx / (GRID_N - 1)) * (cw - 1)));
+                        const isFg = fgMask[sy * cw + sx] > 0;
                         if (isStudioBg) {
-                            const d = Math.hypot(px[p] - bgR, px[p + 1] - bgG, px[p + 2] - bgB);
-                            depth[i] = d > 22 && px[p + 3] > 30 ? 0.24 : 0.0;
+                            depthGrid[gy * GRID_N + gx] = isFg ? 0.28 : 0.0;
                         } else {
-                            const nx = (x / (GRID_N - 1)) * 2 - 1;
-                            const ny = (y / (GRID_N - 1)) * 2 - 1;
-                            const r2 = nx * nx + ny * ny;
-                            depth[i] = Math.max(0, 0.20 * (1 - r2 * 0.7));
+                            const nx = (gx / (GRID_N - 1)) * 2 - 1;
+                            const ny = (gy / (GRID_N - 1)) * 2 - 1;
+                            depthGrid[gy * GRID_N + gx] = Math.max(0, 0.22 * (1 - (nx * nx + ny * ny) * 0.68));
                         }
                     }
                 }
 
-                // Suavizar 5 pasadas para convertir silueta plana en relieve 3D abombado
-                for (let pass = 0; pass < 5; pass++) {
+                for (let pass = 0; pass < 6; pass++) {
                     const next = new Float32Array(GRID_N * GRID_N);
                     for (let y = 0; y < GRID_N; y++) {
                         for (let x = 0; x < GRID_N; x++) {
@@ -14113,19 +15304,27 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 for (let dx = -1; dx <= 1; dx++) {
                                     const xx = x + dx;
                                     if (xx < 0 || xx >= GRID_N) continue;
-                                    acc += depth[yy * GRID_N + xx];
+                                    acc += depthGrid[yy * GRID_N + xx];
                                     cnt++;
                                 }
                             }
                             next[y * GRID_N + x] = acc / cnt;
                         }
                     }
-                    depth = next;
+                    depthGrid = next;
+                }
+
+                // Doble cara volumétrica: frente = +depthGrid, espalda = -depthGrid * 0.72
+                const planeVerts = GRID_N * GRID_N;
+                const fullDepth = new Float32Array(planeVerts * 2);
+                for (let i = 0; i < planeVerts; i++) {
+                    fullDepth[i] = depthGrid[i];
+                    fullDepth[planeVerts + i] = -depthGrid[i] * 0.72;
                 }
 
                 const depthBuffer = gl.createBuffer();
                 gl.bindBuffer(gl.ARRAY_BUFFER, depthBuffer);
-                gl.bufferData(gl.ARRAY_BUFFER, depth, gl.STATIC_DRAW);
+                gl.bufferData(gl.ARRAY_BUFFER, fullDepth, gl.STATIC_DRAW);
 
                 const tex = gl.createTexture();
                 gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -14134,7 +15333,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgEl);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cutoutCanvas);
 
                 const quadH = 1.56;
                 const quadW = quadH * (w / Math.max(1, h));
@@ -14143,17 +15342,25 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     angleDeg,
                     tex,
                     depthBuffer,
+                    fullDepth,
+                    cutoutCanvas,
                     quadW,
                     quadH,
-                    isStudioBg,
-                    bgColor: [bgR / 255, bgG / 255, bgB / 255]
+                    isStudioBg
                 };
             }
 
             function disposeEntry(entry) {
-                if (!gl || !entry) return;
-                if (entry.tex) gl.deleteTexture(entry.tex);
-                if (entry.depthBuffer) gl.deleteBuffer(entry.depthBuffer);
+                if (!entry) return;
+                if (entry.cutoutCanvas) {
+                    entry.cutoutCanvas.width = 0;
+                    entry.cutoutCanvas.height = 0;
+                    entry.cutoutCanvas = null;
+                }
+                if (gl) {
+                    if (entry.tex) gl.deleteTexture(entry.tex);
+                    if (entry.depthBuffer) gl.deleteBuffer(entry.depthBuffer);
+                }
             }
 
             function buildMvpMatrix(W, H, camX, camY, camZ, targetY, fovRad, rollRad) {
@@ -14184,7 +15391,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 const far = 30.0;
                 const nf = 1 / (near - far);
 
-                // View matrix (column-major)
                 const tx = -(right[0] * camX + right[1] * camY + right[2] * camZ);
                 const ty = -(up[0] * camX + up[1] * camY + up[2] * camZ);
                 const tz = fwd[0] * camX + fwd[1] * camY + fwd[2] * camZ;
@@ -14236,7 +15442,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
                 const fNorm = clampNum(ctrl.framing / 100, 0, 1);
-                const targetY = 0.34 * (1 - fNorm) + 0.0 * fNorm;
+                const targetY = 0.28 * (1 - fNorm) + 0.0 * fNorm;
                 const desiredSpanM = 0.42 + Math.pow(fNorm, 1.15) * 1.48;
                 const fovRad = 2 * Math.atan(24 / (2 * lDesc.mm));
                 const halfTan = Math.max(0.06, Math.tan(fovRad / 2));
@@ -14252,7 +15458,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                 const mvp = buildMvpMatrix(W, H, camX, camY, camZ, targetY, fovRad, rollRad);
 
-                // 1. Retícula y ejes estilo Blender
                 gl.disable(gl.DEPTH_TEST);
                 gl.useProgram(lineProg);
                 gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uMvp'), false, mvp);
@@ -14269,7 +15474,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                 gl.drawArrays(gl.LINES, 0, floorVertCount);
 
-                // 2. Mallas 3D texturizadas del personaje
                 const views = Array.from(state.cameraStudio.turntableViews.values());
                 if (views.length === 0) return false;
 
@@ -14294,8 +15498,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     gl.uniformMatrix4fv(gl.getUniformLocation(meshProg, 'uMvp'), false, mvp);
                     gl.uniform2f(gl.getUniformLocation(meshProg, 'uSize'), entry.quadW, entry.quadH);
                     gl.uniform1f(gl.getUniformLocation(meshProg, 'uAngleRad'), (entry.angleDeg * Math.PI) / 180);
-                    gl.uniform3f(gl.getUniformLocation(meshProg, 'uBgColor'), entry.bgColor[0], entry.bgColor[1], entry.bgColor[2]);
-                    gl.uniform1f(gl.getUniformLocation(meshProg, 'uIsStudioBg'), entry.isStudioBg ? 1.0 : 0.0);
                     gl.uniform1f(gl.getUniformLocation(meshProg, 'uAlpha'), alpha);
 
                     gl.activeTexture(gl.TEXTURE0);
@@ -14323,7 +15525,173 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 return true;
             }
 
-            return { buildViewTextureEntry, disposeEntry, renderScene };
+            async function exportGlbBlob(entry) {
+                if (!entry || !entry.cutoutCanvas || !entry.fullDepth) {
+                    throw new Error('Carga primero una imagen en el Visor 3D para exportar el .GLB.');
+                }
+
+                const pngBlob = await new Promise((resolve) => {
+                    entry.cutoutCanvas.toBlob((b) => resolve(b), 'image/png');
+                });
+                const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+
+                const planeVerts = GRID_N * GRID_N;
+                const totalVerts = planeVerts * 2;
+                const positions = new Float32Array(totalVerts * 3);
+                const normals = new Float32Array(totalVerts * 3);
+                const uvs = new Float32Array(totalVerts * 2);
+
+                let minX = Infinity, minY = Infinity, minZ = Infinity;
+                let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+                for (let side = 0; side < 2; side++) {
+                    const offset = side * planeVerts;
+                    const nz = side === 0 ? 1 : -1;
+                    for (let y = 0; y < GRID_N; y++) {
+                        const v = y / (GRID_N - 1);
+                        const ly = (0.5 - v) * entry.quadH;
+                        for (let x = 0; x < GRID_N; x++) {
+                            const u = x / (GRID_N - 1);
+                            const lx = (u - 0.5) * entry.quadW;
+                            const idx = offset + y * GRID_N + x;
+                            const lz = entry.fullDepth[idx];
+
+                            positions[idx * 3] = lx;
+                            positions[idx * 3 + 1] = ly;
+                            positions[idx * 3 + 2] = lz;
+
+                            normals[idx * 3] = 0;
+                            normals[idx * 3 + 1] = 0;
+                            normals[idx * 3 + 2] = nz;
+
+                            uvs[idx * 2] = u;
+                            uvs[idx * 2 + 1] = v;
+
+                            if (lx < minX) minX = lx;
+                            if (ly < minY) minY = ly;
+                            if (lz < minZ) minZ = lz;
+                            if (lx > maxX) maxX = lx;
+                            if (ly > maxY) maxY = ly;
+                            if (lz > maxZ) maxZ = lz;
+                        }
+                    }
+                }
+
+                const cells = (GRID_N - 1) * (GRID_N - 1);
+                const indices = new Uint16Array(cells * 6 * 2);
+                let ip = 0;
+                for (let y = 0; y < GRID_N - 1; y++) {
+                    for (let x = 0; x < GRID_N - 1; x++) {
+                        const i0 = y * GRID_N + x;
+                        const i1 = i0 + 1;
+                        const i2 = i0 + GRID_N;
+                        const i3 = i2 + 1;
+                        indices[ip++] = i0; indices[ip++] = i2; indices[ip++] = i1;
+                        indices[ip++] = i1; indices[ip++] = i2; indices[ip++] = i3;
+                    }
+                }
+                for (let y = 0; y < GRID_N - 1; y++) {
+                    for (let x = 0; x < GRID_N - 1; x++) {
+                        const i0 = planeVerts + y * GRID_N + x;
+                        const i1 = i0 + 1;
+                        const i2 = i0 + GRID_N;
+                        const i3 = i2 + 1;
+                        indices[ip++] = i0; indices[ip++] = i1; indices[ip++] = i2;
+                        indices[ip++] = i1; indices[ip++] = i3; indices[ip++] = i2;
+                    }
+                }
+
+                const posBytes = new Uint8Array(positions.buffer);
+                const normBytes = new Uint8Array(normals.buffer);
+                const uvBytes = new Uint8Array(uvs.buffer);
+                const idxBytes = new Uint8Array(indices.buffer);
+
+                const pad4 = (len) => (len + 3) & ~3;
+                const posOff = 0;
+                const normOff = posOff + pad4(posBytes.length);
+                const uvOff = normOff + pad4(normBytes.length);
+                const idxOff = uvOff + pad4(uvBytes.length);
+                const imgOff = idxOff + pad4(idxBytes.length);
+                const binLen = imgOff + pad4(pngBytes.length);
+
+                const binBuf = new Uint8Array(binLen);
+                binBuf.set(posBytes, posOff);
+                binBuf.set(normBytes, normOff);
+                binBuf.set(uvBytes, uvOff);
+                binBuf.set(idxBytes, idxOff);
+                binBuf.set(pngBytes, imgOff);
+
+                const gltfJson = {
+                    asset: { version: '2.0', generator: 'NanoBanana 3D Studio' },
+                    scene: 0,
+                    scenes: [{ nodes: [0] }],
+                    nodes: [{ mesh: 0, name: 'NanoBanana_Character_3D' }],
+                    meshes: [{
+                        name: 'VolumetricCharacterMesh',
+                        primitives: [{
+                            attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 },
+                            indices: 3,
+                            material: 0
+                        }]
+                    }],
+                    materials: [{
+                        name: 'CharacterMat',
+                        doubleSided: true,
+                        alphaMode: 'MASK',
+                        alphaCutoff: 0.35,
+                        pbrMetallicRoughness: {
+                            baseColorTexture: { index: 0 },
+                            metallicFactor: 0.0,
+                            roughnessFactor: 0.78
+                        }
+                    }],
+                    textures: [{ sampler: 0, source: 0 }],
+                    samplers: [{ magFilter: 9729, minFilter: 9729, wrapS: 33071, wrapT: 33071 }],
+                    images: [{ bufferView: 4, mimeType: 'image/png' }],
+                    bufferViews: [
+                        { buffer: 0, byteOffset: posOff, byteLength: posBytes.length, target: 34962 },
+                        { buffer: 0, byteOffset: normOff, byteLength: normBytes.length, target: 34962 },
+                        { buffer: 0, byteOffset: uvOff, byteLength: uvBytes.length, target: 34962 },
+                        { buffer: 0, byteOffset: idxOff, byteLength: idxBytes.length, target: 34963 },
+                        { buffer: 0, byteOffset: imgOff, byteLength: pngBytes.length }
+                    ],
+                    accessors: [
+                        { bufferView: 0, componentType: 5126, count: totalVerts, type: 'VEC3', min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+                        { bufferView: 1, componentType: 5126, count: totalVerts, type: 'VEC3' },
+                        { bufferView: 2, componentType: 5126, count: totalVerts, type: 'VEC2' },
+                        { bufferView: 3, componentType: 5123, count: indices.length, type: 'SCALAR' }
+                    ],
+                    buffers: [{ byteLength: binLen }]
+                };
+
+                const jsonRaw = new TextEncoder().encode(JSON.stringify(gltfJson));
+                const jsonPadLen = pad4(jsonRaw.length);
+                const jsonChunk = new Uint8Array(jsonPadLen);
+                jsonChunk.fill(0x20);
+                jsonChunk.set(jsonRaw, 0);
+
+                const totalLen = 12 + 8 + jsonPadLen + 8 + binLen;
+                const glb = new ArrayBuffer(totalLen);
+                const dv = new DataView(glb);
+                const outBytes = new Uint8Array(glb);
+
+                dv.setUint32(0, 0x46546C67, true);
+                dv.setUint32(4, 2, true);
+                dv.setUint32(8, totalLen, true);
+
+                dv.setUint32(12, jsonPadLen, true);
+                dv.setUint32(16, 0x4E4F534A, true);
+                outBytes.set(jsonChunk, 20);
+
+                const binHeaderOff = 20 + jsonPadLen;
+                dv.setUint32(binHeaderOff, binLen, true);
+                dv.setUint32(binHeaderOff + 4, 0x004E4942, true);
+                outBytes.set(binBuf, binHeaderOff + 8);
+
+                return new Blob([glb], { type: 'model/gltf-binary' });
+            }
+
+            return { buildViewTextureEntry, disposeEntry, renderScene, exportGlbBlob };
         })();
 
         function clearCamera3dTurntable() {
@@ -14344,6 +15712,30 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
         }
 
+        if (cam3dExportGlbBtn) {
+            cam3dExportGlbBtn.addEventListener('click', async () => {
+                const entry = state.cameraStudio.turntableViews.get(0) || Array.from(state.cameraStudio.turntableViews.values())[0];
+                if (!entry) {
+                    showToast('Carga primero una imagen origen para exportar su modelo 3D .GLB.', 'warning');
+                    return;
+                }
+                try {
+                    const glbBlob = await cam3dEngine.exportGlbBlob(entry);
+                    const url = URL.createObjectURL(glbBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `nano-banana-3d-${Date.now()}.glb`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                    showToast('Modelo 3D .GLB (glTF 2.0) exportado listo para importar en Blender.', 'success');
+                } catch (err) {
+                    showToast(err?.message || 'Error al exportar .GLB.', 'error');
+                }
+            });
+        }
+
         function syncCam3dModeBadge() {
             if (!cam3dModeBadge) return;
             const count = state.cameraStudio.turntableViews.size;
@@ -14352,7 +15744,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             } else if (count >= 4) {
                 cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>BLENDER 3D 360° ACTIVO (${count} VISTAS REALES)</span>`;
             } else if (count >= 1) {
-                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span><span>BLENDER 3D EN VIVO (MALLA TEXTURIZADA) • ARRASTRA</span>`;
+                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span><span>BLENDER 3D EN VIVO (VOLUMEN RECORTADO) • ARRASTRA</span>`;
             } else {
                 cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-400"></span><span>VISOR 3D BLENDER • CARGA UNA IMAGEN</span>`;
             }
@@ -14694,9 +16086,9 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (typeof onStatus === 'function') onStatus('Analizando postura exacta y orientación 3D...');
                 const tinyJpeg = await makeTinyInspectionJpegBase64(apiSourceData, apiSourceMime, 512);
                 const inspectPrompt = [
-                    'Analiza con precisión técnica el encuadre, la orientación 3D del cuerpo y la postura exacta del personaje en esta imagen.',
+                    'Analiza con precisión técnica el encuadre, la orientación 3D del cuerpo, la ubicación espacial en pantalla y la postura exacta del personaje.',
                     'Responde SOLO un JSON válido sin texto extra ni markdown, con esta estructura exacta:',
-                    '{"framing":"full_body|knees_up|thighs_up|waist_up|chest_up|face_closeup","hasHips":true,"hasKnees":true,"hasFeet":true,"bottomCut":"límite inferior breve","torsoView":"front|three_quarter_front|side_profile|three_quarter_back|back","hipsView":"front|three_quarter_front|side_profile|three_quarter_back|back","chestVisible":true,"backVisible":false,"frontPelvisVisible":true,"glutesBackVisible":false,"feetPosture":"resting_flat|standing|raised_in_air|bent_on_floor|seated|not_visible","poseAnchor":"descripción quirúrgica de posición exacta de cabeza, mirada, hombros, torso, cada brazo/mano, piernas, rodillas y pies"}'
+                    '{"framing":"full_body|knees_up|thighs_up|waist_up|chest_up|face_closeup","hasHips":true,"hasKnees":true,"hasFeet":true,"bottomCut":"límite inferior breve","torsoView":"front|three_quarter_front|side_profile|three_quarter_back|back","hipsView":"front|three_quarter_front|side_profile|three_quarter_back|back","chestVisible":true,"backVisible":false,"frontPelvisVisible":true,"glutesBackVisible":false,"feetPosture":"resting_flat|standing|raised_in_air|bent_on_floor|seated|not_visible","leftScreenElement":"qué parte del cuerpo/escena está en el lado izquierdo de la imagen","rightScreenElement":"qué parte está en el lado derecho","cameraFacingBodySide":"qué cara del cuerpo apunta a la cámara ahora (ej. espalda/costado derecho)","awayBodySide":"qué cara apunta lejos/hacia el suelo (ej. pecho/estómago)","poseAnchor":"descripción quirúrgica de posición exacta de cabeza, mirada, hombros, torso, cada brazo/mano, piernas, rodillas y pies"}'
                 ].join('\n');
 
                 let responseMode = 'TEXT_ONLY';
@@ -14754,6 +16146,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 frontPelvisVisible: typeof parsed.frontPelvisVisible === 'boolean' ? parsed.frontPelvisVisible : (hipsView === 'front' || hipsView === 'three_quarter_front'),
                                 glutesBackVisible: typeof parsed.glutesBackVisible === 'boolean' ? parsed.glutesBackVisible : (hipsView === 'back' || hipsView === 'three_quarter_back'),
                                 feetPosture: normalizeFeetPostureTag(parsed.feetPosture, hasFeet),
+                                leftScreenElement: String(parsed.leftScreenElement || '').trim(),
+                                rightScreenElement: String(parsed.rightScreenElement || '').trim(),
+                                cameraFacingBodySide: String(parsed.cameraFacingBodySide || '').trim(),
+                                awayBodySide: String(parsed.awayBodySide || '').trim(),
                                 poseAnchor: String(parsed.poseAnchor || '').trim()
                             };
                             break;
@@ -15596,103 +16992,145 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             return ui;
         }
 
+        function buildScreenRelativeCameraMotionText(ctrl, framingProfile) {
+            const yaw = Number(ctrl.orbit) || 0;
+            const pitch = Number(ctrl.pitch) || 0;
+            const roll = Number(ctrl.roll) || 0;
+            const leftEl = framingProfile?.leftScreenElement || 'whatever is on the left side of Image 1';
+            const rightEl = framingProfile?.rightScreenElement || 'whatever is on the right side of Image 1';
+            const facingSide = framingProfile?.cameraFacingBodySide || 'the side of the character currently facing the camera in Image 1';
+            const awaySide = framingProfile?.awayBodySide || 'the opposite side currently facing away/down';
+
+            const lines = [];
+            if (Math.abs(yaw) < 12) {
+                lines.push(`- HORIZONTAL CAMERA ORBIT (0°): Keep the camera on the same horizontal side as Image 1, viewing ${facingSide} (do NOT flip the character onto ${awaySide}).`);
+            } else if (Math.abs(yaw) >= 155) {
+                lines.push(`- HORIZONTAL CAMERA ORBIT (180° OPPOSITE SIDE): Physically move the camera to the EXACT OPPOSITE side of the frozen 3D scene from Image 1, looking from the direction of ${awaySide} while keeping the character's exact frozen 3D pose unchanged.`);
+            } else if (yaw < 0) {
+                const deg = Math.abs(yaw);
+                lines.push(
+                    `- HORIZONTAL CAMERA ORBIT (${deg}° TOWARD LEFT OF IMAGE 1): Physically walk the virtual camera ${deg}° around toward the LEFT edge of Image 1 (closer to: ${leftEl}). ` +
+                    `As a result, ${leftEl} must appear closer in the foreground while ${rightEl} recedes further away in depth—still keeping the character's exact frozen pose (never flip onto ${awaySide} unless ${deg} >= 120°).`
+                );
+            } else {
+                const deg = Math.abs(yaw);
+                lines.push(
+                    `- HORIZONTAL CAMERA ORBIT (+${deg}° TOWARD RIGHT OF IMAGE 1): Physically walk the virtual camera ${deg}° around toward the RIGHT edge of Image 1 (closer to: ${rightEl}). ` +
+                    `As a result, ${rightEl} must appear closer in the foreground while ${leftEl} recedes further away in depth—still keeping the character's exact frozen pose (never flip onto ${awaySide} unless ${deg} >= 120°).`
+                );
+            }
+
+            if (Math.abs(pitch) <= 8) {
+                lines.push('- VERTICAL CAMERA HEIGHT (0°): Keep the camera at the same vertical elevation as Image 1.');
+            } else if (pitch < 0) {
+                lines.push(`- VERTICAL CAMERA HEIGHT (LOW ANGLE -${Math.abs(pitch)}°): Drop the virtual camera low near the floor and tilt it ${Math.abs(pitch)}° UPWARD toward the frozen character.`);
+            } else {
+                lines.push(`- VERTICAL CAMERA HEIGHT (HIGH ANGLE +${Math.abs(pitch)}°): Raise the virtual camera above the scene and tilt it ${Math.abs(pitch)}° DOWNWARD onto the frozen character.`);
+            }
+
+            if (Math.abs(roll) >= 5) {
+                lines.push(`- HORIZON ROLL: Tilt the camera horizon ${Math.abs(roll)}° ${roll > 0 ? 'clockwise' : 'counter-clockwise'}.`);
+            }
+
+            return lines;
+        }
+
         function buildCameraPerspectivePrompt(ctrl, locks, tier = 0, correctionReminder = '', extraCtx = {}) {
             const f = describeCameraFraming(ctrl.framing);
-            const o = describeCameraOrbit(ctrl.orbit);
-            const p = describeCameraPitch(ctrl.pitch);
-            const r = describeCameraRoll(ctrl.roll);
             const l = describeCameraLens(ctrl.lens);
+            const framingProfile = extraCtx.framingProfile || null;
+            const motionLines = buildScreenRelativeCameraMotionText(ctrl, framingProfile);
 
             const faceAnchorIdx = extraCtx.faceAnchorImgIndex || 0;
             const sideViewIdx = extraCtx.sideViewImgIndex || 0;
-            const poseAnchor = extraCtx.poseAnchor || '';
+            const poseAnchor = extraCtx.poseAnchor || framingProfile?.poseAnchor || '';
             const cellIdentityLock = extraCtx.cellIdentityLock || '';
 
             const lockLines = [];
-            if (locks.identity) lockLines.push(`- BLOQUEO FACIAL E IDENTIDAD: ${locks.identity}`);
+            if (locks.identity) lockLines.push(`- Identity & hair lock: ${locks.identity}`);
             if (cellIdentityLock && (!locks.identity || !locks.identity.includes(cellIdentityLock))) {
-                lockLines.push(`- BLOQUEO FACIAL DEL MOTOR: ${cellIdentityLock}`);
+                lockLines.push(`- Reference identity lock: ${cellIdentityLock}`);
             }
-            if (locks.outfit) lockLines.push(`- BLOQUEO DE VESTIMENTA: ${locks.outfit}`);
+            if (locks.outfit) lockLines.push(`- Outfit lock: ${locks.outfit}`);
             if (locks.pose || poseAnchor) {
-                lockLines.push(`- BLOQUEO INMUTABLE DE POSE Y EXPRESIÓN: ${[locks.pose, poseAnchor].filter(Boolean).join(' | ')}`);
+                lockLines.push(`- Frozen 3D pose lock: ${[locks.pose, poseAnchor].filter(Boolean).join(' | ')}`);
             }
-            if (locks.env) lockLines.push(`- BLOQUEO DE ESCENARIO, LUZ Y ESTILO ARTÍSTICO: ${locks.env}`);
+            if (locks.env) lockLines.push(`- Scene, lighting & art style lock: ${locks.env}`);
 
             const faceAnchorDirective = faceAnchorIdx > 0
-                ? `- ANCLA DE NITIDEZ FACIAL (IMAGEN ${faceAnchorIdx}): La Imagen ${faceAnchorIdx} es un zoom HD del rostro original de la Imagen 1. Úsala exclusivamente para preservar idénticos ojos, iris, pupilas, pestañas, cejas, nariz, labios, expresión, tono de piel y peinado; jamás copies su zoom como encuadre final.`
+                ? `- HD Face Anchor (Image ${faceAnchorIdx}): Preserve exact eyes, iris color, brows, nose, lips, expression, and hair from Image ${faceAnchorIdx}; do not copy its tight crop as the shot framing.`
                 : '';
 
             const sideViewDirective = sideViewIdx > 0
-                ? `- VISTA DE REFERENCIA 360° CERCANA (IMAGEN ${sideViewIdx}): Úsala como guía estructural del ángulo lateral/trasero de este mismo personaje congelado.`
+                ? `- 360° Turntable Reference (Image ${sideViewIdx}): Use as structural guide for the side/back silhouette.`
                 : '';
 
-            const freezePoseDirective =
-                'STRICT FREEZE-FRAME POSE LOCK (PROHIBIDO MODIFICAR POSE O ALTERARSE): Treat Image 1 as a completely paused 3D sculpture / frozen instant in time. ' +
-                'IT IS STRICTLY FORBIDDEN to alter, straighten, bend, raise, lower, or change the character\'s pose, spine curve, shoulder line, head tilt, gaze direction, facial expression, arm/elbow/hand/finger placement, leg stance, body proportions, outfit, or environment. ' +
-                'ONLY the virtual camera moves in 3D space around this frozen scene.';
+            const poseFreezeClause =
+                'FROZEN 3D SCENE RULE (PG-13 CINEMATOGRAPHY): Image 1 is a completely frozen 3D statue/sculpture. ' +
+                'Keep the exact same character body orientation, spine angle, head tilt, arm/hand positions, leg positions, and outfit—never flip the character onto the opposite side or invent a different pose. Move ONLY the virtual camera around the frozen subject.';
 
             if (tier >= 3) {
                 return [
-                    `Virtual camera re-shoot (PG-13) of the frozen 3D scene in Image 1 from a new camera viewpoint: ${f.en}; ${o.en}; ${p.en}; ${r.en}; ${l.en}.`,
-                    'Keep the character pose, limb positions, facial expression, face identity, hair, outfit, lighting, art style, and background 100% frozen and unchanged—move ONLY the camera.',
-                    locks.identity ? `Character identity: ${locks.identity}.` : '',
+                    `PG-13 3D camera re-shoot of the frozen character in Image 1. Keep the exact pose, body orientation, face, hair, outfit, lighting, and art style completely unchanged—move ONLY the camera:`,
+                    `Target framing: ${f.en}; ${l.en}.`,
+                    ...motionLines,
+                    poseAnchor ? `Frozen pose: ${poseAnchor}.` : '',
+                    locks.identity ? `Character: ${locks.identity}.` : '',
                     locks.outfit ? `Outfit: ${locks.outfit}.` : '',
-                    locks.pose ? `Frozen pose: ${locks.pose}.` : '',
-                    locks.env ? `Scene & style: ${locks.env}.` : '',
-                    ctrl.extraNotes ? `Extra note: ${ctrl.extraNotes}.` : ''
+                    locks.env ? `Style & scene: ${locks.env}.` : '',
+                    ctrl.extraNotes ? `Note: ${ctrl.extraNotes}.` : '',
+                    correctionReminder
                 ].filter(Boolean).join(' ');
             }
 
             if (tier >= 1) {
                 return [
-                    '3D CINEMATOGRAPHY RE-FRAMING & CAMERA RELOCATION (PG-13 — POSE & FACE STRICTLY LOCKED):',
-                    freezePoseDirective,
-                    `- NEW FRAMING / SHOT SCALE: ${f.en}.`,
-                    `- NEW HORIZONTAL CAMERA ORBIT: ${o.en}.`,
-                    `- NEW VERTICAL CAMERA PITCH: ${p.en}.`,
-                    `- HORIZON ROLL & LENS: ${r.en}; ${l.en}.`,
+                    '3D VIRTUAL CAMERA RE-SHOOT (PG-13 — POSE & ORIENTATION LOCKED):',
+                    poseFreezeClause,
+                    `- TARGET FRAMING & LENS: ${f.en}; ${l.en}.`,
+                    ...motionLines,
                     ...lockLines,
                     faceAnchorDirective,
                     sideViewDirective,
-                    ctrl.extraNotes ? `- EXTRA NOTE: ${ctrl.extraNotes}` : '',
+                    ctrl.extraNotes ? `- NOTE: ${ctrl.extraNotes}` : '',
                     correctionReminder
                 ].filter(Boolean).join('\n');
             }
 
             return [
-                '3D VIRTUAL CAMERA RELOCATION WITH STRICT FACE & POSE LOCK (PG-13 CINEMATOGRAPHY):',
-                freezePoseDirective,
-                'Do NOT copy the 2D framing or camera angle of Image 1 verbatim—physically move ONLY the virtual camera to these exact 3D coordinates around the frozen character and scene:',
-                `- TARGET FRAMING / DISTANCE: ${f.en}.`,
-                `- TARGET HORIZONTAL ORBIT (YAW): ${o.en}.`,
-                `- TARGET VERTICAL ANGLE (PITCH): ${p.en}.`,
-                `- TARGET HORIZON ROLL: ${r.en}.`,
-                `- TARGET OPTICAL LENS: ${l.en}.`,
+                '3D VIRTUAL CAMERA RELOCATION WITH STRICT POSE & ORIENTATION LOCK (PG-13):',
+                poseFreezeClause,
+                `- TARGET FRAMING & LENS: ${f.en}; ${l.en}.`,
+                ...motionLines,
                 '',
-                'LOCKED ELEMENTS FROM IMAGE 1 (STRICTLY FORBIDDEN TO ALTER):',
+                'LOCKED ELEMENTS FROM IMAGE 1:',
                 ...lockLines,
                 faceAnchorDirective,
                 sideViewDirective,
-                '- Keep facial details, eye shape, iris color, hair strands, fabric textures, lighting, shadows, and art style razor-sharp and faithful to Image 1.',
                 ctrl.extraNotes ? `- USER NOTE: ${ctrl.extraNotes}` : '',
                 correctionReminder
             ].filter(Boolean).join('\n');
         }
 
-        async function inspectCameraPoseAndAngleGuard(baseTinyJpeg, outBase64, outMime, ctrl, signal) {
+        async function inspectCameraPoseAndAngleGuard(baseTinyJpeg, outBase64, outMime, ctrl, framingProfile, signal) {
             const outTiny = await makeTinyInspectionJpegBase64(outBase64, outMime, 384);
-            const significantMove = Math.abs(ctrl.orbit) >= 30 || Math.abs(ctrl.pitch) >= 20 || Math.abs(ctrl.roll) >= 15 || ctrl.framing <= 20 || ctrl.framing >= 80;
+            const yaw = Number(ctrl.orbit) || 0;
+            const pitch = Number(ctrl.pitch) || 0;
+            const roll = Number(ctrl.roll) || 0;
+            const significantMove = Math.abs(yaw) >= 25 || Math.abs(pitch) >= 20 || Math.abs(roll) >= 15 || ctrl.framing <= 20 || ctrl.framing >= 80;
+            const motionSummary = buildScreenRelativeCameraMotionText(ctrl, framingProfile).join(' ');
 
             const checkPrompt = [
-                'Compare Image A (original frozen reference) and Image B (re-rendered from a new virtual camera position).',
+                'Compare Image A (original frozen 3D scene) and Image B (re-rendered from the requested camera position).',
+                `REQUESTED CAMERA MOVE: ${motionSummary}`,
                 'Evaluate strictly:',
-                '1. "poseAltered": true if the character changed their actual 3D body pose, limb placement, arm/hand position, leg stance, head tilt, or facial expression compared to Image A (do NOT mark true merely because the camera orbited/tilted to view the same frozen pose from a different side/height).',
-                '2. "faceOrIdentityAltered": true if the character\'s facial features, hair, outfit, or art style clearly mutated into a different person or outfit.',
+                '1. "poseAltered": true if the character flipped onto their opposite side (e.g., from lying on stomach/showing back to lying on back/showing chest) or changed limb/arm/leg/head positions compared to Image A.',
+                '2. "wrongCameraAngle": true if Image B clearly failed to move the camera toward the requested side/height/framing (e.g., moved to the opposite side instead, or barely moved at all when a significant move was requested).',
+                '3. "faceOrIdentityAltered": true if the character\'s face, hair, outfit, or art style clearly mutated into a different character/outfit.',
                 significantMove
-                    ? '3. "copiedUnchanged": true if Image B lazily kept almost the EXACT same camera angle and framing as Image A instead of moving the camera.'
-                    : '3. "copiedUnchanged": false.',
-                'Reply ONLY JSON: {"poseAltered":false,"faceOrIdentityAltered":false,"copiedUnchanged":false,"reason":""}'
+                    ? '4. "copiedUnchanged": true if Image B is almost identical in framing and camera angle to Image A.'
+                    : '4. "copiedUnchanged": false.',
+                'Reply ONLY JSON: {"poseAltered":false,"wrongCameraAngle":false,"faceOrIdentityAltered":false,"copiedUnchanged":false,"reason":"short reason"}'
             ].join('\n');
 
             try {
@@ -15716,6 +17154,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const obj = JSON.parse(m[0]);
                     return {
                         poseAltered: Boolean(obj.poseAltered),
+                        wrongCameraAngle: Boolean(obj.wrongCameraAngle),
                         faceOrIdentityAltered: Boolean(obj.faceOrIdentityAltered),
                         copiedUnchanged: Boolean(obj.copiedUnchanged),
                         reason: String(obj.reason || '').trim()
@@ -15794,12 +17233,12 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             let lastGuardWarning = '';
             let forceSkipFaceAnchor = false;
             let auxAuthRejected = false;
-            let safetyMode = 'BLOCK_NONE';
+            let safetyMode = 'BLOCK_ONLY_HIGH';
             let allowSampling = true;
             let allowThinking = true;
             let preferImageOnly = false;
             let apiSizeOverride = null;
-            let currentTemp = 0.42;
+            let currentTemp = 0.36;
             let lastSeed = null;
             let lastReason = '';
             let stopSummary = '';
@@ -15847,7 +17286,6 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const faceAnchorPayload = state.cameraStudio.faceAnchorPayload || null;
                     const detectedFraming = state.cameraStudio.detectedCamera?.framingScore;
 
-                    // Buscar si hay una vista 360° generada cercana al ángulo objetivo (distinta de 0°)
                     let nearestSideView = null;
                     let bestAngDiff = 999;
                     state.cameraStudio.turntableViews.forEach((v) => {
@@ -15878,7 +17316,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     );
 
                     if (auxAuthRejected) {
-                        safetyMode = 'BLOCK_ONLY_HIGH';
+                        safetyMode = 'OMIT';
                         allowSampling = false;
                         forceSkipFaceAnchor = true;
                     }
@@ -15924,6 +17362,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 {
                                     faceAnchorImgIndex,
                                     sideViewImgIndex,
+                                    framingProfile,
                                     poseAnchor: framingProfile?.poseAnchor || '',
                                     cellIdentityLock
                                 }
@@ -16021,35 +17460,36 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 if (imgPart && job.active) {
                                     cameraApiCoordinator.consecutiveRateLimits = Math.max(0, cameraApiCoordinator.consecutiveRateLimits - 1);
 
-                                    if (!auxAuthRejected && adaptiveTier === 0 && guardRetries < 2) {
-                                        statusLabel = 'Auditando pose congelada, rostro y ángulo...';
+                                    if (!auxAuthRejected && adaptiveTier <= 2 && guardRetries < 3) {
+                                        statusLabel = 'Auditando ángulo exacto, pose y rostro...';
                                         updateLiveText();
                                         const guard = await inspectCameraPoseAndAngleGuard(
                                             baseTiny,
                                             imgPart.inlineData.data,
                                             imgPart.inlineData.mimeType,
                                             ctrl,
+                                            framingProfile,
                                             job.controller.signal
                                         );
                                         if (!job.active) break;
 
-                                        if (guard && (guard.poseAltered || guard.faceOrIdentityAltered || guard.copiedUnchanged)) {
+                                        if (guard && (guard.poseAltered || guard.wrongCameraAngle || guard.faceOrIdentityAltered || guard.copiedUnchanged)) {
                                             guardRetries++;
                                             const warnBits = [];
                                             if (guard.poseAltered) {
-                                                warnBits.push('CRITICAL POSE LOCK VIOLATION: You altered the character\'s pose, limbs, or expression. Keep the EXACT frozen pose of Image 1.');
+                                                warnBits.push('CRITICAL POSE CORRECTION: Do NOT flip the character onto their opposite side or alter arms/legs/pose from Image 1.');
+                                            }
+                                            if (guard.wrongCameraAngle || guard.copiedUnchanged) {
+                                                warnBits.push(`CRITICAL CAMERA ANGLE CORRECTION: ${guard.reason || 'Move the camera strictly to the requested screen-side orbit, pitch, and framing relative to Image 1.'}`);
+                                                currentTemp = Math.min(0.55, currentTemp + 0.1);
                                             }
                                             if (guard.faceOrIdentityAltered) {
-                                                warnBits.push('CRITICAL IDENTITY LOCK VIOLATION: Keep the exact face, hair, and outfit of Image 1 and Image 2.');
-                                            }
-                                            if (guard.copiedUnchanged) {
-                                                warnBits.push('CRITICAL CAMERA CORRECTION: Actually move the virtual camera to the requested orbit, pitch, and framing distance instead of copying Image 1.');
-                                                currentTemp = 0.56;
+                                                warnBits.push('CRITICAL IDENTITY CORRECTION: Keep the exact face, hair, and outfit of Image 1.');
                                             }
                                             lastGuardWarning = warnBits.join(' ');
                                             lastReason = guard.poseAltered
-                                                ? 'Pose alterada (reintentando bloqueada)'
-                                                : (guard.faceOrIdentityAltered ? 'Rostro/ropa alterado (reintentando)' : 'Cámara casi igual (reforzando 3D)');
+                                                ? 'Pose/lado alterado (corrigiendo)'
+                                                : (guard.wrongCameraAngle ? 'Ángulo distinto (corrigiendo)' : (guard.faceOrIdentityAltered ? 'Rostro/ropa alterado' : 'Cámara casi igual'));
                                             ui.lastReason.textContent = lastReason;
                                             ui.lastReason.classList.remove('hidden');
                                             pendingDelayMs = 1800;
@@ -16138,8 +17578,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                                     if (adaptiveTier === 0) {
                                         adaptiveTier = 1;
-                                        currentTemp = 0.55;
-                                        safetyMode = 'BLOCK_ONLY_HIGH';
+                                        currentTemp = 0.48;
+                                        safetyMode = 'OMIT';
                                     } else if (adaptiveTier === 1) {
                                         adaptiveTier = 2;
                                         forceSkipFaceAnchor = true;
