@@ -1615,14 +1615,13 @@
                         <!-- Bloqueos extraídos por el Analizador (Editables) -->
                         <div class="aero-subpanel-f1 rounded-xl p-3.5 sm:p-4">
                             <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                                <h3 class="text-xs font-semibold text-white flex items-center gap-2">
+                                <h3 class="text-xs font-semibold text-white flex items-center gap-2 flex-wrap">
                                     <span>Elementos Bloqueados de la Imagen Generada</span>
-                                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Se conservan intactos</span>
+                                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Pose Inmutable • Prohibido Alterar</span>
                                 </h3>
-                                <select id="cameraLockStrictnessSelect" title="Qué tan estrictamente conserva detalles del entorno y pose al mover la cámara" class="aero-input-f1 text-[11px] text-zinc-200 rounded-lg px-2.5 py-1 outline-none cursor-pointer">
-                                    <option value="strict" class="bg-zinc-900">Bloqueo: Estricto (Identidad + Ropa + Pose + Escena)</option>
-                                    <option value="flexible" class="bg-zinc-900">Bloqueo: Flexible (Adapta pose al nuevo ángulo)</option>
-                                </select>
+                                <span id="cameraPoseFreezeBadge" class="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-200 border border-violet-400/30">
+                                    Bloqueo Facial HD + Pose Congelada 3D
+                                </span>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                 <div class="flex flex-col gap-1">
@@ -1662,6 +1661,42 @@
                                 </button>
                             </div>
 
+                            <!-- Visor Blender 3D WebGL en Tiempo Real (Malla Texturizada de TU imagen + Turntable 360° IA) -->
+                            <div id="camera3dViewportWrapper" class="relative rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#171923] via-[#101219] to-[#090a0f] h-[290px] sm:h-[330px] mb-3.5 select-none touch-none cursor-grab active:cursor-grabbing">
+                                <canvas id="camera3dWebglCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+                                <canvas id="camera3dGizmoCanvas" class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
+
+                                <!-- HUD Superior -->
+                                <div class="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 flex-wrap">
+                                    <span id="cam3dModeBadge" class="aero-glass-bar-f1 px-2.5 py-1 rounded-lg text-[10px] font-mono text-cyan-200 flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                                        <span>VISOR 3D BLENDER • CARGA UNA IMAGEN</span>
+                                    </span>
+                                    <div class="pointer-events-auto flex items-center gap-1 flex-wrap">
+                                        <button id="cam3dBuild360Btn" type="button" title="Genera las vistas 360° reales de tu personaje (90°, 180°, -90°) con IA para orbitar alrededor completo en tiempo real" class="aero-btn-primary-f1 px-2.5 h-7 rounded-lg text-[10px] font-semibold text-white flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50">
+                                            <span id="cam3dBuild360Label">Modelo 360° IA (4 Vistas)</span>
+                                        </button>
+                                        <button id="cam3dZoomInBtn" type="button" title="Acercar plano (Primer plano)" class="aero-glass-bar-f1 w-7 h-7 rounded-lg text-xs font-bold text-zinc-100 hover:text-white flex items-center justify-center transition-all active:scale-95">+</button>
+                                        <button id="cam3dZoomOutBtn" type="button" title="Alejar plano (Cuerpo completo)" class="aero-glass-bar-f1 w-7 h-7 rounded-lg text-xs font-bold text-zinc-100 hover:text-white flex items-center justify-center transition-all active:scale-95">−</button>
+                                        <button id="cam3dRollZeroBtn" type="button" title="Nivelar horizonte (Roll 0°)" class="aero-glass-bar-f1 px-2 h-7 rounded-lg text-[10px] font-mono text-amber-200 hover:text-white flex items-center justify-center transition-all active:scale-95">0° Horiz</button>
+                                    </div>
+                                </div>
+
+                                <!-- Barra Inferior de Acceso Rápido de Ángulos 3D -->
+                                <div class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 flex-wrap">
+                                    <span id="cam3dHudTelemetry" class="aero-glass-bar-f1 px-2.5 py-1 rounded-lg text-[10px] font-mono text-zinc-200">
+                                        Yaw 0° • Pitch 0° • Roll 0° • 50mm
+                                    </span>
+                                    <div class="pointer-events-auto flex items-center gap-1 flex-wrap">
+                                        <button type="button" data-cam3d-quick="front" class="cam3d-quick-btn aero-glass-bar-f1 px-2 py-1 rounded-lg text-[10px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">Frente</button>
+                                        <button type="button" data-cam3d-quick="three_quarter_r" class="cam3d-quick-btn aero-glass-bar-f1 px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-200 hover:text-white transition-all active:scale-95">3/4 Der</button>
+                                        <button type="button" data-cam3d-quick="three_quarter_l" class="cam3d-quick-btn aero-glass-bar-f1 px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-200 hover:text-white transition-all active:scale-95">3/4 Izq</button>
+                                        <button type="button" data-cam3d-quick="profile_r" class="cam3d-quick-btn aero-glass-bar-f1 px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-200 hover:text-white transition-all active:scale-95">Perfil 90°</button>
+                                        <button type="button" data-cam3d-quick="back" class="cam3d-quick-btn aero-glass-bar-f1 px-2 py-1 rounded-lg text-[10px] font-medium text-violet-200 hover:text-white transition-all active:scale-95">Espalda 180°</button>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <!-- 1. Plano / Zoom -->
                                 <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
@@ -1683,7 +1718,7 @@
                                         <label for="camSliderOrbit" class="text-xs font-semibold text-violet-200">2. Órbita Horizontal (Yaw)</label>
                                         <span id="camBadgeOrbit" class="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/15 text-violet-200 border border-violet-400/25">Frontal • 0°</span>
                                     </div>
-                                    <input id="camSliderOrbit" type="range" min="-180" max="180" step="15" value="0" class="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-violet-400">
+                                    <input id="camSliderOrbit" type="range" min="-180" max="180" step="5" value="0" class="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-violet-400">
                                     <div class="flex justify-between text-[10px] text-zinc-500">
                                         <span>-180° Espalda</span>
                                         <span>0° Frente</span>
@@ -1734,11 +1769,12 @@
                                 </div>
                             </div>
 
-                            <!-- Opciones de Mirada + Formato + Resolución + Nota Extra -->
+                            <!-- Opciones de Bloqueo Facial HD + Formato + Resolución + Nota Extra -->
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
-                                <select id="cameraGazeSelect" class="aero-input-f1 text-xs text-zinc-100 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
-                                    <option value="keep_scene" class="bg-zinc-900">Mirada: Mantener dirección original</option>
-                                    <option value="look_camera" class="bg-zinc-900">Mirada: Mirar hacia el nuevo lente</option>
+                                <select id="cameraFaceLockSelect" title="Reutiliza el detector facial HD y restaurador en píxeles para preservar los detalles del rostro" class="aero-input-f1 text-xs text-emerald-200 font-medium rounded-xl px-2.5 py-2 outline-none cursor-pointer">
+                                    <option value="anchor_and_restore" class="bg-zinc-900">Bloqueo Facial: Ancla HD + Restaurar Píxeles</option>
+                                    <option value="anchor_only" class="bg-zinc-900">Bloqueo Facial: Solo Ancla Zoom HD</option>
+                                    <option value="text_only" class="bg-zinc-900">Bloqueo Facial: Solo Descripción</option>
                                 </select>
                                 <select id="cameraAspectSelect" class="aero-input-f1 text-xs text-zinc-100 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
                                     <option value="auto" class="bg-zinc-900">Formato: Igual al origen</option>
@@ -2795,6 +2831,9 @@
             cameraTabContainer.classList.remove('hidden');
             cameraTabContainer.classList.add('relative', 'z-20', 'flex-1');
             cameraTabContainer.setAttribute('aria-hidden', 'false');
+            if (typeof window.__renderCamera3dGizmo === 'function') {
+                requestAnimationFrame(() => window.__renderCamera3dGizmo());
+            }
         }
 
         function parkExternalTab(tab) {
@@ -13686,7 +13725,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const cameraDetectedInfoBox = document.getElementById('cameraDetectedInfoBox');
         const cameraSyncDetectedSlidersBtn = document.getElementById('cameraSyncDetectedSlidersBtn');
         const cameraDetectedSummaryText = document.getElementById('cameraDetectedSummaryText');
-        const cameraLockStrictnessSelect = document.getElementById('cameraLockStrictnessSelect');
+        const cameraPoseFreezeBadge = document.getElementById('cameraPoseFreezeBadge');
         const cameraLockIdentityInput = document.getElementById('cameraLockIdentityInput');
         const cameraLockOutfitInput = document.getElementById('cameraLockOutfitInput');
         const cameraLockPoseInput = document.getElementById('cameraLockPoseInput');
@@ -13703,7 +13742,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
         const camBadgeRoll = document.getElementById('camBadgeRoll');
         const camBadgeLens = document.getElementById('camBadgeLens');
         const cameraResetSlidersBtn = document.getElementById('cameraResetSlidersBtn');
-        const cameraGazeSelect = document.getElementById('cameraGazeSelect');
+        const cameraFaceLockSelect = document.getElementById('cameraFaceLockSelect');
         const cameraAspectSelect = document.getElementById('cameraAspectSelect');
         const cameraResSelect = document.getElementById('cameraResSelect');
         const cameraExtraNotesInput = document.getElementById('cameraExtraNotesInput');
@@ -13726,7 +13765,12 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             sourceAspectRatio: '3:4',
             sourceResTag: '1K',
             analyzing: false,
-            detectedCamera: null
+            building360: false,
+            detectedCamera: null,
+            framingProfile: null,
+            faceProfile: null,
+            faceAnchorPayload: null,
+            turntableViews: new Map()
         };
         let cameraJobSeqCounter = 0;
 
@@ -13797,11 +13841,649 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 pitch: Number(camSliderPitch?.value ?? 0),
                 roll: Number(camSliderRoll?.value ?? 0),
                 lens: Number(camSliderLens?.value ?? 45),
-                gaze: cameraGazeSelect?.value || 'keep_scene',
-                strictness: cameraLockStrictnessSelect?.value || 'strict',
+                faceLockMode: cameraFaceLockSelect?.value || 'anchor_and_restore',
                 extraNotes: (cameraExtraNotesInput?.value || '').trim()
             };
         }
+
+        const camera3dViewportWrapper = document.getElementById('camera3dViewportWrapper');
+        const camera3dWebglCanvas = document.getElementById('camera3dWebglCanvas');
+        const camera3dGizmoCanvas = document.getElementById('camera3dGizmoCanvas');
+        const cam3dModeBadge = document.getElementById('cam3dModeBadge');
+        const cam3dBuild360Btn = document.getElementById('cam3dBuild360Btn');
+        const cam3dBuild360Label = document.getElementById('cam3dBuild360Label');
+        const cam3dHudTelemetry = document.getElementById('cam3dHudTelemetry');
+        const cam3dZoomInBtn = document.getElementById('cam3dZoomInBtn');
+        const cam3dZoomOutBtn = document.getElementById('cam3dZoomOutBtn');
+        const cam3dRollZeroBtn = document.getElementById('cam3dRollZeroBtn');
+
+        // =========================================================================
+        // MOTOR WEBGL BLENDER 3D EN TIEMPO REAL (MALLA TEXTURIZADA + TURNTABLE 360°)
+        // =========================================================================
+        const cam3dEngine = (() => {
+            const GRID_N = 48;
+            let gl = null;
+            let meshProg = null;
+            let lineProg = null;
+            let uvBuffer = null;
+            let idxBuffer = null;
+            let idxCount = 0;
+            let floorLineBuf = null;
+            let floorColorBuf = null;
+            let floorVertCount = 0;
+            let initialized = false;
+
+            function compileShader(type, src) {
+                const sh = gl.createShader(type);
+                gl.shaderSource(sh, src);
+                gl.compileShader(sh);
+                if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+                    gl.deleteShader(sh);
+                    return null;
+                }
+                return sh;
+            }
+
+            function linkProgram(vsSrc, fsSrc) {
+                const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+                const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+                if (!vs || !fs) return null;
+                const prog = gl.createProgram();
+                gl.attachShader(prog, vs);
+                gl.attachShader(prog, fs);
+                gl.linkProgram(prog);
+                if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                    gl.deleteProgram(prog);
+                    return null;
+                }
+                return prog;
+            }
+
+            function init() {
+                if (initialized) return Boolean(gl);
+                initialized = true;
+                if (!camera3dWebglCanvas) return false;
+                try {
+                    gl = camera3dWebglCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
+                } catch {
+                    gl = null;
+                }
+                if (!gl) return false;
+
+                meshProg = linkProgram(
+                    `
+                    attribute vec2 aPos;
+                    attribute float aDepth;
+                    uniform mat4 uMvp;
+                    uniform vec2 uSize;
+                    uniform float uAngleRad;
+                    varying vec2 vUv;
+                    varying float vDepth;
+                    void main() {
+                        float lx = (aPos.x - 0.5) * uSize.x;
+                        float ly = (0.5 - aPos.y) * uSize.y;
+                        float lz = aDepth;
+                        float c = cos(uAngleRad);
+                        float s = sin(uAngleRad);
+                        vec3 rotPos = vec3(lx * c + lz * s, ly, -lx * s + lz * c);
+                        vUv = aPos;
+                        vDepth = aDepth;
+                        gl_Position = uMvp * vec4(rotPos, 1.0);
+                    }
+                    `,
+                    `
+                    precision mediump float;
+                    uniform sampler2D uTex;
+                    uniform vec3 uBgColor;
+                    uniform float uIsStudioBg;
+                    uniform float uAlpha;
+                    varying vec2 vUv;
+                    varying float vDepth;
+                    void main() {
+                        vec4 tc = texture2D(uTex, vUv);
+                        float cut = 1.0;
+                        if (uIsStudioBg > 0.5) {
+                            float d = distance(tc.rgb, uBgColor);
+                            cut = smoothstep(0.055, 0.16, d + vDepth * 0.42);
+                        }
+                        if (cut * uAlpha < 0.02) discard;
+                        gl_FragColor = vec4(tc.rgb, tc.a * cut * uAlpha);
+                    }
+                    `
+                );
+
+                lineProg = linkProgram(
+                    `
+                    attribute vec3 aPos;
+                    attribute vec4 aCol;
+                    uniform mat4 uMvp;
+                    varying vec4 vCol;
+                    void main() {
+                        vCol = aCol;
+                        gl_Position = uMvp * vec4(aPos, 1.0);
+                    }
+                    `,
+                    `
+                    precision mediump float;
+                    varying vec4 vCol;
+                    void main() {
+                        gl_FragColor = vCol;
+                    }
+                    `
+                );
+
+                if (!meshProg || !lineProg) {
+                    gl = null;
+                    return false;
+                }
+
+                // Malla UV estática 48x48
+                const uvs = new Float32Array(GRID_N * GRID_N * 2);
+                let ptr = 0;
+                for (let y = 0; y < GRID_N; y++) {
+                    const v = y / (GRID_N - 1);
+                    for (let x = 0; x < GRID_N; x++) {
+                        uvs[ptr++] = x / (GRID_N - 1);
+                        uvs[ptr++] = v;
+                    }
+                }
+                uvBuffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+                gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
+
+                const indices = new Uint16Array((GRID_N - 1) * (GRID_N - 1) * 6);
+                let ip = 0;
+                for (let y = 0; y < GRID_N - 1; y++) {
+                    for (let x = 0; x < GRID_N - 1; x++) {
+                        const i0 = y * GRID_N + x;
+                        const i1 = i0 + 1;
+                        const i2 = i0 + GRID_N;
+                        const i3 = i2 + 1;
+                        indices[ip++] = i0; indices[ip++] = i2; indices[ip++] = i1;
+                        indices[ip++] = i1; indices[ip++] = i2; indices[ip++] = i3;
+                    }
+                }
+                idxCount = indices.length;
+                idxBuffer = gl.createBuffer();
+                gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
+                gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+
+                // Retícula estilo Blender en plano Y = -0.78
+                const floorY = -0.78;
+                const posArr = [];
+                const colArr = [];
+                const pushLine = (x1, y1, z1, x2, y2, z2, r, g, b, a) => {
+                    posArr.push(x1, y1, z1, x2, y2, z2);
+                    colArr.push(r, g, b, a, r, g, b, a);
+                };
+                for (let g = -2.0; g <= 2.001; g += 0.25) {
+                    const isMain = Math.abs(g) < 0.01;
+                    if (isMain) {
+                        pushLine(-2.0, floorY, 0, 2.0, floorY, 0, 0.92, 0.28, 0.34, 0.72); // Eje X rojo Blender
+                        pushLine(0, floorY, -2.0, 0, floorY, 2.0, 0.28, 0.80, 0.45, 0.72); // Eje Z verde Blender
+                    } else {
+                        pushLine(g, floorY, -2.0, g, floorY, 2.0, 0.55, 0.62, 0.74, 0.16);
+                        pushLine(-2.0, floorY, g, 2.0, floorY, g, 0.55, 0.62, 0.74, 0.16);
+                    }
+                }
+                // Flecha frontal en el suelo (+Z)
+                pushLine(0, floorY + 0.005, 1.35, -0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
+                pushLine(0, floorY + 0.005, 1.35, 0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
+                pushLine(-0.14, floorY + 0.005, 1.05, 0.14, floorY + 0.005, 1.05, 0.32, 0.78, 0.98, 0.85);
+
+                floorVertCount = posArr.length / 3;
+                floorLineBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, floorLineBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(posArr), gl.STATIC_DRAW);
+
+                floorColorBuf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, floorColorBuf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colArr), gl.STATIC_DRAW);
+
+                return true;
+            }
+
+            function buildViewTextureEntry(imgEl, angleDeg) {
+                if (!init() || !imgEl) return null;
+                const w = imgEl.naturalWidth || imgEl.width || 1;
+                const h = imgEl.naturalHeight || imgEl.height || 1;
+
+                // Analizar fondo en borde y calcular malla de relieve 3D (48x48)
+                const probeCanvas = document.createElement('canvas');
+                probeCanvas.width = GRID_N;
+                probeCanvas.height = GRID_N;
+                const pCtx = probeCanvas.getContext('2d');
+                pCtx.drawImage(imgEl, 0, 0, GRID_N, GRID_N);
+                const px = pCtx.getImageData(0, 0, GRID_N, GRID_N).data;
+                probeCanvas.width = 0;
+                probeCanvas.height = 0;
+
+                // Muestrear borde para detectar fondo uniforme de estudio
+                let sumR = 0, sumG = 0, sumB = 0, bCount = 0;
+                const borderSamples = [];
+                for (let y = 0; y < GRID_N; y++) {
+                    for (let x = 0; x < GRID_N; x++) {
+                        if (y < 2 || y >= GRID_N - 2 || x < 2 || x >= GRID_N - 2) {
+                            const idx = (y * GRID_N + x) * 4;
+                            sumR += px[idx]; sumG += px[idx + 1]; sumB += px[idx + 2];
+                            borderSamples.push(px[idx], px[idx + 1], px[idx + 2]);
+                            bCount++;
+                        }
+                    }
+                }
+                const bgR = sumR / Math.max(1, bCount);
+                const bgG = sumG / Math.max(1, bCount);
+                const bgB = sumB / Math.max(1, bCount);
+
+                let nearBg = 0;
+                for (let i = 0; i < borderSamples.length; i += 3) {
+                    const d = Math.hypot(borderSamples[i] - bgR, borderSamples[i + 1] - bgG, borderSamples[i + 2] - bgB);
+                    if (d < 28) nearBg++;
+                }
+                const isStudioBg = (nearBg / Math.max(1, bCount)) >= 0.55;
+
+                // Máscara de silueta y relieve suave en Z (+Z hacia el espectador de esa vista)
+                let depth = new Float32Array(GRID_N * GRID_N);
+                for (let y = 0; y < GRID_N; y++) {
+                    for (let x = 0; x < GRID_N; x++) {
+                        const i = y * GRID_N + x;
+                        const p = i * 4;
+                        if (isStudioBg) {
+                            const d = Math.hypot(px[p] - bgR, px[p + 1] - bgG, px[p + 2] - bgB);
+                            depth[i] = d > 22 && px[p + 3] > 30 ? 0.24 : 0.0;
+                        } else {
+                            const nx = (x / (GRID_N - 1)) * 2 - 1;
+                            const ny = (y / (GRID_N - 1)) * 2 - 1;
+                            const r2 = nx * nx + ny * ny;
+                            depth[i] = Math.max(0, 0.20 * (1 - r2 * 0.7));
+                        }
+                    }
+                }
+
+                // Suavizar 5 pasadas para convertir silueta plana en relieve 3D abombado
+                for (let pass = 0; pass < 5; pass++) {
+                    const next = new Float32Array(GRID_N * GRID_N);
+                    for (let y = 0; y < GRID_N; y++) {
+                        for (let x = 0; x < GRID_N; x++) {
+                            let acc = 0;
+                            let cnt = 0;
+                            for (let dy = -1; dy <= 1; dy++) {
+                                const yy = y + dy;
+                                if (yy < 0 || yy >= GRID_N) continue;
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    const xx = x + dx;
+                                    if (xx < 0 || xx >= GRID_N) continue;
+                                    acc += depth[yy * GRID_N + xx];
+                                    cnt++;
+                                }
+                            }
+                            next[y * GRID_N + x] = acc / cnt;
+                        }
+                    }
+                    depth = next;
+                }
+
+                const depthBuffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, depthBuffer);
+                gl.bufferData(gl.ARRAY_BUFFER, depth, gl.STATIC_DRAW);
+
+                const tex = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, tex);
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgEl);
+
+                const quadH = 1.56;
+                const quadW = quadH * (w / Math.max(1, h));
+
+                return {
+                    angleDeg,
+                    tex,
+                    depthBuffer,
+                    quadW,
+                    quadH,
+                    isStudioBg,
+                    bgColor: [bgR / 255, bgG / 255, bgB / 255]
+                };
+            }
+
+            function disposeEntry(entry) {
+                if (!gl || !entry) return;
+                if (entry.tex) gl.deleteTexture(entry.tex);
+                if (entry.depthBuffer) gl.deleteBuffer(entry.depthBuffer);
+            }
+
+            function buildMvpMatrix(W, H, camX, camY, camZ, targetY, fovRad, rollRad) {
+                const fx = -camX;
+                const fy = targetY - camY;
+                const fz = -camZ;
+                const fLen = Math.hypot(fx, fy, fz) || 1;
+                const fwd = [fx / fLen, fy / fLen, fz / fLen];
+
+                const rxRaw = -fwd[2];
+                const rzRaw = fwd[0];
+                const rLen = Math.hypot(rxRaw, rzRaw) || 1;
+                const r0 = [rxRaw / rLen, 0, rzRaw / rLen];
+                const u0 = [
+                    r0[1] * fwd[2] - r0[2] * fwd[1],
+                    r0[2] * fwd[0] - r0[0] * fwd[2],
+                    r0[0] * fwd[1] - r0[1] * fwd[0]
+                ];
+
+                const cR = Math.cos(rollRad);
+                const sR = Math.sin(rollRad);
+                const right = [r0[0] * cR + u0[0] * sR, r0[1] * cR + u0[1] * sR, r0[2] * cR + u0[2] * sR];
+                const up = [-r0[0] * sR + u0[0] * cR, -r0[1] * sR + u0[1] * cR, -r0[2] * sR + u0[2] * cR];
+
+                const f = 1.0 / Math.max(0.06, Math.tan(fovRad / 2));
+                const aspect = W / Math.max(1, H);
+                const near = 0.05;
+                const far = 30.0;
+                const nf = 1 / (near - far);
+
+                // View matrix (column-major)
+                const tx = -(right[0] * camX + right[1] * camY + right[2] * camZ);
+                const ty = -(up[0] * camX + up[1] * camY + up[2] * camZ);
+                const tz = fwd[0] * camX + fwd[1] * camY + fwd[2] * camZ;
+
+                const V = [
+                    right[0], up[0], -fwd[0], 0,
+                    right[1], up[1], -fwd[1], 0,
+                    right[2], up[2], -fwd[2], 0,
+                    tx,       ty,    tz,      1
+                ];
+                const P = [
+                    f / aspect, 0, 0, 0,
+                    0, f, 0, 0,
+                    0, 0, (far + near) * nf, -1,
+                    0, 0, 2 * far * near * nf, 0
+                ];
+
+                const out = new Float32Array(16);
+                for (let col = 0; col < 4; col++) {
+                    for (let row = 0; row < 4; row++) {
+                        out[col * 4 + row] =
+                            P[0 * 4 + row] * V[col * 4 + 0] +
+                            P[1 * 4 + row] * V[col * 4 + 1] +
+                            P[2 * 4 + row] * V[col * 4 + 2] +
+                            P[3 * 4 + row] * V[col * 4 + 3];
+                    }
+                }
+                return out;
+            }
+
+            function angularDiffDeg(a, b) {
+                let d = ((a - b + 180) % 360 + 360) % 360 - 180;
+                return Math.abs(d);
+            }
+
+            function renderScene(W, H, dpr, ctrl, lDesc) {
+                if (!init()) return false;
+                const targetW = Math.round(W * dpr);
+                const targetH = Math.round(H * dpr);
+                if (camera3dWebglCanvas.width !== targetW || camera3dWebglCanvas.height !== targetH) {
+                    camera3dWebglCanvas.width = targetW;
+                    camera3dWebglCanvas.height = targetH;
+                }
+
+                gl.viewport(0, 0, targetW, targetH);
+                gl.clearColor(0, 0, 0, 0);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+                const fNorm = clampNum(ctrl.framing / 100, 0, 1);
+                const targetY = 0.34 * (1 - fNorm) + 0.0 * fNorm;
+                const desiredSpanM = 0.42 + Math.pow(fNorm, 1.15) * 1.48;
+                const fovRad = 2 * Math.atan(24 / (2 * lDesc.mm));
+                const halfTan = Math.max(0.06, Math.tan(fovRad / 2));
+                const camDist = (desiredSpanM * 0.5) / halfTan;
+
+                const yawRad = (ctrl.orbit * Math.PI) / 180;
+                const pitchRad = (ctrl.pitch * Math.PI) / 180;
+                const rollRad = (ctrl.roll * Math.PI) / 180;
+
+                const camX = camDist * Math.cos(pitchRad) * Math.sin(yawRad);
+                const camY = targetY + camDist * Math.sin(pitchRad);
+                const camZ = camDist * Math.cos(pitchRad) * Math.cos(yawRad);
+
+                const mvp = buildMvpMatrix(W, H, camX, camY, camZ, targetY, fovRad, rollRad);
+
+                // 1. Retícula y ejes estilo Blender
+                gl.disable(gl.DEPTH_TEST);
+                gl.useProgram(lineProg);
+                gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uMvp'), false, mvp);
+
+                const lPosLoc = gl.getAttribLocation(lineProg, 'aPos');
+                gl.bindBuffer(gl.ARRAY_BUFFER, floorLineBuf);
+                gl.enableVertexAttribArray(lPosLoc);
+                gl.vertexAttribPointer(lPosLoc, 3, gl.FLOAT, false, 0, 0);
+
+                const lColLoc = gl.getAttribLocation(lineProg, 'aCol');
+                gl.bindBuffer(gl.ARRAY_BUFFER, floorColorBuf);
+                gl.enableVertexAttribArray(lColLoc);
+                gl.vertexAttribPointer(lColLoc, 4, gl.FLOAT, false, 0, 0);
+
+                gl.drawArrays(gl.LINES, 0, floorVertCount);
+
+                // 2. Mallas 3D texturizadas del personaje
+                const views = Array.from(state.cameraStudio.turntableViews.values());
+                if (views.length === 0) return false;
+
+                views.sort((a, b) => angularDiffDeg(ctrl.orbit, a.angleDeg) - angularDiffDeg(ctrl.orbit, b.angleDeg));
+                const primary = views[0];
+                const secondary = views.length > 1 ? views[1] : null;
+                const d1 = angularDiffDeg(ctrl.orbit, primary.angleDeg);
+                const d2 = secondary ? angularDiffDeg(ctrl.orbit, secondary.angleDeg) : 180;
+
+                let alphaA = 1.0;
+                let alphaB = 0.0;
+                if (secondary && d1 + d2 > 0.001 && d2 < 95) {
+                    const t = d1 / (d1 + d2);
+                    alphaA = Math.cos(t * Math.PI * 0.5);
+                    alphaB = Math.sin(t * Math.PI * 0.5);
+                }
+
+                const drawMesh = (entry, alpha) => {
+                    if (!entry || alpha < 0.03) return;
+                    gl.enable(gl.DEPTH_TEST);
+                    gl.useProgram(meshProg);
+                    gl.uniformMatrix4fv(gl.getUniformLocation(meshProg, 'uMvp'), false, mvp);
+                    gl.uniform2f(gl.getUniformLocation(meshProg, 'uSize'), entry.quadW, entry.quadH);
+                    gl.uniform1f(gl.getUniformLocation(meshProg, 'uAngleRad'), (entry.angleDeg * Math.PI) / 180);
+                    gl.uniform3f(gl.getUniformLocation(meshProg, 'uBgColor'), entry.bgColor[0], entry.bgColor[1], entry.bgColor[2]);
+                    gl.uniform1f(gl.getUniformLocation(meshProg, 'uIsStudioBg'), entry.isStudioBg ? 1.0 : 0.0);
+                    gl.uniform1f(gl.getUniformLocation(meshProg, 'uAlpha'), alpha);
+
+                    gl.activeTexture(gl.TEXTURE0);
+                    gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+                    gl.uniform1i(gl.getUniformLocation(meshProg, 'uTex'), 0);
+
+                    const mPosLoc = gl.getAttribLocation(meshProg, 'aPos');
+                    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+                    gl.enableVertexAttribArray(mPosLoc);
+                    gl.vertexAttribPointer(mPosLoc, 2, gl.FLOAT, false, 0, 0);
+
+                    const mDepthLoc = gl.getAttribLocation(meshProg, 'aDepth');
+                    gl.bindBuffer(gl.ARRAY_BUFFER, entry.depthBuffer);
+                    gl.enableVertexAttribArray(mDepthLoc);
+                    gl.vertexAttribPointer(mDepthLoc, 1, gl.FLOAT, false, 0, 0);
+
+                    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
+                    gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
+                };
+
+                if (secondary && alphaB >= 0.03) {
+                    drawMesh(secondary, alphaB);
+                }
+                drawMesh(primary, alphaA);
+                return true;
+            }
+
+            return { buildViewTextureEntry, disposeEntry, renderScene };
+        })();
+
+        function clearCamera3dTurntable() {
+            state.cameraStudio.turntableViews.forEach((entry) => cam3dEngine.disposeEntry(entry));
+            state.cameraStudio.turntableViews.clear();
+            syncCam3dModeBadge();
+        }
+
+        function setCamera3dTurntableView(angleDeg, imgEl) {
+            if (!imgEl) return;
+            const prev = state.cameraStudio.turntableViews.get(angleDeg);
+            if (prev) cam3dEngine.disposeEntry(prev);
+            const entry = cam3dEngine.buildViewTextureEntry(imgEl, angleDeg);
+            if (entry) {
+                state.cameraStudio.turntableViews.set(angleDeg, entry);
+                syncCam3dModeBadge();
+                renderCamera3dGizmo();
+            }
+        }
+
+        function syncCam3dModeBadge() {
+            if (!cam3dModeBadge) return;
+            const count = state.cameraStudio.turntableViews.size;
+            if (state.cameraStudio.building360) {
+                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>MODELANDO 360° IA (${count}/4 VISTAS)...</span>`;
+            } else if (count >= 4) {
+                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>BLENDER 3D 360° ACTIVO (${count} VISTAS REALES)</span>`;
+            } else if (count >= 1) {
+                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span><span>BLENDER 3D EN VIVO (MALLA TEXTURIZADA) • ARRASTRA</span>`;
+            } else {
+                cam3dModeBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-zinc-400"></span><span>VISOR 3D BLENDER • CARGA UNA IMAGEN</span>`;
+            }
+        }
+
+        function renderCamera3dGizmo() {
+            if (!camera3dGizmoCanvas || !camera3dViewportWrapper) return;
+            const rect = camera3dViewportWrapper.getBoundingClientRect();
+            if (rect.width < 20 || rect.height < 20) return;
+
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const W = rect.width;
+            const H = rect.height;
+
+            const ctrl = getCurrentCameraControlsState();
+            const lDesc = describeCameraLens(ctrl.lens);
+
+            // 1. Renderizar WebGL 3D (Retícula Blender + Malla texturizada real del personaje)
+            const hasTex = cam3dEngine.renderScene(W, H, dpr, ctrl, lDesc);
+
+            // 2. Renderizar HUD 2D encima (Gizmo de Ejes estilo Blender + Visor + Guías)
+            const targetW = Math.round(W * dpr);
+            const targetH = Math.round(H * dpr);
+            if (camera3dGizmoCanvas.width !== targetW || camera3dGizmoCanvas.height !== targetH) {
+                camera3dGizmoCanvas.width = targetW;
+                camera3dGizmoCanvas.height = targetH;
+            }
+            const ctx = camera3dGizmoCanvas.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+
+            // Mensaje si aún no hay imagen cargada
+            if (!hasTex) {
+                ctx.font = '500 12px Inter, sans-serif';
+                ctx.fillStyle = 'rgba(161, 161, 170, 0.75)';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Sube o envía una imagen generada para moverla en 3D aquí', W * 0.5, H * 0.5);
+            } else if (state.cameraStudio.turntableViews.size === 1 && Math.abs(ctrl.orbit) > 65) {
+                ctx.font = '500 11px Inter, monospace';
+                ctx.fillStyle = 'rgba(196, 181, 253, 0.85)';
+                ctx.textAlign = 'center';
+                ctx.fillText('Vista lateral/trasera estimada • Pulsa "Modelo 360° IA" para modelar este lado', W * 0.5, H - 52);
+            }
+
+            // Guías de Visor Cinematográfico (Regla de tercios + esquinas)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(W * 0.333, 0); ctx.lineTo(W * 0.333, H);
+            ctx.moveTo(W * 0.666, 0); ctx.lineTo(W * 0.666, H);
+            ctx.moveTo(0, H * 0.333); ctx.lineTo(W, H * 0.333);
+            ctx.moveTo(0, H * 0.666); ctx.lineTo(W, H * 0.666);
+            ctx.stroke();
+
+            // Gizmo de Ejes 3D estilo Blender (esquina superior derecha debajo de los botones)
+            const gx = W - 44;
+            const gy = 84;
+            const axisLen = 22;
+            const yawRad = (ctrl.orbit * Math.PI) / 180;
+            const pitchRad = (ctrl.pitch * Math.PI) / 180;
+            const rollRad = (ctrl.roll * Math.PI) / 180;
+
+            const fwd = {
+                x: -Math.cos(pitchRad) * Math.sin(yawRad),
+                y: -Math.sin(pitchRad),
+                z: -Math.cos(pitchRad) * Math.cos(yawRad)
+            };
+            const rxRaw = -fwd.z;
+            const rzRaw = fwd.x;
+            const rLen = Math.hypot(rxRaw, rzRaw) || 1;
+            const r0 = { x: rxRaw / rLen, y: 0, z: rzRaw / rLen };
+            const u0 = {
+                x: r0.y * fwd.z - r0.z * fwd.y,
+                y: r0.z * fwd.x - r0.x * fwd.z,
+                z: r0.x * fwd.y - r0.y * fwd.x
+            };
+            const cR = Math.cos(rollRad);
+            const sR = Math.sin(rollRad);
+            const right = { x: r0.x * cR + u0.x * sR, y: r0.y * cR + u0.y * sR, z: r0.z * cR + u0.z * sR };
+            const up = { x: -r0.x * sR + u0.x * cR, y: -r0.y * sR + u0.y * cR, z: -r0.z * sR + u0.z * cR };
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            const axes = [
+                { label: 'X', vec: { x: 1, y: 0, z: 0 }, color: '#f87171' },
+                { label: 'Y', vec: { x: 0, y: 1, z: 0 }, color: '#60a5fa' },
+                { label: 'Z', vec: { x: 0, y: 0, z: 1 }, color: '#4ade80' }
+            ].map((ax) => ({
+                ...ax,
+                sx: ax.vec.x * right.x + ax.vec.y * right.y + ax.vec.z * right.z,
+                sy: -(ax.vec.x * up.x + ax.vec.y * up.y + ax.vec.z * up.z),
+                sz: ax.vec.x * fwd.x + ax.vec.y * fwd.y + ax.vec.z * fwd.z
+            })).sort((a, b) => b.sz - a.sz);
+
+            axes.forEach((ax) => {
+                const ex = gx + ax.sx * axisLen;
+                const ey = gy + ax.sy * axisLen;
+                ctx.strokeStyle = ax.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(gx, gy);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+
+                ctx.fillStyle = ax.color;
+                ctx.beginPath();
+                ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#09090b';
+                ctx.font = '700 8px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(ax.label, ex, ey + 0.5);
+            });
+
+            if (cam3dHudTelemetry) {
+                const fDesc = describeCameraFraming(ctrl.framing);
+                cam3dHudTelemetry.textContent = `${fDesc.tag} • Yaw ${ctrl.orbit > 0 ? '+' : ''}${ctrl.orbit}° • Pitch ${ctrl.pitch > 0 ? '+' : ''}${ctrl.pitch}° • Roll ${ctrl.roll > 0 ? '+' : ''}${ctrl.roll}° • ${lDesc.mm}mm`;
+            }
+        }
+
+        window.__renderCamera3dGizmo = renderCamera3dGizmo;
 
         function syncCameraSlidersUI() {
             const ctrl = getCurrentCameraControlsState();
@@ -13820,6 +14502,8 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (cameraLiveDirectivePreview) {
                 cameraLiveDirectivePreview.textContent = `${f.short} • ${o.short} (${ctrl.orbit > 0 ? '+' : ''}${ctrl.orbit}°) • ${p.short} (${ctrl.pitch > 0 ? '+' : ''}${ctrl.pitch}°) • ${r.short} • Lente ${l.mm}mm`;
             }
+
+            renderCamera3dGizmo();
         }
 
         function applyCameraPresetValues(vals) {
@@ -13831,6 +14515,125 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (camSliderLens) camSliderLens.value = String(vals.lens);
             syncCameraSlidersUI();
         }
+
+        // Gestos interactivos estilo Blender (arrastrar órbita/pitch + rueda/pellizco zoom)
+        if (camera3dViewportWrapper && camera3dGizmoCanvas) {
+            const camPointers = new Map();
+            let dragStartOrbit = 0;
+            let dragStartPitch = 0;
+            let dragStartX = 0;
+            let dragStartY = 0;
+            let pinchStartDist = null;
+            let pinchStartFraming = 48;
+
+            camera3dViewportWrapper.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button')) return;
+                try { camera3dViewportWrapper.setPointerCapture(e.pointerId); } catch {}
+                camPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (camPointers.size === 1) {
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    dragStartOrbit = Number(camSliderOrbit?.value ?? 0);
+                    dragStartPitch = Number(camSliderPitch?.value ?? 0);
+                    pinchStartDist = null;
+                } else if (camPointers.size === 2) {
+                    const pts = Array.from(camPointers.values());
+                    pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    pinchStartFraming = Number(camSliderFraming?.value ?? 48);
+                }
+            });
+
+            camera3dViewportWrapper.addEventListener('pointermove', (e) => {
+                if (!camPointers.has(e.pointerId)) return;
+                camPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+                if (camPointers.size === 1) {
+                    const dx = e.clientX - dragStartX;
+                    const dy = e.clientY - dragStartY;
+                    let nextOrbit = dragStartOrbit - dx * 0.65;
+                    while (nextOrbit > 180) nextOrbit -= 360;
+                    while (nextOrbit < -180) nextOrbit += 360;
+                    const snappedOrbit = clampNum(Math.round(nextOrbit / 5) * 5, -180, 180);
+                    const snappedPitch = clampNum(Math.round((dragStartPitch + dy * 0.45) / 5) * 5, -60, 60);
+
+                    if (camSliderOrbit) camSliderOrbit.value = String(snappedOrbit);
+                    if (camSliderPitch) camSliderPitch.value = String(snappedPitch);
+                    syncCameraSlidersUI();
+                } else if (camPointers.size === 2 && pinchStartDist && pinchStartDist > 10) {
+                    const pts = Array.from(camPointers.values());
+                    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    const deltaScale = (pinchStartDist - dist) * 0.25;
+                    const nextFraming = clampNum(Math.round(pinchStartFraming + deltaScale), 0, 100);
+                    if (camSliderFraming) camSliderFraming.value = String(nextFraming);
+                    syncCameraSlidersUI();
+                }
+            });
+
+            const onCamPointerUp = (e) => {
+                camPointers.delete(e.pointerId);
+                if (camPointers.size < 2) {
+                    pinchStartDist = null;
+                }
+                if (camPointers.size === 1) {
+                    const rem = Array.from(camPointers.values())[0];
+                    dragStartX = rem.x;
+                    dragStartY = rem.y;
+                    dragStartOrbit = Number(camSliderOrbit?.value ?? 0);
+                    dragStartPitch = Number(camSliderPitch?.value ?? 0);
+                }
+            };
+            camera3dViewportWrapper.addEventListener('pointerup', onCamPointerUp);
+            camera3dViewportWrapper.addEventListener('pointercancel', onCamPointerUp);
+
+            camera3dViewportWrapper.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const cur = Number(camSliderFraming?.value ?? 48);
+                const next = clampNum(cur + (e.deltaY > 0 ? 5 : -5), 0, 100);
+                if (camSliderFraming) camSliderFraming.value = String(next);
+                syncCameraSlidersUI();
+            }, { passive: false });
+
+            if (typeof ResizeObserver === 'function') {
+                const ro = new ResizeObserver(() => renderCamera3dGizmo());
+                ro.observe(camera3dViewportWrapper);
+            } else {
+                window.addEventListener('resize', renderCamera3dGizmo);
+            }
+        }
+
+        if (cam3dZoomInBtn) {
+            cam3dZoomInBtn.addEventListener('click', () => {
+                const cur = Number(camSliderFraming?.value ?? 48);
+                if (camSliderFraming) camSliderFraming.value = String(clampNum(cur - 12, 0, 100));
+                syncCameraSlidersUI();
+            });
+        }
+        if (cam3dZoomOutBtn) {
+            cam3dZoomOutBtn.addEventListener('click', () => {
+                const cur = Number(camSliderFraming?.value ?? 48);
+                if (camSliderFraming) camSliderFraming.value = String(clampNum(cur + 12, 0, 100));
+                syncCameraSlidersUI();
+            });
+        }
+        if (cam3dRollZeroBtn) {
+            cam3dRollZeroBtn.addEventListener('click', () => {
+                if (camSliderRoll) camSliderRoll.value = '0';
+                syncCameraSlidersUI();
+            });
+        }
+
+        document.querySelectorAll('.cam3d-quick-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-cam3d-quick');
+                if (mode === 'front' && camSliderOrbit) camSliderOrbit.value = '0';
+                else if (mode === 'three_quarter_r' && camSliderOrbit) camSliderOrbit.value = '45';
+                else if (mode === 'three_quarter_l' && camSliderOrbit) camSliderOrbit.value = '-45';
+                else if (mode === 'profile_r' && camSliderOrbit) camSliderOrbit.value = '90';
+                else if (mode === 'back' && camSliderOrbit) camSliderOrbit.value = '180';
+                syncCameraSlidersUI();
+            });
+        });
 
         [camSliderFraming, camSliderOrbit, camSliderPitch, camSliderRoll, camSliderLens].forEach((slider) => {
             if (slider) slider.addEventListener('input', syncCameraSlidersUI);
@@ -13855,12 +14658,12 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (!det) return;
                 applyCameraPresetValues({
                     framing: clampNum(Math.round(Number(det.framingScore) || 48), 0, 100),
-                    orbit: clampNum(Math.round((Number(det.orbitYaw) || 0) / 15) * 15, -180, 180),
+                    orbit: clampNum(Math.round((Number(det.orbitYaw) || 0) / 5) * 5, -180, 180),
                     pitch: clampNum(Math.round((Number(det.pitchDeg) || 0) / 5) * 5, -60, 60),
                     roll: clampNum(Math.round((Number(det.rollDeg) || 0) / 5) * 5, -35, 35),
                     lens: clampNum(Math.round(Number(det.lensScore) || 45), 1, 100)
                 });
-                showToast('Deslizadores ajustados al ángulo detectado en la imagen origen.', 'info');
+                showToast('Deslizadores y Visor Blender 3D ajustados al ángulo detectado.', 'info');
             });
         }
 
@@ -13876,6 +14679,200 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             return null;
         }
 
+        async function executeCameraAuxRequest(payload, signal = null, timeoutMs = 20000, onQueueStatus = null) {
+            return await executeGeminiAuxiliaryRequest(payload, signal, timeoutMs, onQueueStatus, cameraApiCoordinator);
+        }
+
+        async function ensureCameraSourceFaceAndPoseProfiles(apiSourceData, apiSourceMime, fullDataUrl, signal = null, onStatus = null, onAuthError = null) {
+            let authRejected = false;
+            const handleAuth = (st, msg) => {
+                authRejected = true;
+                if (typeof onAuthError === 'function') onAuthError(st, msg);
+            };
+
+            if (!state.cameraStudio.framingProfile || state.cameraStudio.framingProfile.version !== 2) {
+                if (typeof onStatus === 'function') onStatus('Analizando postura exacta y orientación 3D...');
+                const tinyJpeg = await makeTinyInspectionJpegBase64(apiSourceData, apiSourceMime, 512);
+                const inspectPrompt = [
+                    'Analiza con precisión técnica el encuadre, la orientación 3D del cuerpo y la postura exacta del personaje en esta imagen.',
+                    'Responde SOLO un JSON válido sin texto extra ni markdown, con esta estructura exacta:',
+                    '{"framing":"full_body|knees_up|thighs_up|waist_up|chest_up|face_closeup","hasHips":true,"hasKnees":true,"hasFeet":true,"bottomCut":"límite inferior breve","torsoView":"front|three_quarter_front|side_profile|three_quarter_back|back","hipsView":"front|three_quarter_front|side_profile|three_quarter_back|back","chestVisible":true,"backVisible":false,"frontPelvisVisible":true,"glutesBackVisible":false,"feetPosture":"resting_flat|standing|raised_in_air|bent_on_floor|seated|not_visible","poseAnchor":"descripción quirúrgica de posición exacta de cabeza, mirada, hombros, torso, cada brazo/mano, piernas, rodillas y pies"}'
+                ].join('\n');
+
+                let responseMode = 'TEXT_ONLY';
+                let safetyMode = 'BLOCK_ONLY_HIGH';
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    if (signal?.aborted || authRejected) break;
+                    const payload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: inspectPrompt },
+                                { inlineData: { mimeType: 'image/jpeg', data: tinyJpeg } }
+                            ]
+                        }],
+                        generationConfig: responseMode === 'TEXT_ONLY'
+                            ? { responseModalities: ['TEXT'], temperature: 0.0 }
+                            : { temperature: 0.0 }
+                    };
+                    const safety = buildUniformSafetySettings(safetyMode);
+                    if (safety) payload.safetySettings = safety;
+                    const res = await executeCameraAuxRequest(payload, signal, 16000, onStatus);
+                    if (res.isAuthError) { handleAuth(res.status, res.apiMessage); break; }
+                    if (res.status === 429 || res.apiMessage === 'CIRCUIT_BROKEN') break;
+                    if (res.status === 400) {
+                        if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
+                        if (responseMode === 'TEXT_ONLY') { responseMode = 'DEFAULT_TEXT'; continue; }
+                        break;
+                    }
+                    if (!res.ok || !res.data) continue;
+                    try {
+                        const rawTxt = (res.data?.candidates?.[0]?.content?.parts || [])
+                            .filter(p => typeof p.text === 'string' && !p.thought && p.text.trim())
+                            .map(p => p.text.trim()).join(' ');
+                        const m = rawTxt.match(/\{[\s\S]*\}/);
+                        if (m) {
+                            const parsed = JSON.parse(m[0]);
+                            const framing = String(parsed.framing || '').toLowerCase();
+                            const hasFeet = Boolean(parsed.hasFeet) || framing === 'full_body';
+                            const hasKnees = hasFeet || Boolean(parsed.hasKnees) || framing === 'knees_up';
+                            const hasHips = hasKnees || Boolean(parsed.hasHips) || framing === 'thighs_up';
+                            const torsoView = normalizePoseViewTag(parsed.torsoView, 'unknown');
+                            const hipsView = normalizePoseViewTag(parsed.hipsView, torsoView);
+                            state.cameraStudio.framingProfile = {
+                                version: 2,
+                                framing: framing || (hasFeet ? 'full_body' : 'thighs_up'),
+                                isFullBody: hasFeet,
+                                hasHips,
+                                hasKnees,
+                                hasFeet,
+                                bottomCut: String(parsed.bottomCut || '').trim(),
+                                torsoView,
+                                hipsView,
+                                chestVisible: typeof parsed.chestVisible === 'boolean' ? parsed.chestVisible : (torsoView === 'front' || torsoView === 'three_quarter_front'),
+                                backVisible: typeof parsed.backVisible === 'boolean' ? parsed.backVisible : (torsoView === 'back' || torsoView === 'three_quarter_back'),
+                                frontPelvisVisible: typeof parsed.frontPelvisVisible === 'boolean' ? parsed.frontPelvisVisible : (hipsView === 'front' || hipsView === 'three_quarter_front'),
+                                glutesBackVisible: typeof parsed.glutesBackVisible === 'boolean' ? parsed.glutesBackVisible : (hipsView === 'back' || hipsView === 'three_quarter_back'),
+                                feetPosture: normalizeFeetPostureTag(parsed.feetPosture, hasFeet),
+                                poseAnchor: String(parsed.poseAnchor || '').trim()
+                            };
+                            break;
+                        }
+                    } catch {}
+                }
+            }
+
+            if (!authRejected && (!state.cameraStudio.faceProfile || state.cameraStudio.faceProfile.version !== 1)) {
+                if (typeof onStatus === 'function') onStatus('Localizando rostro HD para bloqueo facial...');
+                const tinyJpegFace = await makeTinyInspectionJpegBase64(apiSourceData, apiSourceMime, 512);
+                const detectPrompt = [
+                    'Detecta con precisión el rostro y los puntos clave anatómicos del personaje principal (incluso si la cabeza está inclinada).',
+                    'Usa coordenadas normalizadas enteras de 0 a 1000.',
+                    '- "faceBox1000": [ymin, xmin, ymax, xmax] ajustado SOLO al rostro.',
+                    '- "chinY1000": coordenada vertical (0..1000) del borde inferior de la barbilla.',
+                    '- "headRollDeg": inclinación de la cabeza en grados (-55 a 55).',
+                    '- "leftEye1000": [y, x], "rightEye1000": [y, x], "mouth1000": [y, x], "chin1000": [y, x].',
+                    '- "faceVisible": false si está de espaldas u oculto.',
+                    'Responde SOLO un JSON válido:',
+                    '{"faceVisible":true,"confidence":0.95,"faceBox1000":[120,380,310,610],"chinY1000":315,"headRollDeg":0,"leftEye1000":[190,440],"rightEye1000":[190,545],"mouth1000":[265,492],"chin1000":[312,492]}'
+                ].join('\n');
+
+                function parseNormPt(arr) {
+                    if (!Array.isArray(arr) || arr.length !== 2) return null;
+                    const y = Number(arr[0]) / 1000;
+                    const x = Number(arr[1]) / 1000;
+                    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return null;
+                    return { x, y };
+                }
+
+                let responseMode = 'TEXT_ONLY';
+                let safetyMode = 'BLOCK_ONLY_HIGH';
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    if (signal?.aborted || authRejected) break;
+                    const payload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: detectPrompt },
+                                { inlineData: { mimeType: 'image/jpeg', data: tinyJpegFace } }
+                            ]
+                        }],
+                        generationConfig: responseMode === 'TEXT_ONLY'
+                            ? { responseModalities: ['TEXT'], temperature: 0.0 }
+                            : { temperature: 0.0 }
+                    };
+                    const safety = buildUniformSafetySettings(safetyMode);
+                    if (safety) payload.safetySettings = safety;
+                    const res = await executeCameraAuxRequest(payload, signal, 14000, onStatus);
+                    if (res.isAuthError) { handleAuth(res.status, res.apiMessage); break; }
+                    if (res.status === 429 || res.apiMessage === 'CIRCUIT_BROKEN') break;
+                    if (res.status === 400) {
+                        if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
+                        if (responseMode === 'TEXT_ONLY') { responseMode = 'DEFAULT_TEXT'; continue; }
+                        break;
+                    }
+                    if (!res.ok || !res.data) continue;
+                    try {
+                        const rawTxt = (res.data?.candidates?.[0]?.content?.parts || [])
+                            .filter(p => typeof p.text === 'string' && !p.thought && p.text.trim())
+                            .map(p => p.text.trim()).join(' ');
+                        const m = rawTxt.match(/\{[\s\S]*\}/);
+                        if (!m) continue;
+                        const parsed = JSON.parse(m[0]);
+                        if (!parsed.faceVisible) {
+                            state.cameraStudio.faceProfile = { version: 1, faceVisible: false, confidence: 0, faceBox: null, chinY: 0, headRollDeg: 0, leftEye: null, rightEye: null, mouth: null, chin: null };
+                            break;
+                        }
+                        const box = Array.isArray(parsed.faceBox1000) ? parsed.faceBox1000 : null;
+                        if (!box || box.length !== 4) continue;
+                        const ymin = clampNum(Number(box[0]) / 1000, 0, 0.96);
+                        const xmin = clampNum(Number(box[1]) / 1000, 0, 0.96);
+                        const ymax = clampNum(Number(box[2]) / 1000, ymin + 0.03, 1);
+                        const xmax = clampNum(Number(box[3]) / 1000, xmin + 0.03, 1);
+                        const w = xmax - xmin;
+                        const h = ymax - ymin;
+                        if (w < 0.03 || h < 0.03 || w > 0.78 || h > 0.85) continue;
+
+                        let leftEye = parseNormPt(parsed.leftEye1000);
+                        let rightEye = parseNormPt(parsed.rightEye1000);
+                        if (leftEye && rightEye) {
+                            if (rightEye.x < leftEye.x) { const tmp = leftEye; leftEye = rightEye; rightEye = tmp; }
+                        } else {
+                            leftEye = null; rightEye = null;
+                        }
+                        let headRollDeg = Number(parsed.headRollDeg) || 0;
+                        if (leftEye && rightEye) {
+                            const eyeAng = (Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x) * 180) / Math.PI;
+                            if (Number.isFinite(eyeAng) && Math.abs(eyeAng) <= 58) headRollDeg = eyeAng;
+                        }
+                        const rawChinY = Number(parsed.chinY1000);
+                        state.cameraStudio.faceProfile = {
+                            version: 1,
+                            faceVisible: true,
+                            confidence: clampNum(Number(parsed.confidence) || 0.85, 0, 1),
+                            faceBox: { x: xmin, y: ymin, w, h },
+                            chinY: !Number.isNaN(rawChinY) && rawChinY > 0 ? clampNum(rawChinY / 1000, ymin + h * 0.72, Math.min(1, ymax + h * 0.14)) : ymax,
+                            headRollDeg: clampNum(headRollDeg, -55, 55),
+                            leftEye,
+                            rightEye,
+                            mouth: parseNormPt(parsed.mouth1000),
+                            chin: parseNormPt(parsed.chin1000)
+                        };
+                        break;
+                    } catch {}
+                }
+            }
+
+            if (!state.cameraStudio.faceAnchorPayload && fullDataUrl && state.cameraStudio.faceProfile?.faceVisible && state.cameraStudio.faceProfile?.faceBox) {
+                try {
+                    const imgEl = await decodeImageElementFromDataUrl(fullDataUrl);
+                    state.cameraStudio.faceAnchorPayload = createZoomedFaceAnchorBase64(imgEl, state.cameraStudio.faceProfile, 640);
+                    imgEl.src = '';
+                } catch {}
+            }
+            return { authRejected };
+        }
+
         async function analyzeCameraSourceImage() {
             if (state.cameraStudio.analyzing) return;
             const blob = await loadCameraSourceBlob();
@@ -13888,7 +14885,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             if (cameraAnalyzeBtn) cameraAnalyzeBtn.disabled = true;
             if (cameraAnalyzeLoader) cameraAnalyzeLoader.classList.remove('hidden');
             if (cameraAnalysisBadge) {
-                cameraAnalysisBadge.textContent = 'Analizando escena...';
+                cameraAnalysisBadge.textContent = 'Analizando escena + rostro HD...';
                 cameraAnalysisBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35';
             }
 
@@ -13900,14 +14897,28 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 const rawB64 = dataUrl.split(',')[1];
                 const apiPayload = await normalizeImageForInpaintApi(rawB64, blob.type || 'image/png', 1024, 0.90);
 
+                await ensureCameraSourceFaceAndPoseProfiles(
+                    apiPayload.data,
+                    apiPayload.mimeType,
+                    dataUrl,
+                    null,
+                    (msg) => {
+                        if (cameraAnalyzeLoaderText) cameraAnalyzeLoaderText.textContent = msg;
+                    }
+                );
+
+                if (cameraAnalyzeLoaderText) {
+                    cameraAnalyzeLoaderText.textContent = 'Extrayendo inventario bloqueado de identidad, ropa y escena...';
+                }
+
                 const analyzePrompt = [
                     'Eres un supervisor experto de continuidad visual y dirección de fotografía 3D (PG-13 editorial).',
-                    'TAREA: Analiza esta imagen generada y extrae un inventario preciso de todo lo que debe permanecer BLOQUEADO al mover la cámara virtual alrededor de la escena.',
+                    'TAREA: Analiza esta imagen generada y extrae un inventario preciso de todo lo que está ESTRICTAMENTE PROHIBIDO modificar o alterar al mover la cámara virtual.',
                     'Responde SOLO un JSON válido sin texto extra ni markdown con esta estructura:',
                     '{',
-                    '  "characterIdentity": "descripción concisa en español del personaje adulto ficticio: rostro, forma y color de ojos, peinado, color/largo de cabello, rasgos clave",',
+                    '  "characterIdentity": "descripción exacta en español del rostro, forma y color de ojos, cejas, labios, peinado, color/largo de cabello y rasgos del personaje adulto ficticio",',
                     '  "outfitLock": "descripción exacta en español de toda la vestimenta, capas, colores, estampados, accesorios y calzado",',
-                    '  "poseAndAction": "descripción objetiva en español de qué postura tiene, posición de brazos/manos/piernas y expresión",',
+                    '  "poseAndAction": "descripción quirúrgica en español de la postura congelada exacta: inclinación de cabeza, dirección de mirada, hombros, posición exacta de cada brazo/codo/mano/dedos, piernas y pies",',
                     '  "environmentLock": "descripción en español del fondo, iluminación, paleta de color y estilo artístico exacto (ej: anime 2D cel-shaded, 3D CGI, ilustración digital)",',
                     '  "detectedCamera": {',
                     '    "framingScore": 48,',
@@ -13941,11 +14952,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const safety = buildUniformSafetySettings(safetyMode);
                     if (safety) payload.safetySettings = safety;
 
-                    const res = await executeGeminiAuxiliaryRequest(payload, null, 24000, (qStatus) => {
+                    const res = await executeCameraAuxRequest(payload, null, 24000, (qStatus) => {
                         if (cameraAnalyzeLoaderText) {
                             cameraAnalyzeLoaderText.textContent = `Analizando escena (${qStatus})...`;
                         }
-                    }, cameraApiCoordinator);
+                    });
 
                     if (res.status === 400) {
                         if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
@@ -13974,18 +14985,32 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     }
                 }
 
+                const motorIdentity = (cellIdentityInput?.value || '').trim();
                 if (!parsed) {
+                    if (cameraLockIdentityInput && !cameraLockIdentityInput.value.trim() && motorIdentity) {
+                        cameraLockIdentityInput.value = motorIdentity;
+                    }
+                    if (cameraLockPoseInput && !cameraLockPoseInput.value.trim() && state.cameraStudio.framingProfile?.poseAnchor) {
+                        cameraLockPoseInput.value = state.cameraStudio.framingProfile.poseAnchor;
+                    }
                     if (cameraAnalysisBadge) {
-                        cameraAnalysisBadge.textContent = 'Listo (edición manual)';
+                        cameraAnalysisBadge.textContent = state.cameraStudio.faceAnchorPayload ? 'Rostro HD Bloqueado ✓' : 'Listo (edición manual)';
                         cameraAnalysisBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-400/25';
                     }
-                    showToast('No se pudo auto-analizar esta imagen ahora; puedes llenar o generar directamente.', 'warning');
+                    showToast('Escena lista con perfiles detectados; puedes ajustar los campos si lo deseas.', 'warning');
                     return;
                 }
 
-                if (cameraLockIdentityInput) cameraLockIdentityInput.value = String(parsed.characterIdentity || '').trim();
+                const detectedId = String(parsed.characterIdentity || '').trim();
+                if (cameraLockIdentityInput) {
+                    cameraLockIdentityInput.value = detectedId || motorIdentity;
+                }
                 if (cameraLockOutfitInput) cameraLockOutfitInput.value = String(parsed.outfitLock || '').trim();
-                if (cameraLockPoseInput) cameraLockPoseInput.value = String(parsed.poseAndAction || '').trim();
+                if (cameraLockPoseInput) {
+                    const poseText = String(parsed.poseAndAction || '').trim();
+                    const anchorExtra = state.cameraStudio.framingProfile?.poseAnchor || '';
+                    cameraLockPoseInput.value = poseText || anchorExtra;
+                }
                 if (cameraLockEnvInput) cameraLockEnvInput.value = String(parsed.environmentLock || '').trim();
 
                 state.cameraStudio.detectedCamera = parsed.detectedCamera || null;
@@ -13995,11 +15020,17 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     cameraDetectedInfoBox.classList.remove('hidden');
                 }
 
+                const hasFaceAnchor = Boolean(state.cameraStudio.faceAnchorPayload);
+                if (cameraPoseFreezeBadge) {
+                    cameraPoseFreezeBadge.textContent = hasFaceAnchor
+                        ? 'Rostro HD + Pose Congelada 3D ✓'
+                        : 'Pose Congelada 3D ✓ (Prohibido Alterar)';
+                }
                 if (cameraAnalysisBadge) {
-                    cameraAnalysisBadge.textContent = 'Analizado y Bloqueado ✓';
+                    cameraAnalysisBadge.textContent = hasFaceAnchor ? 'Rostro HD + Pose Bloqueados ✓' : 'Pose y Escena Bloqueadas ✓';
                     cameraAnalysisBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
                 }
-                showToast('Escena analizada: identidad, ropa, pose y estilo bloqueados.', 'success');
+                showToast('Escena analizada: rostro HD, pose inmutable, ropa y estilo bloqueados.', 'success');
             } catch (err) {
                 showToast(err?.message || 'Error al analizar la imagen.', 'error');
             } finally {
@@ -14007,6 +15038,161 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 if (cameraAnalyzeBtn) cameraAnalyzeBtn.disabled = false;
                 if (cameraAnalyzeLoader) cameraAnalyzeLoader.classList.add('hidden');
             }
+        }
+
+        async function buildCamera360ViewsWithAI() {
+            if (state.cameraStudio.building360) return;
+            const blob = await loadCameraSourceBlob();
+            if (!blob) {
+                showToast('Sube o carga primero una imagen origen para construir su modelo 360°.', 'warning');
+                return;
+            }
+
+            state.cameraStudio.building360 = true;
+            if (cam3dBuild360Btn) cam3dBuild360Btn.disabled = true;
+            if (cam3dBuild360Label) cam3dBuild360Label.textContent = 'Modelando 360° IA...';
+            syncCam3dModeBadge();
+            showToast('Construyendo vistas 360° reales (Derecha +90°, Espalda 180°, Izquierda -90°) para el visor Blender...', 'info');
+
+            try {
+                const dataUrl = await blobToDataUrl(blob);
+                const rawB64 = dataUrl.split(',')[1];
+                const apiSource = await normalizeImageForInpaintApi(rawB64, blob.type || 'image/png', 1024, 0.90);
+
+                await ensureCameraSourceFaceAndPoseProfiles(apiSource.data, apiSource.mimeType, dataUrl);
+
+                const locks = {
+                    identity: (cameraLockIdentityInput?.value || '').trim(),
+                    outfit: (cameraLockOutfitInput?.value || '').trim(),
+                    pose: (cameraLockPoseInput?.value || '').trim(),
+                    env: (cameraLockEnvInput?.value || '').trim()
+                };
+                const cellIdentityLock = (cellIdentityInput?.value || '').trim();
+                const faceAnchorPayload = state.cameraStudio.faceAnchorPayload || null;
+                const chosenAspect = (cameraAspectSelect?.value && cameraAspectSelect.value !== 'auto')
+                    ? cameraAspectSelect.value
+                    : (state.cameraStudio.sourceAspectRatio || '3:4');
+
+                const targetAngles = [90, 180, -90];
+                await Promise.all(targetAngles.map(async (angleDeg) => {
+                    const oDesc = describeCameraOrbit(angleDeg);
+                    const ctrlSnapshot = {
+                        framing: 78,
+                        orbit: angleDeg,
+                        pitch: 0,
+                        roll: 0,
+                        lens: 45
+                    };
+                    const useFace = Boolean(faceAnchorPayload && Math.abs(angleDeg) <= 100);
+                    const prompt = buildCameraPerspectivePrompt(ctrlSnapshot, locks, 1, '', {
+                        faceAnchorImgIndex: useFace ? 2 : 0,
+                        poseAnchor: state.cameraStudio.framingProfile?.poseAnchor || '',
+                        cellIdentityLock
+                    });
+
+                    const reqParts = [
+                        { text: prompt },
+                        { text: `[IMAGE 1 — FROZEN CHARACTER & POSE TO VIEW FROM ${angleDeg}° (${oDesc.short})]:` },
+                        { inlineData: { mimeType: apiSource.mimeType, data: apiSource.data } }
+                    ];
+                    if (useFace) {
+                        reqParts.push({ text: '[IMAGE 2 — HD FACE LOCK ANCHOR FROM IMAGE 1]:' });
+                        reqParts.push({ inlineData: { mimeType: faceAnchorPayload.mimeType, data: faceAnchorPayload.data } });
+                    }
+
+                    let safetyMode = 'BLOCK_ONLY_HIGH';
+                    let allowSampling = true;
+                    let preferImageOnly = false;
+
+                    for (let attempt = 0; attempt < 4; attempt++) {
+                        let release = null;
+                        try {
+                            release = await acquireApiDispatchTurn(null, null, cameraApiCoordinator);
+                        } catch {
+                            return;
+                        }
+                        const ctrlAbort = new AbortController();
+                        const timer = setTimeout(() => ctrlAbort.abort(), 60000);
+                        try {
+                            const genConfig = {
+                                responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
+                                imageConfig: { aspectRatio: chosenAspect, imageSize: '1K' },
+                                thinkingConfig: { thinkingLevel: 'MINIMAL' }
+                            };
+                            if (allowSampling) genConfig.temperature = 0.45;
+                            const payload = {
+                                contents: [{ role: 'user', parts: reqParts }],
+                                generationConfig: genConfig
+                            };
+                            const safety = buildUniformSafetySettings(safetyMode);
+                            if (safety) payload.safetySettings = safety;
+
+                            const res = await fetch(API_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                cache: 'no-store',
+                                body: JSON.stringify(payload),
+                                signal: ctrlAbort.signal
+                            });
+                            clearTimeout(timer);
+
+                            if (!res.ok) {
+                                if (res.status === 400 || res.status === 401 || res.status === 403) {
+                                    safetyMode = 'OMIT';
+                                    allowSampling = false;
+                                    preferImageOnly = true;
+                                    continue;
+                                }
+                                if (res.status === 429) {
+                                    await sleepWithAbort(8000, null);
+                                    continue;
+                                }
+                                continue;
+                            }
+
+                            const data = await res.json();
+                            const imgPart = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+                            if (!imgPart) {
+                                safetyMode = 'OMIT';
+                                preferImageOnly = !preferImageOnly;
+                                continue;
+                            }
+
+                            const viewDataUrl = `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+                            const imgEl = await decodeImageElementFromDataUrl(viewDataUrl);
+                            setCamera3dTurntableView(angleDeg, imgEl);
+                            const entry = state.cameraStudio.turntableViews.get(angleDeg);
+                            if (entry) {
+                                entry.base64 = imgPart.inlineData.data;
+                                entry.mimeType = imgPart.inlineData.mimeType || 'image/png';
+                            }
+                            return;
+                        } catch {
+                            clearTimeout(timer);
+                        } finally {
+                            if (release) release();
+                        }
+                    }
+                }));
+
+                const totalViews = state.cameraStudio.turntableViews.size;
+                showToast(`Modelo 3D listo con ${totalViews} vistas reales. Arrastra libremente en el visor Blender.`, totalViews >= 3 ? 'success' : 'warning');
+            } catch (err) {
+                showToast(err?.message || 'Error al construir vistas 360°.', 'error');
+            } finally {
+                state.cameraStudio.building360 = false;
+                if (cam3dBuild360Btn) cam3dBuild360Btn.disabled = false;
+                if (cam3dBuild360Label) {
+                    cam3dBuild360Label.textContent = state.cameraStudio.turntableViews.size >= 4
+                        ? 'Re-generar 360° IA'
+                        : 'Modelo 360° IA (4 Vistas)';
+                }
+                syncCam3dModeBadge();
+            }
+        }
+
+        if (cam3dBuild360Btn) {
+            cam3dBuild360Btn.addEventListener('click', buildCamera360ViewsWithAI);
         }
 
         async function sendSourceToCameraStudio(sourceData, autoAnalyze = true) {
@@ -14021,6 +15207,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             state.cameraStudio.sourceAspectRatio = sourceData.aspectRatio || inferAspectRatioFromDims(sourceData.width, sourceData.height);
             state.cameraStudio.sourceResTag = sourceData.resTag || state.selectedResolution || '1K';
             state.cameraStudio.detectedCamera = null;
+            state.cameraStudio.framingProfile = sourceData.framingProfile || null;
+            state.cameraStudio.faceProfile = sourceData.faceProfile || null;
+            state.cameraStudio.faceAnchorPayload = null;
+            clearCamera3dTurntable();
 
             let previewUrl = sourceData.thumbUrl || '';
             const fullBlob = await loadCameraSourceBlob();
@@ -14046,12 +15236,19 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 cameraSourceLabelBadge.textContent = `${state.cameraStudio.sourceLabel} • ${state.cameraStudio.sourceAspectRatio}`;
                 cameraSourceLabelBadge.classList.remove('hidden');
             }
-            if (cameraApplyOutfitToSourceBtn) {
-                cameraApplyOutfitToSourceBtn.classList.toggle('hidden', !state.cameraStudio.sourceHistoryId);
+            const applyOutfitBtnEl = document.getElementById('cameraApplyOutfitToSourceBtn');
+            if (applyOutfitBtnEl) {
+                applyOutfitBtnEl.classList.toggle('hidden', !state.cameraStudio.sourceHistoryId);
             }
             if (cameraDetectedInfoBox) cameraDetectedInfoBox.classList.add('hidden');
             if (cameraResSelect && ['1K', '2K', '4K'].includes(state.cameraStudio.sourceResTag)) {
                 cameraResSelect.value = state.cameraStudio.sourceResTag;
+            }
+            if (cameraPoseFreezeBadge) {
+                cameraPoseFreezeBadge.textContent = 'Bloqueo Facial HD + Pose Congelada 3D';
+            }
+            if (cam3dBuild360Label) {
+                cam3dBuild360Label.textContent = 'Modelo 360° IA (4 Vistas)';
             }
             if (cameraAnalysisBadge) {
                 cameraAnalysisBadge.textContent = 'Origen cargado';
@@ -14059,6 +15256,14 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             }
 
             switchStudioTab('camera');
+
+            if (fullBlob) {
+                try {
+                    const dataUrl = await blobToDataUrl(fullBlob);
+                    const imgEl = await decodeImageElementFromDataUrl(dataUrl);
+                    setCamera3dTurntableView(0, imgEl);
+                } catch {}
+            }
 
             if (autoAnalyze) {
                 await analyzeCameraSourceImage();
@@ -14391,85 +15596,107 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             return ui;
         }
 
-        function buildCameraPerspectivePrompt(ctrl, locks, tier = 0, angleReminder = '') {
+        function buildCameraPerspectivePrompt(ctrl, locks, tier = 0, correctionReminder = '', extraCtx = {}) {
             const f = describeCameraFraming(ctrl.framing);
             const o = describeCameraOrbit(ctrl.orbit);
             const p = describeCameraPitch(ctrl.pitch);
             const r = describeCameraRoll(ctrl.roll);
             const l = describeCameraLens(ctrl.lens);
 
-            const gazeLine = ctrl.gaze === 'look_camera'
-                ? 'GAZE DIRECTION: Have the character look naturally toward the new camera lens position.'
-                : 'GAZE DIRECTION: Keep the character looking in the same direction within the 3D scene as in Image 1 while the camera moves around them.';
-
-            const strictLine = ctrl.strictness === 'flexible'
-                ? 'POSE FLEXIBILITY: Keep the character identity, outfit, and environment identical while naturally adapting stance and silhouette to fit the new camera angle.'
-                : 'STRICT SCENE LOCK: Preserve the exact character identity, outfit, pose/action, lighting, art style, and environment from Image 1, changing ONLY the virtual camera placement, angle, and framing.';
+            const faceAnchorIdx = extraCtx.faceAnchorImgIndex || 0;
+            const sideViewIdx = extraCtx.sideViewImgIndex || 0;
+            const poseAnchor = extraCtx.poseAnchor || '';
+            const cellIdentityLock = extraCtx.cellIdentityLock || '';
 
             const lockLines = [];
-            if (locks.identity) lockLines.push(`- CHARACTER IDENTITY LOCK: ${locks.identity}`);
-            if (locks.outfit) lockLines.push(`- OUTFIT LOCK: ${locks.outfit}`);
-            if (locks.pose) lockLines.push(`- POSE & ACTION LOCK: ${locks.pose}`);
-            if (locks.env) lockLines.push(`- ENVIRONMENT & ART STYLE LOCK: ${locks.env}`);
+            if (locks.identity) lockLines.push(`- BLOQUEO FACIAL E IDENTIDAD: ${locks.identity}`);
+            if (cellIdentityLock && (!locks.identity || !locks.identity.includes(cellIdentityLock))) {
+                lockLines.push(`- BLOQUEO FACIAL DEL MOTOR: ${cellIdentityLock}`);
+            }
+            if (locks.outfit) lockLines.push(`- BLOQUEO DE VESTIMENTA: ${locks.outfit}`);
+            if (locks.pose || poseAnchor) {
+                lockLines.push(`- BLOQUEO INMUTABLE DE POSE Y EXPRESIÓN: ${[locks.pose, poseAnchor].filter(Boolean).join(' | ')}`);
+            }
+            if (locks.env) lockLines.push(`- BLOQUEO DE ESCENARIO, LUZ Y ESTILO ARTÍSTICO: ${locks.env}`);
+
+            const faceAnchorDirective = faceAnchorIdx > 0
+                ? `- ANCLA DE NITIDEZ FACIAL (IMAGEN ${faceAnchorIdx}): La Imagen ${faceAnchorIdx} es un zoom HD del rostro original de la Imagen 1. Úsala exclusivamente para preservar idénticos ojos, iris, pupilas, pestañas, cejas, nariz, labios, expresión, tono de piel y peinado; jamás copies su zoom como encuadre final.`
+                : '';
+
+            const sideViewDirective = sideViewIdx > 0
+                ? `- VISTA DE REFERENCIA 360° CERCANA (IMAGEN ${sideViewIdx}): Úsala como guía estructural del ángulo lateral/trasero de este mismo personaje congelado.`
+                : '';
+
+            const freezePoseDirective =
+                'STRICT FREEZE-FRAME POSE LOCK (PROHIBIDO MODIFICAR POSE O ALTERARSE): Treat Image 1 as a completely paused 3D sculpture / frozen instant in time. ' +
+                'IT IS STRICTLY FORBIDDEN to alter, straighten, bend, raise, lower, or change the character\'s pose, spine curve, shoulder line, head tilt, gaze direction, facial expression, arm/elbow/hand/finger placement, leg stance, body proportions, outfit, or environment. ' +
+                'ONLY the virtual camera moves in 3D space around this frozen scene.';
 
             if (tier >= 3) {
                 return [
-                    `Virtual camera re-shoot (PG-13) of Image 1 from a new 3D camera viewpoint: ${f.en}; ${o.en}; ${p.en}; ${r.en}; ${l.en}.`,
-                    locks.identity ? `Keep character: ${locks.identity}.` : '',
-                    locks.outfit ? `Keep outfit: ${locks.outfit}.` : '',
-                    locks.env ? `Keep art style & environment: ${locks.env}.` : '',
-                    gazeLine,
+                    `Virtual camera re-shoot (PG-13) of the frozen 3D scene in Image 1 from a new camera viewpoint: ${f.en}; ${o.en}; ${p.en}; ${r.en}; ${l.en}.`,
+                    'Keep the character pose, limb positions, facial expression, face identity, hair, outfit, lighting, art style, and background 100% frozen and unchanged—move ONLY the camera.',
+                    locks.identity ? `Character identity: ${locks.identity}.` : '',
+                    locks.outfit ? `Outfit: ${locks.outfit}.` : '',
+                    locks.pose ? `Frozen pose: ${locks.pose}.` : '',
+                    locks.env ? `Scene & style: ${locks.env}.` : '',
                     ctrl.extraNotes ? `Extra note: ${ctrl.extraNotes}.` : ''
                 ].filter(Boolean).join(' ');
             }
 
             if (tier >= 1) {
                 return [
-                    '3D CINEMATOGRAPHY RE-FRAMING & CAMERA RELOCATION (PG-13):',
-                    'Re-render the exact same scene, character, outfit, and art style from Image 1 as photographed by a newly positioned virtual camera:',
+                    '3D CINEMATOGRAPHY RE-FRAMING & CAMERA RELOCATION (PG-13 — POSE & FACE STRICTLY LOCKED):',
+                    freezePoseDirective,
                     `- NEW FRAMING / SHOT SCALE: ${f.en}.`,
                     `- NEW HORIZONTAL CAMERA ORBIT: ${o.en}.`,
                     `- NEW VERTICAL CAMERA PITCH: ${p.en}.`,
                     `- HORIZON ROLL & LENS: ${r.en}; ${l.en}.`,
                     ...lockLines,
-                    gazeLine,
-                    strictLine,
-                    ctrl.extraNotes ? `- EXTRA ADJUSTMENT: ${ctrl.extraNotes}` : '',
-                    angleReminder
+                    faceAnchorDirective,
+                    sideViewDirective,
+                    ctrl.extraNotes ? `- EXTRA NOTE: ${ctrl.extraNotes}` : '',
+                    correctionReminder
                 ].filter(Boolean).join('\n');
             }
 
             return [
-                '3D VIRTUAL CAMERA RELOCATION & PERSPECTIVE CHANGE (PG-13 CINEMATOGRAPHY):',
-                'Imagine Image 1 is a frozen 3D scene. Do NOT copy the 2D framing or camera angle of Image 1 verbatim—physically move the virtual camera to these new 3D spherical coordinates and re-render the exact same subject and scene from this new perspective:',
+                '3D VIRTUAL CAMERA RELOCATION WITH STRICT FACE & POSE LOCK (PG-13 CINEMATOGRAPHY):',
+                freezePoseDirective,
+                'Do NOT copy the 2D framing or camera angle of Image 1 verbatim—physically move ONLY the virtual camera to these exact 3D coordinates around the frozen character and scene:',
                 `- TARGET FRAMING / DISTANCE: ${f.en}.`,
                 `- TARGET HORIZONTAL ORBIT (YAW): ${o.en}.`,
                 `- TARGET VERTICAL ANGLE (PITCH): ${p.en}.`,
                 `- TARGET HORIZON ROLL: ${r.en}.`,
                 `- TARGET OPTICAL LENS: ${l.en}.`,
                 '',
-                'LOCKED ELEMENTS FROM IMAGE 1 (MUST REMAIN IDENTICAL):',
+                'LOCKED ELEMENTS FROM IMAGE 1 (STRICTLY FORBIDDEN TO ALTER):',
                 ...lockLines,
-                `- ${gazeLine}`,
-                `- ${strictLine}`,
+                faceAnchorDirective,
+                sideViewDirective,
+                '- Keep facial details, eye shape, iris color, hair strands, fabric textures, lighting, shadows, and art style razor-sharp and faithful to Image 1.',
                 ctrl.extraNotes ? `- USER NOTE: ${ctrl.extraNotes}` : '',
-                angleReminder
+                correctionReminder
             ].filter(Boolean).join('\n');
         }
 
-        async function inspectCameraAngleMoved(baseTinyJpeg, outBase64, outMime, ctrl, signal) {
-            const significantChange = Math.abs(ctrl.orbit) >= 30 || Math.abs(ctrl.pitch) >= 20 || Math.abs(ctrl.roll) >= 15 || ctrl.framing <= 20 || ctrl.framing >= 80;
-            if (!significantChange) return false;
-
+        async function inspectCameraPoseAndAngleGuard(baseTinyJpeg, outBase64, outMime, ctrl, signal) {
             const outTiny = await makeTinyInspectionJpegBase64(outBase64, outMime, 384);
+            const significantMove = Math.abs(ctrl.orbit) >= 30 || Math.abs(ctrl.pitch) >= 20 || Math.abs(ctrl.roll) >= 15 || ctrl.framing <= 20 || ctrl.framing >= 80;
+
             const checkPrompt = [
-                'Compare Image A (original) and Image B (re-rendered from a new camera angle).',
-                'Did Image B lazily copy almost the EXACT same camera angle and framing as Image A instead of moving the camera?',
-                'Reply ONLY JSON: {"copiedUnchanged":false}'
+                'Compare Image A (original frozen reference) and Image B (re-rendered from a new virtual camera position).',
+                'Evaluate strictly:',
+                '1. "poseAltered": true if the character changed their actual 3D body pose, limb placement, arm/hand position, leg stance, head tilt, or facial expression compared to Image A (do NOT mark true merely because the camera orbited/tilted to view the same frozen pose from a different side/height).',
+                '2. "faceOrIdentityAltered": true if the character\'s facial features, hair, outfit, or art style clearly mutated into a different person or outfit.',
+                significantMove
+                    ? '3. "copiedUnchanged": true if Image B lazily kept almost the EXACT same camera angle and framing as Image A instead of moving the camera.'
+                    : '3. "copiedUnchanged": false.',
+                'Reply ONLY JSON: {"poseAltered":false,"faceOrIdentityAltered":false,"copiedUnchanged":false,"reason":""}'
             ].join('\n');
 
             try {
-                const res = await executeGeminiAuxiliaryRequest({
+                const res = await executeCameraAuxRequest({
                     contents: [{
                         role: 'user',
                         parts: [
@@ -14479,18 +15706,23 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         ]
                     }],
                     generationConfig: { responseModalities: ['TEXT'], temperature: 0.0 }
-                }, signal, 12000, null, cameraApiCoordinator);
-                if (!res.ok || !res.data) return false;
+                }, signal, 13000);
+                if (!res.ok || !res.data) return null;
                 const txt = (res.data?.candidates?.[0]?.content?.parts || [])
                     .filter(p => typeof p.text === 'string' && !p.thought)
                     .map(p => p.text).join(' ');
                 const m = txt.match(/\{[\s\S]*\}/);
                 if (m) {
                     const obj = JSON.parse(m[0]);
-                    return Boolean(obj.copiedUnchanged);
+                    return {
+                        poseAltered: Boolean(obj.poseAltered),
+                        faceOrIdentityAltered: Boolean(obj.faceOrIdentityAltered),
+                        copiedUnchanged: Boolean(obj.copiedUnchanged),
+                        reason: String(obj.reason || '').trim()
+                    };
                 }
             } catch {}
-            return false;
+            return null;
         }
 
         async function launchCameraPerspectiveJob() {
@@ -14515,6 +15747,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                 pose: (cameraLockPoseInput?.value || '').trim(),
                 env: (cameraLockEnvInput?.value || '').trim()
             };
+            const cellIdentityLock = (cellIdentityInput?.value || '').trim();
 
             const chosenAspectRatio = (cameraAspectSelect?.value && cameraAspectSelect.value !== 'auto')
                 ? cameraAspectSelect.value
@@ -14547,7 +15780,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const ui = createCameraResultCard(job);
             job.ui = ui;
 
-            showToast(`Render Cámara 3D #${seq} lanzado en paralelo.`, 'info');
+            showToast(`Render Cámara 3D #${seq} lanzado con bloqueo facial y pose fija.`, 'info');
 
             const startedAt = performance.now();
             const perAttemptTimeoutMs = chosenResolution === '4K' ? 95000 : 65000;
@@ -14557,17 +15790,21 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             let totalAttempts = 0;
             let policyHits = 0;
             let adaptiveTier = 0;
-            let angleAuditRetries = 0;
+            let guardRetries = 0;
+            let lastGuardWarning = '';
+            let forceSkipFaceAnchor = false;
+            let auxAuthRejected = false;
             let safetyMode = 'BLOCK_NONE';
             let allowSampling = true;
             let allowThinking = true;
             let preferImageOnly = false;
             let apiSizeOverride = null;
-            let currentTemp = 0.45;
+            let currentTemp = 0.42;
             let lastSeed = null;
             let lastReason = '';
             let stopSummary = '';
-            let statusLabel = 'Preparando imagen origen...';
+            let loadedSourceImg = null;
+            let statusLabel = 'Preparando imagen origen y bloqueo facial...';
 
             const updateLiveText = () => {
                 const sec = ((performance.now() - startedAt) / 1000).toFixed(1);
@@ -14584,6 +15821,67 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     }
                     const apiSource = await normalizeImageForInpaintApi(dataUrl.split(',')[1], blob.type || 'image/png', 1536, 0.92);
                     const baseTiny = await makeTinyInspectionJpegBase64(apiSource.data, apiSource.mimeType, 384);
+
+                    const profRes = await ensureCameraSourceFaceAndPoseProfiles(
+                        apiSource.data,
+                        apiSource.mimeType,
+                        dataUrl,
+                        job.controller.signal,
+                        (msg) => {
+                            statusLabel = msg;
+                            updateLiveText();
+                        },
+                        () => {
+                            auxAuthRejected = true;
+                        }
+                    );
+                    if (profRes?.authRejected) auxAuthRejected = true;
+                    if (!job.active) return;
+
+                    if (ctrl.faceLockMode === 'anchor_and_restore') {
+                        loadedSourceImg = await decodeImageElementFromDataUrl(dataUrl);
+                    }
+
+                    const faceProfile = state.cameraStudio.faceProfile || null;
+                    const framingProfile = state.cameraStudio.framingProfile || null;
+                    const faceAnchorPayload = state.cameraStudio.faceAnchorPayload || null;
+                    const detectedFraming = state.cameraStudio.detectedCamera?.framingScore;
+
+                    // Buscar si hay una vista 360° generada cercana al ángulo objetivo (distinta de 0°)
+                    let nearestSideView = null;
+                    let bestAngDiff = 999;
+                    state.cameraStudio.turntableViews.forEach((v) => {
+                        if (v.angleDeg !== 0 && v.base64) {
+                            const d = Math.abs(((ctrl.orbit - v.angleDeg + 180) % 360 + 360) % 360 - 180);
+                            if (d < 65 && d < bestAngDiff) {
+                                bestAngDiff = d;
+                                nearestSideView = v;
+                            }
+                        }
+                    });
+
+                    const canUsePixelFaceRestore = Boolean(
+                        ctrl.faceLockMode === 'anchor_and_restore' &&
+                        loadedSourceImg &&
+                        faceProfile?.faceVisible &&
+                        Math.abs(ctrl.orbit) <= 20 &&
+                        Math.abs(ctrl.pitch) <= 15 &&
+                        Math.abs(ctrl.roll) <= 10 &&
+                        (detectedFraming === undefined || Math.abs(ctrl.framing - Number(detectedFraming)) <= 12)
+                    );
+
+                    const canAttachFaceAnchorForOrbit = Boolean(
+                        ctrl.faceLockMode !== 'text_only' &&
+                        faceAnchorPayload &&
+                        faceProfile?.faceVisible &&
+                        Math.abs(ctrl.orbit) <= 115
+                    );
+
+                    if (auxAuthRejected) {
+                        safetyMode = 'BLOCK_ONLY_HIGH';
+                        allowSampling = false;
+                        forceSkipFaceAnchor = true;
+                    }
 
                     while (job.active && !cameraApiCoordinator.circuitBroken) {
                         let releaseSlot = null;
@@ -14607,15 +15905,29 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                             const seed = createIsolatedRandomSeed(lastSeed);
                             lastSeed = seed;
 
+                            const useFaceAnchorNow = Boolean(!forceSkipFaceAnchor && canAttachFaceAnchorForOrbit && adaptiveTier <= 1);
+                            const useSideViewNow = Boolean(nearestSideView && adaptiveTier <= 1);
+                            let nextImgIndex = 2;
+                            const faceAnchorImgIndex = useFaceAnchorNow ? nextImgIndex++ : 0;
+                            const sideViewImgIndex = useSideViewNow ? nextImgIndex++ : 0;
+
                             statusLabel = adaptiveTier > 0
                                 ? `Adapt N${adaptiveTier} • C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE})`
-                                : `Render 3D • C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE})`;
+                                : `${useFaceAnchorNow ? 'Ancla Facial HD + ' : ''}Render 3D • C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE})`;
                             updateLiveText();
 
-                            const angleReminder = angleAuditRetries > 0
-                                ? '\nIMPORTANT CORRECTION: In the previous attempt the camera stayed too close to the original angle. Actually move the virtual camera strongly to the requested orbit, pitch, and framing distance.'
-                                : '';
-                            const promptText = buildCameraPerspectivePrompt(ctrl, locks, adaptiveTier, angleReminder);
+                            const promptText = buildCameraPerspectivePrompt(
+                                ctrl,
+                                locks,
+                                adaptiveTier,
+                                lastGuardWarning,
+                                {
+                                    faceAnchorImgIndex,
+                                    sideViewImgIndex,
+                                    poseAnchor: framingProfile?.poseAnchor || '',
+                                    cellIdentityLock
+                                }
+                            );
 
                             const genConfig = {
                                 responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
@@ -14632,15 +15944,30 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 genConfig.temperature = currentTemp;
                             }
 
+                            const reqParts = [
+                                { text: promptText },
+                                { text: '[IMAGE 1 — FROZEN CHARACTER, POSE & SCENE TO RE-SHOOT FROM THE NEW CAMERA POSITION]:' },
+                                { inlineData: { mimeType: apiSource.mimeType, data: apiSource.data } }
+                            ];
+                            if (useFaceAnchorNow) {
+                                reqParts.push({
+                                    text: `[IMAGE ${faceAnchorImgIndex} — ZOOMED HD FACE LOCK ANCHOR FROM IMAGE 1 (KEEP EXACT EYES, BROWS, NOSE, LIPS, EXPRESSION & HAIR; NEVER USE THIS ZOOM AS THE SHOT FRAMING)]:`
+                                });
+                                reqParts.push({
+                                    inlineData: { mimeType: faceAnchorPayload.mimeType, data: faceAnchorPayload.data }
+                                });
+                            }
+                            if (useSideViewNow) {
+                                reqParts.push({
+                                    text: `[IMAGE ${sideViewImgIndex} — TURNTABLE 360° REFERENCE AT ${nearestSideView.angleDeg}°]:`
+                                });
+                                reqParts.push({
+                                    inlineData: { mimeType: nearestSideView.mimeType, data: nearestSideView.base64 }
+                                });
+                            }
+
                             const payload = {
-                                contents: [{
-                                    role: 'user',
-                                    parts: [
-                                        { text: promptText },
-                                        { text: '[IMAGE 1 — REFERENCE SCENE & CHARACTER TO RE-SHOOT FROM THE NEW CAMERA POSITION]:' },
-                                        { inlineData: { mimeType: apiSource.mimeType, data: apiSource.data } }
-                                    ]
-                                }],
+                                contents: [{ role: 'user', parts: reqParts }],
                                 generationConfig: genConfig
                             };
                             const safety = buildUniformSafetySettings(safetyMode);
@@ -14694,29 +16021,68 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                 if (imgPart && job.active) {
                                     cameraApiCoordinator.consecutiveRateLimits = Math.max(0, cameraApiCoordinator.consecutiveRateLimits - 1);
 
-                                    if (adaptiveTier === 0 && angleAuditRetries === 0 && totalAttempts === 1) {
-                                        statusLabel = 'Verificando cambio real de perspectiva...';
+                                    if (!auxAuthRejected && adaptiveTier === 0 && guardRetries < 2) {
+                                        statusLabel = 'Auditando pose congelada, rostro y ángulo...';
                                         updateLiveText();
-                                        const unchanged = await inspectCameraAngleMoved(baseTiny, imgPart.inlineData.data, imgPart.inlineData.mimeType, ctrl, job.controller.signal);
+                                        const guard = await inspectCameraPoseAndAngleGuard(
+                                            baseTiny,
+                                            imgPart.inlineData.data,
+                                            imgPart.inlineData.mimeType,
+                                            ctrl,
+                                            job.controller.signal
+                                        );
                                         if (!job.active) break;
-                                        if (unchanged) {
-                                            angleAuditRetries++;
-                                            currentTemp = 0.62;
-                                            pendingDelayMs = 1500;
-                                            statusLabel = 'Cámara casi igual • Reforzando órbita 3D';
+
+                                        if (guard && (guard.poseAltered || guard.faceOrIdentityAltered || guard.copiedUnchanged)) {
+                                            guardRetries++;
+                                            const warnBits = [];
+                                            if (guard.poseAltered) {
+                                                warnBits.push('CRITICAL POSE LOCK VIOLATION: You altered the character\'s pose, limbs, or expression. Keep the EXACT frozen pose of Image 1.');
+                                            }
+                                            if (guard.faceOrIdentityAltered) {
+                                                warnBits.push('CRITICAL IDENTITY LOCK VIOLATION: Keep the exact face, hair, and outfit of Image 1 and Image 2.');
+                                            }
+                                            if (guard.copiedUnchanged) {
+                                                warnBits.push('CRITICAL CAMERA CORRECTION: Actually move the virtual camera to the requested orbit, pitch, and framing distance instead of copying Image 1.');
+                                                currentTemp = 0.56;
+                                            }
+                                            lastGuardWarning = warnBits.join(' ');
+                                            lastReason = guard.poseAltered
+                                                ? 'Pose alterada (reintentando bloqueada)'
+                                                : (guard.faceOrIdentityAltered ? 'Rostro/ropa alterado (reintentando)' : 'Cámara casi igual (reforzando 3D)');
+                                            ui.lastReason.textContent = lastReason;
+                                            ui.lastReason.classList.remove('hidden');
+                                            pendingDelayMs = 1800;
+                                            statusLabel = lastReason;
                                             updateLiveText();
                                             continue;
                                         }
                                     }
 
-                                    statusLabel = `Codificando PNG ${chosenResolution}...`;
+                                    statusLabel = canUsePixelFaceRestore
+                                        ? `Restaurando rostro HD y PNG ${chosenResolution}...`
+                                        : `Codificando PNG ${chosenResolution}...`;
                                     updateLiveText();
+
+                                    const postProcessFn = canUsePixelFaceRestore
+                                        ? async (genCanvas, finalW, finalH) => {
+                                            return await restoreOriginalFaceAndDetailsOnCanvas({
+                                                baseImg: loadedSourceImg,
+                                                genCanvas,
+                                                finalW,
+                                                finalH,
+                                                faceProfile,
+                                                mode: 'face_only'
+                                            });
+                                        }
+                                        : null;
+
                                     const normalized = await normalizeToTruePngBlobUrl(
                                         imgPart.inlineData.data,
                                         imgPart.inlineData.mimeType,
                                         chosenResolution,
                                         chosenAspectRatio,
-                                        null,
+                                        postProcessFn,
                                         'camera'
                                     );
                                     if (!job.active) {
@@ -14726,6 +16092,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                                     clearInterval(job.timerId);
                                     job.timerId = null;
+
+                                    const restoreInfo = normalized.postProcessResult || null;
+                                    const restoreTag = restoreInfo?.applied
+                                        ? ` • Rostro HD ${Math.round((restoreInfo.ncc || 0) * 100)}%`
+                                        : (useFaceAnchorNow ? ' • Ancla Facial HD' : '');
 
                                     const elapsedMs = Math.max(0, performance.now() - startedAt);
                                     const elapsedText = formatElapsedDuration(elapsedMs);
@@ -14745,10 +16116,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                     ui.zoomBtn.classList.remove('hidden');
                                     ui.downloadBtn.classList.remove('hidden');
                                     ui.bottomActions.classList.remove('hidden');
-                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}`;
+                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${restoreTag}`;
                                     ui.metricsBadge.classList.remove('hidden');
 
-                                    showToast(`¡Perspectiva 3D #${seq} lista (${elapsedText})!`, 'success');
+                                    showToast(`¡Perspectiva 3D #${seq} lista (${elapsedText}${restoreTag})!`, 'success');
                                     break;
                                 }
 
@@ -14767,14 +16138,16 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                                     if (adaptiveTier === 0) {
                                         adaptiveTier = 1;
-                                        currentTemp = 0.58;
+                                        currentTemp = 0.55;
                                         safetyMode = 'BLOCK_ONLY_HIGH';
                                     } else if (adaptiveTier === 1) {
                                         adaptiveTier = 2;
+                                        forceSkipFaceAnchor = true;
                                         allowSampling = false;
                                         safetyMode = 'OMIT';
                                     } else if (adaptiveTier === 2) {
                                         adaptiveTier = 3;
+                                        forceSkipFaceAnchor = true;
                                         allowSampling = false;
                                         allowThinking = false;
                                         preferImageOnly = true;
@@ -14820,6 +16193,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                         statusLabel = 'Pausa 429';
                                     } else {
                                         if (st === 401 || st === 403) {
+                                            forceSkipFaceAnchor = true;
                                             allowSampling = false;
                                             allowThinking = false;
                                             safetyMode = 'OMIT';
@@ -14845,6 +16219,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         showToast(stopSummary, 'error');
                     }
                 } finally {
+                    if (loadedSourceImg) {
+                        loadedSourceImg.src = '';
+                        loadedSourceImg = null;
+                    }
                     job.active = false;
                     if (job.timerId) {
                         clearInterval(job.timerId);
