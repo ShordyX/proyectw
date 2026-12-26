@@ -9919,11 +9919,11 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                 if (framingProfile.backVisible || !framingProfile.chestVisible) {
                     rules.push(
-                        'OCLUSIÓN TRASERA/LATERAL: El frente de la prenda no apunta directamente a cámara; en espalda o costados dibuja la parte trasera continua y limpia del mismo tejido y color, sin estampar textos ni logotipos frontales sobre la espalda.'
+                        'OCLUSIÓN TRASERA/LATERAL ESTRICTA (PROHIBIDO TORCER EL TORSO): La Imagen 1 muestra principalmente la espalda o el costado del torso; el pecho apunta hacia abajo/lejos de la cámara. Prohibido girar la caja torácica o el hombro para mostrar escotes frontales en V, botones, hebillas o corbatas delanteras sobre la espalda o el costado. Dibuja EXCLUSIVAMENTE la parte trasera/lateral realista de la prenda superior (espalda, sisa, cuello trasero y tirantes) respetando el hombro y brazo exactos de la Imagen 1.'
                     );
                 } else {
                     rules.push(
-                        'PERSPECTIVA FRONTAL DE PRENDAS: Adapta estampados, botones, cuellos, cremalleras y pliegues a la curvatura y perspectiva natural del torso en la Imagen 1.'
+                        'PERSPECTIVA FRONTAL DE PRENDAS: Adapta estampados, botones, cuellos, cremalleras y pliegues a la curvatura y perspectiva natural del torso en la Imagen 1 sin torcer hombros ni costillas.'
                     );
                 }
 
@@ -10360,19 +10360,20 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const expectedCropped = Boolean(framingProfile && framingProfile.isFullBody === false);
 
             const auditPrompt = [
-                'Compara cuidadosamente la IMAGEN A (original sin deformaciones) contra la IMAGEN B (vestida con nueva ropa).',
-                'Cuenta extremidades y verifica fidelidad estricta al sujeto y su pose:',
-                '1. "anatomyOrLimbDeformed": true si en la IMAGEN B hay MÁS de 2 piernas, MÁS de 2 pies/zapatos, MÁS de 2 brazos, extremidades fusionadas/dobladas de forma imposible, articulaciones rotas, o zapatos/tacones sueltos tirados en el suelo que no están puestos en los pies.',
-                '2. "poseAltered": true si el personaje cambió su pose respecto a la IMAGEN A (por ejemplo: levantó o dobló una pierna/pie en el aire que estaba apoyada, movió los brazos/manos de lugar, cambió el ángulo del torso/caderas, giró de frente a espalda o cambió la inclinación de cabeza).',
-                '3. "framingChangedToFullBody": true SOLO si la IMAGEN A es un plano recortado sin pies y la IMAGEN B alejó la cámara para mostrar cuerpo entero o pies.',
-                '4. "faceOrHairCorrupted": true si en la IMAGEN B cambió la identidad del sujeto, se alteró el rostro/cabello o se volvió una cabeza de maniquí.',
-                '5. "skirtElongated": true si en la IMAGEN B el personaje lleva una falda o vestido largo, midi, hasta las rodillas, pantorrillas o tobillos en lugar de una minifalda / falda muy corta (marca false si lleva pantalón, jeans, short o minifalda corta por encima de la mitad del muslo).',
-                '6. "bodyOrStyleContaminated": true SOLO si se reemplazó el escenario de la IMAGEN A por fondo gris/blanco de catálogo, cambió la complexión del sujeto o cambió el estilo artístico (ej. 3D a 2D). PROHIBIDO marcar true por el volumen natural de mangas, chaquetas, suéteres, minifaldas o pantalones de ropa casual.',
+                'Compara con lupa anatómica la IMAGEN A (render base limpio) contra la IMAGEN B (vestida con nueva ropa).',
+                'Rechaza cualquier deformación anatómica, articular o de perspectiva:',
+                '1. "anatomyOrLimbDeformed": true si en la IMAGEN B hay MÁS de 2 piernas/brazos/pies, extremidades cortadas o muñones (ej. brazo/codo desconectado del hombro o truncado), rodillas/gemelos/tobillos pellizcados o doblados de forma antinatural, unión imposible entre cuello/hombro/torso, manchas extrañas de piel duplicada, o zapatos sueltos tirados en el suelo.',
+                '2. "poseAltered": true si el personaje cambió su pose o torció su torso/hombros respecto a la IMAGEN A (ej. torció la espalda hacia adelante para mostrar el escote/pecho de una camisa cuando la IMAGEN A estaba de espalda/costado, levantó una pierna, movió brazos/manos o cambió inclinación de cabeza).',
+                '3. "perspectiveOrScaleAltered": true si en la IMAGEN B se deformó la perspectiva o las proporciones corporales respecto a la IMAGEN A (ej. encogió/aplastó caderas o muslos, comprimió o torció las pantorrillas/botas, movió al personaje de lugar o cortó pies que sí se veían completos en la IMAGEN A).',
+                '4. "framingChangedToFullBody": true SOLO si la IMAGEN A es un plano recortado sin pies y la IMAGEN B alejó la cámara para mostrar cuerpo entero o pies.',
+                '5. "faceOrHairCorrupted": true si en la IMAGEN B cambió la identidad del sujeto, se alteró el rostro/cabello o se volvió una cabeza de maniquí.',
+                '6. "skirtElongated": true si en la IMAGEN B el personaje lleva una falda o vestido largo, midi, hasta las rodillas, pantorrillas o tobillos en lugar de una minifalda / falda muy corta (marca false si lleva pantalón, jeans, short o minifalda corta por encima de la mitad del muslo).',
+                '7. "bodyOrStyleContaminated": true SOLO si se reemplazó el escenario de la IMAGEN A por fondo gris/blanco de catálogo o cambió el estilo artístico (ej. 3D a 2D). PROHIBIDO marcar true por el volumen natural de mangas, chaquetas, suéteres, minifaldas o pantalones.',
                 expectedCropped
                     ? 'NOTA: La IMAGEN A es recortada; verifica framingChangedToFullBody.'
                     : 'NOTA: La IMAGEN A muestra cuerpo completo.',
                 'Responde SOLO un JSON válido sin texto extra ni markdown:',
-                '{"anatomyOrLimbDeformed":false,"poseAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":"descripción breve exacta del fallo o vacío"}'
+                '{"anatomyOrLimbDeformed":false,"poseAltered":false,"perspectiveOrScaleAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":"descripción breve exacta del fallo o vacío"}'
             ].join('\n');
 
             let responseMode = 'TEXT_ONLY';
@@ -10426,6 +10427,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                         return {
                             anatomyOrLimbDeformed: Boolean(parsed.anatomyOrLimbDeformed),
                             poseAltered: Boolean(parsed.poseAltered || parsed.poseFlipped),
+                            perspectiveOrScaleAltered: Boolean(parsed.perspectiveOrScaleAltered),
                             framingChangedToFullBody: Boolean(parsed.framingChangedToFullBody),
                             faceOrHairCorrupted: Boolean(parsed.faceOrHairCorrupted),
                             skirtElongated: Boolean(parsed.skirtElongated),
@@ -11295,10 +11297,10 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                     const rawChange = new Uint8Array(pxCount);
                     let changedPixels = 0;
 
-                    const LOW_DIFF = 10;
-                    const HIGH_DIFF = 24;
-                    const LOW_GRAD = 8;
-                    const HIGH_GRAD = 20;
+                    const LOW_DIFF = 5;
+                    const HIGH_DIFF = 13;
+                    const LOW_GRAD = 4;
+                    const HIGH_GRAD = 11;
 
                     for (let i = 0, p = 0; i < pxCount; i++, p += 4) {
                         const dr = Math.abs(baseProxyRgba[p] - genProxyRgba[p]);
@@ -11326,7 +11328,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
 
                     const changedFraction = changedPixels / pxCount;
                     if (changedFraction < 0.72 && changedFraction < 0.88) {
-                        const haloRadius = Math.max(5, Math.round(Math.min(proxyW, proxyH) * 0.014));
+                        const haloRadius = Math.max(10, Math.round(Math.min(proxyW, proxyH) * 0.026));
                         const dilated = dilateMask2D(rawChange, proxyW, proxyH, haloRadius);
                         const blurred = boxBlurMask2D(boxBlurMask2D(dilated, proxyW, proxyH, 3), proxyW, proxyH, 3);
 
@@ -11686,12 +11688,13 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             const cutDesc = framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1';
 
             const universalLocks = [
-                'BLOQUEO ESTRICTO DE SUJETO, POSE CONGELADA Y ANATOMÍA EXACTA:',
-                `- SUJETO Y POSE INMUTABLES: Trata al personaje de la Imagen 1 como una escultura 3D congelada. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, complexión, posición de brazos/manos, ángulo de torso/caderas y ubicación exacta de sus piernas, rodillas, tobillos y pies. Está estrictamente prohibido mover, doblar, levantar o girar cualquier extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
+                'BLOQUEO ESTRICTO DE SUJETO, PERSPECTIVA, CONTINUIDAD ANATÓMICA Y POSE CONGELADA:',
+                `- SUJETO, PERSPECTIVA Y PROPORCIONES INMUTABLES: Trata al personaje de la Imagen 1 como un modelo 3D congelado en su cámara exacta. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, volumen de caderas/muslos/pantorrillas, longitud exacta de piernas/brazos, perspectiva 3D, encuadre completo y posición de cada extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
+                '- CONTINUIDAD ARTICULAR Y CERO TORSIÓN DE TORSO: Cada hombro, codo, muñeca, cadera, rodilla y tobillo debe conservar exactamente su conexión anatómica natural sin pellizcar rodillas ni truncar brazos. Prohibido torcer las costillas o el hombro para exhibir el frente de una blusa o chaleco cuando la Imagen 1 está de espalda o costado; dibuja únicamente la vista trasera/lateral correspondiente de la prenda.',
                 '- CONTEO ANATÓMICO ESTRICTO (CERO EXTREMIDADES EXTRA NI ZAPATOS SUELTOS): El personaje debe tener estrictamente DOS brazos y DOS piernas correspondientes exclusivamente a las 2 piernas existentes de la Imagen 1. Prohibido dibujar una tercera pierna, pies adicionales o zapatos/tacones sueltos tirados en el suelo.',
-                '- REEMPLAZO LIMPIO DE CALZADO Y ROPA: Si cambias el calzado, coloca los nuevos zapatos/tenis/botas directamente SOBRE los dos pies existentes de la Imagen 1 en su mismo ángulo y borra por completo cualquier rastro del calzado anterior del suelo o cuerpo.',
+                '- REEMPLAZO LIMPIO DE CALZADO SIN COMPRIMIR NI CORTAR PIERNAS: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies y pantorrillas existentes de la Imagen 1 respetando su longitud, grosor y ubicación exacta dentro del lienzo (sin desplazar ni cortar los pies fuera del borde), y borra por completo cualquier rastro del calzado anterior.',
                 '- LARGO OBLIGATORIO DE FALDA (SIEMPRE MINIFALDA / FALDA MUY CORTA): Siempre que el atuendo o vestido incluya falda (o vuelo inferior), dibújala ESTRICTAMENTE como una minifalda o falda muy corta con dobladillo alto por encima de la mitad del muslo (estilo moda moderna/anime). Nunca alargues la falda hasta las rodillas, pantorrillas o tobillos, y nunca dibujes faldas largas, midi ni túnicas cerradas.',
-                '- ADAPTABILIDAD NATURAL DE PRENDAS: Envuelve la nueva ropa (mangas, cuellos, chaquetas, camisas, minifaldas, pantalones o tenis) con caída física realista y pliegues naturales sobre la pose congelada de la Imagen 1.',
+                '- ADAPTABILIDAD NATURAL DE PRENDAS: Envuelve la nueva ropa (mangas, cuellos, chaquetas, camisas, minifaldas, pantalones o botas) con caída física realista y pliegues naturales sobre la anatomía y perspectiva intactas de la Imagen 1.',
                 '- Protege con máxima nitidez los rasgos faciales, cabello, manos y el estilo artístico original de la Imagen 1.'
             ];
 
@@ -11938,7 +11941,7 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
             let safetyThresholdMode = 'BLOCK_NONE';
             let allowSamplingTuning = true;
             let preferImageOnly = false;
-            let currentTemp = styleLockEnabled ? 0.35 : 0.45;
+            let currentTemp = styleLockEnabled ? 0.24 : 0.34;
             let lastSeed = null;
             let lastErrDetail = '';
             let stopReasonSummary = '';
@@ -12346,14 +12349,18 @@ Crea una composición fotorrealista de alta definición, iluminación de estudio
                                         if (!job.active) break;
 
                                         if (audit) {
-                                            if (anatomyDeformCount < 3 && audit.anatomyOrLimbDeformed) {
-                                                const anatErr = new Error(audit.reason || 'Deformación anatómica (extremidad extra o calzado suelto en el suelo)');
+                                            if (anatomyDeformCount < 3 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) {
+                                                const anatErr = new Error(
+                                                    audit.reason || (audit.perspectiveOrScaleAltered
+                                                        ? 'Deformó la perspectiva, grosor de piernas/caderas o recortó los pies del render base'
+                                                        : 'Deformación anatómica en articulaciones, brazo/hombro, rodillas o extremidad extra')
+                                                );
                                                 anatErr.code = 'ANATOMY_DEFORMED_MISMATCH';
                                                 anatErr.reasonDetail = anatErr.message;
                                                 throw anatErr;
                                             }
                                             if (poseMismatchCount < 2 && audit.poseAltered) {
-                                                const poseErr = new Error(audit.reason || 'Alteró la pose o movió piernas/brazos respecto al sujeto base');
+                                                const poseErr = new Error(audit.reason || 'Alteró la pose o torció el torso/extremidades respecto al sujeto base');
                                                 poseErr.code = 'POSE_FLIPPED_MISMATCH';
                                                 poseErr.reasonDetail = poseErr.message;
                                                 throw poseErr;
