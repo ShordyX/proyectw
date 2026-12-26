@@ -300,7 +300,7 @@
       directorScript: {
         concept: '',
         sceneCount: 6,
-        aspectRatio: '9:16',
+        aspectRatio: 'dynamic',
         cameraMode: 'mixed',
         outputMode: 'render_clean',
         applyMode: 'replace',
@@ -610,8 +610,9 @@
               </select>
             </div>
             <div class="space-y-1">
-              <label class="text-[11px] font-semibold text-slate-400">Formato Global</label>
+              <label class="text-[11px] font-semibold text-slate-400">Relación de Aspecto</label>
               <select onchange="state.directorScript.aspectRatio = this.value" class="w-full bg-obsidian border border-graphite rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="dynamic" ${ds.aspectRatio === 'dynamic' ? 'selected' : ''}>🤖 Dinámico Inteligente (Por Acción)</option>
                 ${aspectRatios.map(ar => `<option value="${ar.id}" ${ds.aspectRatio === ar.id ? 'selected' : ''}>${ar.label}</option>`).join('')}
               </select>
             </div>
@@ -679,7 +680,8 @@
                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-obsidian border border-graphite hover:border-amber-500/60 text-[11px] text-slate-200 transition cursor-pointer">
                     <span class="font-bold text-amber-300">${escapeHtml(item.title)}</span>
                     ${item.beatRole ? `<span class="text-slate-400">· ${escapeHtml(item.beatRole)}</span>` : ''}
-                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${item.mode === 'multi' ? 'bg-cyan-950/80 text-cyan-300' : 'bg-indigo-950/80 text-indigo-300'}">${item.mode === 'multi' ? 'OTS 2+' : 'Solo'}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${item.mode === 'multi' ? 'bg-cyan-950/80 text-cyan-300' : 'bg-indigo-950/80 text-indigo-300'}">${escapeHtml(item.archetypeLabel || (item.mode === 'multi' ? '2+' : 'Solo'))}</span>
+                    ${item.aspectRatio ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-950/70 text-emerald-300">${escapeHtml(item.aspectRatio)}</span>` : ''}
                     <span class="text-[10px]">${item.passed ? '🔒' : '⚠'}</span>
                   </button>
                 `).join('')}
@@ -758,9 +760,17 @@ Devuelve EXCLUSIVAMENTE un objeto JSON válido (sin markdown, sin comentarios ex
 REGLAS INQUEBRANTABLES PARA DIRIGIR EL CAPÍTULO:
 1. JERARQUÍA SUPREMA (DESIGN SHEET > TEXTO): Copia fielmente peinados, colores, prendas, accesorios, asimetrías y vistas traseras de los Design Sheets adjuntos. Nunca inventes ropa ni colores distintos.
 2. RITMO Y ARCO DE CAPÍTULO NATURAL: Distribuye las ${targetCount} escenas en un arco narrativo real (Apertura → Desarrollo → Escalada → Giro → Clímax → Cierre/Hook). Alterna escenas solas (1 personaje) con escenas de interacción (2+ personajes) cuando la historia lo pida de forma natural — NO metas a todos los personajes en todas las escenas si no corresponde.
-3. LEY DE LOS 180° Y REGLA CONDICIONAL POR NÚMERO DE PERSONAJES:
-   - Escena con 1 solo personaje (characterNames con 1 elemento): MODO ESCENA SOLA. PROHIBIDO Over-the-Shoulder y PROHIBIDA la mirada de póster, vacía o a cámara. Dirige la mirada hacia un punto concreto fuera de campo o hacia su acción en cuadro. El campo "renderPrompt" DEBE tener exactamente 3 párrafos cortos.
-   - Escena con 2+ personajes (characterNames con 2+ elementos): MODO DUELO/INTERACCIÓN. PROHIBIDA la simetría plana izquierda/derecha y PROHIBIDA la mirada a cámara/póster. Usa SIEMPRE Over-the-Shoulder (OTS) con eje de mirada conectado (uno en primer plano estrictamente de espaldas mostrando nuca/cabello/hombro según la vista trasera de su Design Sheet; el otro de frente mirando hacia esa nuca cruzando la pantalla). En escenas consecutivas de 2+ personajes, alterna plano y contra-plano (A espalda → B frente / B espalda → A frente) respetando la ley de los 180°. El campo "renderPrompt" DEBE tener exactamente 4 párrafos cortos.
+3. VARIEDAD CINEMATOGRÁFICA OBLIGATORIA (PROHIBIDO REPETIR ENCUADRES) Y REGLA CONDICIONAL:
+   - Escena con 1 solo personaje (characterNames con 1 elemento): usa compositionArchetype "solo_dynamic". PROHIBIDO Over-the-Shoulder y PROHIBIDA la mirada de póster, vacía o a cámara. Dirige la mirada hacia un punto concreto fuera de campo o hacia su acción en cuadro. "renderPrompt" en exactamente 3 párrafos cortos.
+   - Escena con 2+ personajes (characterNames con 2+ elementos): PROHIBIDA la simetría plana izquierda/derecha y PROHIBIDA la mirada a cámara/póster. ROTA CREATIVAMENTE entre estos 7 arquetipos (NUNCA repitas el mismo arquetipo ni el mismo cameraIndex en 2 escenas seguidas!):
+     * "ots_a_to_b": OTS clásico (A de espaldas → B de frente mirando a la nuca de A).
+     * "ots_b_to_a": Contra-plano OTS invertido (B de espaldas → A de frente mirando a la nuca de B).
+     * "profile_clash": Duelo de perfiles muy cerca con miradas cruzadas horizontalmente.
+     * "diagonal_depth": Diagonal de profundidad conectada (uno cerca/grande mirando atrás al otro; el otro lejos/pequeño devolviendo la mirada — NUNCA a cámara).
+     * "low_angle_power": Contrapicado dramático desde abajo resaltando poder/intimidación.
+     * "high_angle_vuln": Picado elevado resaltando vulnerabilidad/presión.
+     * "detail_insert": Plano detalle / inserto extremo (ojos, pupilas, manos crispadas, choque de magia/partículas; "renderPrompt" en 3 párrafos).
+   - Además, elige el "aspectRatio" ideal para CADA acción (si es dinámico): "21:9" para duelos de perfiles y franjas de ojos, "16:9" para OTS amplios y choques de energía horizontal, "9:16" para contrapicados verticales o magia ascendente, "3:4" para retratos emocionales de pecho/hombros, "1:1" para insertos de manos/orbes/reacciones cerradas, "4:3" para interacciones medias balanceadas. EVITA dejar aire blanco vacío innecesario arriba de las cabezas.
 4. CERO PALABRAS EMOCIONALES ABSTRACTAS: En "poses", "facial", "body", "feeling" y "renderPrompt" quedan PROHIBIDAS las palabras vacías "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" y "enojo" (solo se permite "tensión dental" o "tensión muscular"). Traduce toda emoción en al menos 3 rasgos anatómicos visibles.
 5. CERO BRAZOS CAÍDOS / POSES NEUTRAS: Especifica siempre qué hacen exactamente brazos, manos, hombros y peso del cuerpo. Prohibida cámara frontal recta a la altura de la cintura.
 6. FONDO BLANCO PLANO PURO (#FFFFFF) + EXCEPCIÓN DE MAGIA/VFX: En el primer párrafo de cada "renderPrompt" escribe explícitamente fondo blanco plano puro (#FFFFFF), sin degradados de fondo, sin sombras grises en la base ni viñeteado, y regla de fotograma único sin texto, globos ni onomatopeyas. Si la sinopsis menciona magia, hechizos, partículas, destellos, runas, aura, llamas o rayos, INCLÚYELOS explícitamente en "action", "poses" y "renderPrompt" como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes oscuros o definidos (estrellas de 4 puntas, orbes saturados con halo definido, rombos/esquirlas) para que sean 100% VISIBLES sobre el fondo blanco puro #FFFFFF.`;
@@ -775,22 +785,24 @@ ${refBundle.refMapText ? `MAPA DE DESIGN SHEETS ADJUNTOS:\n${refBundle.refMapTex
 CATÁLOGO DE PLANOS:
 ${camCatalogInstruction}
 
-FORMATO DE SALIDA GLOBAL: ${ds.aspectRatio}
+FORMATO DE SALIDA: ${ds.aspectRatio === 'dynamic' ? 'DINÁMICO POR ESCENA (elige en cada escena el mejor aspectRatio entre: 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 según la acción, pose y encuadre; no repitas el mismo ratio más de 2 escenas seguidas)' : `FIJO GLOBAL ${ds.aspectRatio}`}
 MODO DE SALIDA: ${ds.outputMode === 'render_clean' ? 'Prompts de Render limpios sin texto/globos' : 'Cómic/Webtoon con diálogos cortos y Render Prompt paralelo'}
 
 Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
 {
   "chapterTitle": "Título corto del capítulo",
-  "axisNotes": "Resumen breve del eje espacial de 180° (quién inicia izquierda/derecha en los OTS) y progresión actoral del capítulo",
+  "axisNotes": "Resumen breve del eje espacial de 180°, rotación visual de arquetipos y progresión actoral del capítulo",
   "scenes": [
     {
       "beatRole": "Apertura | Desarrollo | Escalada | Giro | Clímax | Cierre",
       "chapterTransition": "Qué enlaza naturalmente con la escena anterior",
+      "compositionArchetype": "solo_dynamic | ots_a_to_b | ots_b_to_a | profile_clash | diagonal_depth | low_angle_power | high_angle_vuln | detail_insert",
+      "aspectRatio": "16:9",
       "characterNames": ["Nombre exacto del personaje que SÍ aparece en esta escena"],
       "cameraCategory": "cinema",
       "cameraIndex": 0,
-      "action": "Acción física concreta de esta escena en español",
-      "poses": "Ubicación espacial, postura activa de brazos/manos/peso (y OTS si hay 2+)",
+      "action": "Acción física concreta y distinta de la escena anterior en español",
+      "poses": "Ubicación espacial y postura activa de brazos/manos/peso fiel al compositionArchetype",
       "depth": "Profundidad de campo y foco dramático principal",
       "facial": "Mínimo 3 rasgos anatómicos visibles y dirección exacta de mirada",
       "body": "Peso corporal, hombros, torso e inclinación",
@@ -798,7 +810,7 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
       "sfx": "",
       "dialogs": [{"speaker": "Nombre", "text": "Diálogo corto opcional o vacío si es render limpio"}],
       "thoughts": [],
-      "renderPrompt": "Prompt final en español natural limpio (3 párrafos si es 1 personaje; 4 párrafos si son 2+ personajes con OTS). Párrafo 1: estilo + fondo blanco plano puro (#FFFFFF) sin degradados, sin sombras grises en la base ni viñeteado + formato ${ds.aspectRatio} + sin texto. Párrafo 2: encuadre, ángulo narrativo, eje de mirada y foco dramático. Párrafo 3 (y 4 si hay 2+): descripción anatómica exacta fiel a los Design Sheets."
+      "renderPrompt": "Prompt final en español natural limpio (3 párrafos si es 1 personaje o detail_insert; 4 párrafos si son 2+ personajes). Párrafo 1: estilo + fondo blanco plano puro (#FFFFFF) sin degradados de fondo, sin sombras grises en la base ni viñeteado + relación de aspecto elegida para ESTA escena + sin texto. Párrafo 2: encuadre EXACTO de compositionArchetype (sin repetir la escena previa), ángulo narrativo, eje de mirada conectado y foco dramático. Párrafo 3 (y 4 si hay 2+): descripción anatómica exacta fiel a los Design Sheets."
     }
   ]
 }`;
@@ -843,10 +855,32 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
         }
 
         const createdScenes = [];
+        const usedRatios = [];
+        let prevArchetype = '';
+        let prevCamKey = '';
+        let rotationCursor = 0;
+
         parsedScenes.slice(0, MAX_SCENES - state.scenes.length).forEach((item, idx) => {
           const sceneCharIds = mapCharacterNamesToIds(item.characterNames, availableChars);
           const sceneChars = state.characters.filter(c => sceneCharIds.includes(c.id));
           const isMulti = sceneChars.length >= 2;
+
+          let archetypeId = isMulti
+            ? (COMPOSITION_ARCHETYPES[item.compositionArchetype]?.mode === 'multi' ? item.compositionArchetype : MULTI_ARCHETYPE_ROTATION[rotationCursor % MULTI_ARCHETYPE_ROTATION.length])
+            : 'solo_dynamic';
+
+          // Guardia anti-repetición: nunca 2 escenas seguidas con el mismo arquetipo de 2+ personajes
+          if (isMulti && archetypeId === prevArchetype) {
+            const nextArch = MULTI_ARCHETYPE_ROTATION.find(a => a !== prevArchetype && a !== archetypeId) || MULTI_ARCHETYPE_ROTATION[(rotationCursor + 1) % MULTI_ARCHETYPE_ROTATION.length];
+            archetypeId = nextArch;
+          }
+          if (isMulti) rotationCursor += 1;
+          prevArchetype = archetypeId;
+
+          const sceneAspectRatio = ds.aspectRatio === 'dynamic'
+            ? enforceDynamicAspectRatio(item.aspectRatio, archetypeId, usedRatios)
+            : (ds.aspectRatio || '16:9');
+          usedRatios.push(sceneAspectRatio);
 
           let camCat = ds.cameraMode === 'yuri'
             ? 'yuri'
@@ -854,7 +888,12 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
               ? 'cinema'
               : (item.cameraCategory === 'yuri' ? 'yuri' : 'cinema');
           const camList = camCat === 'yuri' ? state.yuriOptions : state.cinemaOptions;
-          const camIdx = Math.min(Math.max(0, camList.length - 1), Math.max(0, parseInt(item.cameraIndex, 10) || 0));
+          let camIdx = Math.min(Math.max(0, camList.length - 1), Math.max(0, parseInt(item.cameraIndex, 10) || 0));
+          const candidateKey = `${camCat}:${camIdx}`;
+          if (candidateKey === prevCamKey && camList.length > 1) {
+            camIdx = (camIdx + 1) % camList.length;
+          }
+          prevCamKey = `${camCat}:${camIdx}`;
 
           const dialogsArr = Array.isArray(item.dialogs) && item.dialogs.length > 0
             ? item.dialogs
@@ -874,16 +913,17 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
           };
 
           const rawRenderPrompt = cleanNaturalRenderPromptText(item.renderPrompt || '');
-          const initialAudit = rawRenderPrompt ? auditRenderPromptRules(rawRenderPrompt, sceneChars.length, `${item.action || ''} ${item.poses || ''}`) : null;
-          const lensLabel = isMulti ? RENDER_PROMPT_LENSES[0].multiLabel : RENDER_PROMPT_LENSES[0].singleLabel;
+          const initialAudit = rawRenderPrompt ? auditRenderPromptRules(rawRenderPrompt, sceneChars.length, `${item.action || ''} ${item.poses || ''}`, archetypeId) : null;
+          const archLabel = getArchetypeLabel(archetypeId) || (isMulti ? '2+ Dinámico' : 'Escena Sola');
 
           const newScene = {
             id: 'scene_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
             title: `Escena ${startIdx + idx + 1}`,
             beatRole: String(item.beatRole || '').trim(),
             chapterTransition: String(item.chapterTransition || '').trim(),
+            compositionArchetype: archetypeId,
             prompt: composePromptFromDirectorFields(dirFields) || (item.action || ''),
-            aspectRatio: ds.aspectRatio || '9:16',
+            aspectRatio: sceneAspectRatio,
             imageSize: state.globalImageSize || '1K',
             customResolution: false,
             cameraCategory: camCat,
@@ -899,8 +939,9 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
               extraHint: '',
               versions: rawRenderPrompt ? [{
                 id: `rpd_ch_${Date.now()}_${idx}`,
-                label: `${lensLabel} · Guion`,
-                badgeClass: RENDER_PROMPT_LENSES[0].badgeClass,
+                label: `${archLabel} · Guion`,
+                badgeClass: idx % 3 === 0 ? RENDER_PROMPT_LENSES[0].badgeClass : idx % 3 === 1 ? RENDER_PROMPT_LENSES[1].badgeClass : RENDER_PROMPT_LENSES[2].badgeClass,
+                archetypeId: archetypeId,
                 text: rawRenderPrompt,
                 ruleAudit: initialAudit
               }] : [],
@@ -915,7 +956,7 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
           createdScenes.push(newScene);
         });
 
-        // Auditoría y auto-reparación por lotes (máx. 2 en paralelo) usando SOLO los Design Sheets de cada escena
+        // Auditoría y auto-reparación por lotes (máx. 2 en paralelo) respetando el arquetipo REAL de cada escena
         if (ds.autoRepairEnabled) {
           const toRepair = createdScenes.filter(s => {
             const ver = s.renderPromptDirector?.versions?.[0];
@@ -932,11 +973,14 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
                 const ver = scene.renderPromptDirector.versions[0];
                 const sceneChars = state.characters.filter(c => scene.activeCharIds.includes(c.id));
                 const isMulti = sceneChars.length >= 2;
-                const lensRule = isMulti ? RENDER_PROMPT_LENSES[0].multiCharRule : RENDER_PROMPT_LENSES[0].singleCharRule;
+                const sceneArchetype = scene.compositionArchetype || (isMulti ? 'profile_clash' : 'solo_dynamic');
+                const archRule = COMPOSITION_ARCHETYPES[sceneArchetype]?.rule || (isMulti ? RENDER_PROMPT_LENSES[1].multiCharRule : RENDER_PROMPT_LENSES[0].singleCharRule);
                 const charCountRule = sceneChars.length === 1
                   ? `MODO ESCENA SOLA (1 personaje: ${sceneChars[0].name}). Exactamente 3 párrafos, sin OTS ni mirada vacía/póster.`
                   : isMulti
-                    ? `MODO DUELO/INTERACCIÓN (${sceneChars.length} personajes). Exactamente 4 párrafos con Over-the-Shoulder y eje de mirada conectado.`
+                    ? (sceneArchetype === 'detail_insert'
+                      ? `MODO INSERTO / DETALLE (${sceneChars.length} personajes). Exactamente 3 párrafos enfocados en manos, puños, ojos o choque de magia.`
+                      : `MODO DUELO/INTERACCIÓN VARIADO (${sceneChars.length} personajes — ${sceneArchetype}). Exactamente 4 párrafos con eje de mirada conectado y CERO simetría plana.`)
                     : `Mantén las reglas de composición, actuación y fondo plano #FFFFFF.`;
 
                 const sceneRefParts = [];
@@ -950,16 +994,17 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
                   }
                 }
 
-                const repairedText = await repairRenderPromptWithAI(ver.text, ver.ruleAudit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti, sceneRefParts);
+                const repairedText = await repairRenderPromptWithAI(ver.text, ver.ruleAudit.violations, archRule, charCountRule, scene.aspectRatio, isMulti, sceneRefParts, sceneArchetype);
                 if (repairedText) {
-                  const reAudit = auditRenderPromptRules(repairedText, sceneChars.length);
+                  const reAudit = auditRenderPromptRules(repairedText, sceneChars.length, scene.prompt, sceneArchetype);
                   if (reAudit.violations.length <= ver.ruleAudit.violations.length) {
                     ver.text = repairedText;
                     ver.ruleAudit = {
                       passed: reAudit.passed,
                       violations: reAudit.violations,
                       repaired: true,
-                      mode: isMulti ? 'multi' : 'solo'
+                      mode: isMulti ? 'multi' : 'solo',
+                      archetypeId: sceneArchetype
                     };
                     if (scene.renderPromptDirector.activeIndex === 0) {
                       scene.renderPromptDirector.activePromptText = repairedText;
@@ -981,6 +1026,8 @@ Devuelve ÚNICAMENTE un JSON con esta estructura exacta:
             title: s.title,
             beatRole: s.beatRole || '',
             mode: count >= 2 ? 'multi' : 'solo',
+            archetypeLabel: getArchetypeLabel(s.compositionArchetype),
+            aspectRatio: s.aspectRatio,
             passed: Boolean(ver?.ruleAudit?.passed)
           };
         });
@@ -1083,26 +1130,117 @@ REGLAS INQUEBRANTABLES DE CONSISTENCIA (CERO MUTACIONES):
 4. FONDO BLANCO PLANO PURO, LIMPIEZA Y EXCEPCIÓN DE MAGIA/VFX: El fondo debe ser siempre 100% blanco plano puro (#FFFFFF), sin escenarios, sin muebles, sin piso dibujado, sin texturas, sin degradados de fondo, sin sombras grises en la base, sin sombra de suelo ni de contacto, sin viñeteado y sin iluminación ambiental que altere los colores originales de la ropa o la piel. Prohibido cualquier texto, globo de diálogo, onomatopeya o división en varias viñetas. EXCEPCIÓN OBLIGATORIA DE VFX: Si la idea o indicación del usuario pide partículas de magia, chispas, destellos, runas, aura, llamas, rayos o energía, DEBES incluirlas explícitamente y describirlas como VFX 2D cel-shaded de ALTA SATURACIÓN con contornos/bordes de color oscuros o definidos (estrellas de 4 puntas, orbes saturados con halo de borde nítido, esquirlas/rombos y cintas de energía) para que sean 100% VISIBLES sobre el fondo #FFFFFF (nunca pálidas ni translúcidas blancas). El fondo abierto detrás de las partículas sigue siendo blanco plano puro #FFFFFF.
 
 REGLAS ESTRICTAS DE COMPOSICIÓN, LÍNEA DE MIRADA Y ACTUACIÓN (BLOQUEADAS — PROHIBIDO ROMPERLAS):
-1. CONDICIÓN POR NÚMERO DE PERSONAJES (OBLIGATORIO RESPETAR EL MODO INDICADO):
-   - MODO ESCENA SOLA (1 personaje): NO uses Over-the-Shoulder, NO inventes un segundo personaje ni un hombro ajeno en primer plano, y NO pongas al personaje de espaldas sin rostro salvo que la idea lo pida explícitamente. Así mismo, queda PROHIBIDA la mirada de póster, la pose de retrato frontal estático, mirar al espectador/cámara o mirar al vacío/a la nada: su mirada debe clavarse con intención clara hacia un punto narrativo concreto fuera de campo (ej. borde lateral izquierdo/derecho, hacia abajo, de reojo o por encima de las cejas hacia una dirección definida) o hacia su propia acción/mano en cuadro.
-   - MODO DUELO / INTERACCIÓN (2 o más personajes): PROHIBIDA la simetría de videojuego (dos personajes del mismo tamaño izquierda vs. derecha en el mismo plano) y PROHIBIDA la mirada de póster (uno adelante mirando al espectador y otro atrás). Usa SIEMPRE un plano sobre el hombro (Over-the-shoulder):
-     * Personaje en primer plano (un tercio lateral del encuadre): estrictamente DE ESPALDAS (mostrando nuca, cabello, inclinación de hombro y a lo sumo borde de la línea mandibular, SIN rostro completo, SIN forzar ojos ni cejas).
-     * Personaje en el plano medio opuesto: DE FRENTE en foco dramático total, mirando directamente hacia el otro personaje (su mirada cruza la pantalla hacia el lado exacto donde está la nuca del personaje en primer plano).
-2. PROHIBIDO BRAZOS CAÍDOS O POSES NEUTRAS: Toda descripción de personaje debe especificar exactamente qué hacen sus brazos, manos y peso del cuerpo (ej. torso inclinado hacia adelante, hombros levantados o encogidos, puños crispados a la altura del pecho, mano rígida cerca del hombro, cabeza baja mirando por encima de las cejas). En el personaje de espaldas del OTS (solo cuando hay 2+ personajes) describe espalda, postura de hombro, nuca y posición de brazo si cabe en cuadro.
+1. CONDICIÓN POR NÚMERO DE PERSONAJES (OBLIGATORIO RESPETAR EL MODO Y ARQUETIPO INDICADO):
+   - MODO ESCENA SOLA (1 personaje): NO uses Over-the-Shoulder, NO inventes un segundo personaje ni un hombro ajeno en primer plano, y NO pongas al personaje de espaldas sin rostro salvo que la idea lo pida explícitamente. Queda PROHIBIDA la mirada de póster, la pose de retrato frontal estático, mirar al espectador/cámara o mirar al vacío/a la nada: su mirada debe clavarse con intención clara hacia un punto narrativo concreto fuera de campo (ej. borde lateral izquierdo/derecho, hacia abajo, de reojo o por encima de las cejas) o hacia su propia acción/mano en cuadro.
+   - MODO DUELO / INTERACCIÓN (2 o más personajes): PROHIBIDA la simetría de videojuego (dos personajes del mismo tamaño izquierda vs. derecha en el mismo plano) y PROHIBIDA la mirada de póster (uno adelante mirando al espectador y otro atrás). El contacto visual entre ambos DEBE estar conectado en un mismo eje narrativo usando el arquetipo cinematográfico asignado para dar variedad real al capítulo:
+     * Over-the-Shoulder (A→B o B→A): uno en un tercio lateral estrictamente DE ESPALDAS (nuca, cabello, hombro, SIN rostro completo) y el otro de frente mirando hacia esa nuca.
+     * Duelo de Perfiles Cerrado: ambos muy cerca en perfil opuesto o tres cuartos enfrentados con ligera diferencia de profundidad, miradas cruzadas horizontalmente.
+     * Diagonal de Profundidad Conectada: uno más cerca/grande en tres cuartos mirando en diagonal hacia el otro, y el otro más atrás/pequeño devolviendo la mirada directo hacia el primero (NUNCA hacia cámara).
+     * Contrapicado de Poder o Picado de Vulnerabilidad: ángulo dramático marcado desde abajo o desde arriba que jerarquiza visualmente a los dos personajes sin simetría.
+     * Plano Detalle / Inserto: enfoque extremo en manos, puños, choque de magia u ojos/pupilas con eje de mirada definido hacia el rival.
+2. PROHIBIDO BRAZOS CAÍDOS O POSES NEUTRAS: Toda descripción de personaje debe especificar exactamente qué hacen sus brazos, manos y peso del cuerpo (ej. torso inclinado hacia adelante, hombros levantados o encogidos, puños crispados a la altura del pecho, mano rígida cerca del hombro, cabeza baja mirando por encima de las cejas). En el personaje de espaldas de un OTS describe espalda, postura de hombro, nuca y posición de brazo si cabe en cuadro.
 3. PROHIBIDAS LAS PALABRAS DE EMOCIÓN ABSTRACTAS: Está terminantemente prohibido usar las palabras vacías "tensión", "tenso", "tensa", "frialdad", "furiosa", "furioso", "furia", "desafiante", "asustada", "asustado", "enojada", "enojado" o "enojo" como sustituto de la descripción física. Cada emoción debe traducirse en al menos 3 rasgos anatómicos visibles (ej. ceño hundido con sombra dura sobre los ojos, pupilas contraídas, mandíbula apretada, boca asimétrica o entreabierta mostrando tensión dental, tendones del cuello marcados).
-4. ÁNGULO OBLIGATORIO CON INTENCIÓN: Nunca uses cámara frontal recta a la altura de la cintura. Usa siempre un ángulo con propósito narrativo (ángulo holandés sutil, contrapicado para poder o amenaza, picado para vulnerabilidad o ligero tres cuartos cerrado).
-5. ANCLAJE DE FOCO: En el prompt final, deja explícitamente claro cuál personaje tiene el foco dramático principal y qué parte exacta de su rostro o postura concentra la energía de la viñeta.
+4. ÁNGULO OBLIGATORIO CON INTENCIÓN: Nunca uses cámara frontal recta a la altura de la cintura. Usa siempre un ángulo con propósito narrativo (ángulo holandés sutil, contrapicado para poder o amenaza, picado para vulnerabilidad, perfil cerrado o ligero tres cuartos cerrado).
+5. ANCLAJE DE FOCO: En el prompt final, deja explícitamente claro cuál personaje (o qué detalle de acción/mano/ojos en un inserto) tiene el foco dramático principal y qué rasgo concentra la energía de la viñeta.
 6. FOTOGRAMA ÚNICO Y COHERENCIA ENCUADRE-POSE: Convierte la idea en un solo instante congelado (keyframe). Nunca describas partes del cuerpo que queden fuera del plano elegido (si encuadras del pecho hacia arriba, no menciones caderas, rodillas ni pies). Incluye siempre un ancla visual breve (color de cabello y prenda principal) en cada personaje.
 
 FORMATO DE SALIDA OBLIGATORIO:
 Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN escribir los nombres "Párrafo 1", "Párrafo 2", etc.):
-- Párrafo 1: Estilo, fondo blanco plano puro (#FFFFFF) especificando explícitamente sin degradados, sin sombras grises en la base ni viñeteado, formato/relación de aspecto y regla de fotograma único sin texto.
-- Párrafo 2: Encuadre obligatorio según el modo (si es 1 personaje: ángulo narrativo cerrado sin OTS y dirección concreta de mirada fuera de campo o hacia la acción; si son 2+ personajes: plano sobre el hombro Over-the-shoulder obligatorio con eje de mirada conectado), ángulo de cámara intencional (prohibido frontal recto a la altura de la cintura) y declaración explícita de qué personaje tiene el foco dramático principal y qué rasgo/postura concentra la energía de la viñeta.
-- Párrafo 3: Si es 1 solo personaje: ancla visual fiel al Design Sheet, orientación tres cuartos/inclinada, dirección concreta de mirada (jamás a cámara ni a la nada), qué hacen exactamente sus brazos/manos/peso corporal, mínimo 3 rasgos anatómicos visibles y dinámica física de cabello/ropa (TERMINA AQUÍ en 3 párrafos, NO agregues párrafo 4). Si hay 2+ personajes: ocupa un tercio lateral estrictamente de espaldas mostrando nuca, cabello, hombro, peso corporal y brazo si entra en cuadro, SIN rostro completo.
-- Párrafo 4 (SOLO si existen 2 o más personajes activos en la escena): Descripción del personaje en el plano medio opuesto (de frente en foco total, ancla visual fiel al Design Sheet, mirada cruzando la pantalla directamente hacia la nuca del primer personaje, qué hacen exactamente brazos/manos/peso corporal, mínimo 3 rasgos anatómicos visibles y dinámica física de cabello/ropa).`;
+- Párrafo 1: Estilo, fondo blanco plano puro (#FFFFFF) especificando explícitamente sin degradados de fondo, sin sombras grises en la base ni viñeteado (salvo partículas mágicas de alto contraste si se pidieron), formato/relación de aspecto y regla de fotograma único sin texto.
+- Párrafo 2: Encuadre exacto según el arquetipo elegido (OTS, perfil cerrado, diagonal conectada, contrapicado, picado, inserto/detalle o tres cuartos solo), ángulo de cámara intencional (prohibido frontal recto a la altura de la cintura), dirección/eje de mirada y declaración explícita del foco dramático principal.
+- Párrafo 3: Descripción del primer personaje/plano principal (ancla visual fiel al Design Sheet, orientación, brazos/manos/peso corporal —o espalda/hombro/nuca si va de espaldas en OTS— y mínimo 3 rasgos anatómicos visibles si su rostro es visible). Si es 1 solo personaje o un plano detalle cerrado, TERMINA AQUÍ en 3 párrafos.
+- Párrafo 4 (si hay 2+ personajes visibles más allá de un inserto puro): Descripción del segundo personaje en plano separado/opuesto (ancla visual fiel al Design Sheet, eje de mirada conectado directamente hacia el primero, brazos/manos/peso corporal, mínimo 3 rasgos anatómicos visibles y dinámica física de cabello/ropa).`;
+
+    const COMPOSITION_ARCHETYPES = {
+      ots_a_to_b: {
+        id: 'ots_a_to_b',
+        label: 'OTS A→B',
+        mode: 'multi',
+        ratios: ['16:9', '4:3', '3:4'],
+        rule: 'Over-the-Shoulder clásico: primer personaje (A) en un tercio lateral del primer plano estrictamente DE ESPALDAS (nuca, cabello y hombro, SIN rostro completo), segundo personaje (B) en el plano medio opuesto DE FRENTE en foco dramático total con su mirada cruzando la pantalla directamente hacia la nuca de A.'
+      },
+      ots_b_to_a: {
+        id: 'ots_b_to_a',
+        label: 'OTS B→A',
+        mode: 'multi',
+        ratios: ['16:9', '4:3', '3:4'],
+        rule: 'Contra-Plano Over-the-Shoulder invertido: segundo personaje (B) en un tercio lateral del primer plano estrictamente DE ESPALDAS (nuca, cabello y hombro, SIN rostro completo), primer personaje (A) en el plano medio opuesto DE FRENTE en foco dramático total con su mirada cruzando la pantalla directamente hacia la nuca de B.'
+      },
+      profile_clash: {
+        id: 'profile_clash',
+        label: 'Duelo Perfiles',
+        mode: 'multi',
+        ratios: ['21:9', '16:9', '1:1'],
+        rule: 'Duelo de Perfiles Cerrado (sin espaldas obligatorias): ambos personajes muy cerca en perfil opuesto o tres cuartos enfrentados con ligera diferencia de profundidad, miradas clavadas directamente uno en el otro en eje horizontal. Prohibido mirar a cámara.'
+      },
+      diagonal_depth: {
+        id: 'diagonal_depth',
+        label: 'Diagonal Eje',
+        mode: 'multi',
+        ratios: ['16:9', '9:16', '3:4'],
+        rule: 'Diagonal de Profundidad Conectada (NO póster): un personaje más cerca y grande en un extremo en tres cuartos mirando en diagonal hacia atrás al segundo personaje, y el segundo más lejos/pequeño en el extremo opuesto devolviendo la mirada directamente hacia el primero. NUNCA mirar al espectador.'
+      },
+      low_angle_power: {
+        id: 'low_angle_power',
+        label: 'Contrapicado',
+        mode: 'multi',
+        ratios: ['9:16', '3:4', '4:3'],
+        rule: 'Contrapicado de Poder: cámara muy baja mirando hacia arriba desde cerca del hombro o brazo de un personaje hacia la silueta imponente del otro, eje de mirada conectado entre ambos y peso corporal dominante.'
+      },
+      high_angle_vuln: {
+        id: 'high_angle_vuln',
+        label: 'Picado',
+        mode: 'multi',
+        ratios: ['3:4', '9:16', '1:1'],
+        rule: 'Picado de Vulnerabilidad: cámara elevada mirando hacia abajo al personaje en desventaja mientras el brazo, hombro o borde superior del dominante entra en el encuadre superior/lateral, mirada conectada hacia arriba hacia su oponente.'
+      },
+      detail_insert: {
+        id: 'detail_insert',
+        label: 'Inserto/Detalle',
+        mode: 'multi',
+        ratios: ['21:9', '1:1', '16:9'],
+        rule: 'Plano Detalle / Inserto Dramático: enfoque extremo en manos tensas, puños, agarre, choque de partículas de magia o primerísimo plano de ojos/pupilas con mirada en eje hacia el borde opuesto donde está el rival. No inventes cuerpo entero.'
+      },
+      solo_dynamic: {
+        id: 'solo_dynamic',
+        label: 'Solo Dinámico',
+        mode: 'solo',
+        ratios: ['3:4', '9:16', '1:1', '16:9'],
+        rule: 'Escena Sola (SIN Over-the-Shoulder ni hombro ajeno): ángulo narrativo tres cuartos cerrado, picado, contrapicado u holandés sutil, brazos/manos activos y mirada dirigida con intención clara hacia un punto concreto fuera de campo o hacia su propia acción/mano.'
+      }
+    };
+
+    const MULTI_ARCHETYPE_ROTATION = [
+      'ots_a_to_b',
+      'profile_clash',
+      'ots_b_to_a',
+      'detail_insert',
+      'diagonal_depth',
+      'low_angle_power',
+      'high_angle_vuln'
+    ];
+
+    function getArchetypeLabel(archetypeId) {
+      return COMPOSITION_ARCHETYPES[archetypeId]?.label || '';
+    }
+
+    function enforceDynamicAspectRatio(requestedRatio, archetypeId, prevRatios = []) {
+      const valid = ['1:1', '16:9', '9:16', '4:3', '3:4', '21:9'];
+      let chosen = valid.includes(requestedRatio) ? requestedRatio : '';
+      const pool = COMPOSITION_ARCHETYPES[archetypeId]?.ratios || ['16:9', '9:16', '3:4', '1:1', '4:3', '21:9'];
+      if (!chosen) chosen = pool[0];
+
+      const lastTwo = prevRatios.slice(-2);
+      if (lastTwo.length === 2 && lastTwo[0] === chosen && lastTwo[1] === chosen) {
+        chosen = pool.find(r => r !== chosen) || valid.find(r => r !== chosen) || chosen;
+      }
+      return chosen;
+    }
 
     const RENDER_PROMPT_LENSES = [
       {
+        archetypeMulti: 'ots_a_to_b',
+        archetypeSolo: 'solo_dynamic',
         multiLabel: 'Propuesta 1 · OTS Clásico (A espalda → Foco B)',
         singleLabel: 'Propuesta 1 · Tres Cuartos Dinámico',
         badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
@@ -1110,17 +1248,21 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         singleCharRule: 'MODO ESCENA SOLA (SIN Over-the-Shoulder, NO inventes un segundo personaje ni hombro ajeno): encuadre tres cuartos cerrado del pecho hacia arriba con un hombro adelantado y torso ligeramente inclinado, ángulo narrativo picado o contrapicado sutil. La mirada debe dirigirse con propósito claro hacia un punto concreto fuera de campo (borde lateral o diagonal) — PROHIBIDA la mirada de póster, al espectador/cámara o al vacío.'
       },
       {
-        multiLabel: 'Propuesta 2 · Contra-Plano OTS (B espalda → Foco A)',
+        archetypeMulti: 'profile_clash',
+        archetypeSolo: 'solo_dynamic',
+        multiLabel: 'Propuesta 2 · Duelo de Perfiles / Miradas Cruzadas',
         singleLabel: 'Propuesta 2 · Ángulo Holandés / Escorzo',
         badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
-        multiCharRule: 'OBLIGATORIO Contra-Plano Over-the-Shoulder invertido (NO póster): segundo personaje (B) en un tercio lateral del primer plano estrictamente DE ESPALDAS (nuca, cabello y hombro, SIN rostro completo), primer personaje (A) en el plano medio opuesto DE FRENTE en foco dramático total con su mirada cruzando la pantalla directamente hacia la nuca de B. Añade ligero contrapicado o ángulo holandés sutil. Prohibido mirar a cámara o a la nada.',
+        multiCharRule: 'OBLIGATORIO Duelo de Perfiles Cerrado o Diagonal Conectada (NO OTS de espalda ni póster): ambos personajes muy cerca en perfil opuesto o tres cuartos enfrentados en planos de profundidad ligeramente desfasados, con sus miradas clavadas horizontalmente o en diagonal directamente uno en el otro. Prohibido mirar a cámara o a la nada.',
         singleCharRule: 'MODO ESCENA SOLA (SIN Over-the-Shoulder, NO inventes un segundo personaje ni hombro ajeno): ángulo holandés sutil con torso inclinado hacia adelante rompiendo la vertical, un brazo o mano activo proyectado ligeramente hacia el frente en escorzo y cabeza inclinada con mirada clavada fuera de cuadro o hacia abajo sobre las cejas — PROHIBIDA la mirada de póster, al espectador/cámara o a la nada.'
       },
       {
-        multiLabel: 'Propuesta 3 · OTS Cerrado / Microexpresión',
+        archetypeMulti: 'low_angle_power',
+        archetypeSolo: 'solo_dynamic',
+        multiLabel: 'Propuesta 3 · Contrapicado / Ángulo Dramático',
         singleLabel: 'Propuesta 3 · Plano Cerrado / Microexpresión',
         badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
-        multiCharRule: 'OBLIGATORIO Over-the-Shoulder Cerrado (del pecho o los hombros hacia arriba): un personaje ocupa el tercio lateral de primer plano estrictamente DE ESPALDAS (nuca, cabello y hombro, SIN rostro completo) mientras el otro domina el plano medio opuesto DE FRENTE en ángulo narrativo tres cuartos/picado/contrapicado, mirada clavada cruzando la pantalla hacia la nuca del primero, mínimo 3 rasgos anatómicos visibles y brazos/manos activos dentro del encuadre. Prohibido mirar a cámara o a la nada.',
+        multiCharRule: 'OBLIGATORIO Contrapicado o Picado Dramático de 2 personajes (NO simetría plana, NO póster): cámara muy baja o elevada en ángulo narrativo acentuando la jerarquía espacial entre ambos, brazos/manos activos dentro del encuadre, mirada conectada directamente entre ambos personajes y mínimo 3 rasgos anatómicos visibles en el foco dramático principal.',
         singleCharRule: 'MODO ESCENA SOLA (SIN Over-the-Shoulder, NO inventes un segundo personaje ni hombro ajeno): primer plano / medio-corto (del pecho o los hombros hacia arriba) en ligero picado o contrapicado tres cuartos cerrado, priorizando microexpresiones con al menos 3 rasgos anatómicos visibles (ceño, pupilas, mandíbula, cuello), una mano/hombro activo en cuadro y mirada de reojo o dirigida hacia un punto concreto fuera de campo — PROHIBIDA la mirada vacía, de póster o a cámara.'
       }
     ];
@@ -1183,6 +1325,9 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
 
       rpd.activeIndex = idx;
       rpd.activePromptText = version.text.trim();
+      if (version.archetypeId) {
+        scene.compositionArchetype = version.archetypeId;
+      }
       renderSingleScene(sceneId);
       showToast(`Prompt #${idx + 1} activado para generar imágenes en ${scene.title} (modo cero texto / cero mutaciones).`, 'success');
     }
@@ -1306,7 +1451,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         `- BACKGROUND PRESERVATION: Keep the open background strictly flat pure white (#FFFFFF) behind and between the particles — NO dark rooms, NO full-canvas color wash, NO ground/base grey shadow, and NO corner vignetting.\n`;
     }
 
-    function auditRenderPromptRules(text, activeCharCount = 1, sourceIdeaText = '') {
+    function auditRenderPromptRules(text, activeCharCount = 1, sourceIdeaText = '', archetypeId = 'auto') {
       const clean = String(text || '').trim();
       const violations = [];
       const isMulti = activeCharCount >= 2;
@@ -1347,16 +1492,28 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         violations.push('Mirada de póster, vacía o a cámara prohibida');
       }
 
+      const requiresStrictOts = isMulti && (archetypeId === 'ots_a_to_b' || archetypeId === 'ots_b_to_a');
+      const isDetailInsert = archetypeId === 'detail_insert';
+
       if (isMulti) {
-        const hasOts = /\b(over-the-shoulder|sobre\s+el\s+hombro)\b/i.test(clean);
-        const hasBackView = /\b(de\s+espaldas|nuca)\b/i.test(clean);
-        if (!hasOts || !hasBackView) {
-          violations.push('Para 2+ personajes es obligatorio Over-the-Shoulder con un personaje de espaldas (nuca/hombro)');
+        if (requiresStrictOts) {
+          const hasOts = /\b(over-the-shoulder|sobre\s+el\s+hombro)\b/i.test(clean);
+          const hasBackView = /\b(de\s+espaldas|nuca)\b/i.test(clean);
+          if (!hasOts || !hasBackView) {
+            violations.push('El arquetipo OTS elegido requiere un personaje de espaldas (nuca/hombro)');
+          }
+        } else if (!isDetailInsert) {
+          const hasVariedFraming = /\b(over-the-shoulder|sobre\s+el\s+hombro|perfil|diagonal|contrapicado|picado|holand[eé]s|tres\s+cuartos|escorzo|primer\s+plano|primer[ií]simo|detalle|inserto)\b/i.test(clean);
+          if (!hasVariedFraming) {
+            violations.push('Falta composición cinematográfica no plana (OTS, perfil, diagonal, contrapicado, picado o inserto)');
+          }
         }
 
-        const hasConnectedGaze = /\b(mirada\s+(?:cruza|fija|directa|clavada|conectada|dirigida)|mira(?:ndo)?\s+(?:directamente\s+)?hacia|cruza\s+la\s+pantalla|hacia\s+la\s+nuca|hacia\s+(?:el\s+lado|el\s+otro|la\s+otra|su\s+rival|su\s+oponente|su\s+compa[ñn]er)|eje\s+de\s+mirada|contacto\s+visual)\b/i.test(clean);
-        if (!hasConnectedGaze) {
-          violations.push('Falta eje de mirada conectado directamente hacia el otro personaje');
+        if (!isDetailInsert) {
+          const hasConnectedGaze = /\b(mirada\s+(?:cruza|fija|directa|clavada|conectada|dirigida)|miradas\s+(?:cruzadas|clavadas|conectadas)|mira(?:ndo)?\s+(?:directamente\s+)?hacia|cruza\s+la\s+pantalla|hacia\s+la\s+nuca|hacia\s+(?:el\s+lado|el\s+otro|la\s+otra|su\s+rival|su\s+oponente|su\s+compa[ñn]er)|eje\s+de\s+mirada|contacto\s+visual|uno\s+en\s+el\s+otro|se\s+miran)\b/i.test(clean);
+          if (!hasConnectedGaze) {
+            violations.push('Falta eje de mirada conectado directamente hacia el otro personaje');
+          }
         }
       } else if (activeCharCount === 1) {
         const soloOtsCheck = clean.replace(/\b(?:sin|no|evita(?:ndo)?)\s+(?:plano\s+)?(?:over-the-shoulder|sobre\s+el\s+hombro)\b/gi, ' ');
@@ -1386,7 +1543,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       }
 
       const paragraphs = clean.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-      const minParagraphs = isMulti ? 4 : 3;
+      const minParagraphs = (isMulti && !isDetailInsert) ? 4 : 3;
       if (paragraphs.length < minParagraphs) {
         violations.push(`Se requieren al menos ${minParagraphs} párrafos (detectados: ${paragraphs.length})`);
       }
@@ -1395,28 +1552,33 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         passed: violations.length === 0,
         violations: violations,
         repaired: false,
-        mode: isMulti ? 'multi' : 'solo'
+        mode: isMulti ? 'multi' : 'solo',
+        archetypeId: archetypeId || 'auto'
       };
     }
 
     function renderAuditBadgeHtml(sceneId, idx, audit) {
       if (!audit) return '';
-      const modeLabel = audit.mode === 'multi' ? 'OTS 2+' : 'Escena Sola';
+      const modeLabel = audit.mode === 'multi'
+        ? (getArchetypeLabel(audit.archetypeId) || '2+ Dinámico')
+        : 'Escena Sola';
       if (audit.passed) {
         const suffix = audit.repaired ? ' · Auto-corregido' : '';
         const tip = audit.mode === 'multi'
-          ? 'Reglas 2+ verificadas: OTS, eje de mirada conectado, actuación física y fondo blanco plano #FFFFFF'
+          ? 'Reglas 2+ verificadas: composición no plana, eje de mirada conectado, actuación física y fondo blanco plano #FFFFFF'
           : 'Reglas solo verificadas: sin OTS, sin mirada de póster/vacía, actuación física y fondo blanco plano #FFFFFF';
-        return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="${tip}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-950/70 text-emerald-300 border-emerald-500/50">🔒 ${modeLabel} OK${suffix}</span>`;
+        return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="${tip}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-950/70 text-emerald-300 border-emerald-500/50">🔒 ${escapeHtml(modeLabel)} OK${suffix}</span>`;
       }
       const titleMsg = escapeHtml((audit.violations || []).join(' | '));
       return `<span id="rpd-audit-badge-${sceneId}-${idx}" title="${titleMsg}" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-950/70 text-amber-300 border-amber-500/50 cursor-help">⚠ ${(audit.violations || []).length} regla(s) por revisar</span>`;
     }
 
-    async function repairRenderPromptWithAI(badText, violations, lensRule, charCountRule, aspectRatio, isMulti = false, refParts = []) {
+    async function repairRenderPromptWithAI(badText, violations, lensRule, charCountRule, aspectRatio, isMulti = false, refParts = [], archetypeId = 'auto') {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
       const gazeRepairRule = isMulti
-        ? `MODO DUELO (2+ PERSONAJES): Aplica Over-the-Shoulder estricto (personaje en primer plano ocupando un tercio lateral estrictamente DE ESPALDAS con nuca, cabello y hombro, SIN rostro completo, copiando la vista trasera de su Design Sheet; personaje en plano medio opuesto DE FRENTE mirando directamente hacia la nuca del primero, con la mirada cruzando la pantalla). PROHIBIDO mirar a cámara, al espectador o a la nada.`
+        ? (archetypeId === 'ots_a_to_b' || archetypeId === 'ots_b_to_a')
+          ? `MODO DUELO OTS (2+ PERSONAJES): Aplica Over-the-Shoulder estricto (uno en un tercio lateral estrictamente DE ESPALDAS con nuca, cabello y hombro desde la vista trasera de su Design Sheet, SIN rostro completo; el otro en plano medio opuesto DE FRENTE mirando directamente hacia esa nuca). PROHIBIDO mirar a cámara, al espectador o a la nada.`
+          : `MODO DUELO VARIADO (2+ PERSONAJES — ARQUETIPO: ${archetypeId}): Respeta exactamente el arquetipo solicitado (${lensRule}). Mantén el eje de mirada conectado entre ambos personajes y CERO simetría de videojuego. PROHIBIDO mirar a cámara, al espectador o a la nada.`
         : `MODO ESCENA SOLA (1 PERSONAJE): PROHIBIDO usar Over-the-Shoulder, NO inventes un segundo personaje ni hombro ajeno, y PROHIBIDA la mirada de póster, vacía, a cámara o a la nada. Dirige la mirada hacia un punto narrativo concreto fuera de campo (ej. borde lateral o diagonal por encima de las cejas) o hacia su acción/mano en cuadro. Entrega exactamente 3 párrafos.`;
       const repairInstruction = `REESCRITURA DE CUMPLIMIENTO ESTRICTO — MIRA DIRECTAMENTE LOS DESIGN SHEETS ADJUNTOS (AUTORIDAD VISUAL #1) Y CORRIGE TODAS ESTAS INFRACCIONES SIN INVENTAR NI ALTERAR ROPA, CABELLO, COLORES, ANCLAS NI FONDO BLANCO PLANO #FFFFFF:\n` +
         violations.map(v => `- ${v}`).join('\n') +
@@ -1564,19 +1726,21 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         throw new Error('Respuesta vacía de la IA');
       }
 
-      let audit = auditRenderPromptRules(cleanText, effectiveCharCount, vfxSourceText);
+      const lensArchetypeId = isMulti ? (lens.archetypeMulti || 'auto') : (lens.archetypeSolo || 'solo_dynamic');
+      let audit = auditRenderPromptRules(cleanText, effectiveCharCount, vfxSourceText, lensArchetypeId);
       if (!audit.passed) {
         try {
-          const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti, refParts);
+          const repairedText = await repairRenderPromptWithAI(cleanText, audit.violations, lensRule, charCountRule, scene.aspectRatio, isMulti, refParts, lensArchetypeId);
           if (repairedText) {
-            const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount, vfxSourceText);
+            const reAudit = auditRenderPromptRules(repairedText, effectiveCharCount, vfxSourceText, lensArchetypeId);
             if (reAudit.violations.length <= audit.violations.length) {
               cleanText = repairedText;
               audit = {
                 passed: reAudit.passed,
                 violations: reAudit.violations,
                 repaired: true,
-                mode: isMulti ? 'multi' : 'solo'
+                mode: isMulti ? 'multi' : 'solo',
+                archetypeId: lensArchetypeId
               };
             }
           }
@@ -1585,7 +1749,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         }
       }
 
-      return { text: cleanText, audit: audit, label: lensLabel };
+      return { text: cleanText, audit: audit, label: lensLabel, archetypeId: lensArchetypeId };
     }
 
     async function generateThreeRenderPrompts(sceneId) {
@@ -1607,7 +1771,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
 
       showToast(
         isMulti
-          ? `Redactando 3 Prompts OTS (2+ personajes) con tus Design Sheets para ${scene.title}...`
+          ? `Redactando 3 encuadres distintos (OTS, Perfiles, Contrapicado) para ${scene.title}...`
           : `Redactando 3 Prompts de Escena Sola (sin OTS, sin mirada vacía) para ${scene.title}...`,
         'info'
       );
@@ -1626,6 +1790,7 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
               id: `rpd_${Date.now()}_${idx}`,
               label: res.value.label || (isMulti ? RENDER_PROMPT_LENSES[idx].multiLabel : RENDER_PROMPT_LENSES[idx].singleLabel),
               badgeClass: RENDER_PROMPT_LENSES[idx].badgeClass,
+              archetypeId: res.value.archetypeId || (isMulti ? RENDER_PROMPT_LENSES[idx].archetypeMulti : 'solo_dynamic'),
               text: res.value.text,
               ruleAudit: res.value.audit
             });
@@ -1696,9 +1861,10 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
       }
     }
 
-    function buildRenderPromptDirect(naturalPromptText, activeChars, variationNumber, aspectRatio, refMapText = '') {
+    function buildRenderPromptDirect(naturalPromptText, activeChars, variationNumber, aspectRatio, refMapText = '', archetypeId = 'auto') {
       const activeNames = activeChars.map(c => `"${c.name || 'elemento'}"`).join(', ');
       const isMultiScene = activeChars.length >= 2;
+      const isStrictOts = isMultiScene && (archetypeId === 'ots_a_to_b' || archetypeId === 'ots_b_to_a');
       const anchorNotes = activeChars
         .filter(c => (c.anchors || '').trim())
         .map(c => `- ${c.name || 'Personaje'}: ${c.anchors.trim()}`)
@@ -1713,14 +1879,19 @@ Entrega párrafos cortos en español natural, siguiendo este orden exacto (SIN e
         : '';
 
       const backViewInstruction = isMultiScene
-        ? `   - When drawing a character strictly FROM BEHIND in an Over-the-Shoulder shot, COPY the exact back of their hair, nape, collar, jacket/shirt back, straps, or markings from the BACK VIEW on that character's Design Sheet.\n`
+        ? `   - Whenever ANY character is drawn from behind (e.g. in an Over-the-Shoulder shot), COPY the exact back of their hair, nape, collar, jacket/shirt back, straps, or markings from the BACK VIEW on that character's Design Sheet.\n`
         : '';
 
       const compositionBlock = isMultiScene
-        ? `4. LOCKED EYE-LINE & OVER-THE-SHOULDER DUEL COMPOSITION (2+ CHARACTERS — NO POSTER GAZE):\n` +
-          `   - STRICTLY FORBIDDEN: looking at the camera/viewer or staring blankly into nothingness, movie-poster layout (foreground character facing viewer while another stands behind), video-game symmetry (equal-size left vs. right standing flat), waist-level straight-on camera, dropped arms, or neutral mannequin poses.\n` +
-          `   - MANDATORY FOR 2+ CHARACTERS (DEFAULT DUEL FRAMING): Over-the-shoulder (OTS) composition with connected eye-line axis — Character A occupies one lateral third in the foreground strictly FROM BEHIND (showing nape, hair, and shoulder only, NO full face); Character B stands in the opposite midground FACING toward Character A with gaze crossing the frame directly onto Character A's nape.\n` +
-          `   - MANDATORY ACTING: intentional narrative camera angle (subtle Dutch tilt, low-angle power, high-angle vulnerability, or tight three-quarter angle), explicit active arm/hand/weight placement, visible anatomical micro-expressions, and a single unmistakable dramatic focal character.\n`
+        ? isStrictOts
+          ? `4. LOCKED EYE-LINE & OVER-THE-SHOULDER COMPOSITION (2+ CHARACTERS — NO POSTER GAZE):\n` +
+            `   - STRICTLY FORBIDDEN: looking at the camera/viewer or staring blankly into nothingness, movie-poster layout, video-game symmetry, waist-level straight-on camera, dropped arms, or neutral mannequin poses.\n` +
+            `   - MANDATORY OTS (${archetypeId}): One character occupies one lateral third in the foreground strictly FROM BEHIND (showing nape, hair, and shoulder only, NO full face); the other stands in the opposite midground FACING toward them with gaze crossing the frame directly onto their nape.\n` +
+            `   - MANDATORY ACTING: intentional narrative camera angle, explicit active arm/hand/weight placement, visible anatomical micro-expressions, and a single unmistakable dramatic focal character.\n`
+          : `4. LOCKED VARIED CINEMATIC COMPOSITION & CONNECTED EYE-LINE (2+ CHARACTERS — ${archetypeId.toUpperCase()}):\n` +
+            `   - STRICTLY FOLLOW the exact camera framing and composition archetype described in the Scene Direction Prompt below (profile clash, diagonal depth, low-angle power, high-angle vulnerability, extreme detail insert, or reverse OTS). DO NOT collapse this shot into a generic repetitive over-the-shoulder layout if the prompt asks for a different angle!\n` +
+            `   - STRICTLY FORBIDDEN: looking at the camera/viewer or staring blankly into nothingness, movie-poster layout (foreground facing viewer while other stands behind), flat video-game symmetry (equal-size left vs. right standing straight), waist-level straight-on camera, dropped arms, or neutral mannequin poses.\n` +
+            `   - MANDATORY: connected eye-line axis between both characters (or crisp macro action focus in detail inserts), intentional camera angle, tight framing filling the ${aspectRatio} canvas cleanly without excessive empty white headroom, active arms/hands/weight, and vivid anatomical micro-expressions.\n`
         : `4. LOCKED SOLO COMPOSITION & PURPOSEFUL GAZE (1 CHARACTER ONLY — NO OTS, NO POSTER/EMPTY GAZE):\n` +
           `   - STRICTLY ONE CHARACTER: Render ONLY the single active character [${activeNames || 'Personaje'}]. DO NOT apply Over-the-Shoulder and DO NOT invent any second character, blurred shoulder, or extra silhouette in the foreground.\n` +
           `   - NO POSTER / EMPTY GAZE: STRICTLY FORBIDDEN to draw a static straight-on portrait, looking blankly at the camera/viewer, or staring into nothingness. Direct the character's gaze purposefully toward a concrete off-screen target (left/right edge, downward, upward under brows, or toward their active hand/prop).\n` +
@@ -3648,7 +3819,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
                 </svg>
 3. ${escapeHtml(scene.title)} (Área de Trabajo Independiente)
                 ${scene.beatRole ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-500/40">${escapeHtml(scene.beatRole)}</span>` : ''}
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${activeCharsForScene.length >= 2 ? 'bg-cyan-950/70 text-cyan-300 border-cyan-500/40' : 'bg-indigo-950/70 text-indigo-300 border-indigo-500/40'}">${activeCharsForScene.length >= 2 ? 'OTS 2+' : 'Escena Sola'}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${activeCharsForScene.length >= 2 ? 'bg-cyan-950/70 text-cyan-300 border-cyan-500/40' : 'bg-indigo-950/70 text-indigo-300 border-indigo-500/40'}">${escapeHtml(getArchetypeLabel(scene.compositionArchetype) || (activeCharsForScene.length >= 2 ? '2+ Dinámico' : 'Escena Sola'))}</span>
               </h2>
               <p class="text-xs text-slate-400 mt-1">${scene.chapterTransition ? `<span class="text-amber-300/90 font-medium">Continuidad:</span> ${escapeHtml(scene.chapterTransition)}` : 'Configura la pose, formato y ángulo. Candado Antidistorsión, Viñetas de Cómic y Asimetría 1:1 activos.'}</p>
             </div>
@@ -4729,11 +4900,12 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
           continuationParts = buildContinuationParts(scene.continuitySource, forensicXml);
         }
 
+        const sceneArchetype = scene.compositionArchetype || 'auto';
         const prompt1 = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 1, selectedRatio, refBundle.refMapText)
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 1, selectedRatio, refBundle.refMapText, sceneArchetype)
           : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 1, selectedRatio, scene.directorFields, refBundle.refMapText);
         const prompt2 = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 2, selectedRatio, refBundle.refMapText)
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, 2, selectedRatio, refBundle.refMapText, sceneArchetype)
           : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, 2, selectedRatio, scene.directorFields, refBundle.refMapText);
 
         const [res1, res2] = await Promise.all([
@@ -4816,7 +4988,7 @@ Devuelve UNICAMENTE este XML compacto (maximo 1-2 lineas concisas por etiqueta):
         }
 
         const freshPrompt = usingRenderPrompt
-          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, varIndex + 1, selectedRatio, refBundle.refMapText)
+          ? buildRenderPromptDirect(activeRenderPrompt, activeCharsForScene, varIndex + 1, selectedRatio, refBundle.refMapText, scene.compositionArchetype || 'auto')
           : buildStrictPrompt(scene.prompt, selectedCamera, activeCharsForScene, varIndex + 1, selectedRatio, scene.directorFields, refBundle.refMapText);
 
         const newImageDataUrl = await fetchGeminiImage(payloadParts, freshPrompt, selectedRatio, selectedSize, continuationParts);
