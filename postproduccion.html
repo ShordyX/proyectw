@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="es" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Producción HD (Objetos / Pelo) — Nano Banana 2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        banana: { 400: '#facc15', 500: '#eab308', 600: '#ca8a04' },
+                        darkbg: '#09090b', darkcard: '#121215', darkborder: '#27272a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        .aero-card-f1 {
+            background: linear-gradient(155deg, rgba(148, 187, 233, 0.075) 0%, rgba(255, 255, 255, 0.025) 36%, rgba(11, 14, 22, 0.62) 100%);
+            backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+            border: 1px solid rgba(164, 198, 240, 0.15);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.18), inset 0 -1px 0 0 rgba(255, 255, 255, 0.03), 0 20px 46px -16px rgba(0, 0, 0, 0.75);
+        }
+        .aero-subpanel-f1 {
+            background: linear-gradient(160deg, rgba(148, 187, 233, 0.045) 0%, rgba(10, 13, 20, 0.5) 100%);
+            backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%);
+            border: 1px solid rgba(164, 198, 240, 0.1);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.1), 0 8px 22px -10px rgba(0, 0, 0, 0.5);
+        }
+        .aero-icon-box-f1 {
+            background: linear-gradient(145deg, rgba(148, 187, 233, 0.12) 0%, rgba(148, 187, 233, 0.03) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.18);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+        }
+        .aero-input-f1 {
+            background: rgba(8, 11, 18, 0.54); border: 1px solid rgba(164, 198, 240, 0.12);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .aero-input-f1:focus {
+            background: rgba(11, 15, 24, 0.72); border-color: rgba(110, 168, 235, 0.55);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 0 3px rgba(92, 156, 230, 0.15);
+        }
+        .aero-btn-f1 {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(0, 0, 0, 0.14) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.17);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        }
+        .aero-btn-f1:hover {
+            background: linear-gradient(180deg, rgba(148, 187, 233, 0.15) 0%, rgba(148, 187, 233, 0.06) 55%, rgba(0, 0, 0, 0.1) 100%);
+            border-color: rgba(164, 198, 240, 0.3);
+        }
+        .aero-btn-primary-f1 {
+            background: linear-gradient(180deg, rgba(104, 163, 232, 0.9) 0%, rgba(74, 134, 210, 0.92) 55%, rgba(58, 114, 188, 0.95) 100%);
+            border: 1px solid rgba(164, 206, 252, 0.5);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.38), 0 10px 24px -8px rgba(74, 134, 210, 0.42);
+        }
+        .aero-btn-primary-f1:hover {
+            background: linear-gradient(180deg, rgba(118, 174, 240, 0.96) 0%, rgba(84, 146, 222, 0.96) 55%, rgba(66, 125, 202, 0.98) 100%);
+        }
+        .aero-pill-active-f1 {
+            background: linear-gradient(180deg, rgba(96, 158, 232, 0.3) 0%, rgba(74, 134, 210, 0.2) 100%);
+            color: #eef5ff; border-color: rgba(132, 184, 244, 0.52);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.22);
+        }
+        .aero-pill-idle-f1 {
+            background: rgba(255, 255, 255, 0.035); color: #c4c9d4;
+            border-color: rgba(164, 198, 240, 0.1);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+        }
+        .aero-pill-idle-f1:hover { background: rgba(148, 187, 233, 0.09); border-color: rgba(164, 198, 240, 0.24); color: #ffffff; }
+        .aero-glass-bar-f1 {
+            background: linear-gradient(180deg, rgba(22, 28, 40, 0.78) 0%, rgba(12, 16, 24, 0.86) 100%);
+            backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%);
+            border: 1px solid rgba(164, 198, 240, 0.16);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.16), 0 14px 32px -10px rgba(0, 0, 0, 0.8);
+        }
+        @keyframes aeroOrbitSpinF1 { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes aeroSpinSimpleF1 { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes aeroSpinReverseF1 { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+        @keyframes aeroLightSweepF1 { 0% { transform: translateX(-160%) skewX(-14deg); opacity: 0; } 18% { opacity: 1; } 82% { opacity: 1; } 100% { transform: translateX(280%) skewX(-14deg); opacity: 0; } }
+        @keyframes aeroPulseCoreF1 { 0%, 100% { transform: scale(0.92); opacity: 0.72; } 50% { transform: scale(1.08); opacity: 1; } }
+        @keyframes aeroBarGlideF1 { 0% { transform: translateX(-110%); } 100% { transform: translateX(240%); } }
+        .aero-loader-backdrop-f1 {
+            background: radial-gradient(circle at 50% 42%, rgba(244, 63, 94, 0.12) 0%, rgba(11, 15, 25, 0.82) 58%, rgba(7, 10, 16, 0.92) 100%);
+            backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+        }
+        .aero-border-sweep-f1 {
+            position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; overflow: hidden;
+        }
+        .aero-border-sweep-f1::before {
+            content: ""; position: absolute; top: 50%; left: 50%; width: 220%; aspect-ratio: 1 / 1;
+            background: conic-gradient(from 0deg, transparent 0deg, transparent 230deg, rgba(251, 113, 133, 0.35) 275deg, rgba(255, 228, 230, 0.95) 315deg, rgba(167, 139, 250, 0.45) 342deg, transparent 360deg);
+            animation: aeroOrbitSpinF1 3.4s linear infinite; will-change: transform;
+        }
+        .aero-card-sheen-f1 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        .aero-card-sheen-f1::after {
+            content: ""; position: absolute; top: -35%; bottom: -35%; left: 0; width: 62%;
+            background: linear-gradient(105deg, transparent 0%, rgba(251, 113, 133, 0.04) 28%, rgba(255, 228, 230, 0.14) 50%, rgba(251, 113, 133, 0.04) 72%, transparent 100%);
+            filter: blur(6px); animation: aeroLightSweepF1 2.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        .aero-orb-shell-f1 { position: relative; width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; }
+        .aero-orb-aura-f1 { position: absolute; inset: -10px; border-radius: 9999px; background: radial-gradient(circle, rgba(251, 113, 133, 0.28) 0%, rgba(167, 139, 250, 0.06) 55%, transparent 72%); animation: aeroPulseCoreF1 2.4s ease-in-out infinite; }
+        .aero-orb-ring-main-f1 {
+            position: absolute; inset: 0; border-radius: 9999px; padding: 2.5px;
+            background: conic-gradient(from 0deg, transparent 0deg, transparent 130deg, rgba(251, 113, 133, 0.25) 220deg, rgba(253, 164, 175, 0.85) 320deg, rgba(255, 241, 242, 1) 356deg, transparent 360deg);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+            animation: aeroSpinSimpleF1 1.45s linear infinite;
+        }
+        .aero-orb-ring-inner-f1 { position: absolute; inset: 11px; border-radius: 9999px; border: 1px dashed rgba(254, 205, 211, 0.38); animation: aeroSpinReverseF1 9s linear infinite; }
+        .aero-orb-core-f1 {
+            position: relative; width: 34px; height: 34px; border-radius: 9999px;
+            background: linear-gradient(145deg, rgba(254, 205, 211, 0.24) 0%, rgba(244, 63, 94, 0.14) 100%);
+            border: 1px solid rgba(255, 228, 230, 0.38);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 18px rgba(251, 113, 133, 0.4);
+            display: flex; align-items: center; justify-content: center; animation: aeroPulseCoreF1 2.2s ease-in-out infinite;
+        }
+        .aero-shimmer-track-f1 { position: relative; width: 148px; height: 3px; border-radius: 9999px; background: rgba(251, 113, 133, 0.14); overflow: hidden; }
+        .aero-shimmer-beam-f1 { position: absolute; inset-y: 0; left: 0; width: 45%; border-radius: 9999px; background: linear-gradient(90deg, transparent 0%, rgba(251, 113, 133, 0.9) 50%, rgba(255, 241, 242, 1) 70%, transparent 100%); animation: aeroBarGlideF1 1.6s ease-in-out infinite; }
+        .perf-card { content-visibility: auto; contain-intrinsic-size: auto 320px; contain: layout style; }
+    </style>
+</head>
+<body class="bg-darkbg text-zinc-100 font-sans min-h-screen flex flex-col selection:bg-banana-500 selection:text-zinc-950">
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ======================================================================= -->
+    <!-- MÓDULO: POST-PRODUCCIÓN HD (OBJETOS DE FEMINIDAD + CORTE DE CABELLO)    -->
+    <!-- ======================================================================= -->
+    <div id="postProdTabContainer" class="relative overflow-hidden flex-1 bg-darkbg">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+            <div class="absolute -top-32 left-1/4 w-[500px] h-[400px] rounded-full bg-rose-500/10 blur-[140px]"></div>
+            <div class="absolute bottom-0 right-1/4 w-[440px] h-[380px] rounded-full bg-violet-500/10 blur-[140px]"></div>
+        </div>
+        <main class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
+            <section class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="aero-icon-box-f1 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-rose-300">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path>
+                                <path d="M5 19h14"></path>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
+                                <span>Post-Producción HD: Objetos de Feminidad &amp; Corte de Cabello</span>
+                                <span id="postProdSourceBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Sin imagen objetivo</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400 mt-0.5">Aplica objetos de <code class="text-rose-300">recursos/lumi_objetos</code> o cambia el corte de cabello tomando tus personajes de referencia sin alterar pose ni rostro.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <button id="backToMainFromPostProdBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-200 hover:text-white transition-all active:scale-95">← Estudio Principal</button>
+                        <button id="stopAllPostProdJobsBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-red-600/85 hover:bg-red-500 border border-red-400/35 text-xs font-semibold text-white flex items-center gap-1.5 transition-all active:scale-95">
+                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+                            <span>Parar Post-Prod</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Columna Izquierda: Imagen Objetivo -->
+                    <div class="lg:col-span-4 flex flex-col gap-3">
+                        <div class="aero-subpanel-f1 relative rounded-2xl overflow-hidden aspect-[3/4] max-h-[340px] w-full flex flex-col items-center justify-center bg-zinc-950/75 border border-dashed border-white/15">
+                            <div id="postProdSourcePlaceholder" class="text-center p-5 flex flex-col items-center gap-2.5">
+                                <p class="text-xs font-medium text-zinc-200">Pulsa <strong>Objetos / Pelo</strong> en cualquier imagen terminada o sube una aquí</p>
+                            </div>
+                            <img id="postProdSourcePreviewImg" src="" alt="Render objetivo para post-producción" class="hidden w-full h-full object-contain cursor-zoom-in">
+                            <span id="postProdSourceLabelBadge" class="aero-glass-bar-f1 hidden absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-mono text-rose-200">ORIGEN</span>
+                        </div>
+
+                        <input type="file" id="postProdLocalUploadInput" accept="image/*" class="hidden">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="postProdUploadBtn" type="button" class="aero-btn-f1 py-2 px-3 rounded-xl text-xs font-medium text-zinc-200 hover:text-white transition-all active:scale-95">Subir imagen</button>
+                            <button id="postProdUseLatestBtn" type="button" class="aero-btn-f1 py-2 px-3 rounded-xl text-xs font-medium text-blue-200 hover:text-white transition-all active:scale-95">Última generada</button>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                            <label for="postProdResSelect" class="text-[11px] font-semibold text-zinc-200">Resolución PNG de Post-Producción</label>
+                            <select id="postProdResSelect" class="aero-input-f1 text-xs text-zinc-100 rounded-lg px-2.5 py-2 outline-none cursor-pointer">
+                                <option value="auto" class="bg-zinc-900">Auto (igual al render origen)</option>
+                                <option value="1K" class="bg-zinc-900">1K PNG</option>
+                                <option value="2K" class="bg-zinc-900">2K PNG HD</option>
+                                <option value="4K" class="bg-zinc-900">4K PNG Ultra HD</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Columna Derecha: 1) Objetos de Feminidad  2) Cambio de Corte de Cabello -->
+                    <div class="lg:col-span-8 flex flex-col gap-4">
+                        <div class="aero-subpanel-f1 rounded-xl p-4 flex flex-col gap-3 border-rose-400/20">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <h3 class="text-xs sm:text-sm font-semibold text-rose-200 flex items-center gap-2 flex-wrap">
+                                    <span>1. Añadir Objetos de Feminidad (Post-Producción HD)</span>
+                                    <span id="defaultObjectsBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-200 border border-rose-400/25">Sincronizando...</span>
+                                </h3>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span id="postProdActiveObjectsHint" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10">0 objetos elegidos</span>
+                                    <button id="reloadDefaultObjectsBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-rose-200 hover:text-white transition-all active:scale-95">Recargar</button>
+                                    <button id="uploadObjectBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-zinc-200 hover:text-white transition-all active:scale-95">+ Subir objeto</button>
+                                    <input type="file" id="objectImageInput" accept="image/*" multiple class="hidden">
+                                </div>
+                            </div>
+
+                            <div id="postProdObjectsQuickPills" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1">
+                                <span class="text-xs text-zinc-500">Cargando objetos desde recursos/lumi_objetos...</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <select id="postProdObjectPlacementSelect" class="aero-input-f1 text-xs text-zinc-100 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
+                                    <option value="auto" class="bg-zinc-900">Ubicación: Automática según el objeto</option>
+                                    <option value="hair_head" class="bg-zinc-900">Cabello / Cabeza (lazos, diademas, pinzas, orejas)</option>
+                                    <option value="neck" class="bg-zinc-900">Cuello / Garganta (choker, collar, listón)</option>
+                                    <option value="hands_wrists" class="bg-zinc-900">Manos / Muñecas (pulseras, bolso, abanico, objeto)</option>
+                                    <option value="legs_thighs" class="bg-zinc-900">Piernas / Muslos (liguero, cintas, detalles)</option>
+                                    <option value="face_ears" class="bg-zinc-900">Rostro / Orejas (pendientes, gafas, rubor/detalle)</option>
+                                </select>
+                                <input id="postProdObjectNoteInput" type="text" placeholder="Nota opcional (ej: lazo rosa pastel en coleta, choker fino negro...)" class="aero-input-f1 rounded-xl text-xs text-zinc-100 px-3 py-2 outline-none placeholder:text-zinc-500">
+                            </div>
+
+                            <button id="postProdApplyObjectBtn" type="button" class="aero-btn-primary-f1 py-2.5 px-4 rounded-xl text-xs font-semibold text-white transition-all active:scale-95">Aplicar Objeto(s) en Post-Prod HD (Sin Dañar Pose)</button>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-4 flex flex-col gap-3 border-violet-400/20">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <h3 class="text-xs sm:text-sm font-semibold text-violet-200">2. Cambiar Corte de Cabello HD (Desde Tus Personajes)</h3>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span id="postProdSelectedHairBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10">Elige un personaje/corte</span>
+                                    <button id="reloadHairRefsBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-violet-200 hover:text-white transition-all active:scale-95">Sincronizar</button>
+                                </div>
+                            </div>
+
+                            <div id="postProdHairRefGrid" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto pr-1"></div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <select id="postProdHairColorModeSelect" class="aero-input-f1 text-xs text-zinc-100 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
+                                    <option value="keep_original_color" class="bg-zinc-900">Color: Conservar color de cabello del render actual</option>
+                                    <option value="adopt_ref_color" class="bg-zinc-900">Color: Adoptar también el color de la referencia</option>
+                                </select>
+                                <input id="postProdHairNoteInput" type="text" placeholder="Ajuste opcional de peinado (ej: flequillo más abierto, volumen suave...)" class="aero-input-f1 rounded-xl text-xs text-zinc-100 px-3 py-2 outline-none placeholder:text-zinc-500">
+                            </div>
+
+                            <button id="postProdApplyHairBtn" type="button" class="aero-btn-primary-f1 py-2.5 px-4 rounded-xl text-xs font-semibold text-white transition-all active:scale-95">Aplicar Corte de Cabello HD (Rostro y Cuerpo Intactos)</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Resultados de Post-Producción HD -->
+            <section class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-4 border-b border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <h3 class="text-sm sm:text-base font-semibold text-white">Resultados de Post-Producción HD</h3>
+                        <span id="postProdResultsCountBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-200 border border-rose-400/25">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button id="downloadAllPostProdBtn" type="button" class="aero-btn-primary-f1 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-all active:scale-95">Descargar todas PNG</button>
+                        <button id="clearPostProdResultsBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-red-300 transition-all active:scale-95">Limpiar tarjetas</button>
+                    </div>
+                </div>
+                <div id="postProdResultsEmptyState" class="aero-subpanel-f1 rounded-2xl p-10 text-center flex flex-col items-center gap-2.5">
+                    <p class="text-sm font-medium text-zinc-200">Aún no hay resultados de post-producción</p>
+                    <p class="text-xs text-zinc-400 max-w-md">Carga una imagen, elige uno o más objetos de <code>recursos/lumi_objetos</code> o un corte de cabello de tus personajes.</p>
+                </div>
+                <div id="postProdResultsGrid" class="hidden w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- VISUALIZADOR LITE MODAL -->
+    <div id="liteLightboxModal" class="fixed inset-0 z-[80] hidden bg-black/95 backdrop-blur-xl flex flex-col select-none">
+        <div class="aero-glass-bar-f1 min-h-[56px] px-3 sm:px-6 py-2 border-x-0 border-t-0 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="shrink-0 text-[11px] sm:text-xs font-semibold px-2 py-1 rounded-lg bg-rose-500/15 text-rose-200 border border-rose-400/30">PNG</span>
+                <span id="lightboxDimensions" class="text-[11px] sm:text-xs text-zinc-300 font-mono truncate"></span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="lightboxSwitchImgBtn" type="button" class="aero-btn-f1 hidden px-2.5 sm:px-3 py-2 rounded-xl text-blue-200 text-xs font-medium"><span id="switchImgLabel">Alternar</span></button>
+                <button id="closeLightboxBtn" type="button" class="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/45 text-red-100 text-xs font-semibold">Cerrar</button>
+            </div>
+        </div>
+        <div id="lightboxCompareBar" class="hidden aero-glass-bar-f1 px-3 sm:px-6 py-1.5 border-x-0 border-t-0 flex items-center justify-between gap-2 flex-wrap shrink-0 z-20">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">SPLIT ANTES / DESPUÉS</span>
+                <select id="lightboxBeforeSelect" class="aero-input-f1 text-[11px] text-zinc-100 rounded-lg px-2 py-1 outline-none max-w-[230px]"></select>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="lightboxSplitPctLabel" class="text-[10px] font-mono text-zinc-300">50%</span>
+                <button id="lightboxResetSplitBtn" type="button" class="aero-btn-f1 px-2 py-1 rounded-lg text-[10px] text-zinc-200">50%</button>
+            </div>
+        </div>
+        <div id="lightboxCanvasWrapper" class="flex-1 relative overflow-hidden flex items-center justify-center p-2 sm:p-4 touch-none cursor-zoom-in">
+            <img id="lightboxFullImg" src="" draggable="false" class="max-w-full max-h-full object-contain select-none pointer-events-none shadow-2xl rounded-lg">
+            <img id="lightboxBeforeImg" src="" draggable="false" class="hidden max-w-full max-h-full object-contain select-none pointer-events-none rounded-lg absolute">
+            <div id="lightboxSplitDivider" class="hidden absolute inset-y-0 z-30 w-0.5 bg-cyan-300/95 pointer-events-auto cursor-ew-resize" style="left: 50%;">
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-zinc-950/90 border-2 border-cyan-300 text-cyan-200 flex items-center justify-center text-xs font-bold">↔</div>
+            </div>
+        </div>
+        <div class="px-3 pb-3 pt-1 flex items-center justify-center shrink-0 pointer-events-none">
+            <div class="pointer-events-auto aero-glass-bar-f1 rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+                <button id="lightboxZoomOutBtn" type="button" class="aero-btn-f1 w-9 h-9 rounded-xl text-zinc-100">−</button>
+                <button id="lightboxZoomToggleBtn" type="button" class="aero-btn-f1 h-9 px-3 rounded-xl text-zinc-100 text-xs font-mono font-semibold"><span id="zoomLabel">Ajuste</span></button>
+                <button id="lightboxZoomInBtn" type="button" class="aero-btn-f1 w-9 h-9 rounded-xl text-zinc-100">+</button>
+                <div class="w-px h-6 bg-white/10 mx-0.5"></div>
+                <button id="lightboxCompareToggleBtn" type="button" class="aero-btn-f1 h-9 px-3 rounded-xl text-cyan-200 text-xs font-semibold">Comparar</button>
+                <button id="lightboxDownloadBtn" type="button" class="aero-btn-primary-f1 h-9 px-3.5 rounded-xl text-white text-xs font-semibold">Descargar PNG</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (window.lucide?.createIcons) lucide.createIcons();
+
+        // =========================================================================
+        // 0. PUENTE CON BASE.HTML (WINDOW.PARENT + POSTMESSAGE)
+        // =========================================================================
+        const isEmbeddedInBase = (() => { try { return Boolean(window.parent && window.parent !== window); } catch { return false; } })();
+        const parentWin = (() => { if (!isEmbeddedInBase) return null; try { void window.parent.location.href; return window.parent; } catch { return null; } })();
+        const postToBase = (type, payload = {}) => { if (isEmbeddedInBase) try { window.parent.postMessage({ source: 'postproduccion', type, ...payload }, '*'); } catch {} };
+
+        const nativeFetch = window.fetch.bind(window);
+        const bgTimers = parentWin?.__nanoBgTimers || { setTimeout: window.setTimeout.bind(window), clearTimeout: window.clearTimeout.bind(window), setInterval: window.setInterval.bind(window), clearInterval: window.clearInterval.bind(window) };
+        window.setTimeout = bgTimers.setTimeout; window.clearTimeout = bgTimers.clearTimeout; window.setInterval = bgTimers.setInterval; window.clearInterval = bgTimers.clearInterval;
+
+        window.fetch = function(input, init) {
+            const url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (url.includes('generativelanguage.googleapis.com') && parentWin && typeof parentWin.fetch === 'function') {
+                let done = false; const end = () => { if (!done) { done = true; try { parentWin.__nanoTrackExternalFetch?.('postprod', -1); } catch {} } };
+                try { parentWin.__nanoTrackExternalFetch?.('postprod', 1); } catch {}
+                let p;
+                if (init?.signal && parentWin.AbortController) {
+                    const pc = new parentWin.AbortController();
+                    if (init.signal.aborted) pc.abort(); else init.signal.addEventListener('abort', () => pc.abort(), { once: true });
+                    p = parentWin.fetch(input, Object.assign({}, init, { signal: pc.signal }));
+                } else p = parentWin.fetch(input, init);
+                return p.then(r => { end(); return r; }, e => { end(); throw e; });
+            }
+            return nativeFetch(input, init);
+        };
+
+        const apiKey = "";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+        // =========================================================================
+        // 1. UTILIDADES, INDEXEDDB COMPARTIDO Y COORDINADOR ANTI-BAN
+        // =========================================================================
+        const clampNum = (v, min, max) => Math.min(max, Math.max(min, v));
+        const escapeHtml = (t) => { const d = document.createElement('div'); d.textContent = String(t ?? ''); return d.innerHTML; };
+        const randomJitterMs = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+        const formatElapsedDuration = (ms) => { const s = Math.max(0, ms) / 1000; return s < 60 ? `${s.toFixed(2)} s` : `${Math.floor(s / 60)}m ${(s % 60).toFixed(2).padStart(5, '0')}s`; };
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer'); if (!c) return;
+            const t = document.createElement('div');
+            const st = { info: 'bg-zinc-900 border-zinc-700 text-zinc-100', success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200', warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200', error: 'bg-red-950/90 border-red-500/40 text-red-200' };
+            t.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${st[type] || st.info}`;
+            t.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : type === 'warning' ? 'alert-triangle' : 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+            c.appendChild(t); lucide?.createIcons?.({ root: t });
+            requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => { t.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => t.remove(), 300); }, 3500);
+        }
+
+        function createIsolatedRandomSeed(prev = null) {
+            let c = 1;
+            do {
+                if (crypto?.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); c = (a[0] % 2147483646) + 1; }
+                else c = Math.floor(Math.random() * 2147483646) + 1;
+            } while (c === prev);
+            return c;
+        }
+        function parseRetryAfterMs(h) { const s = Number(h); if (!Number.isNaN(s) && s > 0) return Math.min(30000, Math.ceil(s * 1000)); const d = Date.parse(h); return (!Number.isNaN(d) && d > Date.now()) ? Math.min(30000, d - Date.now()) : 0; }
+        function sleepWithAbort(ms, sig) {
+            return new Promise((res, rej) => {
+                if (sig?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; return rej(e); }
+                const tm = setTimeout(() => { sig?.removeEventListener('abort', onA); res(); }, ms);
+                function onA() { clearTimeout(tm); const e = new Error('Aborted'); e.name = 'AbortError'; rej(e); }
+                sig?.addEventListener('abort', onA, { once: true });
+            });
+        }
+        function buildUniformSafetySettings(mode = 'BLOCK_NONE') {
+            if (mode === 'OMIT') return null;
+            const th = mode === 'BLOCK_ONLY_HIGH' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_NONE';
+            return ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT'].map(category => ({ category, threshold: th }));
+        }
+        const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target?.result || ''); r.onerror = () => rej(new Error('Error leyendo blob')); r.readAsDataURL(b); });
+        const decodeImageElementFromDataUrl = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Error decodificando imagen')); i.src = u; });
+
+        const HISTORY_DB_NAME = 'NanoBananaHistoryCacheV1', HISTORY_DB_VERSION = 2, IDB_STORE_F1 = 'f1_images', IDB_STORE_OUTFITS = 'outfit_hd_cache';
+        let dbPromise = null;
+        function openHistoryDb() {
+            if (!('indexedDB' in window)) return Promise.resolve(null);
+            if (!dbPromise) dbPromise = new Promise(res => {
+                try {
+                    const req = indexedDB.open(HISTORY_DB_NAME, HISTORY_DB_VERSION);
+                    req.onupgradeneeded = e => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE_F1)) db.createObjectStore(IDB_STORE_F1);
+                        if (!db.objectStoreNames.contains(IDB_STORE_OUTFITS)) db.createObjectStore(IDB_STORE_OUTFITS);
+                    };
+                    req.onsuccess = e => res(e.target.result); req.onerror = () => res(null);
+                } catch { res(null); }
+            });
+            return dbPromise;
+        }
+        async function saveFullBlobToCache(store, id, blob) { const db = await openHistoryDb(); if (!db) return false; return new Promise(res => { try { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(blob, id); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch { res(false); } }); }
+        async function loadFullBlobFromCache(store, id) { const db = await openHistoryDb(); if (!db) return null; return new Promise(res => { try { const tx = db.transaction(store, 'readonly'); const rq = tx.objectStore(store).get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); } catch { res(null); } }); }
+
+        const postProdApiCoordinator = { name: 'postprod', maxConcurrent: 2, minSpacingMs: 1800, jitterMinMs: 250, jitterMaxMs: 850, globalCooldownUntil: 0, consecutiveRateLimits: 0, lastRequestDispatchedAt: 0, inFlightCount: 0, circuitBroken: false, dispatchQueue: Promise.resolve() };
+        const activeBlobRegistry = new Set();
+        const state = {
+            history: [], references: [], objectReferences: [], selectedThinkingLevel: 'MINIMAL', postProdJobs: [],
+            postProdStudio: {
+                sourceHistoryId: null, sourcePreviewUrl: '', sourceLabel: '', sourceWidth: 0, sourceHeight: 0,
+                sourceAspectRatio: '3:4', sourceResTag: '1K', faceProfile: null, framingProfile: null, selectedHairRefId: null
+            },
+            activeLightboxItemKey: null, activeLightboxHistoryId: null, activeLightboxCompareSourceId: null,
+            tempLightboxBlobUrl: null, lightboxLoadRequestId: 0
+        };
+        const safeRevokeBlobUrl = (u) => {
+            if (!u || !u.startsWith('blob:')) return;
+            if (state.postProdJobs.some(j => j.thumbUrl === u) || state.postProdStudio.sourcePreviewUrl === u || state.objectReferences.some(o => o.thumbUrl === u) || state.references.some(r => r.thumbUrl === u) || state.tempLightboxBlobUrl === u || state.history.some(h => h.thumbUrl === u)) return;
+            URL.revokeObjectURL(u); activeBlobRegistry.delete(u);
+        };
+
+        const CANONICAL_OUTPUT_DIMENSIONS = {
+            '1:1': { '1K': [1024, 1024], '2K': [2048, 2048], '4K': [4096, 4096] },
+            '16:9': { '1K': [1360, 765], '2K': [2720, 1530], '4K': [4096, 2304] },
+            '9:16': { '1K': [765, 1360], '2K': [1530, 2720], '4K': [2304, 4096] },
+            '4:3': { '1K': [1200, 900], '2K': [2400, 1800], '4K': [4096, 3072] },
+            '3:4': { '1K': [900, 1200], '2K': [1800, 2400], '4K': [3072, 4096] }
+        };
+        const parseAspectRatioFloat = (s) => { const [w, h] = String(s || '1:1').split(':').map(parseFloat); return (w > 0 && h > 0) ? w / h : 1; };
+        const inferAspectRatioFromDims = (w, h) => {
+            if (!w || !h) return '3:4';
+            const r = w / h, c = [['1:1', 1], ['16:9', 16 / 9], ['9:16', 9 / 16], ['4:3', 4 / 3], ['3:4', 3 / 4]];
+            return c.reduce((b, cur) => Math.abs(Math.log(r / cur[1])) < Math.abs(Math.log(r / b[1])) ? cur : b)[0];
+        };
+        const create500pxThumbBlob = (srcC, sw, sh) => new Promise(res => {
+            const sc = Math.max(sw, sh) > 500 ? 500 / Math.max(sw, sh) : 1;
+            const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * sc)); c.height = Math.max(1, Math.round(sh * sc));
+            const ctx = c.getContext('2d', { alpha: true }); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(srcC, 0, 0, c.width, c.height);
+            c.toBlob(b => { c.width = 0; c.height = 0; res(b || null); }, 'image/webp', 0.86);
+        });
+
+        let ppEncodeQueue = Promise.resolve();
+        function normalizeToTruePngBlobUrl(b64, mime, resTag, aspect = '3:4', ppFn = null) {
+            const task = () => new Promise((res, rej) => {
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        const sw = img.naturalWidth, sh = img.naturalHeight, expR = parseAspectRatioFloat(aspect), actR = sw / Math.max(1, sh);
+                        if (Math.abs(actR - expR) / expR > 0.12) { const e = new Error('Aspect mismatch'); e.code = 'ASPECT_RATIO_MISMATCH'; return rej(e); }
+                        const [fw, fh] = CANONICAL_OUTPUT_DIMENSIONS[aspect]?.[resTag] || [sw, sh];
+                        const tR = fw / fh; let cw = sw, ch = sh, sx = 0, sy = 0;
+                        if (actR > tR) { cw = Math.max(1, Math.round(sh * tR)); sx = Math.round((sw - cw) / 2); }
+                        else if (actR < tR) { ch = Math.max(1, Math.round(sw / tR)); sy = Math.round((sh - ch) * 0.35); }
+                        const c = document.createElement('canvas'); c.width = fw; c.height = fh;
+                        const ctx = c.getContext('2d', { alpha: true }); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, sx, sy, cw, ch, 0, 0, fw, fh);
+                        let postProcessResult = null;
+                        if (ppFn) try { postProcessResult = await ppFn(c, fw, fh); } catch {}
+                        const tb = await create500pxThumbBlob(c, fw, fh);
+                        c.toBlob(pb => {
+                            c.width = 0; c.height = 0; if (!pb) return rej(new Error('PNG encode failed'));
+                            const u = URL.createObjectURL(tb || pb); activeBlobRegistry.add(u);
+                            res({ thumbUrl: u, pngBlob: pb, width: fw, height: fh, postProcessResult });
+                        }, 'image/png');
+                    } catch (e) { rej(e); }
+                };
+                img.onerror = () => rej(new Error('Image decode failed'));
+                img.src = `data:${mime || 'image/png'};base64,${b64}`;
+            });
+            const q = ppEncodeQueue.then(task, task); ppEncodeQueue = q.catch(() => {}); return q;
+        }
+
+        async function addToHistory(norm, resTag, chainNum, metrics = null) {
+            const id = 'f1_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+            const item = { id, orderNumber: state.history.length + 1, thumbUrl: norm.thumbUrl, resTag, chainNumber: chainNum, width: norm.width, height: norm.height, elapsedText: metrics?.elapsedText || '', attempts: metrics?.attempts || 1, fallbackBlob: null };
+            state.history.unshift(item);
+            if (!(await saveFullBlobToCache(IDB_STORE_F1, id, norm.pngBlob))) item.fallbackBlob = norm.pngBlob;
+            return item;
+        }
+        async function loadFullImageBlobByHistoryId(id) {
+            if (!id) return null;
+            const loc = state.history.find(h => h.id === id); if (loc?.fallbackBlob) return loc.fallbackBlob;
+            const dbBlob = await loadFullBlobFromCache(IDB_STORE_F1, id); if (dbBlob) return dbBlob;
+            if (parentWin?.loadFullImageBlobByHistoryId) try { return await parentWin.loadFullImageBlobByHistoryId(id); } catch {}
+            return null;
+        }
+        async function downloadFullPngByHistoryId(id, filename, label) {
+            const b = await loadFullImageBlobByHistoryId(id);
+            if (!b) return showToast(`No se encontró PNG en caché para ${label}.`, 'warning');
+            const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(u), 15000);
+            showToast(`Descargando PNG ${label}...`, 'success');
+        }
+
+        async function acquireApiDispatchTurn(signal, onStatus, lane = postProdApiCoordinator) {
+            const prev = lane.dispatchQueue; let rel; lane.dispatchQueue = new Promise(r => { rel = r; });
+            try {
+                await prev;
+                if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+                if (lane.circuitBroken) { const e = new Error('CIRCUIT_BROKEN'); e.code = 'CIRCUIT_BROKEN'; throw e; }
+                while (lane.inFlightCount >= lane.maxConcurrent) {
+                    onStatus?.(`En cola (${lane.name}, máx. ${lane.maxConcurrent})`);
+                    await sleepWithAbort(350, signal);
+                    if (lane.circuitBroken) { const e = new Error('CIRCUIT_BROKEN'); e.code = 'CIRCUIT_BROKEN'; throw e; }
+                }
+                const waitMs = Math.max(lane.globalCooldownUntil, lane.lastRequestDispatchedAt > 0 ? lane.lastRequestDispatchedAt + lane.minSpacingMs + randomJitterMs(lane.jitterMinMs, lane.jitterMaxMs) : 0) - Date.now();
+                if (waitMs > 0) { onStatus?.(`Espaciado (${(waitMs / 1000).toFixed(1)}s)`); await sleepWithAbort(waitMs, signal); }
+                if (lane.circuitBroken) { const e = new Error('CIRCUIT_BROKEN'); e.code = 'CIRCUIT_BROKEN'; throw e; }
+                lane.inFlightCount++; lane.lastRequestDispatchedAt = Date.now();
+                let freed = false; return () => { if (!freed) { freed = true; lane.inFlightCount = Math.max(0, lane.inFlightCount - 1); } };
+            } finally { rel(); }
+        }
+        async function executeAuxRequest(payload, signal = null, timeoutMs = 15000) {
+            if (signal?.aborted) return { ok: false, data: null };
+            let rel = null; try { rel = await acquireApiDispatchTurn(signal, null, postProdApiCoordinator); } catch { return { ok: false, data: null }; }
+            const c = new AbortController(), onA = () => c.abort(); signal?.addEventListener('abort', onA, { once: true });
+            const tm = setTimeout(() => c.abort(), timeoutMs);
+            try {
+                const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: c.signal });
+                if (!res.ok) return { ok: false, data: null };
+                return { ok: true, data: await res.json() };
+            } catch { return { ok: false, data: null }; }
+            finally { clearTimeout(tm); signal?.removeEventListener('abort', onA); rel?.(); }
+        }
+        const normalizeImgForApi = (b64, mime, maxSide = 1536, q = 0.92) => new Promise(res => {
+            if (!b64) return res({ mimeType: mime || 'image/jpeg', data: b64 });
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const w = img.naturalWidth || 1, h = img.naturalHeight || 1, s = Math.max(w, h) > maxSide ? maxSide / Math.max(w, h) : 1;
+                    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+                    const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+                    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, c.width, c.height);
+                    const d = c.toDataURL('image/jpeg', q); c.width = 0; c.height = 0;
+                    res({ mimeType: 'image/jpeg', data: d.split(',')[1] || b64 });
+                } catch { res({ mimeType: mime || 'image/jpeg', data: b64 }); }
+            };
+            img.onerror = () => res({ mimeType: mime || 'image/jpeg', data: b64 });
+            img.src = `data:${mime || 'image/png'};base64,${b64}`;
+        });
+        const makeTinyJpeg = (b64, mime, max = 512) => normalizeImgForApi(b64, mime, max, 0.72).then(r => r.data);
+
+        // =========================================================================
+        // 2. SINCRONIZACIÓN GITHUB: OBJETOS (lumi_objetos) Y PERSONAJES (CORTE PELO)
+        // =========================================================================
+        const GITHUB_REPO_OWNER = 'ShordyX', GITHUB_REPO_NAME = 'proyectw', GITHUB_REPO_BRANCH = 'main';
+        const GITHUB_TREE_URL = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/git/trees/HEAD?recursive=1`;
+        const GITHUB_RAW_BASE = `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/`;
+        const GITHUB_OBJECTS_PATH = 'recursos/lumi_objetos';
+        const GITHUB_CHARS_PATH = 'recursos/personajes';
+        const encodePath = p => String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+        const isImgName = n => typeof n === 'string' && /\.(png|jpe?g|jfif|webp|gif|bmp|avif)$/i.test(n);
+
+        async function discoverGitHubFolder(folderPath, bypass = false) {
+            const prefix = `${folderPath.toLowerCase()}/`;
+            try {
+                const res = await nativeFetch(GITHUB_TREE_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: bypass ? 'no-store' : 'default' });
+                if (!res.ok) return [];
+                const data = await res.json();
+                return (data?.tree || [])
+                    .filter(e => e?.type === 'blob' && typeof e.path === 'string' && e.path.toLowerCase().startsWith(prefix) && isImgName(e.path))
+                    .map(e => ({ name: e.path.split('/').pop(), relPath: e.path.slice(prefix.length), repoPath: e.path, version: `${e.sha}_${e.size}`, url: `${GITHUB_RAW_BASE}${encodePath(e.path)}` }))
+                    .sort((a, b) => a.relPath.localeCompare(b.relPath, 'es', { sensitivity: 'base' }));
+            } catch { return []; }
+        }
+        async function fetchRepoAssetAsItem(asset, prefixKey) {
+            const cacheKey = `${prefixKey}_${asset.relPath}`;
+            const cached = await loadFullBlobFromCache(IDB_STORE_OUTFITS, cacheKey);
+            if (cached?.hdBlob && cached.assetVersion === asset.version) {
+                const thumbUrl = URL.createObjectURL(cached.thumbBlob || cached.hdBlob); activeBlobRegistry.add(thumbUrl);
+                return { id: `${prefixKey}_${asset.relPath.replace(/[^a-z0-9_-]/gi, '_')}`, name: asset.name.replace(/\.[^/.]+$/, ''), sourceFile: asset.relPath, assetVersion: asset.version, cacheKey, isDefault: true, selected: false, base64: null, mimeType: cached.mimeType || 'image/png', thumbUrl, url: asset.url };
+            }
+            try {
+                const res = await nativeFetch(asset.url); if (!res.ok) return null;
+                const blob = await res.blob(); if (!blob || blob.size === 0) return null;
+                const mimeType = blob.type?.startsWith('image/') ? blob.type : 'image/png';
+                const thumbUrl = URL.createObjectURL(blob); activeBlobRegistry.add(thumbUrl);
+                await saveFullBlobToCache(IDB_STORE_OUTFITS, cacheKey, { hdBlob: blob, thumbBlob: blob, mimeType, assetVersion: asset.version, updatedAt: Date.now() });
+                return { id: `${prefixKey}_${asset.relPath.replace(/[^a-z0-9_-]/gi, '_')}`, name: asset.name.replace(/\.[^/.]+$/, ''), sourceFile: asset.relPath, assetVersion: asset.version, cacheKey, isDefault: true, selected: false, base64: null, mimeType, thumbUrl, url: asset.url };
+            } catch { return null; }
+        }
+        async function resolveItemHdPayload(item) {
+            if (!item) throw new Error('Asset no disponible.');
+            if (item.base64) return { mimeType: item.mimeType || 'image/png', data: item.base64 };
+            if (item.cacheKey) {
+                const c = await loadFullBlobFromCache(IDB_STORE_OUTFITS, item.cacheKey);
+                if (c?.hdBlob) { const d = await blobToDataUrl(c.hdBlob); return { mimeType: c.mimeType || 'image/png', data: d.split(',')[1] }; }
+            }
+            if (item.url) {
+                const res = await nativeFetch(item.url); const b = await res.blob();
+                const d = await blobToDataUrl(b); return { mimeType: b.type || 'image/png', data: d.split(',')[1] };
+            }
+            if (item.thumbUrl) {
+                const res = await nativeFetch(item.thumbUrl); const b = await res.blob();
+                const d = await blobToDataUrl(b); return { mimeType: b.type || 'image/png', data: d.split(',')[1] };
+            }
+            throw new Error(`No se pudo cargar HD de "${item.name}".`);
+        }
+
+        // =========================================================================
+        // 3. DETECCIÓN FACIAL, SILUETA Y RESTAURACIÓN HD EN PÍXELES
+        // =========================================================================
+        const computeLuma = (rgba, n) => { const l = new Float32Array(n); for (let i = 0, p = 0; i < n; i++, p += 4) l[i] = rgba[p] * 0.299 + rgba[p + 1] * 0.587 + rgba[p + 2] * 0.114; return l; };
+        async function detectProtectedFaceRegions(b64, mime, sig = null) {
+            const tiny = await makeTinyJpeg(b64, mime, 512);
+            const pr = 'Detecta el rostro en coords 0..1000. SOLO JSON: {"faceVisible":true,"faceBox1000":[120,380,310,610],"chinY1000":315,"headRollDeg":0,"leftEye1000":[190,440],"rightEye1000":[190,545],"mouth1000":[265,492],"chin1000":[312,492]}';
+            const r = await executeAuxRequest({ contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }], generationConfig: { responseModalities: ['TEXT'], temperature: 0 } }, sig, 14000);
+            const txt = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
+            const m = txt.match(/\{[\s\S]*\}/); const pt = a => (Array.isArray(a) && a.length === 2) ? { y: Number(a[0]) / 1000, x: Number(a[1]) / 1000 } : null;
+            if (m) try {
+                const p = JSON.parse(m[0]); if (!p.faceVisible) return { version: 1, faceVisible: false, faceBox: null };
+                if (Array.isArray(p.faceBox1000) && p.faceBox1000.length === 4) {
+                    const yn = clampNum(p.faceBox1000[0] / 1000, 0, 0.96), xn = clampNum(p.faceBox1000[1] / 1000, 0, 0.96);
+                    const yx = clampNum(p.faceBox1000[2] / 1000, yn + 0.03, 1), xx = clampNum(p.faceBox1000[3] / 1000, xn + 0.03, 1);
+                    let le = pt(p.leftEye1000), re = pt(p.rightEye1000); if (le && re && re.x < le.x) { [le, re] = [re, le]; }
+                    return { version: 1, faceVisible: true, faceBox: { x: xn, y: yn, w: xx - xn, h: yx - yn }, chinY: Number(p.chinY1000) / 1000 || yx, headRollDeg: clampNum(Number(p.headRollDeg) || 0, -55, 55), leftEye: le, rightEye: re, mouth: pt(p.mouth1000), chin: pt(p.chin1000) };
+                }
+            } catch {}
+            return null;
+        }
+        function createZoomedFaceAnchorBase64(baseImg, fp, maxSide = 640) {
+            if (!baseImg || !fp?.faceVisible || !fp?.faceBox) return null;
+            const iw = baseImg.naturalWidth, ih = baseImg.naturalHeight, fb = fp.faceBox;
+            const sx = Math.max(0, Math.round((fb.x - fb.w * 0.65) * iw)), sy = Math.max(0, Math.round((fb.y - fb.h * 0.75) * ih));
+            const sw = Math.max(16, Math.min(iw, Math.round((fb.x + fb.w * 1.65) * iw)) - sx), sh = Math.max(16, Math.min(ih, Math.round((fb.y + fb.h * 1.35) * ih)) - sy);
+            const sc = Math.max(sw, sh) > maxSide ? maxSide / Math.max(sw, sh) : Math.min(2, maxSide / Math.max(sw, sh));
+            const c = document.createElement('canvas'); c.width = Math.max(64, Math.round(sw * sc)); c.height = Math.max(64, Math.round(sh * sc));
+            const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(baseImg, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            const d = c.toDataURL('image/jpeg', 0.94).split(',')[1] || ''; c.width = 0; c.height = 0;
+            return d ? { mimeType: 'image/jpeg', data: d } : null;
+        }
+        async function detectStudioPoseSilhouetteShift(baseTiny, outB64, outMime) {
+            try {
+                const N = 96;
+                const [bImg, oImg] = await Promise.all([decodeImageElementFromDataUrl(`data:image/jpeg;base64,${baseTiny}`), decodeImageElementFromDataUrl(`data:${outMime || 'image/png'};base64,${outB64}`)]);
+                const maskOf = (img) => {
+                    const c = document.createElement('canvas'); c.width = N; c.height = N; const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, N, N);
+                    const px = ctx.getImageData(0, 0, N, N).data; c.width = 0; c.height = 0;
+                    let sr = 0, sg = 0, sb = 0, bc = 0; const bp = []; for (let x = 0; x < N; x += 2) bp.push(x, (N - 1) * N + x); for (let y = 0; y < N; y += 2) bp.push(y * N, y * N + N - 1);
+                    bp.forEach(i => { const p = i * 4; sr += px[p]; sg += px[p + 1]; sb += px[p + 2]; bc++; });
+                    const br = sr / bc, bg = sg / bc, bb = sb / bc; let uni = 0;
+                    bp.forEach(i => { const p = i * 4, mx = Math.max(px[p], px[p + 1], px[p + 2]), mn = Math.min(px[p], px[p + 1], px[p + 2]); if (Math.hypot(px[p] - br, px[p + 1] - bg, px[p + 2] - bb) < 52 || (mx - mn < 18 && mx > 195)) uni++; });
+                    if (uni / bc < 0.60) return null;
+                    const mk = new Uint8Array(N * N); mk.fill(1); const vis = new Uint8Array(N * N), q = new Int32Array(N * N); let h = 0, t = 0;
+                    const isBg = i => { const p = i * 4, r = px[p], g = px[p + 1], b = px[p + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); return (br > 190 && bg > 190 && bb > 190) ? ((mx - mn < 18 && mn > 170) || Math.hypot(r - br, g - bg, b - bb) < 42) : Math.hypot(r - br, g - bg, b - bb) < 35; };
+                    const push = i => { if (!vis[i] && isBg(i)) { vis[i] = 1; mk[i] = 0; q[t++] = i; } };
+                    for (let x = 0; x < N; x++) { push(x); push((N - 1) * N + x); } for (let y = 0; y < N; y++) { push(y * N); push(y * N + N - 1); }
+                    while (h < t) { const cur = q[h++], x = cur % N, y = (cur - x) / N; if (x > 0) push(cur - 1); if (x < N - 1) push(cur + 1); if (y > 0) push(cur - N); if (y < N - 1) push(cur + N); }
+                    return mk;
+                };
+                const bm = maskOf(bImg), om = maskOf(oImg); bImg.src = ''; oImg.src = '';
+                if (!bm || !om) return { shifted: false };
+                const dil = new Uint8Array(N * N);
+                for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let hit = 0; for (let dy = -7; dy <= 7 && !hit; dy++) for (let dx = -7; dx <= 7; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && dx * dx + dy * dy <= 49 && bm[yy * N + xx]) { hit = 1; break; } } dil[y * N + x] = hit; }
+                let ba = 0, rogue = 0; for (let i = 0; i < N * N; i++) { if (bm[i]) ba++; if (om[i] && !dil[i]) rogue++; }
+                return { shifted: rogue / Math.max(1, ba) > 0.085 };
+            } catch { return { shifted: false }; }
+        }
+        function restoreOriginalFaceHDOnCanvas({ baseImg, genCanvas, finalW, finalH, faceProfile }) {
+            if (!baseImg || !genCanvas || !faceProfile?.faceVisible || !faceProfile?.faceBox) return { applied: false };
+            const fb = faceProfile.faceBox, bw = fb.w * finalW, bh = fb.h * finalH;
+            let fcX = (fb.x + fb.w / 2) * finalW, fcY = (fb.y + fb.h / 2) * finalH, roll = clampNum(((Number(faceProfile.headRollDeg) || 0) * Math.PI) / 180, -0.96, 0.96);
+            const rx = Math.max(12, bw * 0.46), ry = Math.max(12, bh * 0.48), pw = Math.ceil(rx * 2.4), ph = Math.ceil(ry * 2.4), cx = pw / 2, cy = ph / 2;
+            const fc = document.createElement('canvas'); fc.width = pw; fc.height = ph;
+            const fCtx = fc.getContext('2d', { alpha: true }); fCtx.translate(cx, cy); fCtx.rotate(-roll); fCtx.translate(-fcX, -fcY); fCtx.drawImage(baseImg, 0, 0, finalW, finalH); fCtx.setTransform(1, 0, 0, 1, 0, 0);
+            const id = fCtx.getImageData(0, 0, pw, ph), d = id.data;
+            for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+                const r = Math.hypot((x - cx) / rx, (y - cy) / ry), p = (y * pw + x) * 4;
+                if (r >= 1) { d[p + 3] = 0; continue; }
+                if (r > 0.62) d[p + 3] = Math.round(d[p + 3] * (0.5 + 0.5 * Math.cos(Math.PI * ((r - 0.62) / 0.38))));
+            }
+            fCtx.putImageData(id, 0, 0);
+            const gCtx = genCanvas.getContext('2d', { alpha: true }); gCtx.save(); gCtx.translate(fcX, fcY); gCtx.rotate(roll);
+            gCtx.imageSmoothingEnabled = true; gCtx.imageSmoothingQuality = 'high'; gCtx.drawImage(fc, -cx, -cy); gCtx.restore();
+            fc.width = 0; fc.height = 0; return { applied: true };
+        }
+
+        // =========================================================================
+        // 4. DOM, LISTAS DE OBJETOS / CORTES Y LANZADORES DE POST-PRODUCCIÓN
+        // =========================================================================
+        const postProdSourceBadge = document.getElementById('postProdSourceBadge');
+        const backToMainFromPostProdBtn = document.getElementById('backToMainFromPostProdBtn');
+        const stopAllPostProdJobsBtn = document.getElementById('stopAllPostProdJobsBtn');
+        const postProdSourcePlaceholder = document.getElementById('postProdSourcePlaceholder');
+        const postProdSourcePreviewImg = document.getElementById('postProdSourcePreviewImg');
+        const postProdSourceLabelBadge = document.getElementById('postProdSourceLabelBadge');
+        const postProdLocalUploadInput = document.getElementById('postProdLocalUploadInput');
+        const postProdUploadBtn = document.getElementById('postProdUploadBtn');
+        const postProdUseLatestBtn = document.getElementById('postProdUseLatestBtn');
+        const postProdResSelect = document.getElementById('postProdResSelect');
+        const defaultObjectsBadge = document.getElementById('defaultObjectsBadge');
+        const reloadDefaultObjectsBtn = document.getElementById('reloadDefaultObjectsBtn');
+        const uploadObjectBtn = document.getElementById('uploadObjectBtn');
+        const objectImageInput = document.getElementById('objectImageInput');
+        const postProdActiveObjectsHint = document.getElementById('postProdActiveObjectsHint');
+        const postProdObjectsQuickPills = document.getElementById('postProdObjectsQuickPills');
+        const postProdObjectPlacementSelect = document.getElementById('postProdObjectPlacementSelect');
+        const postProdObjectNoteInput = document.getElementById('postProdObjectNoteInput');
+        const postProdApplyObjectBtn = document.getElementById('postProdApplyObjectBtn');
+        const postProdSelectedHairBadge = document.getElementById('postProdSelectedHairBadge');
+        const reloadHairRefsBtn = document.getElementById('reloadHairRefsBtn');
+        const postProdHairRefGrid = document.getElementById('postProdHairRefGrid');
+        const postProdHairColorModeSelect = document.getElementById('postProdHairColorModeSelect');
+        const postProdHairNoteInput = document.getElementById('postProdHairNoteInput');
+        const postProdApplyHairBtn = document.getElementById('postProdApplyHairBtn');
+        const postProdResultsCountBadge = document.getElementById('postProdResultsCountBadge');
+        const downloadAllPostProdBtn = document.getElementById('downloadAllPostProdBtn');
+        const clearPostProdResultsBtn = document.getElementById('clearPostProdResultsBtn');
+        const postProdResultsEmptyState = document.getElementById('postProdResultsEmptyState');
+        const postProdResultsGrid = document.getElementById('postProdResultsGrid');
+        let postProdJobSeqCounter = 0;
+
+        function getCombinedHairRefs() {
+            const parentRefs = parentWin?.state?.references;
+            return (Array.isArray(parentRefs) && parentRefs.length > 0) ? parentRefs : state.references;
+        }
+
+        function renderObjectsPills() {
+            const list = state.objectReferences;
+            const activeCnt = list.filter(o => o.selected !== false).length;
+            postProdActiveObjectsHint.textContent = `${activeCnt} ${activeCnt === 1 ? 'objeto elegido' : 'objetos elegidos'}`;
+            postProdActiveObjectsHint.className = activeCnt > 0 ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/35' : 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10';
+            postProdObjectsQuickPills.innerHTML = '';
+            if (!list.length) {
+                postProdObjectsQuickPills.innerHTML = '<span class="text-xs text-zinc-500">No hay objetos aún. Añade imágenes a <code>recursos/lumi_objetos</code> o pulsa <strong>+ Subir objeto</strong>.</span>';
+                return;
+            }
+            list.forEach((obj, idx) => {
+                const isSel = obj.selected !== false;
+                const pill = document.createElement('button'); pill.type = 'button';
+                pill.className = isSel ? 'aero-pill-active-f1 px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all active:scale-95' : 'aero-pill-idle-f1 px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-2 opacity-75 hover:opacity-100 transition-all active:scale-95';
+                pill.innerHTML = `<img src="${obj.thumbUrl || obj.blobUrl}" alt="" class="w-6 h-6 rounded-md object-cover border border-white/15 shrink-0"><span class="truncate max-w-[130px]">${isSel ? '✓ ' : ''}${escapeHtml((obj.name || '').trim() || `Objeto_${idx + 1}`)}</span>`;
+                pill.onclick = () => { obj.selected = !isSel; renderObjectsPills(); };
+                postProdObjectsQuickPills.appendChild(pill);
+            });
+        }
+
+        function renderHairRefGrid() {
+            const refs = getCombinedHairRefs();
+            postProdHairRefGrid.innerHTML = '';
+            if (!refs.length) {
+                postProdHairRefGrid.innerHTML = '<span class="text-xs text-zinc-500">Pulsa <strong>Sincronizar</strong> o carga personajes en Estudio Principal.</span>';
+                return;
+            }
+            if (!state.postProdStudio.selectedHairRefId || !refs.some(r => r.id === state.postProdStudio.selectedHairRefId)) {
+                state.postProdStudio.selectedHairRefId = (refs.find(r => /hair|pelo|bob|tail|twin/i.test(r.name || '')) || refs[0]).id;
+            }
+            refs.forEach((ref, idx) => {
+                const isSel = state.postProdStudio.selectedHairRefId === ref.id, label = (ref.name || '').trim() || `Ref_${idx + 1}`;
+                const btn = document.createElement('button'); btn.type = 'button';
+                btn.className = isSel ? 'aero-pill-active-f1 px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-2 transition-all active:scale-95' : 'aero-pill-idle-f1 px-2.5 py-1.5 rounded-xl border text-xs font-medium flex items-center gap-2 opacity-75 hover:opacity-100 transition-all active:scale-95';
+                btn.innerHTML = `<img src="${ref.thumbUrl || ref.blobUrl}" alt="" class="w-6 h-6 rounded-md object-cover border border-white/15 shrink-0"><span class="truncate max-w-[140px]">${isSel ? '✓ ' : ''}${escapeHtml(label)}</span>`;
+                btn.onclick = () => { state.postProdStudio.selectedHairRefId = ref.id; renderHairRefGrid(); };
+                postProdHairRefGrid.appendChild(btn);
+            });
+            const active = refs.find(r => r.id === state.postProdStudio.selectedHairRefId);
+            if (active) {
+                postProdSelectedHairBadge.textContent = `Corte de: ${(active.name || 'Ref').trim()}`;
+                postProdSelectedHairBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/20 text-violet-200 border border-violet-400/35';
+            }
+        }
+
+        async function loadObjectsFromGitHub(notify = false) {
+            defaultObjectsBadge.textContent = 'Leyendo GitHub...';
+            const assets = await discoverGitHubFolder(GITHUB_OBJECTS_PATH, notify);
+            if (!assets.length) { defaultObjectsBadge.textContent = 'Carpeta vacía'; renderObjectsPills(); return; }
+            const loaded = (await Promise.all(assets.map(a => fetchRepoAssetAsItem(a, 'object_repo')))).filter(Boolean);
+            const customs = state.objectReferences.filter(o => !o.isDefault);
+            state.objectReferences = [...loaded, ...customs];
+            defaultObjectsBadge.textContent = `${loaded.length}/${assets.length} objetos (HD listo)`;
+            renderObjectsPills();
+            if (notify) showToast(`${loaded.length} objetos sincronizados desde ${GITHUB_OBJECTS_PATH}.`, 'success');
+        }
+        async function loadHairCharsFromGitHub(notify = false) {
+            const assets = await discoverGitHubFolder(GITHUB_CHARS_PATH, notify);
+            if (!assets.length) return renderHairRefGrid();
+            const loaded = (await Promise.all(assets.map(a => fetchRepoAssetAsItem(a, 'char_repo')))).filter(Boolean);
+            state.references = loaded;
+            renderHairRefGrid();
+            if (notify) showToast(`${loaded.length} personajes sincronizados para cortes de cabello.`, 'success');
+        }
+
+        reloadDefaultObjectsBtn.onclick = () => loadObjectsFromGitHub(true);
+        reloadHairRefsBtn.onclick = () => loadHairCharsFromGitHub(true);
+        uploadObjectBtn.onclick = () => objectImageInput.click();
+        objectImageInput.onchange = e => {
+            const files = Array.from(e.target.files || []).filter(f => f.type?.startsWith('image/') || isImgName(f.name));
+            objectImageInput.value = '';
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const dUrl = ev.target?.result; if (typeof dUrl !== 'string' || !dUrl.includes(',')) return;
+                    const blobUrl = URL.createObjectURL(file); activeBlobRegistry.add(blobUrl);
+                    state.objectReferences.push({ id: `obj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: file.name.replace(/\.[^/.]+$/, ''), isDefault: false, selected: true, base64: dUrl.split(',')[1], mimeType: file.type || 'image/png', thumbUrl: blobUrl });
+                    renderObjectsPills();
+                };
+                reader.readAsDataURL(file);
+            });
+            if (files.length) showToast(`${files.length} objeto(s) subidos.`, 'success');
+        };
+
+        async function sendSourceToPostProdStudio(src) {
+            if (!src?.historyId) return showToast('Imagen origen no válida.', 'warning');
+            const oldUrl = state.postProdStudio.sourcePreviewUrl;
+            Object.assign(state.postProdStudio, {
+                sourceHistoryId: src.historyId, sourceLabel: src.labelTag || 'ORIGEN',
+                sourceWidth: src.width || 0, sourceHeight: src.height || 0,
+                sourceAspectRatio: src.aspectRatio || inferAspectRatioFromDims(src.width, src.height),
+                sourceResTag: src.resTag || '1K', faceProfile: src.faceProfile || null, framingProfile: src.framingProfile || null
+            });
+            const fb = await loadFullImageBlobByHistoryId(src.historyId);
+            const prevUrl = fb ? URL.createObjectURL(fb) : (src.thumbUrl || '');
+            if (fb) activeBlobRegistry.add(prevUrl);
+            state.postProdStudio.sourcePreviewUrl = prevUrl;
+            if (oldUrl && oldUrl !== prevUrl) safeRevokeBlobUrl(oldUrl);
+            postProdSourcePlaceholder.classList.add('hidden');
+            if (prevUrl) { postProdSourcePreviewImg.src = prevUrl; postProdSourcePreviewImg.classList.remove('hidden'); }
+            postProdSourceLabelBadge.textContent = `${state.postProdStudio.sourceLabel} • ${state.postProdStudio.sourceAspectRatio}`;
+            postProdSourceLabelBadge.classList.remove('hidden');
+            postProdSourceBadge.textContent = `Render HD Listo (${state.postProdStudio.sourceResTag})`;
+            postProdSourceBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+            renderObjectsPills(); renderHairRefGrid();
+        }
+
+        function syncPostProdResultsUI() {
+            const total = state.postProdJobs.length, active = state.postProdJobs.filter(j => j.active).length;
+            postProdResultsCountBadge.textContent = String(total);
+            postProdResultsGrid.classList.toggle('hidden', total === 0);
+            postProdResultsEmptyState.classList.toggle('hidden', total > 0);
+            stopAllPostProdJobsBtn.classList.toggle('hidden', active === 0);
+            postToBase('POSTPROD_STATS', { total, activeCount: active });
+        }
+        function stopPostProdJob(id, notify = true) {
+            const j = state.postProdJobs.find(x => x.id === id); if (!j) return;
+            j.active = false; if (j.timerId) { clearInterval(j.timerId); j.timerId = null; } if (j.controller) { j.controller.abort(); j.controller = null; }
+            if (j.ui) { j.ui.loader.classList.add('hidden'); if (!j.historyId) { j.ui.stoppedText.textContent = `${j.modeTag} #${j.seq} detenido`; j.ui.stopped.classList.remove('hidden'); } }
+            syncPostProdResultsUI(); if (notify) showToast(`${j.modeTag} #${j.seq} detenido.`, 'warning');
+        }
+        function downloadPostProdJob(j) {
+            if (!j?.historyId) return;
+            downloadFullPngByHistoryId(j.historyId, `nano-banana-postprod-${j.seq}-${j.width}x${j.height}-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`, `${j.modeTag} #${j.seq}`);
+        }
+        function createPostProdResultCard(job) {
+            const card = document.createElement('div');
+            card.className = 'perf-card aero-subpanel-f1 relative rounded-xl overflow-hidden flex flex-col items-center justify-center group/slot min-h-[290px]';
+            card.innerHTML = `
+                <span class="aero-glass-bar-f1 absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded-md text-[10px] font-mono text-rose-200 max-w-[65%] truncate">${escapeHtml(job.modeTag)} #${job.seq} • ${escapeHtml(job.summary)}</span>
+                <div class="aero-loader-backdrop-f1 absolute inset-0 z-10 flex flex-col items-center justify-center p-5 text-center overflow-hidden rounded-xl">
+                    <div class="aero-border-sweep-f1"></div><div class="aero-card-sheen-f1"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="aero-orb-shell-f1 mb-3.5"><div class="aero-orb-aura-f1"></div><div class="aero-orb-ring-main-f1"></div><div class="aero-orb-ring-inner-f1"></div><div class="aero-orb-core-f1 text-rose-100">HD</div></div>
+                        <p class="text-xs font-semibold text-white">${escapeHtml(job.modeTag)} #${job.seq}</p>
+                        <p class="pp-attempt-text text-[11px] font-mono text-blue-200/90 mt-1">Iniciando...</p>
+                        <p class="pp-last-reason hidden text-[10px] font-mono text-amber-300 bg-amber-950/50 border border-amber-400/25 rounded-md px-2 py-0.5 mt-1.5 max-w-[240px] truncate"></p>
+                        <div class="aero-shimmer-track-f1 mt-3"><div class="aero-shimmer-beam-f1"></div></div>
+                        <button type="button" class="pp-stop-btn mt-4 px-3.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-[11px] font-semibold">Parar</button>
+                    </div>
+                </div>
+                <div class="pp-stopped hidden text-center p-4"><p class="pp-stopped-text text-xs text-zinc-300 font-medium">Detenido</p></div>
+                <img src="" loading="lazy" decoding="async" class="pp-result-img hidden w-full h-full object-contain max-h-[380px] cursor-zoom-in">
+                <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+                    <button type="button" class="pp-compare-btn hidden aero-btn-f1 p-1.5 rounded-lg text-cyan-200" title="Comparar Split"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 2v20"></path></svg></button>
+                    <button type="button" class="pp-zoom-btn hidden aero-btn-f1 p-1.5 rounded-lg text-white" title="Ampliar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button>
+                    <button type="button" class="pp-download-btn hidden aero-btn-primary-f1 p-1.5 rounded-lg text-white" title="Descargar PNG"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"></path></svg></button>
+                    <button type="button" class="pp-remove-btn aero-btn-f1 p-1.5 rounded-lg text-zinc-300 hover:bg-red-600/85 hover:text-white" title="Eliminar">×</button>
+                </div>
+                <div class="pp-bottom-actions hidden absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1">
+                    <button type="button" class="pp-reuse-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-rose-200">Re-usar Post-Prod</button>
+                    <button type="button" class="pp-scene-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-amber-200">Escenario</button>
+                </div>
+                <div class="pp-metrics-badge aero-glass-bar-f1 hidden absolute bottom-2.5 left-2.5 z-20 px-2.5 py-1 rounded-lg text-[11px] font-mono text-emerald-200 pointer-events-none"></div>`;
+            postProdResultsGrid.prepend(card);
+            const ui = {
+                card, loader: card.querySelector('.aero-loader-backdrop-f1'), attemptText: card.querySelector('.pp-attempt-text'),
+                lastReason: card.querySelector('.pp-last-reason'), stopped: card.querySelector('.pp-stopped'),
+                stoppedText: card.querySelector('.pp-stopped-text'), img: card.querySelector('.pp-result-img'),
+                compareBtn: card.querySelector('.pp-compare-btn'), zoomBtn: card.querySelector('.pp-zoom-btn'),
+                downloadBtn: card.querySelector('.pp-download-btn'), removeBtn: card.querySelector('.pp-remove-btn'),
+                stopBtn: card.querySelector('.pp-stop-btn'), bottomActions: card.querySelector('.pp-bottom-actions'),
+                reuseBtn: card.querySelector('.pp-reuse-btn'), sceneBtn: card.querySelector('.pp-scene-btn'),
+                metricsBadge: card.querySelector('.pp-metrics-badge')
+            };
+            ui.stopBtn.onclick = () => stopPostProdJob(job.id, true);
+            ui.removeBtn.onclick = () => { if (job.active) stopPostProdJob(job.id, false); state.postProdJobs = state.postProdJobs.filter(x => x.id !== job.id); card.remove(); safeRevokeBlobUrl(job.thumbUrl); syncPostProdResultsUI(); };
+            ui.img.onclick = () => job.historyId && openJobInLightbox(job.id);
+            ui.compareBtn.onclick = () => job.historyId && openJobInLightbox(job.id, { startCompare: true });
+            ui.zoomBtn.onclick = () => job.historyId && openJobInLightbox(job.id);
+            ui.downloadBtn.onclick = () => downloadPostProdJob(job);
+            ui.reuseBtn.onclick = () => job.historyId && sendSourceToPostProdStudio({ historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `${job.modeTag} #${job.seq}` });
+            ui.sceneBtn.onclick = () => {
+                if (!job.historyId) return;
+                const payload = { historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `${job.modeTag} #${job.seq}` };
+                if (parentWin?.sendSourceToSceneStudio) parentWin.sendSourceToSceneStudio(payload);
+                else postToBase('POSTPROD_SEND_TO_SCENE', { sourceData: payload });
+            };
+            return ui;
+        }
+
+        async function runPostProdPipeline({ modeTag, summary, buildPartsFn, checkSilhouette = false }) {
+            const asp = state.postProdStudio.sourceAspectRatio || '3:4';
+            const resTag = postProdResSelect.value !== 'auto' ? postProdResSelect.value : (state.postProdStudio.sourceResTag || '1K');
+            const seq = ++postProdJobSeqCounter;
+            const job = { id: `pp_${modeTag}_${seq}_${Date.now()}`, seq, modeTag, sourceHistoryId: state.postProdStudio.sourceHistoryId, summary, active: true, controller: new AbortController(), timerId: null, historyId: null, thumbUrl: null, width: 0, height: 0, resTag, aspectRatio: asp, ui: null };
+            state.postProdJobs.unshift(job); syncPostProdResultsUI(); const ui = createPostProdResultCard(job); job.ui = ui;
+            showToast(`Post-Prod ${modeTag} #${seq} lanzado.`, 'info');
+            const t0 = performance.now(); let status = 'Cargando imagen objetivo y rostro HD...';
+            const tick = () => { ui.attemptText.textContent = `${status} • ${((performance.now() - t0) / 1000).toFixed(1)} s`; }; tick(); job.timerId = setInterval(tick, 100);
+
+            (async () => {
+                let loadedBase = null;
+                try {
+                    const bb = await loadFullImageBlobByHistoryId(job.sourceHistoryId); if (!bb) throw new Error('No se encontró la imagen objetivo en caché.');
+                    const dUrl = await blobToDataUrl(bb); loadedBase = await decodeImageElementFromDataUrl(dUrl);
+                    const apiBase = await normalizeImgForApi(dUrl.split(',')[1], bb.type || 'image/png', 1536, 0.92), baseTiny = checkSilhouette ? await makeTinyJpeg(apiBase.data, apiBase.mimeType, 512) : '';
+                    if (!state.postProdStudio.faceProfile || state.postProdStudio.faceProfile.version !== 1) state.postProdStudio.faceProfile = await detectProtectedFaceRegions(apiBase.data, apiBase.mimeType, job.controller.signal);
+                    const fp = state.postProdStudio.faceProfile, fa = (fp?.faceVisible && fp?.faceBox?.w < 0.72) ? createZoomedFaceAnchorBase64(loadedBase, fp, 640) : null;
+                    const extraParts = await buildPartsFn({ apiBase, fa });
+                    let safety = 'BLOCK_ONLY_HIGH', allowSamp = true, allowThink = true, imgOnly = false, forceSkip = false, sizeOv = null, attempts = 0, lastSeed = null;
+
+                    while (job.active && !postProdApiCoordinator.circuitBroken) {
+                        let rel; try { rel = await acquireApiDispatchTurn(job.controller.signal, m => { status = m; tick(); }, postProdApiCoordinator); } catch { break; }
+                        let delay = 0;
+                        try {
+                            attempts++; status = `Aplicando ${modeTag} HD (Intento #${attempts})...`; tick();
+                            const useFa = Boolean(!forceSkip && fa);
+                            const parts = extraParts(useFa);
+                            const seed = createIsolatedRandomSeed(lastSeed); lastSeed = seed;
+                            const gc = { responseModalities: imgOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: asp, imageSize: sizeOv || resTag } };
+                            if (allowThink) gc.thinkingConfig = { thinkingLevel: state.selectedThinkingLevel };
+                            if (allowSamp) { gc.seed = seed; gc.temperature = modeTag === 'CABELLO' ? 0.28 : 0.25; }
+                            const payload = { contents: [{ role: 'user', parts }], generationConfig: gc };
+                            const sf = buildUniformSafetySettings(safety); if (sf) payload.safetySettings = sf;
+                            const ac = new AbortController(), onA = () => ac.abort(); job.controller.signal.addEventListener('abort', onA, { once: true });
+                            const tm = setTimeout(() => ac.abort(), resTag === '4K' ? 95000 : 65000);
+                            try {
+                                const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: ac.signal });
+                                clearTimeout(tm); job.controller.signal.removeEventListener('abort', onA);
+                                if (!res.ok) {
+                                    if (res.status === 400 || res.status === 401 || res.status === 403) { safety = 'OMIT'; forceSkip = true; allowSamp = false; allowThink = false; imgOnly = !imgOnly; if (resTag !== '1K') sizeOv = '1K'; delay = 4500; continue; }
+                                    delay = res.status === 429 ? 15000 : 6000; continue;
+                                }
+                                const ip = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+                                if (!ip) { forceSkip = true; safety = safety === 'OMIT' ? 'BLOCK_ONLY_HIGH' : 'OMIT'; imgOnly = !imgOnly; delay = 15000; status = 'Sin imagen • Pausa 15s'; tick(); continue; }
+                                if (checkSilhouette && attempts <= 3 && (await detectStudioPoseSilhouetteShift(baseTiny, ip.inlineData.data, ip.inlineData.mimeType)).shifted) {
+                                    ui.lastReason.textContent = 'Pose desplazada, corrigiendo...'; ui.lastReason.classList.remove('hidden'); delay = 2500; continue;
+                                }
+                                status = `Protegiendo rostro HD y PNG ${resTag}...`; tick();
+                                const norm = await normalizeToTruePngBlobUrl(ip.inlineData.data, ip.inlineData.mimeType, resTag, asp, (cv, fw, fh) => restoreOriginalFaceHDOnCanvas({ baseImg: loadedBase, genCanvas: cv, finalW: fw, finalH: fh, faceProfile: fp }));
+                                if (!job.active) { safeRevokeBlobUrl(norm.thumbUrl); break; }
+                                clearInterval(job.timerId); job.timerId = null;
+                                const elTxt = formatElapsedDuration(performance.now() - t0), hist = await addToHistory(norm, resTag, `${modeTag} #${seq}`, { elapsedText: elTxt, attempts });
+                                Object.assign(job, { historyId: hist.id, thumbUrl: norm.thumbUrl, width: norm.width, height: norm.height });
+                                ui.loader.classList.add('hidden'); ui.img.src = norm.thumbUrl; ui.img.classList.remove('hidden');
+                                ui.compareBtn.classList.remove('hidden'); ui.zoomBtn.classList.remove('hidden'); ui.downloadBtn.classList.remove('hidden'); ui.bottomActions.classList.remove('hidden');
+                                ui.metricsBadge.textContent = `⏱ ${elTxt} • ${modeTag} HD`; ui.metricsBadge.classList.remove('hidden');
+                                postToBase('POSTPROD_JOB_COMPLETE', { jobSeq: seq, modeTag, historyId: hist.id, width: norm.width, height: norm.height, resTag });
+                                showToast(`¡${modeTag} HD #${seq} listo (${elTxt})!`, 'success'); break;
+                            } catch (e) { clearTimeout(tm); job.controller.signal.removeEventListener('abort', onA); if (job.controller.signal.aborted) break; delay = 5000; }
+                        } finally { rel?.(); }
+                        if (delay > 0 && job.active && !postProdApiCoordinator.circuitBroken) await sleepWithAbort(delay, job.controller.signal);
+                    }
+                } catch (e) { if (e?.name !== 'AbortError') showToast(e?.message || `Error en ${modeTag}.`, 'error'); }
+                finally {
+                    if (loadedBase) loadedBase.src = ''; job.active = false; if (job.timerId) { clearInterval(job.timerId); job.timerId = null; } job.controller = null;
+                    ui.loader.classList.add('hidden'); if (!job.historyId) ui.stopped.classList.remove('hidden'); syncPostProdResultsUI();
+                }
+            })();
+        }
+
+        async function launchPostProdObjectJob() {
+            if (!state.postProdStudio.sourceHistoryId) return showToast('Selecciona o sube primero una imagen objetivo.', 'warning');
+            const activeObjs = state.objectReferences.filter(o => o.selected !== false).slice(0, 2), note = postProdObjectNoteInput.value.trim();
+            if (!activeObjs.length && !note) return showToast('Marca al menos 1 objeto o escribe qué accesorio añadir.', 'warning');
+            const pMap = {
+                auto: 'en la zona anatómica natural que corresponda al objeto',
+                hair_head: 'en el cabello o cabeza (lazos, diademas, pinzas u orejitas)',
+                neck: 'alrededor del cuello o garganta (choker, collar o cinta)',
+                hands_wrists: 'sostenido en la mano o muñeca sin deformar los 5 dedos',
+                legs_thighs: 'en los muslos o piernas (liguero, cintas o detalle elegante)',
+                face_ears: 'en las orejas o rostro (pendientes o gafas)'
+            };
+            const placementDesc = pMap[postProdObjectPlacementSelect.value] || pMap.auto;
+            runPostProdPipeline({
+                modeTag: 'OBJETO', summary: activeObjs.map(o => o.name).join(' + ') || note.slice(0, 24), checkSilhouette: true,
+                buildPartsFn: async ({ apiBase, fa }) => {
+                    const objPayloads = await Promise.all(activeObjs.map(async o => normalizeImgForApi((await resolveItemHdPayload(o)).data, o.mimeType, 1024, 0.92)));
+                    return (useFa) => {
+                        let i = 2; const oIdx = objPayloads.map(() => i++), aIdx = useFa ? i++ : 0;
+                        const pr = ['POST-PRODUCCIÓN LOCALIZADA DE ACCESORIO/OBJETO EN HD (PG-13):', `Agrega con integración física y sombras realistas el objeto mostrado en ${oIdx.map(n => `la Imagen ${n}`).join(' y ')} colocado ${placementDesc}.`, note ? `- DETALLE: ${note}` : '', '- BLOQUEO ABSOLUTO DE POSE, ROSTRO, ROPA Y ESCENARIO: NO muevas extremidades ni cambies vestimenta/fondo.', useFa ? `- ANCLA FACIAL HD (IMAGEN ${aIdx}).` : ''].filter(Boolean).join('\n');
+                        const parts = [{ text: pr }, { text: '[IMAGEN 1 — RENDER INMUTABLE]:' }, { inlineData: { mimeType: apiBase.mimeType, data: apiBase.data } }];
+                        objPayloads.forEach((op, k) => parts.push({ text: `[IMAGEN ${oIdx[k]} — OBJETO "${activeObjs[k].name}"]:` }, { inlineData: { mimeType: op.mimeType, data: op.data } }));
+                        if (useFa) parts.push({ text: `[IMAGEN ${aIdx} — ANCLA FACIAL HD]:` }, { inlineData: { mimeType: fa.mimeType, data: fa.data } });
+                        return parts;
+                    };
+                }
+            });
+        }
+
+        async function launchPostProdHaircutJob() {
+            if (!state.postProdStudio.sourceHistoryId) return showToast('Selecciona o sube primero una imagen objetivo.', 'warning');
+            const hairRef = getCombinedHairRefs().find(r => r.id === state.postProdStudio.selectedHairRefId);
+            if (!hairRef) return showToast('Elige un personaje/corte de cabello.', 'warning');
+            const colorMode = postProdHairColorModeSelect.value, hairNote = postProdHairNoteInput.value.trim(), hairName = (hairRef.name || 'Corte').trim();
+            runPostProdPipeline({
+                modeTag: 'CABELLO', summary: hairName, checkSilhouette: false,
+                buildPartsFn: async ({ apiBase, fa }) => {
+                    const rawH = await resolveItemHdPayload(hairRef), apiHair = await normalizeImgForApi(rawH.data, rawH.mimeType, 1024, 0.92);
+                    return (useFa) => {
+                        const aIdx = useFa ? 3 : 0;
+                        const pr = ['POST-PRODUCCIÓN EXCLUSIVA DE CORTE DE CABELLO / PEINADO (PG-13):', 'Cambia ÚNICAMENTE el corte de cabello de la Imagen 1 por el de la Imagen 2.', colorMode === 'adopt_ref_color' ? '- COLOR Y CORTE: Adopta corte, largo, flequillo y color de la Imagen 2.' : '- SOLO CORTE: Adopta forma y corte de la Imagen 2 conservando el color original de la Imagen 1.', hairNote ? `- AJUSTE: ${hairNote}` : '', '- IGNORAR ROSTRO, CUERPO Y ROPA DE LA IMAGEN 2.', useFa ? `- ANCLA FACIAL HD (IMAGEN ${aIdx}).` : ''].filter(Boolean).join('\n');
+                        const parts = [{ text: pr }, { text: '[IMAGEN 1 — RENDER INMUTABLE]:' }, { inlineData: { mimeType: apiBase.mimeType, data: apiBase.data } }, { text: `[IMAGEN 2 — CORTE "${hairName}"]:` }, { inlineData: { mimeType: apiHair.mimeType, data: apiHair.data } }];
+                        if (useFa) parts.push({ text: `[IMAGEN ${aIdx} — ANCLA FACIAL HD]:` }, { inlineData: { mimeType: fa.mimeType, data: fa.data } });
+                        return parts;
+                    };
+                }
+            });
+        }
+
+        // Eventos UI
+        postProdApplyObjectBtn.onclick = launchPostProdObjectJob;
+        postProdApplyHairBtn.onclick = launchPostProdHaircutJob;
+        backToMainFromPostProdBtn.onclick = () => parentWin?.switchStudioTab ? parentWin.switchStudioTab('main') : postToBase('POSTPROD_NAVIGATE', { tab: 'main' });
+        stopAllPostProdJobsBtn.onclick = () => { state.postProdJobs.filter(j => j.active).forEach(j => stopPostProdJob(j.id, false)); postProdApiCoordinator.circuitBroken = false; showToast('Procesos detenidos.', 'warning'); };
+        clearPostProdResultsBtn.onclick = () => { [...state.postProdJobs].forEach(j => j.ui?.removeBtn.click()); showToast('Tarjetas limpiadas.', 'info'); };
+        downloadAllPostProdBtn.onclick = () => { const r = state.postProdJobs.filter(j => j.historyId); if (!r.length) return showToast('No hay resultados listos.', 'warning'); r.forEach((j, i) => setTimeout(() => downloadPostProdJob(j), i * 350)); };
+        postProdUploadBtn.onclick = () => postProdLocalUploadInput.click();
+        postProdLocalUploadInput.onchange = async e => {
+            const f = e.target.files?.[0]; postProdLocalUploadInput.value = ''; if (!f) return;
+            const rawUrl = URL.createObjectURL(f);
+            try {
+                const img = await decodeImageElementFromDataUrl(rawUrl), w = img.naturalWidth, h = img.naturalHeight, asp = inferAspectRatioFromDims(w, h);
+                const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0);
+                const tb = await create500pxThumbBlob(c, w, h); c.width = 0; c.height = 0;
+                const thumbUrl = URL.createObjectURL(tb || f); activeBlobRegistry.add(thumbUrl);
+                const resTag = Math.max(w, h) >= 3072 ? '4K' : Math.max(w, h) >= 1600 ? '2K' : '1K';
+                const hist = await addToHistory({ thumbUrl, pngBlob: f, width: w, height: h }, resTag, 'Subida PostProd', null);
+                await sendSourceToPostProdStudio({ historyId: hist.id, thumbUrl, width: w, height: h, resTag, aspectRatio: asp, labelTag: `SUBIDA (${f.name.replace(/\.[^/.]+$/, '').slice(0, 16)})` });
+            } catch (err) { showToast(err?.message || 'Error al cargar imagen.', 'error'); } finally { URL.revokeObjectURL(rawUrl); }
+        };
+        postProdUseLatestBtn.onclick = () => {
+            const latest = state.history[0] || parentWin?.state?.history?.[0];
+            if (!latest) return showToast('Aún no hay imágenes generadas.', 'warning');
+            sendSourceToPostProdStudio({ historyId: latest.id, thumbUrl: latest.thumbUrl, width: latest.width, height: latest.height, resTag: latest.resTag, aspectRatio: inferAspectRatioFromDims(latest.width, latest.height), labelTag: `HIST #${latest.orderNumber}` });
+        };
+        postProdSourcePreviewImg.onclick = () => state.postProdStudio.sourcePreviewUrl && openLiteLightboxWithUrl(state.postProdStudio.sourcePreviewUrl, 'ORIGEN', state.postProdStudio.sourceLabel);
+
+        // =========================================================================
+        // 5. VISUALIZADOR LITE (PAN/ZOOM + SPLIT)
+        // =========================================================================
+        const liteLightboxModal = document.getElementById('liteLightboxModal'), lightboxFullImg = document.getElementById('lightboxFullImg'), lightboxBeforeImg = document.getElementById('lightboxBeforeImg');
+        const lightboxDimensions = document.getElementById('lightboxDimensions'), lightboxSwitchImgBtn = document.getElementById('lightboxSwitchImgBtn'), switchImgLabel = document.getElementById('switchImgLabel');
+        const lightboxCompareBar = document.getElementById('lightboxCompareBar'), lightboxBeforeSelect = document.getElementById('lightboxBeforeSelect'), lightboxSplitPctLabel = document.getElementById('lightboxSplitPctLabel'), lightboxSplitDivider = document.getElementById('lightboxSplitDivider'), lightboxCanvasWrapper = document.getElementById('lightboxCanvasWrapper');
+        let cmpActive = false, splitPct = 50, beforeUrl = '';
+        const pv = (() => {
+            let s = 1, px = 0, py = 0; const pts = new Map();
+            const ap = () => { const t = `translate3d(${px}px,${py}px,0) scale(${s})`; lightboxFullImg.style.transform = t; lightboxBeforeImg.style.transform = t; document.getElementById('zoomLabel').textContent = s <= 1.01 ? 'Ajuste' : `${Math.round(s * 100)}%`; syncSplit(); };
+            const reset = () => { s = 1; px = 0; py = 0; pts.clear(); ap(); };
+            lightboxCanvasWrapper.addEventListener('pointerdown', e => { if (!e.target.closest('#lightboxSplitDivider')) pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+            lightboxCanvasWrapper.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const pr = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (s > 1.01) { px += e.clientX - pr.x; py += e.clientY - pr.y; ap(); } });
+            lightboxCanvasWrapper.addEventListener('pointerup', e => pts.delete(e.pointerId));
+            lightboxCanvasWrapper.addEventListener('wheel', e => { e.preventDefault(); s = clampNum(s * (e.deltaY < 0 ? 1.18 : 0.85), 1, 8); if (s <= 1.01) { px = 0; py = 0; } ap(); }, { passive: false });
+            document.getElementById('lightboxZoomInBtn').onclick = () => { s = clampNum(s * 1.4, 1, 8); ap(); };
+            document.getElementById('lightboxZoomOutBtn').onclick = () => { s = clampNum(s / 1.4, 1, 8); if (s <= 1.01) { px = 0; py = 0; } ap(); };
+            document.getElementById('lightboxZoomToggleBtn').onclick = () => { s = s > 1.05 ? 1 : 2.5; px = 0; py = 0; ap(); };
+            return { reset, refresh: ap };
+        })();
+        function syncSplit() {
+            if (!cmpActive) return;
+            const wr = lightboxCanvasWrapper.getBoundingClientRect(), ir = lightboxFullImg.getBoundingClientRect(); if (ir.width < 10) return;
+            lightboxBeforeImg.style.clipPath = `inset(0 ${clampNum((1 - (wr.left + wr.width * (splitPct / 100) - ir.left) / ir.width) * 100, 0, 100).toFixed(2)}% 0 0)`;
+            lightboxSplitDivider.style.left = `${splitPct}%`; lightboxSplitPctLabel.textContent = `${Math.round(splitPct)}%`;
+        }
+        async function loadBefore(id) { if (beforeUrl) { URL.revokeObjectURL(beforeUrl); beforeUrl = ''; } const b = await loadFullImageBlobByHistoryId(id); if (b && cmpActive) { beforeUrl = URL.createObjectURL(b); lightboxBeforeImg.onload = () => { pv.refresh(); syncSplit(); }; lightboxBeforeImg.src = beforeUrl; } }
+        function setCmp(on) {
+            cmpActive = Boolean(on); lightboxCompareBar.classList.toggle('hidden', !cmpActive); lightboxBeforeImg.classList.toggle('hidden', !cmpActive); lightboxSplitDivider.classList.toggle('hidden', !cmpActive);
+            if (cmpActive) {
+                splitPct = 50; lightboxBeforeSelect.innerHTML = '';
+                const list = []; if (state.activeLightboxCompareSourceId) list.push({ id: state.activeLightboxCompareSourceId, label: 'Origen Auto' });
+                [...state.history, ...(parentWin?.state?.history || [])].forEach(h => { if (h?.id && h.id !== state.activeLightboxHistoryId && !list.some(c => c.id === h.id)) list.push({ id: h.id, label: `#${h.orderNumber} • ${h.chainNumber}` }); });
+                list.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.label; o.className = 'bg-zinc-900'; lightboxBeforeSelect.appendChild(o); });
+                if (list[0]) { lightboxBeforeSelect.value = list[0].id; loadBefore(list[0].id); }
+            } else if (beforeUrl) { URL.revokeObjectURL(beforeUrl); beforeUrl = ''; lightboxBeforeImg.src = ''; }
+        }
+        document.getElementById('lightboxCompareToggleBtn').onclick = () => setCmp(!cmpActive);
+        lightboxBeforeSelect.onchange = e => loadBefore(e.target.value);
+        document.getElementById('lightboxResetSplitBtn').onclick = () => { splitPct = 50; syncSplit(); };
+        { let dr = false; lightboxSplitDivider.onpointerdown = e => { e.stopPropagation(); dr = true; lightboxSplitDivider.setPointerCapture?.(e.pointerId); }; lightboxSplitDivider.onpointermove = e => { if (!dr) return; const r = lightboxCanvasWrapper.getBoundingClientRect(); splitPct = clampNum(((e.clientX - r.left) / r.width) * 100, 2, 98); syncSplit(); }; lightboxSplitDivider.onpointerup = () => dr = false; }
+
+        function revokeTemp() { if (state.tempLightboxBlobUrl) { const u = state.tempLightboxBlobUrl; state.tempLightboxBlobUrl = null; safeRevokeBlobUrl(u); } }
+        function openLiteLightboxWithUrl(u, tag, lbl) { state.activeLightboxHistoryId = null; setCmp(false); pv.reset(); lightboxFullImg.onload = () => { pv.refresh(); lightboxDimensions.textContent = `[${tag} • ${lbl}] ${lightboxFullImg.naturalWidth}×${lightboxFullImg.naturalHeight} px`; }; lightboxFullImg.src = u; liteLightboxModal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+        async function openJobInLightbox(id, opts = {}) {
+            const ready = state.postProdJobs.filter(j => j.historyId && j.thumbUrl), idx = ready.findIndex(j => j.id === id); if (idx === -1) return;
+            const cur = ready[idx]; revokeTemp(); const rid = ++state.lightboxLoadRequestId;
+            state.activeLightboxItemKey = cur.id; state.activeLightboxHistoryId = cur.historyId; state.activeLightboxCompareSourceId = cur.sourceHistoryId || null;
+            lightboxSwitchImgBtn.classList.toggle('hidden', ready.length < 2); switchImgLabel.textContent = `${cur.modeTag} #${cur.seq} (${idx + 1}/${ready.length}) ↔`;
+            setCmp(Boolean(opts.startCompare)); pv.reset(); lightboxFullImg.src = cur.thumbUrl; lightboxDimensions.textContent = `[${cur.modeTag} #${cur.seq} • ${cur.resTag}] Cargando PNG...`;
+            liteLightboxModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+            const b = await loadFullImageBlobByHistoryId(cur.historyId); if (rid !== state.lightboxLoadRequestId || !b) return;
+            const u = URL.createObjectURL(b); activeBlobRegistry.add(u); state.tempLightboxBlobUrl = u;
+            lightboxFullImg.onload = () => { pv.refresh(); syncSplit(); lightboxDimensions.textContent = `[${cur.modeTag} #${cur.seq} • ${cur.resTag}] ${lightboxFullImg.naturalWidth}×${lightboxFullImg.naturalHeight} px`; }; lightboxFullImg.src = u;
+        }
+        const closeLb = () => { state.lightboxLoadRequestId++; setCmp(false); liteLightboxModal.classList.add('hidden'); document.body.style.overflow = ''; lightboxFullImg.src = ''; revokeTemp(); };
+        document.getElementById('closeLightboxBtn').onclick = closeLb;
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !liteLightboxModal.classList.contains('hidden')) closeLb(); });
+        lightboxSwitchImgBtn.onclick = () => { const r = state.postProdJobs.filter(j => j.historyId && j.thumbUrl); if (r.length > 1) openJobInLightbox(r[(r.findIndex(j => j.id === state.activeLightboxItemKey) + 1) % r.length].id); };
+        document.getElementById('lightboxDownloadBtn').onclick = () => { if (state.activeLightboxHistoryId) downloadFullPngByHistoryId(state.activeLightboxHistoryId, `nano-banana-postprod-${Date.now()}.png`, 'PNG Post-Prod'); };
+
+        // =========================================================================
+        // 6. API PÚBLICA, ARRANQUE Y LISTENER POSTMESSAGE PARA BASE.HTML
+        // =========================================================================
+        window.postProdApp = {
+            sendSourceToPostProdStudio,
+            refreshHairRefs: renderHairRefGrid,
+            stopAllPostProdJobs: () => stopAllPostProdJobsBtn.click(),
+            getStats: () => ({ total: state.postProdJobs.length, activeCount: state.postProdJobs.filter(j => j.active).length })
+        };
+        window.addEventListener('message', e => {
+            const m = e.data; if (!m || typeof m !== 'object') return;
+            if (m.type === 'POSTPROD_SET_SOURCE' && m.sourceData) sendSourceToPostProdStudio(m.sourceData);
+            else if (m.type === 'POSTPROD_SYNC_REFS') { if (Array.isArray(m.references)) state.references = m.references; renderHairRefGrid(); }
+            else if (m.type === 'POSTPROD_SYNC_SETTINGS' && m.thinkingLevel) state.selectedThinkingLevel = m.thinkingLevel;
+            else if (m.type === 'POSTPROD_STOP_ALL') stopAllPostProdJobsBtn.click();
+        });
+
+        loadObjectsFromGitHub(false);
+        if (!getCombinedHairRefs().length) loadHairCharsFromGitHub(false);
+        else renderHairRefGrid();
+        postToBase('POSTPROD_READY', { ok: true });
+    </script>
+</body>
+</html>
