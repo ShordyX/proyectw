@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Poses (4 Maniquíes 3D) — Nano Banana 2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        banana: { 400: '#facc15', 500: '#eab308', 600: '#ca8a04' },
+                        darkbg: '#09090b', darkcard: '#121215', darkborder: '#27272a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+        .aero-card-f1 {
+            background: linear-gradient(155deg, rgba(24, 34, 52, 0.90) 0%, rgba(16, 20, 30, 0.94) 40%, rgba(11, 14, 22, 0.97) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.15);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.16), 0 16px 36px -14px rgba(0, 0, 0, 0.72);
+            contain: layout style;
+        }
+        .aero-subpanel-f1 {
+            background: linear-gradient(160deg, rgba(22, 30, 44, 0.78) 0%, rgba(10, 13, 20, 0.86) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.1);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.08), 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+        }
+        .aero-icon-box-f1 {
+            background: linear-gradient(145deg, rgba(167, 139, 250, 0.18) 0%, rgba(139, 92, 246, 0.05) 100%);
+            border: 1px solid rgba(196, 181, 253, 0.25);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+        }
+        .aero-input-f1 {
+            background: rgba(8, 11, 18, 0.72); border: 1px solid rgba(164, 198, 240, 0.12);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .aero-input-f1:focus {
+            background: rgba(11, 15, 24, 0.88); border-color: rgba(167, 139, 250, 0.6);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 0 2px rgba(139, 92, 246, 0.2);
+        }
+        .aero-btn-f1 {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(0, 0, 0, 0.14) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.17);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 3px 8px -3px rgba(0, 0, 0, 0.42);
+        }
+        .aero-btn-f1:hover { background: linear-gradient(180deg, rgba(167, 139, 250, 0.16) 0%, rgba(139, 92, 246, 0.06) 55%, rgba(0, 0, 0, 0.1) 100%); border-color: rgba(196, 181, 253, 0.35); }
+        .aero-btn-primary-f1 {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.92) 0%, rgba(109, 68, 224, 0.94) 55%, rgba(91, 52, 198, 0.96) 100%);
+            border: 1px solid rgba(221, 214, 254, 0.48);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.32), 0 8px 20px -8px rgba(124, 58, 237, 0.45);
+        }
+        .aero-btn-primary-f1:hover { background: linear-gradient(180deg, rgba(154, 112, 250, 0.98) 0%, rgba(124, 82, 236, 0.98) 55%, rgba(102, 62, 212, 1) 100%); }
+        .aero-pill-active-f1 {
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.32) 0%, rgba(109, 68, 224, 0.22) 100%);
+            color: #f5f3ff; border-color: rgba(196, 181, 253, 0.55);
+            box-shadow: inset 0 1px 0 0 rgba(237, 233, 254, 0.24);
+        }
+        .aero-pill-idle-f1 { background: rgba(255, 255, 255, 0.035); color: #c4c9d4; border-color: rgba(164, 198, 240, 0.1); }
+        .aero-pill-idle-f1:hover { background: rgba(167, 139, 250, 0.12); border-color: rgba(196, 181, 253, 0.28); color: #fff; }
+        .aero-glass-bar-f1 {
+            background: linear-gradient(180deg, rgba(20, 26, 38, 0.92) 0%, rgba(12, 16, 24, 0.96) 100%);
+            border: 1px solid rgba(164, 198, 240, 0.16);
+            box-shadow: inset 0 1px 0 0 rgba(226, 239, 255, 0.14), 0 10px 24px -10px rgba(0, 0, 0, 0.78);
+        }
+        @keyframes gOrbit { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes gSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes gSpinRev { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+        @keyframes gPulse { 0%, 100% { transform: scale(0.92); opacity: 0.72; } 50% { transform: scale(1.06); opacity: 1; } }
+        @keyframes gSheen { 0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(300%) skewX(-18deg); opacity: 0; } }
+        @keyframes gBeam { 0% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+        .aero-loader-backdrop-f1 {
+            background: radial-gradient(circle at 50% 38%, rgba(139, 92, 246, 0.16) 0%, rgba(15, 23, 42, 0.90) 56%, rgba(7, 10, 16, 0.97) 100%);
+            contain: layout style paint; overflow: hidden;
+        }
+        .aero-border-sweep-f1 {
+            position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; overflow: hidden;
+        }
+        .aero-border-sweep-f1::before {
+            content: ""; position: absolute; top: 50%; left: 50%; width: 220%; aspect-ratio: 1 / 1;
+            background: conic-gradient(from 0deg, transparent 0deg, transparent 250deg, rgba(167, 139, 250, 0.35) 288deg, rgba(237, 233, 254, 0.98) 318deg, rgba(96, 165, 250, 0.45) 344deg, transparent 360deg);
+            animation: gOrbit 3.2s linear infinite; will-change: transform;
+        }
+        .aero-sheen-layer-f1 { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        .aero-sheen-layer-f1::after {
+            content: ""; position: absolute; top: -25%; bottom: -25%; left: 0; width: 48%;
+            background: linear-gradient(90deg, transparent 0%, rgba(196, 181, 253, 0.08) 45%, rgba(237, 233, 254, 0.14) 50%, rgba(167, 139, 250, 0.06) 55%, transparent 100%);
+            animation: gSheen 3.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; will-change: transform, opacity;
+        }
+        .aero-orb-shell-f1 { position: relative; width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; }
+        .aero-orb-aura-f1 { position: absolute; inset: -12px; border-radius: 9999px; background: radial-gradient(circle, rgba(167, 139, 250, 0.26) 0%, rgba(124, 58, 237, 0.08) 52%, transparent 72%); animation: gPulse 2.4s ease-in-out infinite; will-change: transform, opacity; }
+        .aero-orb-ring-main-f1 {
+            position: absolute; inset: 0; border-radius: 9999px; padding: 2px;
+            background: conic-gradient(from 0deg, transparent 0deg, transparent 140deg, rgba(167, 139, 250, 0.28) 230deg, rgba(221, 214, 254, 0.92) 325deg, rgba(245, 243, 255, 1) 356deg, transparent 360deg);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+            animation: gSpin 1.35s cubic-bezier(0.45, 0.15, 0.55, 0.85) infinite; will-change: transform;
+        }
+        .aero-orb-ring-sub-f1 {
+            position: absolute; inset: 10px; border-radius: 9999px; padding: 1.5px;
+            background: conic-gradient(from 180deg, transparent 0deg, transparent 190deg, rgba(147, 197, 253, 0.35) 280deg, rgba(224, 242, 254, 0.85) 340deg, transparent 360deg);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+            animation: gSpinRev 2.2s linear infinite; will-change: transform;
+        }
+        .aero-orb-core-f1 {
+            position: relative; width: 32px; height: 32px; border-radius: 9999px;
+            background: linear-gradient(145deg, rgba(221, 214, 254, 0.22) 0%, rgba(139, 92, 246, 0.12) 100%);
+            border: 1px solid rgba(237, 233, 254, 0.42);
+            display: flex; align-items: center; justify-content: center; animation: gPulse 2.2s ease-in-out infinite;
+        }
+        .aero-progress-track-f1 { position: relative; width: 148px; height: 2.5px; border-radius: 9999px; background: rgba(196, 181, 253, 0.14); overflow: hidden; }
+        .aero-progress-beam-f1 { position: absolute; top: 0; bottom: 0; left: 0; width: 46%; border-radius: 9999px; background: linear-gradient(90deg, transparent 0%, rgba(167, 139, 250, 0.9) 55%, rgba(245, 243, 255, 1) 75%, transparent 100%); animation: gBeam 1.5s ease-in-out infinite; will-change: transform; }
+        .hidden, .hidden * { animation: none !important; }
+        .perf-card { content-visibility: auto; contain-intrinsic-size: auto 340px; contain: layout style; }
+    </style>
+</head>
+<body class="bg-darkbg text-zinc-100 font-sans min-h-screen flex flex-col selection:bg-banana-500 selection:text-zinc-950">
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[95] flex flex-col gap-2 pointer-events-none"></div>
+
+    <div class="relative overflow-hidden flex-1 bg-darkbg" style="background: radial-gradient(600px 380px at 22% 4%, rgba(139,92,246,0.10), transparent 70%), radial-gradient(520px 420px at 88% 85%, rgba(56,189,248,0.08), transparent 70%);">
+        <main class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
+
+            <!-- HEADER & CONFIGURADOR -->
+            <section class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="aero-icon-box-f1 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-violet-300">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="4.5" r="2"></circle>
+                                <path d="M12 7v5"></path>
+                                <path d="m7 10 5 1.5 5-1.5"></path>
+                                <path d="m9 21 3-9 3 9"></path>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
+                                <span>Generador de Poses (4 Maniquíes 3D)</span>
+                                <span id="genActiveCountBadge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35">0 generando</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400 mt-0.5">Describe la pose o sube una foto → obtén <strong>4 maniquíes grises anónimos</strong> en fondo blanco → elige tu favorito y se enviará directo a <strong>Estudio Principal (Sección 2B)</strong>.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <button id="backToMainBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-200 hover:text-white">← Estudio Principal</button>
+                        <button id="stopAllGenBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-red-600/85 hover:bg-red-500 border border-red-400/35 text-xs font-semibold text-white">Parar Todo</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <!-- Columna Izquierda: Foto de Referencia Opcional -->
+                    <div class="lg:col-span-4 flex flex-col gap-3">
+                        <div class="aero-subpanel-f1 rounded-2xl p-3.5 flex flex-col gap-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-violet-200">Foto de Referencia (Opcional)</span>
+                                <button id="clearPosePhotoBtn" type="button" class="hidden text-[11px] text-zinc-400 hover:text-red-400">Quitar foto</button>
+                            </div>
+                            <input type="file" id="posePhotoInput" accept="image/*" class="hidden">
+                            <div id="posePhotoDropZone" class="border border-dashed border-white/15 hover:border-violet-400/55 rounded-xl p-5 min-h-[210px] flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-zinc-950/60">
+                                <div id="posePhotoPlaceholder" class="flex flex-col items-center gap-2">
+                                    <div class="aero-icon-box-f1 w-11 h-11 rounded-xl flex items-center justify-center text-violet-300 text-lg">↑</div>
+                                    <p class="text-xs font-medium text-zinc-200">Sube o arrastra una foto de pose</p>
+                                    <p class="text-[11px] text-zinc-500">La IA copiará solo su cámara y postura en 4 maniquíes.</p>
+                                </div>
+                                <img id="posePhotoPreview" src="" alt="Referencia de pose" class="hidden w-full max-h-[250px] object-contain rounded-lg">
+                            </div>
+                        </div>
+
+                        <!-- Tipo de Maniquí + Aspecto + Encuadre -->
+                        <div class="aero-subpanel-f1 rounded-2xl p-3.5 flex flex-col gap-3">
+                            <div class="flex flex-col gap-1">
+                                <label for="genSubjectSelect" class="text-[11px] font-semibold text-zinc-200">Tipo de Maniquí</label>
+                                <select id="genSubjectSelect" class="aero-input-f1 rounded-lg text-xs text-zinc-100 px-2.5 py-2 outline-none cursor-pointer">
+                                    <option value="female" selected class="bg-zinc-900">Femenino (con curvas editables)</option>
+                                    <option value="male" class="bg-zinc-900">Masculino (atlético / esbelto)</option>
+                                    <option value="duo_yuri" class="bg-zinc-900">Dúo Yuri (2 Maniquíes femeninos)</option>
+                                    <option value="duo_couple" class="bg-zinc-900">Dúo Pareja (Femenino + Masculino)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div class="flex flex-col gap-1">
+                                    <label for="genAspectSelect" class="text-[11px] font-semibold text-zinc-200">Relación de Aspecto</label>
+                                    <select id="genAspectSelect" class="aero-input-f1 rounded-lg text-xs text-zinc-100 px-2.5 py-2 outline-none cursor-pointer">
+                                        <option value="3:4" selected class="bg-zinc-900">3:4 Retrato</option>
+                                        <option value="9:16" class="bg-zinc-900">9:16 Vertical</option>
+                                        <option value="1:1" class="bg-zinc-900">1:1 Cuadrado</option>
+                                        <option value="4:3" class="bg-zinc-900">4:3 Estándar</option>
+                                        <option value="16:9" class="bg-zinc-900">16:9 Panorámico</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label for="genStyleSelect" class="text-[11px] font-semibold text-zinc-200">Estilo del Maniquí</label>
+                                    <select id="genStyleSelect" class="aero-input-f1 rounded-lg text-xs text-zinc-100 px-2.5 py-2 outline-none cursor-pointer">
+                                        <option value="articulated_gray" selected class="bg-zinc-900">3D Gris Articulado</option>
+                                        <option value="smooth_clay" class="bg-zinc-900">Escultura Arcilla Lisa</option>
+                                        <option value="openpose_rig" class="bg-zinc-900">Rig Geométrico OpenPose</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <label for="genFramingSelect" class="text-[11px] font-semibold text-zinc-200">Plano / Encuadre</label>
+                                <select id="genFramingSelect" class="aero-input-f1 rounded-lg text-xs text-zinc-100 px-2.5 py-2 outline-none cursor-pointer">
+                                    <option value="auto" selected class="bg-zinc-900">Auto (según tu descripción / foto)</option>
+                                    <option value="Cuerpo completo de cabeza a pies con margen limpio" class="bg-zinc-900">Cuerpo Completo</option>
+                                    <option value="Plano americano cortado a mitad del muslo" class="bg-zinc-900">Plano Americano (Muslos)</option>
+                                    <option value="Plano medio desde la cabeza hasta la cintura" class="bg-zinc-900">Plano Medio (Cintura)</option>
+                                    <option value="Plano busto de hombros arriba" class="bg-zinc-900">Plano Busto / Retrato</option>
+                                    <option value="Contrapicado marcado desde ángulo bajo hacia arriba" class="bg-zinc-900">Contrapicado (Ángulo Bajo)</option>
+                                    <option value="Picado superior desde arriba mirando hacia abajo" class="bg-zinc-900">Picado (Ángulo Alto)</option>
+                                    <option value="Sobre el hombro 3/4 de espaldas mirando atrás" class="bg-zinc-900">Sobre el Hombro / 3/4 Espalda</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna Derecha: Descripción Natural + Curvas Femeninas + Botón -->
+                    <div class="lg:col-span-8 flex flex-col gap-4">
+                        <div class="aero-subpanel-f1 rounded-2xl p-4 flex flex-col gap-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <label for="genPromptInput" class="text-xs font-semibold text-violet-200">Describe en lenguaje natural la pose, actitud y cámara que deseas:</label>
+                                <button id="clearPromptBtn" type="button" class="text-[11px] text-zinc-400 hover:text-red-400">Limpiar</button>
+                            </div>
+                            <textarea id="genPromptInput" rows="3" placeholder="Ej: De pie en contrapicado mirando por encima del hombro con la cintura arqueada en curva S, una mano en la cadera y el otro brazo rozando el cabello..." class="aero-input-f1 w-full rounded-xl text-sm text-zinc-100 px-3.5 py-2.5 outline-none resize-y placeholder:text-zinc-500 leading-relaxed"></textarea>
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <span class="text-[10px] text-zinc-500 self-center mr-1">Ideas rápidas:</span>
+                                <button type="button" data-idea="De pie en ángulo tres cuartos de espaldas marcando curva S en cintura y cadera, mirando por encima del hombro hacia cámara" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-zinc-200">Curva S Espalda</button>
+                                <button type="button" data-idea="Sentada en el suelo en postura W con rodillas juntas al frente y pantorrillas abiertas hacia atrás, torso levemente inclinado" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-zinc-200">Sentada W-Sit</button>
+                                <button type="button" data-idea="Recostada lateralmente sobre el suelo apoyada en un antebrazo, pierna superior flexionada marcando la cadera" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-zinc-200">Acostada Gravure</button>
+                                <button type="button" data-idea="Arrodillada en ángulo tres cuartos con la espalda arqueada, una mano en la cadera y el otro brazo detrás del cuello" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-zinc-200">De Rodillas</button>
+                                <button type="button" data-idea="Dos chicas frente a frente muy cerca, una apoyando la mano en la pared estilo kabedon mientras se miran" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-pink-200">Yuri Kabedon</button>
+                                <button type="button" data-idea="Una chica abrazando por la espalda a otra chica apoyando el mentón en su hombro" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-pink-200">Yuri Abrazo</button>
+                                <button type="button" data-idea="Contrapicado dinámico caminando hacia la cámara con la cadera desplazada y una mano extendida al frente" class="pose-idea-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-zinc-200">Contrapicado</button>
+                            </div>
+                        </div>
+
+                        <!-- Panel de Curvas Femeninas (visible si es femenino o dúo) -->
+                        <div id="genCurvesPanel" class="aero-subpanel-f1 rounded-2xl p-4 flex flex-col gap-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                <span class="text-xs font-semibold text-pink-200">Curvas y Proporciones del Maniquí Femenino</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" data-cpreset="balanced" class="curve-preset-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px]">Equilibrado</button>
+                                    <button type="button" data-cpreset="petite" class="curve-preset-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px]">Petite</button>
+                                    <button type="button" data-cpreset="curvy" class="curve-preset-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] text-pink-200">Curvy / Reloj</button>
+                                    <button type="button" data-cpreset="model" class="curve-preset-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px]">Estilizado</button>
+                                    <button type="button" data-cpreset="voluptuous" class="curve-preset-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px]">Voluptuoso</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cBust" class="text-violet-200 font-semibold">Pechos</label><span id="bBust" class="font-mono text-[10px] text-violet-200">60%</span></div><input id="cBust" type="range" min="1" max="100" value="60" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cHeight" class="text-violet-200 font-semibold">Estatura</label><span id="bHeight" class="font-mono text-[10px] text-violet-200">50%</span></div><input id="cHeight" type="range" min="1" max="100" value="50" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cWaist" class="text-violet-200 font-semibold">Cintura</label><span id="bWaist" class="font-mono text-[10px] text-violet-200">28%</span></div><input id="cWaist" type="range" min="1" max="100" value="28" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cHips" class="text-violet-200 font-semibold">Caderas</label><span id="bHips" class="font-mono text-[10px] text-violet-200">74%</span></div><input id="cHips" type="range" min="1" max="100" value="74" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cThighs" class="text-violet-200 font-semibold">Muslos</label><span id="bThighs" class="font-mono text-[10px] text-violet-200">68%</span></div><input id="cThighs" type="range" min="1" max="100" value="68" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                                <div class="aero-subpanel-f1 rounded-xl p-2.5 flex flex-col gap-1"><div class="flex justify-between text-[11px]"><label for="cGlutes" class="text-violet-200 font-semibold">Glúteos</label><span id="bGlutes" class="font-mono text-[10px] text-violet-200">74%</span></div><input id="cGlutes" type="range" min="1" max="100" value="74" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                            </div>
+                        </div>
+
+                        <button id="genRun4Btn" type="button" class="aero-btn-primary-f1 w-full py-3.5 px-5 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path></svg>
+                            <span>Generar 4 Variaciones de Maniquí 3D</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CUADRÍCULA DE 4 MANIQUÍES -->
+            <section class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-4 border-b border-white/10">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-semibold text-white">4 Variaciones de Maniquí Listas para Elegir</h3>
+                        <p class="text-xs text-zinc-400 mt-0.5">Toca <strong>Usar en Estudio Principal →</strong> en la pose que más te guste para enviarla automáticamente a la Sección 2B de <code>base.html</code>.</p>
+                    </div>
+                    <button id="clearResultsBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-red-300 self-start sm:self-auto">Limpiar 4 slots</button>
+                </div>
+
+                <div id="genEmptyState" class="aero-subpanel-f1 rounded-2xl p-10 text-center flex flex-col items-center gap-2">
+                    <p class="text-sm font-medium text-zinc-200">Escribe una pose o sube una foto arriba</p>
+                    <p class="text-xs text-zinc-400 max-w-md">Pulsa <strong>Generar 4 Variaciones de Maniquí 3D</strong> para ver 4 ángulos y actitudes limpias antes de renderizar a tu personaje.</p>
+                </div>
+
+                <div id="genResultsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- LIGHTBOX SIMPLE -->
+    <div id="lbModal" class="fixed inset-0 z-[80] hidden bg-black/95 flex flex-col select-none">
+        <div class="aero-glass-bar-f1 h-14 px-4 flex items-center justify-between border-x-0 border-t-0 shrink-0">
+            <span id="lbTitle" class="text-xs font-mono text-violet-200">Maniquí 3D</span>
+            <button id="lbCloseBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-semibold">Cerrar</button>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+            <img id="lbImg" src="" alt="Vista previa maniquí" class="max-w-full max-h-full object-contain rounded-lg bg-white">
+        </div>
+    </div>
+
+    <script>
+        if (window.lucide?.createIcons) lucide.createIcons();
+
+        // =========================================================================
+        // 0. PUENTE CON BASE.HTML (SIN API KEY — GEMINI LA INYECTA)
+        // =========================================================================
+        const isEmbedded = (() => { try { return Boolean(window.parent && window.parent !== window); } catch { return false; } })();
+        const parentWin = (() => { if (!isEmbedded) return null; try { void window.parent.location.href; return window.parent; } catch { return null; } })();
+        const postToBase = (type, payload = {}) => { if (isEmbedded) try { window.parent.postMessage({ source: 'generador', type, ...payload }, '*'); } catch {} };
+
+        const bgTimers = parentWin?.__nanoBgTimers || { setTimeout: window.setTimeout.bind(window), clearTimeout: window.clearTimeout.bind(window), setInterval: window.setInterval.bind(window), clearInterval: window.clearInterval.bind(window) };
+        window.setTimeout = bgTimers.setTimeout; window.clearTimeout = bgTimers.clearTimeout;
+        window.setInterval = bgTimers.setInterval; window.clearInterval = bgTimers.clearInterval;
+
+        const baseFetchFn = window.fetch.bind(window);
+        window.fetch = function(input, init) {
+            const url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (url.includes('generativelanguage.googleapis.com') && parentWin && typeof parentWin.fetch === 'function') {
+                let done = false;
+                const end = () => { if (!done) { done = true; try { parentWin.__nanoTrackExternalFetch?.('generador', -1); } catch {} } };
+                try { parentWin.__nanoTrackExternalFetch?.('generador', 1); } catch {}
+                let p;
+                if (init?.signal && parentWin.AbortController) {
+                    const pc = new parentWin.AbortController();
+                    if (init.signal.aborted) pc.abort(); else init.signal.addEventListener('abort', () => pc.abort(), { once: true });
+                    p = parentWin.fetch(input, Object.assign({}, init, { signal: pc.signal }));
+                } else p = parentWin.fetch(input, init);
+                return p.then(r => { end(); return r; }, e => { end(); throw e; });
+            }
+            return baseFetchFn(input, init);
+        };
+
+        const apiKey = "";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+        // =========================================================================
+        // 1. UTILIDADES Y COORDINADOR ANTI-BAN
+        // =========================================================================
+        const escapeHtml = t => { const d = document.createElement('div'); d.textContent = String(t ?? ''); return d.innerHTML; };
+        const randomJitterMs = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer'), t = document.createElement('div');
+            const st = { info: 'bg-zinc-900 border-zinc-700 text-zinc-100', success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200', warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200', error: 'bg-red-950/90 border-red-500/40 text-red-200' };
+            t.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${st[type] || st.info}`;
+            t.textContent = msg; c.appendChild(t);
+            requestAnimationFrame(() => t.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => { t.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => t.remove(), 300); }, 3400);
+        }
+        function createSeed(prev = null) {
+            let c = 1;
+            do {
+                if (crypto?.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); c = (a[0] % 2147483646) + 1; }
+                else c = Math.floor(Math.random() * 2147483646) + 1;
+            } while (c === prev);
+            return c;
+        }
+        function sleepAbort(ms, sig) {
+            return new Promise((res, rej) => {
+                if (sig?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; return rej(e); }
+                const tm = setTimeout(() => { sig?.removeEventListener('abort', onA); res(); }, ms);
+                function onA() { clearTimeout(tm); const e = new Error('Aborted'); e.name = 'AbortError'; rej(e); }
+                sig?.addEventListener('abort', onA, { once: true });
+            });
+        }
+        const safetySettings = mode => mode === 'OMIT' ? null : ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT'].map(category => ({ category, threshold: mode === 'BLOCK_ONLY_HIGH' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_NONE' }));
+        const b64ToBlob = (b64, mime = 'image/png') => { const bc = atob(b64), a = new Uint8Array(bc.length); for (let i = 0; i < bc.length; i++) a[i] = bc.charCodeAt(i); return new Blob([a], { type: mime }); };
+
+        const lane = { maxConcurrent: 2, minSpacingMs: 2000, inFlight: 0, lastAt: 0, cooldownUntil: 0, rateHits: 0, broken: false, q: Promise.resolve() };
+        async function acquireTurn(sig, onStatus) {
+            const prev = lane.q; let rel; lane.q = new Promise(r => { rel = r; });
+            try {
+                await prev;
+                if (sig?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+                if (lane.broken) { const e = new Error('CIRCUIT_BROKEN'); throw e; }
+                while (lane.inFlight >= lane.maxConcurrent) { onStatus?.(`En cola (máx. ${lane.maxConcurrent})`); await sleepAbort(350, sig); }
+                const wait = Math.max(lane.cooldownUntil, lane.lastAt > 0 ? lane.lastAt + lane.minSpacingMs + randomJitterMs(250, 850) : 0) - Date.now();
+                if (wait > 0) { onStatus?.(`Espaciado (${(wait / 1000).toFixed(1)}s)`); await sleepAbort(wait, sig); }
+                lane.inFlight++; lane.lastAt = Date.now();
+                let freed = false; return () => { if (!freed) { freed = true; lane.inFlight = Math.max(0, lane.inFlight - 1); } };
+            } finally { rel(); }
+        }
+
+        // =========================================================================
+        // 2. CURVAS, FOTO DE REFERENCIA Y ESTADO DE 4 SLOTS
+        // =========================================================================
+        const CURVE_PRESETS = {
+            balanced: { bust: 50, height: 50, waist: 50, hips: 50, thighs: 50, glutes: 50 },
+            petite: { bust: 30, height: 18, waist: 32, hips: 45, thighs: 38, glutes: 45 },
+            curvy: { bust: 76, height: 50, waist: 20, hips: 85, thighs: 78, glutes: 84 },
+            model: { bust: 42, height: 86, waist: 30, hips: 56, thighs: 42, glutes: 54 },
+            voluptuous: { bust: 92, height: 52, waist: 26, hips: 92, thighs: 88, glutes: 92 }
+        };
+        const curveDesc = {
+            bust: v => v <= 20 ? 'very small flat bust' : v <= 40 ? 'small bust' : v <= 65 ? 'medium proportioned bust' : v <= 82 ? 'large full bust' : 'very large voluptuous bust',
+            height: v => v <= 22 ? 'very petite short stature (~1.48m)' : v <= 42 ? 'short stature (~1.56m)' : v <= 62 ? 'average stature (~1.65m)' : v <= 82 ? 'tall long-legged stature (~1.75m)' : 'very tall slender stature (~1.85m+)',
+            waist: v => v <= 22 ? 'extremely narrow hourglass wasp waist' : v <= 42 ? 'slim narrow defined waist' : v <= 62 ? 'average natural waist' : 'soft wider waist',
+            hips: v => v <= 22 ? 'narrow straight hips' : v <= 45 ? 'softly rounded moderate hips' : v <= 68 ? 'proportioned feminine hips' : v <= 85 ? 'wide curvy hips' : 'very wide pronounced curvy hips',
+            thighs: v => v <= 25 ? 'very slim slender thighs' : v <= 50 ? 'toned medium thighs' : v <= 75 ? 'full thick curvy thighs' : 'very thick voluptuous thighs',
+            glutes: v => v <= 25 ? 'small discreet glutes' : v <= 50 ? 'firm medium rounded glutes' : v <= 78 ? 'large rounded pronounced glutes' : 'very large prominent glutes'
+        };
+
+        const cIds = { bust: 'cBust', height: 'cHeight', waist: 'cWaist', hips: 'cHips', thighs: 'cThighs', glutes: 'cGlutes' };
+        const bIds = { bust: 'bBust', height: 'bHeight', waist: 'bWaist', hips: 'bHips', thighs: 'bThighs', glutes: 'bGlutes' };
+        const getCurves = () => ({ bust: +document.getElementById('cBust').value, height: +document.getElementById('cHeight').value, waist: +document.getElementById('cWaist').value, hips: +document.getElementById('cHips').value, thighs: +document.getElementById('cThighs').value, glutes: +document.getElementById('cGlutes').value });
+        const syncCurveBadges = () => Object.keys(cIds).forEach(k => { document.getElementById(bIds[k]).textContent = `${document.getElementById(cIds[k]).value}%`; });
+        Object.keys(cIds).forEach(k => document.getElementById(cIds[k]).oninput = syncCurveBadges);
+        document.querySelectorAll('.curve-preset-btn').forEach(b => b.onclick = () => { const p = CURVE_PRESETS[b.dataset.cpreset]; Object.keys(p).forEach(k => { document.getElementById(cIds[k]).value = p[k]; }); syncCurveBadges(); });
+        document.querySelectorAll('.pose-idea-btn').forEach(b => b.onclick = () => { document.getElementById('genPromptInput').value = b.dataset.idea; });
+        document.getElementById('clearPromptBtn').onclick = () => { document.getElementById('genPromptInput').value = ''; };
+
+        const genSubjectSelect = document.getElementById('genSubjectSelect');
+        const genCurvesPanel = document.getElementById('genCurvesPanel');
+        genSubjectSelect.onchange = () => genCurvesPanel.classList.toggle('hidden', genSubjectSelect.value === 'male');
+
+        // Foto opcional
+        let refPhoto = null;
+        const posePhotoInput = document.getElementById('posePhotoInput'), posePhotoDropZone = document.getElementById('posePhotoDropZone');
+        const posePhotoPlaceholder = document.getElementById('posePhotoPlaceholder'), posePhotoPreview = document.getElementById('posePhotoPreview'), clearPosePhotoBtn = document.getElementById('clearPosePhotoBtn');
+        function loadRefPhoto(file) {
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                const sc = Math.max(img.naturalWidth, img.naturalHeight) > 1024 ? 1024 / Math.max(img.naturalWidth, img.naturalHeight) : 1;
+                const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+                const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+                const dUrl = c.toDataURL('image/jpeg', 0.90); c.width = 0; c.height = 0; URL.revokeObjectURL(url);
+                refPhoto = { mimeType: 'image/jpeg', data: dUrl.split(',')[1], preview: dUrl };
+                posePhotoPreview.src = dUrl; posePhotoPreview.classList.remove('hidden'); posePhotoPlaceholder.classList.add('hidden'); clearPosePhotoBtn.classList.remove('hidden');
+            };
+            img.src = url;
+        }
+        posePhotoDropZone.onclick = () => posePhotoInput.click();
+        posePhotoDropZone.ondragover = e => { e.preventDefault(); posePhotoDropZone.classList.add('border-violet-400/70'); };
+        posePhotoDropZone.ondragleave = () => posePhotoDropZone.classList.remove('border-violet-400/70');
+        posePhotoDropZone.ondrop = e => { e.preventDefault(); posePhotoDropZone.classList.remove('border-violet-400/70'); if (e.dataTransfer.files?.[0]) loadRefPhoto(e.dataTransfer.files[0]); };
+        posePhotoInput.onchange = e => { if (e.target.files?.[0]) loadRefPhoto(e.target.files[0]); posePhotoInput.value = ''; };
+        clearPosePhotoBtn.onclick = () => { refPhoto = null; posePhotoPreview.src = ''; posePhotoPreview.classList.add('hidden'); posePhotoPlaceholder.classList.remove('hidden'); clearPosePhotoBtn.classList.add('hidden'); };
+
+        // =========================================================================
+        // 3. GENERACIÓN DE 4 VARIACIONES DE MANIQUÍ 3D + ENVÍO A BASE.HTML
+        // =========================================================================
+        const VAR_ANGLES = [
+            'Variation A: crisp faithful interpretation of the requested pose and camera angle.',
+            'Variation B: subtle dynamic camera tilt / slightly shifted weight or hip angle keeping the exact requested pose intent.',
+            'Variation C: slight three-quarter perspective twist (~12° orbit) with natural relaxed hands and graceful silhouette.',
+            'Variation D: expressive alternative framing/foreshortening emphasizing the curves and flow of the requested pose.'
+        ];
+
+        const slots = Array.from({ length: 4 }, () => ({ active: false, controller: null, timerId: null, data: null, mimeType: 'image/png', blobUrl: '', promptUsed: '', aspect: '3:4', curves: null, ui: null }));
+        const genResultsGrid = document.getElementById('genResultsGrid'), genEmptyState = document.getElementById('genEmptyState');
+        const genActiveCountBadge = document.getElementById('genActiveCountBadge'), stopAllGenBtn = document.getElementById('stopAllGenBtn');
+
+        function syncStats() {
+            const active = slots.filter(s => s.active).length;
+            const total = slots.filter(s => s.data).length;
+            genActiveCountBadge.textContent = `${active} generando`; genActiveCountBadge.classList.toggle('hidden', active === 0);
+            stopAllGenBtn.classList.toggle('hidden', active === 0);
+            document.getElementById('genRun4Btn').disabled = active > 0;
+            postToBase('GENERADOR_STATS', { total, activeCount: active });
+        }
+
+        function buildMannequinPrompt(slotIdx, userText, subjectType, styleKey, framingVal, hasPhoto, curves) {
+            const styleMap = {
+                articulated_gray: 'neutral matte gray (#9ca3af) 3D articulated wooden/studio artist lay figure mannequin with smooth ball joints, blank oval head with faint center cross-lines, wearing zero clothing (pure smooth mannequin surface), solid pure white studio background (#FFFFFF).',
+                smooth_clay: 'anonymous smooth neutral light-gray sculpted clay anatomy mannequin statue with zero facial features, blank smooth head, zero hair, zero clothing, pure solid white studio background (#FFFFFF).',
+                openpose_rig: 'technical 3D animation layout rig composed of smooth matte gray cylinders, sphere joints, chest/hip blocks, and a blank oval head on a pure solid white studio background (#FFFFFF).'
+            };
+            const bodyMap = {
+                female: `FEMALE mannequin proportions: ${curveDesc.height(curves.height)}, ${curveDesc.bust(curves.bust)}, ${curveDesc.waist(curves.waist)}, ${curveDesc.hips(curves.hips)}, ${curveDesc.thighs(curves.thighs)}, ${curveDesc.glutes(curves.glutes)}.`,
+                male: 'MALE athletic mannequin proportions: broad shoulders, narrow hips, flat chest, taller masculine frame.',
+                duo_yuri: `EXACTLY TWO separate FEMALE mannequins interacting: Mannequin A with ${curveDesc.bust(curves.bust)}, ${curveDesc.waist(curves.waist)}, ${curveDesc.hips(curves.hips)}, and Mannequin B with balanced feminine proportions.`,
+                duo_couple: `EXACTLY TWO separate mannequins interacting: one FEMALE mannequin (${curveDesc.bust(curves.bust)}, ${curveDesc.waist(curves.waist)}, ${curveDesc.hips(curves.hips)}) and one taller athletic MALE mannequin.`
+            };
+            return [
+                '3D POSE REFERENCE MANNEQUIN GENERATION (PURE STUDIO LAYOUT — ANONYMOUS):',
+                `Render strictly as: ${styleMap[styleKey] || styleMap.articulated_gray}`,
+                `BODY & PROPORTIONS: ${bodyMap[subjectType] || bodyMap.female}`,
+                framingVal !== 'auto' ? `CAMERA & FRAMING: ${framingVal}.` : 'CAMERA & FRAMING: Match the exact camera angle and framing requested.',
+                hasPhoto ? 'POSE REFERENCE IMAGE ATTACHED: Copy the EXACT pose, camera pitch/yaw, edge crops, torso curve, arms, hands, and leg positions from the input image onto the anonymous gray mannequin(s). Completely strip face, hair, clothes, and original background.' : '',
+                userText ? `REQUESTED POSE & ACTION: ${userText}` : '',
+                `CREATIVE VARIATION: ${VAR_ANGLES[slotIdx]}`,
+                'STRICT RULES: Pure solid white background (#FFFFFF). Zero face details (no eyes/nose/mouth), zero hair, zero clothing/textures, zero text, zero watermarks, strictly 2 arms and 2 legs per mannequin with natural 5-finger hands.'
+            ].filter(Boolean).join('\n');
+        }
+
+        function createSlotUI(i) {
+            const card = document.createElement('div');
+            card.className = 'perf-card aero-subpanel-f1 rounded-2xl overflow-hidden flex flex-col';
+            card.innerHTML = `
+                <div class="relative aspect-[3/4] bg-white flex items-center justify-center overflow-hidden">
+                    <span class="aero-glass-bar-f1 absolute top-2 left-2 z-20 px-2 py-0.5 rounded text-[10px] font-mono text-violet-200">MANIQUÍ #${i + 1}</span>
+                    <div class="sl-loader aero-loader-backdrop-f1 absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
+                        <div class="aero-border-sweep-f1"></div><div class="aero-sheen-layer-f1"></div>
+                        <div class="relative z-10 flex flex-col items-center">
+                            <div class="aero-orb-shell-f1 mb-2.5"><div class="aero-orb-aura-f1"></div><div class="aero-orb-ring-main-f1"></div><div class="aero-orb-ring-sub-f1"></div><div class="aero-orb-core-f1 text-violet-100 text-[10px] font-mono">#${i + 1}</div></div>
+                            <p class="sl-status text-[11px] font-mono text-violet-200">Iniciando...</p>
+                            <p class="sl-reason hidden text-[10px] font-mono text-amber-300 bg-amber-950/50 border border-amber-400/25 rounded px-2 py-0.5 mt-1 max-w-[200px] truncate"></p>
+                            <div class="aero-progress-track-f1 mt-2.5"><div class="aero-progress-beam-f1"></div></div>
+                            <button type="button" class="sl-stop mt-3 px-3 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-[10px] font-semibold">Parar</button>
+                        </div>
+                    </div>
+                    <p class="sl-stopped hidden text-xs text-zinc-600 font-medium p-4 text-center"></p>
+                    <img class="sl-img hidden w-full h-full object-contain cursor-zoom-in">
+                </div>
+                <div class="p-2.5 flex flex-col gap-1.5 border-t border-white/10 bg-zinc-950/60">
+                    <button type="button" class="sl-use aero-btn-primary-f1 hidden w-full py-2 px-3 rounded-xl text-white text-xs font-semibold transition-all active:scale-95">Usar en Estudio Principal →</button>
+                    <div class="sl-sub hidden grid grid-cols-2 gap-1.5">
+                        <button type="button" class="sl-dl aero-btn-f1 py-1.5 px-2 rounded-lg text-[10px] text-zinc-200 font-medium">Descargar PNG</button>
+                        <button type="button" class="sl-regen aero-btn-f1 py-1.5 px-2 rounded-lg text-[10px] text-violet-200 font-medium">Re-generar #${i + 1}</button>
+                    </div>
+                </div>`;
+            const ui = {
+                card, loader: card.querySelector('.sl-loader'), status: card.querySelector('.sl-status'),
+                reason: card.querySelector('.sl-reason'), stopped: card.querySelector('.sl-stopped'),
+                img: card.querySelector('.sl-img'), useBtn: card.querySelector('.sl-use'),
+                sub: card.querySelector('.sl-sub'), dlBtn: card.querySelector('.sl-dl'),
+                regenBtn: card.querySelector('.sl-regen'), stopBtn: card.querySelector('.sl-stop')
+            };
+            ui.stopBtn.onclick = () => stopSlot(i);
+            ui.img.onclick = () => { if (slots[i].blobUrl) { document.getElementById('lbImg').src = slots[i].blobUrl; document.getElementById('lbTitle').textContent = `Maniquí #${i + 1} (${slots[i].aspect})`; document.getElementById('lbModal').classList.remove('hidden'); } };
+            ui.dlBtn.onclick = () => { if (!slots[i].blobUrl) return; const a = document.createElement('a'); a.href = slots[i].blobUrl; a.download = `maniqui-pose-${i + 1}.png`; a.click(); };
+            ui.regenBtn.onclick = () => runSlot(i);
+            ui.useBtn.onclick = () => sendMannequinToBase(i);
+            return ui;
+        }
+
+        function stopSlot(i) {
+            const s = slots[i]; s.active = false;
+            if (s.timerId) { clearInterval(s.timerId); s.timerId = null; }
+            if (s.controller) { s.controller.abort(); s.controller = null; }
+            if (s.ui) { s.ui.loader.classList.add('hidden'); if (!s.data) { s.ui.stopped.textContent = `Slot #${i + 1} detenido`; s.ui.stopped.classList.remove('hidden'); } }
+            syncStats();
+        }
+
+        function sendMannequinToBase(i) {
+            const s = slots[i]; if (!s?.data) return;
+            const payload = {
+                base64: s.data,
+                mimeType: s.mimeType || 'image/png',
+                aspectRatio: s.aspect,
+                poseText: s.promptUsed,
+                framing: document.getElementById('genFramingSelect').value !== 'auto' ? document.getElementById('genFramingSelect').value : '',
+                femaleEnabled: genSubjectSelect.value !== 'male',
+                curves: s.curves,
+                kind: document.getElementById('genStyleSelect').value === 'openpose_rig' ? 'openpose_rig' : 'mannequin_3d'
+            };
+            if (parentWin && typeof parentWin.receiveGeneratedPoseFromGenerator === 'function') {
+                parentWin.receiveGeneratedPoseFromGenerator(payload);
+            } else {
+                postToBase('GENERADOR_SEND_POSE', { posePayload: payload });
+            }
+            showToast(`Maniquí #${i + 1} enviado a Estudio Principal (Sección 2B) ✓`, 'success');
+        }
+
+        async function runSlot(i) {
+            const userText = document.getElementById('genPromptInput').value.trim();
+            if (!userText && !refPhoto) return showToast('Escribe una pose o sube una foto primero.', 'warning');
+            const aspect = document.getElementById('genAspectSelect').value;
+            const subject = genSubjectSelect.value;
+            const styleKey = document.getElementById('genStyleSelect').value;
+            const framingVal = document.getElementById('genFramingSelect').value;
+            const curves = getCurves();
+            const promptText = buildMannequinPrompt(i, userText, subject, styleKey, framingVal, Boolean(refPhoto), curves);
+
+            const s = slots[i];
+            if (s.blobUrl) URL.revokeObjectURL(s.blobUrl);
+            s.active = true; s.controller = new AbortController(); s.data = null; s.blobUrl = '';
+            s.promptUsed = userText || (framingVal !== 'auto' ? framingVal : 'Pose copiada de maniquí 3D');
+            s.aspect = aspect; s.curves = curves;
+            const ui = s.ui;
+            ui.loader.classList.remove('hidden'); ui.stopped.classList.add('hidden'); ui.img.classList.add('hidden');
+            ui.useBtn.classList.add('hidden'); ui.sub.classList.add('hidden'); ui.reason.classList.add('hidden');
+            syncStats();
+
+            const t0 = performance.now(); let st = i > 0 ? `En cola (#${i + 1})` : 'Creando maniquí 3D...';
+            const tick = () => { ui.status.textContent = `${st} • ${((performance.now() - t0) / 1000).toFixed(1)}s`; };
+            tick(); s.timerId = setInterval(tick, 250);
+
+            let saf = 'BLOCK_ONLY_HIGH', imgOnly = false, allowSeed = true, lastSeed = null;
+            try {
+                for (let at = 1; at <= 4 && s.active && !lane.broken; at++) {
+                    let rel; try { rel = await acquireTurn(s.controller.signal, m => { st = m; tick(); }); } catch { break; }
+                    let delay = 0;
+                    try {
+                        st = `Render #${at}/4`; tick();
+                        const seed = createSeed(lastSeed); lastSeed = seed;
+                        const parts = [{ text: promptText }];
+                        if (refPhoto) parts.push({ inlineData: { mimeType: refPhoto.mimeType, data: refPhoto.data } });
+                        const gc = { responseModalities: imgOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect, imageSize: '1K' }, thinkingConfig: { thinkingLevel: 'MINIMAL' } };
+                        if (allowSeed) { gc.seed = seed; gc.temperature = 0.55; }
+                        const body = { contents: [{ role: 'user', parts }], generationConfig: gc };
+                        const sf = safetySettings(saf); if (sf) body.safetySettings = sf;
+                        const ac = new AbortController(), onA = () => ac.abort(); s.controller.signal.addEventListener('abort', onA, { once: true });
+                        const tm = setTimeout(() => ac.abort(), 55000);
+                        try {
+                            const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body), signal: ac.signal });
+                            clearTimeout(tm); s.controller.signal.removeEventListener('abort', onA);
+                            if (!res.ok) {
+                                ui.reason.textContent = `HTTP ${res.status}`; ui.reason.classList.remove('hidden');
+                                if (res.status === 429) { lane.rateHits++; lane.cooldownUntil = Date.now() + 14000; if (lane.rateHits >= 4) { lane.broken = true; break; } delay = 14000; }
+                                else { saf = 'OMIT'; allowSeed = false; imgOnly = !imgOnly; delay = 3500; }
+                                continue;
+                            }
+                            const ip = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+                            if (!ip) { ui.reason.textContent = 'Sin imagen • Reintentando'; ui.reason.classList.remove('hidden'); saf = 'OMIT'; imgOnly = !imgOnly; delay = 8000; continue; }
+                            lane.rateHits = Math.max(0, lane.rateHits - 1);
+                            const outMime = ip.inlineData.mimeType || 'image/png';
+                            const url = URL.createObjectURL(b64ToBlob(ip.inlineData.data, outMime));
+                            s.data = ip.inlineData.data; s.mimeType = outMime; s.blobUrl = url;
+                            clearInterval(s.timerId); s.timerId = null;
+                            ui.loader.classList.add('hidden'); ui.img.src = url; ui.img.classList.remove('hidden');
+                            ui.useBtn.classList.remove('hidden'); ui.sub.classList.remove('hidden');
+                            break;
+                        } catch (e) { clearTimeout(tm); s.controller.signal.removeEventListener('abort', onA); if (s.controller.signal.aborted) break; delay = 3500; }
+                    } finally { rel?.(); }
+                    if (delay > 0 && s.active && !lane.broken) await sleepAbort(delay, s.controller.signal);
+                }
+            } finally {
+                s.active = false; if (s.timerId) { clearInterval(s.timerId); s.timerId = null; } s.controller = null;
+                ui.loader.classList.add('hidden');
+                if (!s.data) { ui.stopped.textContent = `Maniquí #${i + 1} sin respuesta`; ui.stopped.classList.remove('hidden'); }
+                syncStats();
+            }
+        }
+
+        document.getElementById('genRun4Btn').onclick = () => {
+            if (!document.getElementById('genPromptInput').value.trim() && !refPhoto) return showToast('Escribe una pose o sube una foto primero.', 'warning');
+            lane.broken = false; lane.rateHits = 0;
+            genEmptyState.classList.add('hidden'); genResultsGrid.classList.remove('hidden');
+            if (!genResultsGrid.children.length) {
+                slots.forEach((s, i) => { s.ui = createSlotUI(i); genResultsGrid.appendChild(s.ui.card); });
+            }
+            for (let i = 0; i < 4; i++) runSlot(i);
+        };
+        stopAllGenBtn.onclick = () => { slots.forEach((_, i) => stopSlot(i)); lane.broken = false; showToast('Generación de maniquíes detenida.', 'warning'); };
+        document.getElementById('clearResultsBtn').onclick = () => {
+            slots.forEach((s, i) => { stopSlot(i); if (s.blobUrl) URL.revokeObjectURL(s.blobUrl); s.data = null; s.blobUrl = ''; s.ui = null; });
+            genResultsGrid.innerHTML = ''; genResultsGrid.classList.add('hidden'); genEmptyState.classList.remove('hidden'); syncStats();
+        };
+        document.getElementById('backToMainBtn').onclick = () => parentWin?.switchStudioTab ? parentWin.switchStudioTab('main') : postToBase('GENERADOR_NAVIGATE', { tab: 'main' });
+        document.getElementById('lbCloseBtn').onclick = () => document.getElementById('lbModal').classList.add('hidden');
+        postToBase('GENERADOR_READY', { ok: true });
+    </script>
+</body>
+</html>
