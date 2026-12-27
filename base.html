@@ -210,6 +210,11 @@
                 <span id="upscalerTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">0</span>
                 <span id="upscalerTabActivityDot" class="hidden w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
             </button>
+            <button id="tabBtnGenerador" type="button" role="tab" aria-selected="false" data-studio-tab="generador" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span>Generador Poses</span>
+                <span id="generadorTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-200 border border-violet-400/30">0</span>
+                <span id="generadorTabActivityDot" class="hidden w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+            </button>
             <button id="tabBtnWeebtoon" type="button" role="tab" aria-selected="false" data-studio-tab="weebtoon" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
                 <span>Weebtoon</span>
                 <span id="weebtoonTabActivityDot" class="hidden w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
@@ -994,6 +999,7 @@
             { key: 'scene', label: 'Escenarios & Luz', file: 'escenarios.html', storageKey: 'nbUrl_escenarios_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/escenarios.html', badgeEl: 'sceneTabCountBadge', dotEl: 'sceneTabActivityDot' },
             { key: 'postprod', label: 'Post-Prod', file: 'postproduccion.html', storageKey: 'nbUrl_postprod_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/postproduccion.html', badgeEl: 'postProdTabCountBadge', dotEl: 'postProdTabActivityDot' },
             { key: 'upscaler', label: 'Upscaler 4K', file: 'upscaler.html', storageKey: 'nbUrl_upscaler_v1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/upscaler.html', badgeEl: 'upscalerTabCountBadge', dotEl: 'upscalerTabActivityDot' },
+            { key: 'generador', label: 'Generador Poses', file: 'generador.html', storageKey: 'nbUrl_generador_v1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/generador.html', badgeEl: 'generadorTabCountBadge', dotEl: 'generadorTabActivityDot' },
             { key: 'weebtoon', label: 'Weebtoon', file: 'index.html', storageKey: 'nanoBananaWeebtoonUrlV2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/index.html', badgeEl: null, dotEl: 'weebtoonTabActivityDot' },
             { key: 'prueba', label: 'Prueba', file: 'prueba2.html', storageKey: 'nanoBananaPruebaUrlV1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/prueba2.html', badgeEl: null, dotEl: 'pruebaTabActivityDot' }
         ];
@@ -1274,11 +1280,62 @@
         function sendSourceToSceneStudio(sourceData) { switchStudioTab('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SET_SOURCE', sourceData }); }
         function sendSourceToPostProdStudio(sourceData) { switchStudioTab('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SET_SOURCE', sourceData }); }
         function sendSourceToUpscalerStudio(sourceData) { switchStudioTab('upscaler'); sendMsgToTab('upscaler', { type: 'UPSCALER_SET_SOURCE', sourceData }); }
+        function receiveGeneratedPoseFromGenerator(payload) {
+            if (!payload || !payload.base64) return;
+            try {
+                if (payload.aspectRatio && document.getElementById('aspectRatioSelect')) {
+                    document.getElementById('aspectRatioSelect').value = payload.aspectRatio;
+                }
+                if (typeof payload.femaleEnabled === 'boolean') {
+                    state.femaleBody.enabled = payload.femaleEnabled;
+                    document.getElementById('femaleBodyToggle').checked = payload.femaleEnabled;
+                }
+                if (payload.curves && typeof payload.curves === 'object') {
+                    ['bust', 'height', 'waist', 'hips', 'thighs', 'glutes'].forEach(k => {
+                        if (typeof payload.curves[k] === 'number') state.femaleBody[k] = payload.curves[k];
+                    });
+                }
+                if (typeof syncBodyUI === 'function') syncBodyUI();
+
+                if (poseRefState.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(poseRefState.previewUrl);
+                poseRefState.base64 = payload.base64;
+                poseRefState.mimeType = payload.mimeType || 'image/png';
+                const previewUrl = URL.createObjectURL(prBase64ToBlob(payload.base64, payload.mimeType || 'image/png'));
+                poseRefState.previewUrl = previewUrl;
+                poseRefState.fileName = 'maniqui_generado_3d.png';
+                poseRefState.suggestedAspectRatio = payload.aspectRatio || '3:4';
+                poseRefState.framingShort = payload.framing || '';
+
+                poseRefPreviewImg.src = previewUrl;
+                poseRefFileName.textContent = `Maniquí 3D (${poseRefState.suggestedAspectRatio})`;
+                poseRefDropZone.classList.add('hidden');
+                poseRefWorkspace.classList.remove('hidden');
+
+                applyPoseGuide(payload.base64, payload.mimeType || 'image/png', payload.kind || 'mannequin_3d');
+                poseRefCameraInput.value = payload.framing || '';
+                poseRefPoseInput.value = payload.poseText || 'Seguir exactamente la pose, inclinación y extremidades del maniquí 3D adjunto.';
+                poseRefExpressionInput.value = '';
+                poseRefAntiDriftInput.value = 'PROHIBIDO copiar el material gris o cabeza sin rostro del maniquí; renderizar identidad, rostro, cabello y ropa de mis personajes de referencia.';
+                rebuildPoseRefCombinedPrompt();
+                syncPoseRefToMotorCells(false);
+
+                switchStudioTab('main');
+                requestAnimationFrame(() => {
+                    document.getElementById('poseRefCopyCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+                showToast('Maniquí cargado en Sección 2B, curvas sincronizadas y listo para generar ✓', 'success');
+            } catch (err) {
+                console.error('[Generador -> Base]', err);
+                showToast('Error al cargar el maniquí en Estudio Principal.', 'error');
+            }
+        }
+
         window.applyOutfitToBaseSource = applyOutfitToBaseSource;
         window.sendSourceToCameraStudio = sendSourceToCameraStudio;
         window.sendSourceToSceneStudio = sendSourceToSceneStudio;
         window.sendSourceToPostProdStudio = sendSourceToPostProdStudio;
         window.sendSourceToUpscalerStudio = sendSourceToUpscalerStudio;
+        window.receiveGeneratedPoseFromGenerator = receiveGeneratedPoseFromGenerator;
 
         window.addEventListener('message', e => {
             const m = e.data; if (!m || typeof m !== 'object') return;
@@ -1287,13 +1344,15 @@
             else if (m.type === 'ESCENARIOS_READY') { flushTabQueue('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'POSTPROD_READY') { flushTabQueue('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SYNC_REFS', references: state.references }); }
             else if (m.type === 'UPSCALER_READY') { flushTabQueue('upscaler'); sendMsgToTab('upscaler', { type: 'UPSCALER_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
-            else if (m.type === 'VESTIDOR_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS' || m.type === 'UPSCALER_STATS') {
-                const map = { VESTIDOR_STATS: 'outfits', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod', UPSCALER_STATS: 'upscaler' };
+            else if (m.type === 'GENERADOR_READY') { flushTabQueue('generador'); }
+            else if (m.type === 'VESTIDOR_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS' || m.type === 'UPSCALER_STATS' || m.type === 'GENERADOR_STATS') {
+                const map = { VESTIDOR_STATS: 'outfits', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod', UPSCALER_STATS: 'upscaler', GENERADOR_STATS: 'generador' };
                 const t = externalTabs[map[m.type]];
                 if (t?.badgeEl) { t.badgeEl.textContent = String(m.total || 0); t.badgeEl.classList.toggle('hidden', !m.total); }
                 if (t?.dotEl) t.dotEl.classList.toggle('hidden', !m.activeCount);
             }
             else if (m.type?.endsWith('_NAVIGATE') && m.tab) switchStudioTab(m.tab);
+            else if (m.type === 'GENERADOR_SEND_POSE' && m.posePayload) receiveGeneratedPoseFromGenerator(m.posePayload);
             else if (m.type === 'VESTIDOR_SEND_TO_CAMERA' || m.type === 'ESCENARIOS_SEND_TO_CAMERA') sendSourceToCameraStudio(m.sourceData, true);
             else if (m.type === 'VESTIDOR_SEND_TO_SCENE' || m.type === 'POSTPROD_SEND_TO_SCENE') sendSourceToSceneStudio(m.sourceData);
             else if (m.type === 'CAMARA_SEND_TO_OUTFIT') applyOutfitToBaseSource(m.sourceData);
