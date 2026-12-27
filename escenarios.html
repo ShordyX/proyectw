@@ -197,6 +197,15 @@
                             </select>
                             <p class="text-[10px] text-zinc-400 leading-snug">Elimina huecos y halos blancos, adapta la iluminación y sombras del escenario sobre piel/ropa y conserva el detalle HD 1:1.</p>
                         </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="sceneDetectedStyleInput" class="text-[11px] font-semibold text-blue-200">Estilo Artístico Bloqueado del Fondo</label>
+                                <span id="sceneStyleDetectBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10">Auto</span>
+                            </div>
+                            <textarea id="sceneDetectedStyleInput" rows="2" placeholder="Se detecta automáticamente al cargar el personaje (ej: Anime 2D cel-shaded con lineart limpio; PROHIBIDO fondo fotorrealista)..." class="aero-input-f1 w-full rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none resize-y placeholder:text-zinc-500"></textarea>
+                            <button id="sceneDetectStyleBtn" type="button" class="aero-btn-f1 w-full py-1 rounded-lg text-[10px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">Re-detectar estilo del personaje</button>
+                        </div>
                     </div>
 
                     <!-- Columna Derecha: Presets + Prompt + Referencia de Escenario -->
@@ -291,6 +300,52 @@
                 <div id="sceneResultsGrid" class="hidden w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL: DESENFOQUE MANUAL DE FONDO NATURAL (BOKEH / DOF CON SILUETA PROTEGIDA) -->
+    <div id="sceneBlurModal" class="fixed inset-0 z-[78] hidden bg-black/88 backdrop-blur-xl flex items-center justify-center p-3 sm:p-5">
+        <div class="aero-card-f1 w-full max-w-5xl max-h-[92dvh] rounded-2xl flex flex-col overflow-hidden">
+            <div class="aero-glass-bar-f1 px-4 sm:px-6 py-3 border-x-0 border-t-0 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shrink-0">BOKEH DOF</span>
+                    <h3 class="text-xs sm:text-sm font-semibold text-white truncate">Desenfoque Manual de Fondo (Personajes Intactos &amp; Borde Natural)</h3>
+                </div>
+                <button id="closeSceneBlurModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-semibold shrink-0">Cerrar</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div class="lg:col-span-8 aero-subpanel-f1 rounded-2xl p-2.5 flex items-center justify-center bg-zinc-950/80 min-h-[300px] max-h-[65dvh] overflow-hidden relative">
+                    <canvas id="sceneBlurPreviewCanvas" class="max-w-full max-h-[62dvh] object-contain rounded-lg"></canvas>
+                    <span id="sceneBlurStatusPill" class="aero-glass-bar-f1 absolute bottom-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-mono text-cyan-200">Preparando máscara...</span>
+                </div>
+                <div class="lg:col-span-4 aero-subpanel-f1 rounded-2xl p-4 flex flex-col gap-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><label for="blurStrengthSlider" class="font-semibold text-cyan-200">Intensidad de Desenfoque</label><span id="blurStrengthVal" class="font-mono text-cyan-200">8 px</span></div>
+                        <input id="blurStrengthSlider" type="range" min="0" max="24" step="1" value="8" class="w-full h-1.5 bg-white/10 rounded-lg accent-cyan-400 cursor-pointer">
+                        <p class="text-[10px] text-zinc-400 mt-1">0 = sin desenfoque • 6–12 = bokeh cinematográfico natural.</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><label for="blurFeatherSlider" class="font-semibold text-blue-200">Suavidad de Borde (Feather)</label><span id="blurFeatherVal" class="font-mono text-blue-200">4 px</span></div>
+                        <input id="blurFeatherSlider" type="range" min="1" max="12" step="1" value="4" class="w-full h-1.5 bg-white/10 rounded-lg accent-blue-400 cursor-pointer">
+                        <p class="text-[10px] text-zinc-400 mt-1">Transición gradual para que cabello y hombros no se vean recortados.</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><label for="blurProtectEdgeSlider" class="font-semibold text-emerald-200">Protección de Silueta / Cabello</label><span id="blurProtectEdgeVal" class="font-mono text-emerald-200">2 px</span></div>
+                        <input id="blurProtectEdgeSlider" type="range" min="0" max="6" step="1" value="2" class="w-full h-1.5 bg-white/10 rounded-lg accent-emerald-400 cursor-pointer">
+                        <p class="text-[10px] text-zinc-400 mt-1">Expande ligeramente el área protegida para no difuminar mechones ni lineart.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button type="button" data-blur-preset="0" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px]">0 (Orig)</button>
+                        <button type="button" data-blur-preset="5" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-blue-200">Suave (5)</button>
+                        <button type="button" data-blur-preset="10" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-cyan-200">Cine (10)</button>
+                        <button type="button" data-blur-preset="16" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-violet-200">Retrato (16)</button>
+                    </div>
+                    <div class="pt-3 border-t border-white/10 flex flex-col gap-2">
+                        <button id="sceneBlurSaveCardBtn" type="button" class="aero-btn-primary-f1 w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white disabled:opacity-50">Guardar Resultado (HD + Tarjeta)</button>
+                        <button id="sceneBlurDownloadBtn" type="button" class="aero-btn-f1 w-full py-2 px-4 rounded-xl text-xs font-medium text-emerald-200 hover:text-white disabled:opacity-50">Descargar PNG Desenfocado</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- VISUALIZADOR LITE MODAL -->
@@ -598,20 +653,87 @@
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = -radius; k <= radius; k++) s += tmp[clampNum(y + k, 0, h - 1) * w + x]; dst[y * w + x] = Math.round(s / d); }
             return dst;
         }
+        function getSpatialFacePositionLabel(idx, total, cx) {
+            if (total === 1) return 'ÚNICO';
+            if (total === 2) return idx === 0 ? 'IZQUIERDA' : 'DERECHA';
+            if (total === 3) return idx === 0 ? 'IZQUIERDA' : (idx === 1 ? 'CENTRO' : 'DERECHA');
+            return cx < 0.34 ? `IZQUIERDA #${idx + 1}` : (cx > 0.66 ? `DERECHA #${idx + 1}` : `CENTRO #${idx + 1}`);
+        }
+
         async function detectProtectedFaceRegions(b64, mime, sig = null) {
             const tiny = await makeTinyJpeg(b64, mime, 512);
-            const pr = 'Detecta el rostro en coords 0..1000. SOLO JSON: {"faceVisible":true,"faceBox1000":[120,380,310,610],"chinY1000":315,"headRollDeg":0,"leftEye1000":[190,440],"rightEye1000":[190,545],"mouth1000":[265,492],"chin1000":[312,492]}';
-            const r = await executeAuxRequest({ contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }], generationConfig: { responseModalities: ['TEXT'], temperature: 0 } }, sig, 14000);
+            const pr = [
+                'Detecta TODOS los rostros humanos o anime visibles en esta imagen (puede haber 1, 2, 3 o más personajes distintos).',
+                'Usa coordenadas normalizadas enteras 0..1000 y devuelve cada rostro por separado en el array "faces", ordenado de izquierda a derecha.',
+                '- "faceBox1000": [ymin, xmin, ymax, xmax] ajustado SOLO al rostro (frente baja a barbilla, mejilla a mejilla).',
+                '- "chinY1000": coordenada vertical de la barbilla.',
+                '- "headRollDeg": inclinación de la cabeza (-55 a 55).',
+                '- "leftEye1000": [y, x], "rightEye1000": [y, x], "mouth1000": [y, x], "chin1000": [y, x].',
+                'Si no hay rostros visibles devuelve {"faces":[]}.',
+                'Responde SOLO JSON válido:',
+                '{"faces":[{"faceBox1000":[120,100,320,250],"chinY1000":322,"headRollDeg":0,"leftEye1000":[200,140],"rightEye1000":[200,210],"mouth1000":[270,175],"chin1000":[320,175]}]}'
+            ].join('\n');
+            const pt = a => (Array.isArray(a) && a.length === 2 && Number.isFinite(Number(a[0])) && Number.isFinite(Number(a[1])))
+                ? { y: clampNum(Number(a[0]) / 1000, 0, 1), x: clampNum(Number(a[1]) / 1000, 0, 1) }
+                : null;
+            const r = await executeAuxRequest({
+                contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }],
+                generationConfig: { responseModalities: ['TEXT'], temperature: 0 }
+            }, sig, 16000);
             const txt = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
-            const m = txt.match(/\{[\s\S]*\}/); const pt = a => (Array.isArray(a) && a.length === 2) ? { y: Number(a[0]) / 1000, x: Number(a[1]) / 1000 } : null;
-            if (m) try {
-                const p = JSON.parse(m[0]); if (!p.faceVisible) return { version: 1, faceVisible: false, faceBox: null };
-                if (Array.isArray(p.faceBox1000) && p.faceBox1000.length === 4) {
-                    const yn = clampNum(p.faceBox1000[0] / 1000, 0, 0.96), xn = clampNum(p.faceBox1000[1] / 1000, 0, 0.96);
-                    const yx = clampNum(p.faceBox1000[2] / 1000, yn + 0.03, 1), xx = clampNum(p.faceBox1000[3] / 1000, xn + 0.03, 1);
-                    let le = pt(p.leftEye1000), re = pt(p.rightEye1000); if (le && re && re.x < le.x) { [le, re] = [re, le]; }
-                    return { version: 1, faceVisible: true, faceBox: { x: xn, y: yn, w: xx - xn, h: yx - yn }, chinY: Number(p.chinY1000) / 1000 || yx, headRollDeg: clampNum(Number(p.headRollDeg) || 0, -55, 55), leftEye: le, rightEye: re, mouth: pt(p.mouth1000), chin: pt(p.chin1000) };
-                }
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (!m) return null;
+            try {
+                const parsed = JSON.parse(m[0]);
+                const rawList = Array.isArray(parsed.faces)
+                    ? parsed.faces
+                    : (parsed.faceVisible && Array.isArray(parsed.faceBox1000) ? [parsed] : []);
+                const cleanFaces = [];
+                rawList.forEach(p => {
+                    if (!p || !Array.isArray(p.faceBox1000) || p.faceBox1000.length !== 4) return;
+                    const yn = clampNum(Number(p.faceBox1000[0]) / 1000, 0, 0.96);
+                    const xn = clampNum(Number(p.faceBox1000[1]) / 1000, 0, 0.96);
+                    const yx = clampNum(Number(p.faceBox1000[2]) / 1000, yn + 0.025, 1);
+                    const xx = clampNum(Number(p.faceBox1000[3]) / 1000, xn + 0.025, 1);
+                    const w = xx - xn, h = yx - yn;
+                    if (w < 0.025 || h < 0.025 || w > 0.78 || h > 0.85) return;
+                    let le = pt(p.leftEye1000), re = pt(p.rightEye1000);
+                    if (le && re) {
+                        if (re.x < le.x) { [le, re] = [re, le]; }
+                        const ed = Math.hypot(re.x - le.x, re.y - le.y), dg = Math.hypot(w, h);
+                        if (ed < dg * 0.08 || ed > dg * 0.90) { le = null; re = null; }
+                    } else { le = null; re = null; }
+                    let roll = Number(p.headRollDeg) || 0;
+                    if (le && re) {
+                        const ea = (Math.atan2(re.y - le.y, re.x - le.x) * 180) / Math.PI;
+                        if (Number.isFinite(ea) && Math.abs(ea) <= 58) roll = ea;
+                    }
+                    const rawChinY = Number(p.chinY1000);
+                    cleanFaces.push({
+                        faceVisible: true,
+                        faceBox: { x: xn, y: yn, w, h },
+                        chinY: (!Number.isNaN(rawChinY) && rawChinY > 0) ? clampNum(rawChinY / 1000, yn + h * 0.70, Math.min(1, yx + h * 0.14)) : yx,
+                        headRollDeg: clampNum(roll, -55, 55),
+                        leftEye: le, rightEye: re, mouth: pt(p.mouth1000), chin: pt(p.chin1000)
+                    });
+                });
+                cleanFaces.sort((a, b) => (a.faceBox.x + a.faceBox.w / 2) - (b.faceBox.x + b.faceBox.w / 2));
+                const deduped = [];
+                cleanFaces.forEach(f => {
+                    const cx = f.faceBox.x + f.faceBox.w / 2, cy = f.faceBox.y + f.faceBox.h / 2;
+                    const dup = deduped.some(ex => {
+                        const ecx = ex.faceBox.x + ex.faceBox.w / 2, ecy = ex.faceBox.y + ex.faceBox.h / 2;
+                        return Math.hypot(cx - ecx, cy - ecy) < Math.min(f.faceBox.w, ex.faceBox.w) * 0.55;
+                    });
+                    if (!dup) deduped.push(f);
+                });
+                deduped.forEach((f, idx) => {
+                    const cx = f.faceBox.x + f.faceBox.w / 2;
+                    f.id = idx + 1;
+                    f.posLabel = getSpatialFacePositionLabel(idx, deduped.length, cx);
+                });
+                if (!deduped.length) return { version: 2, faceVisible: false, faceBox: null, faces: [] };
+                return { version: 2, faceVisible: true, ...deduped[0], faces: deduped };
             } catch {}
             return null;
         }
@@ -676,19 +798,132 @@
             const lx = best.dx / ws, ly = best.dy / ws;
             return { ncc: best.ncc, fullDx: lx * frame.ux + ly * frame.vx, fullDy: lx * frame.uy + ly * frame.vy, scale: best.scale, deltaAngle: best.dAngle };
         }
+        function createMultiFaceAnchors(baseImg, fp, maxSide = 640) {
+            const list = Array.isArray(fp?.faces) && fp.faces.length ? fp.faces : (fp?.faceVisible && fp?.faceBox ? [fp] : []);
+            const out = [];
+            list.slice(0, 4).forEach((face, idx) => {
+                if (face.faceBox.w >= 0.72) return;
+                const a = createZoomedFaceAnchorBase64(baseImg, face, maxSide);
+                if (a) out.push({ id: face.id || idx + 1, posLabel: face.posLabel || getSpatialFacePositionLabel(idx, list.length, face.faceBox.x + face.faceBox.w / 2), mimeType: a.mimeType, data: a.data });
+            });
+            return out;
+        }
+
+        function rgbToYCbCr(r, g, b) {
+            return {
+                y: 0.299 * r + 0.587 * g + 0.114 * b,
+                cb: 128 - 0.168736 * r - 0.331264 * g + 0.5 * b,
+                cr: 128 + 0.5 * r - 0.418688 * g - 0.081312 * b
+            };
+        }
+
+        function sampleInnerCheekSkin(rgba, w, h, cx, cy, rxOval, ryBot) {
+            const cbs = [], crs = [], ys = [], y0 = Math.max(0, Math.floor(cy - ryBot * 0.04)), y1 = Math.min(h - 1, Math.ceil(cy + ryBot * 0.30)), step = Math.max(1, Math.floor(rxOval / 22));
+            const push = (px, py) => { const p = (py * w + px) * 4, yc = rgbToYCbCr(rgba[p], rgba[p + 1], rgba[p + 2]); ys.push(yc.y); cbs.push(yc.cb); crs.push(yc.cr); };
+            for (let y = y0; y <= y1; y += step) {
+                for (let x = Math.max(0, Math.floor(cx - rxOval * 0.56)); x <= Math.min(w - 1, Math.ceil(cx - rxOval * 0.18)); x += step) push(x, y);
+                for (let x = Math.max(0, Math.floor(cx + rxOval * 0.18)); x <= Math.min(w - 1, Math.ceil(cx + rxOval * 0.56)); x += step) push(x, y);
+            }
+            if (cbs.length < 10) return null;
+            cbs.sort((a, b) => a - b); crs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+            const mid = Math.floor(cbs.length / 2);
+            return { y: ys[mid], cb: cbs[mid], cr: crs[mid] };
+        }
+
         function restoreOriginalFaceOnlyOnCanvas(baseImg, genCanvas, fw, fh, fp) {
-            if (!baseImg || !genCanvas || !fp?.faceVisible || !fp?.faceBox) return { applied: false, ncc: 0 };
-            const frame = buildOrientedFaceFrame(fp, fw, fh), al = findBestOrientedFaceAlignment(baseImg, genCanvas, fw, fh, frame);
-            if (al.ncc < 0.65) return { applied: false, ncc: al.ncc };
-            const pw = frame.halfPatchW * 2, ph = frame.halfPatchH * 2, cx = pw / 2, cy = ph / 2;
-            const fc = document.createElement('canvas'); fc.width = pw; fc.height = ph;
-            const fCtx = fc.getContext('2d', { alpha: true }); fCtx.translate(cx, cy); fCtx.rotate(-frame.rollRad); fCtx.translate(-frame.fcX, -frame.fcY); fCtx.drawImage(baseImg, 0, 0, fw, fh); fCtx.setTransform(1, 0, 0, 1, 0, 0);
-            const id = fCtx.getImageData(0, 0, pw, ph), d = id.data;
-            for (let y = 0; y < ph; y++) { const v = y - cy, ny = v / (v < 0 ? frame.ryTop : frame.ryBot); for (let x = 0; x < pw; x++) { const r = Math.hypot((x - cx) / frame.rxOval, ny), p = (y * pw + x) * 4; if (r >= 1) { d[p + 3] = 0; continue; } if (r > 0.62) d[p + 3] = Math.round(d[p + 3] * (0.5 + 0.5 * Math.cos(Math.PI * ((r - 0.62) / 0.38)))); } }
-            fCtx.putImageData(id, 0, 0);
-            const gCtx = genCanvas.getContext('2d', { alpha: true }); gCtx.save(); gCtx.translate(frame.fcX + al.fullDx, frame.fcY + al.fullDy); gCtx.rotate(frame.rollRad + al.deltaAngle); gCtx.scale(al.scale, al.scale); gCtx.imageSmoothingEnabled = true; gCtx.imageSmoothingQuality = 'high'; gCtx.drawImage(fc, -cx, -cy); gCtx.restore();
-            fc.width = 0; fc.height = 0;
-            return { applied: true, ncc: al.ncc };
+            const faceList = Array.isArray(fp?.faces) && fp.faces.length ? fp.faces : (fp?.faceVisible && fp?.faceBox ? [fp] : []);
+            if (!baseImg || !genCanvas || !faceList.length) return { applied: false, ncc: 0, restoredCount: 0, totalFaces: 0 };
+            const gCtx = genCanvas.getContext('2d', { alpha: true });
+            let restoredCount = 0, nccSum = 0;
+
+            faceList.forEach(face => {
+                if (!face?.faceVisible || !face?.faceBox) return;
+                const frame = buildOrientedFaceFrame(face, fw, fh);
+                const al = findBestOrientedFaceAlignment(baseImg, genCanvas, fw, fh, frame);
+                if (al.ncc < 0.62) return;
+
+                const pw = Math.max(24, frame.halfPatchW * 2), ph = Math.max(24, frame.halfPatchH * 2), cx = pw / 2, cy = ph / 2;
+                const fc = document.createElement('canvas'); fc.width = pw; fc.height = ph;
+                const fCtx = fc.getContext('2d', { alpha: true });
+                fCtx.imageSmoothingEnabled = true; fCtx.imageSmoothingQuality = 'high';
+                fCtx.translate(cx, cy); fCtx.rotate(-frame.rollRad); fCtx.translate(-frame.fcX, -frame.fcY);
+                fCtx.drawImage(baseImg, 0, 0, fw, fh); fCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+                const gc = document.createElement('canvas'); gc.width = pw; gc.height = ph;
+                const gsCtx = gc.getContext('2d', { alpha: true });
+                gsCtx.imageSmoothingEnabled = true; gsCtx.imageSmoothingQuality = 'high';
+                gsCtx.translate(cx, cy); gsCtx.scale(1 / al.scale, 1 / al.scale); gsCtx.rotate(-(frame.rollRad + al.deltaAngle));
+                gsCtx.translate(-(frame.fcX + al.fullDx), -(frame.fcY + al.fullDy));
+                gsCtx.drawImage(genCanvas, 0, 0, fw, fh); gsCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+                const id = fCtx.getImageData(0, 0, pw, ph), d = id.data, gD = gsCtx.getImageData(0, 0, pw, ph).data;
+                const skinModel = sampleInnerCheekSkin(d, pw, ph, cx, cy, frame.rxOval, frame.ryBot);
+
+                // Compensación tonal suave por personaje (conserva su propio tono y rubor bajo la nueva luz)
+                let sBR = 0, sBG = 0, sBB = 0, sGR = 0, sGG = 0, sGB = 0, rimCnt = 0;
+                const step = Math.max(1, Math.floor(frame.rxOval / 28));
+                for (let y = 0; y < ph; y += step) {
+                    const dy = y - cy, ny = dy / (dy < 0 ? frame.ryTop : frame.ryBot); if (Math.abs(ny) > 0.95) continue;
+                    for (let x = 0; x < pw; x += step) {
+                        const r = Math.hypot((x - cx) / frame.rxOval, ny); if (r < 0.65 || r > 0.94) continue;
+                        const p = (y * pw + x) * 4;
+                        if (skinModel) {
+                            const bYc = rgbToYCbCr(d[p], d[p + 1], d[p + 2]);
+                            if (Math.hypot(bYc.cb - skinModel.cb, bYc.cr - skinModel.cr) > 20) continue;
+                        }
+                        sBR += d[p]; sBG += d[p + 1]; sBB += d[p + 2]; sGR += gD[p]; sGG += gD[p + 1]; sGB += gD[p + 2]; rimCnt++;
+                    }
+                }
+                const dR = rimCnt >= 10 ? clampNum((sGR - sBR) / rimCnt, -18, 18) : 0;
+                const dG = rimCnt >= 10 ? clampNum((sGG - sBG) / rimCnt, -18, 18) : 0;
+                const dB = rimCnt >= 10 ? clampNum((sGB - sBB) / rimCnt, -18, 18) : 0;
+
+                const occ = new Uint8Array(pw * ph); occ.fill(255);
+                const baseA = new Float32Array(pw * ph);
+                for (let y = 0; y < ph; y++) {
+                    const v = y - cy, ny = v / (v < 0 ? frame.ryTop : frame.ryBot), row = y * pw;
+                    for (let x = 0; x < pw; x++) {
+                        const i = row + x, r = Math.hypot((x - cx) / frame.rxOval, ny);
+                        if (r >= 1) { baseA[i] = 0; occ[i] = 0; continue; }
+                        baseA[i] = r > 0.60 ? (0.5 + 0.5 * Math.cos(Math.PI * ((r - 0.60) / 0.40))) : 1;
+                        if (skinModel && v < frame.eyeLineV - frame.rxOval * 0.14) {
+                            const p = i * 4, bYc = rgbToYCbCr(d[p], d[p + 1], d[p + 2]);
+                            if (Math.hypot(bYc.cb - skinModel.cb, bYc.cr - skinModel.cr) > 18 || bYc.y < skinModel.y - 38) occ[i] = 0;
+                        }
+                    }
+                }
+                const smoothOcc = boxBlurMask2D(boxBlurMask2D(occ, pw, ph, 2), pw, ph, 2);
+                for (let y = 0; y < ph; y++) {
+                    const v = y - cy, ny = v / (v < 0 ? frame.ryTop : frame.ryBot), row = y * pw;
+                    for (let x = 0; x < pw; x++) {
+                        const i = row + x, p = i * 4, r = Math.hypot((x - cx) / frame.rxOval, ny);
+                        const fa = baseA[i] * (smoothOcc[i] / 255);
+                        if (fa <= 0.002) { d[p + 3] = 0; continue; }
+                        const tw = r < 0.50 ? 0.18 : 0.18 + 0.42 * Math.min(1, (r - 0.50) / 0.45);
+                        d[p] = clampNum(Math.round(d[p] + dR * tw), 0, 255);
+                        d[p + 1] = clampNum(Math.round(d[p + 1] + dG * tw), 0, 255);
+                        d[p + 2] = clampNum(Math.round(d[p + 2] + dB * tw), 0, 255);
+                        d[p + 3] = Math.round(d[p + 3] * fa);
+                    }
+                }
+                fCtx.putImageData(id, 0, 0);
+                gCtx.save();
+                gCtx.translate(frame.fcX + al.fullDx, frame.fcY + al.fullDy);
+                gCtx.rotate(frame.rollRad + al.deltaAngle);
+                gCtx.scale(al.scale, al.scale);
+                gCtx.imageSmoothingEnabled = true; gCtx.imageSmoothingQuality = 'high';
+                gCtx.drawImage(fc, -cx, -cy);
+                gCtx.restore();
+                fc.width = 0; gc.width = 0;
+                restoredCount++; nccSum += al.ncc;
+            });
+
+            return {
+                applied: restoredCount > 0,
+                ncc: restoredCount > 0 ? (nccSum / restoredCount) : 0,
+                restoredCount,
+                totalFaces: faceList.length
+            };
         }
 
         function computeBaseStudioFgBbox(baseImg) {
@@ -713,16 +948,22 @@
         }
 
         async function checkSceneAlignment1to1(baseImg, outB64, outMime, fp) {
-            if (!baseImg || !fp?.faceVisible || !fp?.faceBox) return { ok: true, reason: '' };
+            const faceList = Array.isArray(fp?.faces) && fp.faces.length ? fp.faces : (fp?.faceVisible && fp?.faceBox ? [fp] : []);
+            if (!baseImg || !faceList.length) return { ok: true, reason: '' };
             try {
                 const outImg = await decodeImageElementFromDataUrl(`data:${outMime || 'image/png'};base64,${outB64}`);
                 const sc = Math.max(baseImg.naturalWidth, baseImg.naturalHeight) > 512 ? 512 / Math.max(baseImg.naturalWidth, baseImg.naturalHeight) : 1;
                 const pw = Math.max(64, Math.round(baseImg.naturalWidth * sc)), ph = Math.max(64, Math.round(baseImg.naturalHeight * sc));
                 const gp = document.createElement('canvas'); gp.width = pw; gp.height = ph; gp.getContext('2d').drawImage(outImg, 0, 0, pw, ph); outImg.src = '';
-                const al = findBestOrientedFaceAlignment(baseImg, gp, pw, ph, buildOrientedFaceFrame(fp, pw, ph)); gp.width = 0; gp.height = 0;
-                if (al.ncc < 0.56) return { ok: false, reason: 'Cambió o encogió demasiado el rostro/personaje respecto al original' };
-                if (Math.abs(al.scale - 1) > 0.075) return { ok: false, reason: `Cambió el tamaño del personaje (${Math.round(al.scale * 100)}% ≠ 100%)` };
-                if (Math.abs(al.fullDx) / pw > 0.045 || Math.abs(al.fullDy) / ph > 0.045) return { ok: false, reason: 'Desplazó al personaje de su ubicación exacta' };
+                for (let idx = 0; idx < faceList.length; idx++) {
+                    const face = faceList[idx];
+                    const lbl = face.posLabel || `#${idx + 1}`;
+                    const al = findBestOrientedFaceAlignment(baseImg, gp, pw, ph, buildOrientedFaceFrame(face, pw, ph));
+                    if (al.ncc < 0.52) { gp.width = 0; gp.height = 0; return { ok: false, reason: `Cambió o encogió el rostro del personaje (${lbl})` }; }
+                    if (Math.abs(al.scale - 1) > 0.085) { gp.width = 0; gp.height = 0; return { ok: false, reason: `Cambió el tamaño del personaje (${lbl}: ${Math.round(al.scale * 100)}%)` }; }
+                    if (Math.abs(al.fullDx) / pw > 0.05 || Math.abs(al.fullDy) / ph > 0.05) { gp.width = 0; gp.height = 0; return { ok: false, reason: `Desplazó al personaje (${lbl}) de su posición exacta` }; }
+                }
+                gp.width = 0; gp.height = 0;
                 return { ok: true, reason: '' };
             } catch { return { ok: true, reason: '' }; }
         }
@@ -882,6 +1123,53 @@
         sceneBatchModeCheck.addEventListener('change', syncSceneBatchPresetsUI);
         sceneClearPromptBtn.addEventListener('click', () => { scenePromptInput.value = ''; });
 
+        const sceneDetectedStyleInput = document.getElementById('sceneDetectedStyleInput');
+        const sceneStyleDetectBadge = document.getElementById('sceneStyleDetectBadge');
+        const sceneDetectStyleBtn = document.getElementById('sceneDetectStyleBtn');
+
+        async function detectSourceArtStyle(b64, mime, sig = null) {
+            sceneStyleDetectBadge.textContent = 'Analizando...';
+            sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35';
+            const tiny = await makeTinyJpeg(b64, mime, 512);
+            const pr = [
+                'Analiza el ESTILO ARTÍSTICO EXACTO de los personajes en esta imagen para que el nuevo fondo coincida al 100% (si es anime/2D NO debe ser realista).',
+                'Responde SOLO JSON válido:',
+                '{"category":"anime_2d|webtoon_2d|semi_realistic|3d_cgi|photorealistic|painterly","backgroundStyleLock":"descripción precisa en español del estilo, grosor de lineart, sombreado y paleta que DEBE usar el fondo","forbiddenStyle":"qué estilo está prohibido para el fondo (ej. fotorrealismo y texturas fotográficas)"}'
+            ].join('\n');
+            const r = await executeAuxRequest({
+                contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }],
+                generationConfig: { responseModalities: ['TEXT'], temperature: 0.0 }
+            }, sig, 14000);
+            const txt = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (m) {
+                try {
+                    const p = JSON.parse(m[0]);
+                    const catMap = { anime_2d: 'Anime 2D', webtoon_2d: 'Webtoon / Manhwa', semi_realistic: 'Semi-realista', '3d_cgi': '3D CGI', photorealistic: 'Fotorrealismo', painterly: 'Ilustración' };
+                    const lockText = `${p.backgroundStyleLock || ''}${p.forbiddenStyle ? ` PROHIBIDO usar: ${p.forbiddenStyle}.` : ''}`.trim();
+                    if (lockText) {
+                        sceneDetectedStyleInput.value = lockText;
+                        sceneStyleDetectBadge.textContent = catMap[p.category] || 'Detectado ✓';
+                        sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                        return lockText;
+                    }
+                } catch {}
+            }
+            sceneStyleDetectBadge.textContent = 'Manual';
+            sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10';
+            return sceneDetectedStyleInput.value.trim();
+        }
+
+        async function refreshSourceStyleFromCurrent() {
+            if (!state.sceneStudio.sourceHistoryId) return;
+            const fb = await loadFullImageBlobByHistoryId(state.sceneStudio.sourceHistoryId);
+            if (!fb) return;
+            const dUrl = await blobToDataUrl(fb);
+            const apiP = await normalizeImgForApi(dUrl.split(',')[1], fb.type || 'image/png', 1024, 0.90);
+            await detectSourceArtStyle(apiP.data, apiP.mimeType, null);
+        }
+        sceneDetectStyleBtn.onclick = () => refreshSourceStyleFromCurrent();
+
         async function sendSourceToSceneStudio(src) {
             if (!src?.historyId) return showToast('Imagen origen no válida.', 'warning');
             const oldUrl = state.sceneStudio.sourcePreviewUrl;
@@ -902,6 +1190,8 @@
             sceneSourceLabelBadge.classList.remove('hidden');
             sceneSourceStatusBadge.textContent = `Personaje HD Listo (${state.sceneStudio.sourceResTag})`;
             sceneSourceStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+            sceneDetectedStyleInput.value = '';
+            if (fb) refreshSourceStyleFromCurrent();
         }
 
         const forwardToBase = (type, payload) => {
@@ -953,7 +1243,8 @@
                     <button type="button" class="scene-download-btn hidden aero-btn-primary-f1 p-1.5 rounded-lg text-white" title="Descargar PNG"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"></path></svg></button>
                     <button type="button" class="scene-remove-btn aero-btn-f1 p-1.5 rounded-lg text-zinc-300 hover:bg-red-600/85 hover:text-white" title="Eliminar">×</button>
                 </div>
-                <div class="scene-bottom-actions hidden absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1">
+                <div class="scene-bottom-actions hidden absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 flex-wrap justify-end">
+                    <button type="button" class="scene-blur-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-cyan-200 hover:text-white">Desenfocar</button>
                     <button type="button" class="scene-gaze-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-pink-200">Mirada HD</button>
                     <button type="button" class="scene-3d-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-violet-200">3D / Plano</button>
                 </div>
@@ -966,8 +1257,8 @@
                 compareBtn: card.querySelector('.scene-compare-btn'), zoomBtn: card.querySelector('.scene-zoom-btn'),
                 downloadBtn: card.querySelector('.scene-download-btn'), removeBtn: card.querySelector('.scene-remove-btn'),
                 stopBtn: card.querySelector('.scene-stop-btn'), bottomActions: card.querySelector('.scene-bottom-actions'),
-                gazeBtn: card.querySelector('.scene-gaze-btn'), btn3d: card.querySelector('.scene-3d-btn'),
-                metricsBadge: card.querySelector('.scene-metrics-badge')
+                blurBtn: card.querySelector('.scene-blur-btn'), gazeBtn: card.querySelector('.scene-gaze-btn'),
+                btn3d: card.querySelector('.scene-3d-btn'), metricsBadge: card.querySelector('.scene-metrics-badge')
             };
             ui.stopBtn.addEventListener('click', () => stopSceneJob(job.id, true));
             ui.removeBtn.addEventListener('click', () => { if (job.active) stopSceneJob(job.id, false); state.sceneStudioJobs = state.sceneStudioJobs.filter(x => x.id !== job.id); card.remove(); safeRevokeBlobUrl(job.thumbUrl); syncSceneResultsUI(); });
@@ -975,6 +1266,7 @@
             ui.compareBtn.addEventListener('click', () => job.historyId && openSceneJobInLightbox(job.id, { startCompare: true }));
             ui.zoomBtn.addEventListener('click', () => job.historyId && openSceneJobInLightbox(job.id));
             ui.downloadBtn.addEventListener('click', () => downloadSceneJobImage(job));
+            ui.blurBtn.addEventListener('click', () => job.historyId && openSceneBlurModal(job));
             ui.gazeBtn.addEventListener('click', () => job.historyId && forwardToBase('gaze', { historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `ESCENARIO #${job.seq}` }));
             ui.btn3d.addEventListener('click', () => job.historyId && forwardToBase('camera', { historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `ESCENARIO #${job.seq}` }));
             return ui;
@@ -1004,8 +1296,17 @@
                     const bb = await loadFullImageBlobByHistoryId(state.sceneStudio.sourceHistoryId); if (!bb) throw new Error('No se encontró el personaje en caché.');
                     const dUrl = await blobToDataUrl(bb); loadedBase = await decodeImageElementFromDataUrl(dUrl);
                     const apiBase = await normalizeImgForApi(dUrl.split(',')[1], bb.type || 'image/png', 1536, 0.92), baseTiny = await makeTinyJpeg(apiBase.data, apiBase.mimeType, 384);
-                    if (!state.sceneStudio.faceProfile || state.sceneStudio.faceProfile.version !== 1) state.sceneStudio.faceProfile = await detectProtectedFaceRegions(apiBase.data, apiBase.mimeType, job.controller.signal);
-                    const fp = state.sceneStudio.faceProfile, fa = (fp?.faceVisible && fp?.faceBox?.w < 0.72) ? createZoomedFaceAnchorBase64(loadedBase, fp, 640) : null;
+                    if (!state.sceneStudio.faceProfile || state.sceneStudio.faceProfile.version !== 2) {
+                        status = 'Detectando todos los rostros HD en la escena...'; tick();
+                        state.sceneStudio.faceProfile = await detectProtectedFaceRegions(apiBase.data, apiBase.mimeType, job.controller.signal);
+                    }
+                    const fp = state.sceneStudio.faceProfile;
+                    const faceCount = Array.isArray(fp?.faces) ? fp.faces.length : (fp?.faceVisible ? 1 : 0);
+                    const faceAnchors = createMultiFaceAnchors(loadedBase, fp, 640);
+                    if (faceCount > 0) {
+                        sceneSourceStatusBadge.textContent = faceCount === 1 ? '1 rostro HD detectado ✓' : `${faceCount} rostros HD protegidos ✓`;
+                        sceneSourceStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                    }
                     const bbox = computeBaseStudioFgBbox(loadedBase);
                     let safety = 'BLOCK_ONLY_HIGH', allowSamp = true, allowThink = true, imgOnly = false, forceSkip = false, temp = 0.18, sizeOv = null, guardRet = 0, corrNote = '', attempts = 0, lastSeed = null;
 
@@ -1013,21 +1314,41 @@
                         let rel; try { rel = await acquireApiDispatchTurn(job.controller.signal, m => { status = m; tick(); }, sceneApiCoordinator); } catch { break; }
                         let delay = 0;
                         try {
-                            attempts++; const useFa = Boolean(!forceSkip && fa); let i = 2; const refIdx = hasRef ? i++ : 0, faIdx = useFa ? i++ : 0;
-                            status = `Integrando escenario 1:1 (Intento #${attempts})...`; tick();
+                            attempts++;
+                            const useFa = Boolean(!forceSkip && faceAnchors.length > 0);
+                            let i = 2;
+                            const refIdx = hasRef ? i++ : 0;
+                            const anchorEntries = useFa ? faceAnchors.map(a => ({ ...a, imgIdx: i++ })) : [];
+                            status = `Integrando escenario 1:1 (${faceCount || 1} ${faceCount === 1 ? 'rostro' : 'rostros'}) • Intento #${attempts}`; tick();
+
+                            const subjectPhrase = faceCount > 1 ? `TODOS los ${faceCount} personajes distintos` : 'al personaje';
+                            const multiCharLock = faceCount > 1
+                                ? `- SEPARACIÓN ESTRICTA DE LOS ${faceCount} PERSONAJES (CERO MEZCLA): Conserva por separado la cara, ojos, color de iris, cejas, rubor, sonrisa/gesto, peinado, género y ropa EXACTOS de cada uno (${anchorEntries.map(a => `Personaje #${a.id} ${a.posLabel}`).join(', ')}). PROHIBIDO intercambiar, clonar o promediar rostros o expresiones entre ellos.`
+                                : '';
+                            const anchorLines = anchorEntries.map(a => `- ANCLA FACIAL HD PERSONAJE #${a.id} (${a.posLabel} — IMAGEN ${a.imgIdx}): Mantén idénticos sus ojos, mirada, rubor, labios, peinado y gesto propios (no lo mezcles con otro personaje).`);
+
+                            const styleLockText = sceneDetectedStyleInput.value.trim();
                             const promptText = [
                                 'INPAINTING DE FONDO Y RELIGHTING CON ESCALA CONGELADA 1:1 (PG-13):',
-                                'Reemplaza el fondo blanco de estudio de la Imagen 1 (incluidos huecos internos) por el escenario indicado manteniendo al personaje congelado en tamaño y posición.',
-                                bbox.isStudioBg ? `- COORDENADAS CONGELADAS: El personaje ocupa X=${bbox.xminPct}%..${bbox.xmaxPct}% e Y=${bbox.yminPct}%..${bbox.ymaxPct}%. Prohibido alejar cámara o encoger al personaje.` : '- ESCALA CONGELADA al 100%.',
-                                preserveMode === 'only_replace_white' ? '- SOLO REEMPLAZAR LO BLANCO: Conserva rostro, cabello, pose y ropa intactos.' : '- RELIGHTING REALISTA: Añade luz ambiental, rim-light y sombras de contacto acordes al escenario sin mover ni deformar al personaje.',
+                                `Reemplaza el fondo blanco de estudio de la Imagen 1 (incluidos huecos internos entre brazos/cuerpos) por el escenario indicado manteniendo a ${subjectPhrase} congelados en tamaño, orden y posición.`,
+                                styleLockText
+                                    ? `- BLOQUEO ESTRICTO DE ESTILO ARTÍSTICO DEL FONDO (OBLIGATORIO): El fondo DEBE dibujarse exactamente en el MISMO estilo artístico que los personajes de la Imagen 1 -> ${styleLockText}`
+                                    : '- BLOQUEO DE ESTILO ARTÍSTICO: El fondo DEBE igualar exactamente el estilo artístico (2D anime cel-shaded, webtoon, ilustración o 3D CGI) de la Imagen 1. Si los personajes son 2D/anime, PROHIBIDO generar un fondo fotorrealista o 3D.',
+                                bbox.isStudioBg ? `- COORDENADAS CONGELADAS: El grupo ocupa X=${bbox.xminPct}%..${bbox.xmaxPct}% e Y=${bbox.yminPct}%..${bbox.ymaxPct}%. Prohibido alejar cámara o encogerlos.` : '- ESCALA CONGELADA al 100%.',
+                                multiCharLock,
+                                preserveMode === 'only_replace_white' ? '- SOLO REEMPLAZAR LO BLANCO: Conserva intactos los rostros, expresiones, cabellos, poses y ropas.' : '- RELIGHTING COHERENTE: Añade luz ambiental, rim-light y sombras de contacto en el MISMO estilo artístico acordes al escenario sin mover, alterar ni mezclar ningún rostro o gesto.',
                                 scenePrompt ? `- ESCENARIO E ILUMINACIÓN: ${scenePrompt}` : '',
-                                hasRef ? (adaptMode === 'preserve_scene_faithful' ? `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Sigue fielmente la arquitectura y luz.` : `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Adapta perspectiva, suelo y estilo artístico a la Imagen 1.`) : '',
-                                useFa ? `- ANCLA FACIAL HD (IMAGEN ${faIdx}): Mantén idénticos ojos, pestañas, labios y expresión.` : '',
+                                hasRef ? (adaptMode === 'preserve_scene_faithful' ? `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Sigue la arquitectura y luz pero renderizada en el estilo de la Imagen 1.` : `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Adapta perspectiva, suelo y estilo artístico a la Imagen 1.`) : '',
+                                ...anchorLines,
                                 corrNote
                             ].filter(Boolean).join('\n');
-                            const parts = [{ text: promptText }, { text: '[IMAGEN 1 — PERSONAJE CONGELADO]:' }, { inlineData: { mimeType: apiBase.mimeType, data: apiBase.data } }];
+
+                            const parts = [{ text: promptText }, { text: `[IMAGEN 1 — ${faceCount > 1 ? `${faceCount} PERSONAJES CONGELADOS` : 'PERSONAJE CONGELADO'}]:` }, { inlineData: { mimeType: apiBase.mimeType, data: apiBase.data } }];
                             if (hasRef) parts.push({ text: `[IMAGEN ${refIdx} — ESCENARIO]:` }, { inlineData: { mimeType: state.sceneStudio.refMimeType, data: state.sceneStudio.refBase64 } });
-                            if (useFa) parts.push({ text: `[IMAGEN ${faIdx} — ANCLA FACIAL HD]:` }, { inlineData: { mimeType: fa.mimeType, data: fa.data } });
+                            anchorEntries.forEach(a => {
+                                parts.push({ text: `[IMAGEN ${a.imgIdx} — ANCLA FACIAL HD EXCLUSIVA DEL PERSONAJE #${a.id} (${a.posLabel})]:` });
+                                parts.push({ inlineData: { mimeType: a.mimeType, data: a.data } });
+                            });
                             const seed = createIsolatedRandomSeed(lastSeed); lastSeed = seed;
                             const gc = { responseModalities: imgOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: asp, imageSize: sizeOv || resTag } };
                             if (allowThink) gc.thinkingConfig = { thinkingLevel: state.selectedThinkingLevel };
@@ -1062,7 +1383,12 @@
                                 clearInterval(job.timerId); job.timerId = null;
                                 const elTxt = formatElapsedDuration(performance.now() - t0), hist = await addToHistory(norm, resTag, `Escenario #${seq}`, { elapsedText: elTxt, attempts });
                                 Object.assign(job, { historyId: hist.id, thumbUrl: norm.thumbUrl, width: norm.width, height: norm.height });
-                                const hdTag = norm.postProcessResult?.applied ? ` • Cuerpo+Rostro HD ${Math.round((norm.postProcessResult.ncc || 0) * 100)}%` : (norm.postProcessResult?.bodyRestored ? ' • Cuerpo HD' : '');
+                                const ppR = norm.postProcessResult;
+                                const hdTag = ppR?.applied
+                                    ? (ppR.totalFaces > 1
+                                        ? ` • ${ppR.restoredCount}/${ppR.totalFaces} Rostros HD ${Math.round((ppR.ncc || 0) * 100)}%`
+                                        : ` • Cuerpo+Rostro HD ${Math.round((ppR.ncc || 0) * 100)}%`)
+                                    : (ppR?.bodyRestored ? ' • Cuerpo HD' : '');
                                 ui.loader.classList.add('hidden'); ui.img.src = norm.thumbUrl; ui.img.classList.remove('hidden');
                                 ui.compareBtn.classList.remove('hidden'); ui.zoomBtn.classList.remove('hidden'); ui.downloadBtn.classList.remove('hidden'); ui.bottomActions.classList.remove('hidden');
                                 ui.metricsBadge.textContent = `⏱ ${elTxt} • ${formatAttemptsLabel(attempts)}${hdTag}`; ui.metricsBadge.classList.remove('hidden');
@@ -1203,6 +1529,208 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && !liteLightboxModal.classList.contains('hidden')) closeLb(); });
         lightboxSwitchImgBtn.onclick = () => { const r = state.sceneStudioJobs.filter(j => j.historyId && j.thumbUrl); if (r.length > 1) openSceneJobInLightbox(r[(r.findIndex(j => j.id === state.activeLightboxItemKey) + 1) % r.length].id); };
         document.getElementById('lightboxDownloadBtn').onclick = () => { if (state.activeLightboxHistoryId) downloadFullPngByHistoryId(state.activeLightboxHistoryId, `nano-banana-escenario-${Date.now()}.png`, 'PNG Escenario'); };
+
+        // =========================================================================
+        // 4B. EDITOR MANUAL DE DESENFOQUE DE FONDO NATURAL (BOKEH NORMALIZADO)
+        // =========================================================================
+        const sceneBlurModal = document.getElementById('sceneBlurModal');
+        const closeSceneBlurModalBtn = document.getElementById('closeSceneBlurModalBtn');
+        const sceneBlurPreviewCanvas = document.getElementById('sceneBlurPreviewCanvas');
+        const sceneBlurStatusPill = document.getElementById('sceneBlurStatusPill');
+        const blurStrengthSlider = document.getElementById('blurStrengthSlider');
+        const blurStrengthVal = document.getElementById('blurStrengthVal');
+        const blurFeatherSlider = document.getElementById('blurFeatherSlider');
+        const blurFeatherVal = document.getElementById('blurFeatherVal');
+        const blurProtectEdgeSlider = document.getElementById('blurProtectEdgeSlider');
+        const blurProtectEdgeVal = document.getElementById('blurProtectEdgeVal');
+        const sceneBlurSaveCardBtn = document.getElementById('sceneBlurSaveCardBtn');
+        const sceneBlurDownloadBtn = document.getElementById('sceneBlurDownloadBtn');
+
+        const blurState = { job: null, sceneImg: null, baseMaskU8: null, maskW: 0, maskH: 0, timer: null };
+
+        function extractForegroundMaskFromWhiteBg(baseImg, targetMax = 512) {
+            const w = baseImg.naturalWidth || 1, h = baseImg.naturalHeight || 1;
+            const sc = Math.max(w, h) > targetMax ? targetMax / Math.max(w, h) : 1;
+            const mw = Math.max(64, Math.round(w * sc)), mh = Math.max(64, Math.round(h * sc));
+            const c = document.createElement('canvas'); c.width = mw; c.height = mh;
+            const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(baseImg, 0, 0, mw, mh);
+            const px = ctx.getImageData(0, 0, mw, mh).data; c.width = 0; c.height = 0;
+
+            let sr = 0, sg = 0, sb = 0, cnt = 0; const bi = [];
+            for (let x = 0; x < mw; x += 2) bi.push(x, (mh - 1) * mw + x);
+            for (let y = 0; y < mh; y += 2) bi.push(y * mw, y * mw + mw - 1);
+            bi.forEach(i => { const p = i * 4; sr += px[p]; sg += px[p + 1]; sb += px[p + 2]; cnt++; });
+            const br = sr / cnt, bg = sg / cnt, bb = sb / cnt;
+
+            const fg = new Uint8Array(mw * mh); fg.fill(255);
+            const vis = new Uint8Array(mw * mh), q = new Int32Array(mw * mh); let head = 0, tail = 0;
+            const isBg = i => {
+                const p = i * 4, r = px[p], g = px[p + 1], b = px[p + 2];
+                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                if (br > 190 && bg > 190 && bb > 190) return (mx - mn < 20 && mn > 175) || Math.hypot(r - br, g - bg, b - bb) < 42;
+                return Math.hypot(r - br, g - bg, b - bb) < 36;
+            };
+            const push = i => { if (!vis[i] && isBg(i)) { vis[i] = 1; fg[i] = 0; q[tail++] = i; } };
+            for (let x = 0; x < mw; x++) { push(x); push((mh - 1) * mw + x); }
+            for (let y = 0; y < mh; y++) { push(y * mw); push(y * mw + mw - 1); }
+            while (head < tail) {
+                const cur = q[head++], x = cur % mw, y = (cur - x) / mw;
+                if (x > 0) push(cur - 1); if (x < mw - 1) push(cur + 1);
+                if (y > 0) push(cur - mw); if (y < mh - 1) push(cur + mw);
+            }
+            return { mask: fg, mw, mh };
+        }
+
+        function dilateBinaryMaskU8(src, w, h, radius) {
+            if (radius <= 0) return new Uint8Array(src);
+            const tmp = new Uint8Array(w * h), dst = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) {
+                const r = y * w;
+                for (let x = 0; x < w; x++) {
+                    let m = 0; for (let xx = Math.max(0, x - radius); xx <= Math.min(w - 1, x + radius); xx++) if (src[r + xx] > m) m = src[r + xx];
+                    tmp[r + x] = m;
+                }
+            }
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let m = 0; for (let yy = Math.max(0, y - radius); yy <= Math.min(h - 1, y + radius); yy++) if (tmp[yy * w + x] > m) m = tmp[yy * w + x];
+                    dst[y * w + x] = m;
+                }
+            }
+            return dst;
+        }
+
+        // Desenfoque normalizado: solo promedia píxeles del fondo para que los personajes jamás "sangren" color hacia el bokeh
+        function renderNaturalBackgroundBlurCanvas(sceneImg, baseMaskU8, mw, mh, outW, outH, strengthPx, featherPx, protectPx) {
+            const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
+            const oCtx = outC.getContext('2d', { alpha: true });
+            oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
+            oCtx.drawImage(sceneImg, 0, 0, outW, outH);
+            if (strengthPx <= 0 || !baseMaskU8) return outC;
+
+            const dilatedFg = dilateBinaryMaskU8(baseMaskU8, mw, mh, protectPx);
+            const softFg = boxBlurMask2D(boxBlurMask2D(dilatedFg, mw, mh, featherPx), mw, mh, Math.max(1, Math.round(featherPx * 0.6)));
+
+            const maskC = document.createElement('canvas'); maskC.width = mw; maskC.height = mh;
+            const mCtx = maskC.getContext('2d'), mId = mCtx.createImageData(mw, mh);
+            for (let i = 0, p = 0; i < mw * mh; i++, p += 4) { mId.data[p] = 255; mId.data[p + 1] = 255; mId.data[p + 2] = 255; mId.data[p + 3] = softFg[i]; }
+            mCtx.putImageData(mId, 0, 0);
+
+            // Relleno de borde del fondo para evitar halo oscuro/claro alrededor del cabello
+            const bgC = document.createElement('canvas'); bgC.width = outW; bgC.height = outH;
+            const bgCtx = bgC.getContext('2d', { willReadFrequently: true });
+            const scaleRad = Math.max(1, Math.round(strengthPx * (Math.max(outW, outH) / 1024)));
+            bgCtx.filter = `blur(${scaleRad}px)`;
+            bgCtx.drawImage(sceneImg, -scaleRad, -scaleRad, outW + scaleRad * 2, outH + scaleRad * 2);
+            bgCtx.filter = 'none';
+
+            // Capa de fondo desenfocada como base
+            oCtx.clearRect(0, 0, outW, outH);
+            oCtx.drawImage(bgC, 0, 0, outW, outH);
+            bgC.width = 0; bgC.height = 0;
+
+            // Capa de personajes 100% nítida con máscara suave en el contorno
+            const fgC = document.createElement('canvas'); fgC.width = outW; fgC.height = outH;
+            const fgCtx = fgC.getContext('2d', { alpha: true });
+            fgCtx.imageSmoothingEnabled = true; fgCtx.imageSmoothingQuality = 'high';
+            fgCtx.drawImage(sceneImg, 0, 0, outW, outH);
+            fgCtx.globalCompositeOperation = 'destination-in';
+            fgCtx.drawImage(maskC, 0, 0, outW, outH);
+            fgCtx.globalCompositeOperation = 'source-over';
+
+            oCtx.drawImage(fgC, 0, 0, outW, outH);
+            maskC.width = 0; maskC.height = 0; fgC.width = 0; fgC.height = 0;
+            return outC;
+        }
+
+        function updateSceneBlurPreview() {
+            if (!blurState.sceneImg || !blurState.baseMaskU8) return;
+            const st = Number(blurStrengthSlider.value), ft = Number(blurFeatherSlider.value), pr = Number(blurProtectEdgeSlider.value);
+            blurStrengthVal.textContent = `${st} px`; blurFeatherVal.textContent = `${ft} px`; blurProtectEdgeVal.textContent = `${pr} px`;
+            const sw = blurState.sceneImg.naturalWidth, sh = blurState.sceneImg.naturalHeight;
+            const sc = Math.max(sw, sh) > 1000 ? 1000 / Math.max(sw, sh) : 1;
+            const pw = Math.max(64, Math.round(sw * sc)), ph = Math.max(64, Math.round(sh * sc));
+            const cv = renderNaturalBackgroundBlurCanvas(blurState.sceneImg, blurState.baseMaskU8, blurState.maskW, blurState.maskH, pw, ph, st, ft, pr);
+            sceneBlurPreviewCanvas.width = pw; sceneBlurPreviewCanvas.height = ph;
+            sceneBlurPreviewCanvas.getContext('2d').drawImage(cv, 0, 0);
+            cv.width = 0; cv.height = 0;
+            sceneBlurStatusPill.textContent = st === 0 ? 'Original sin desenfoque' : `Bokeh ${st}px • Borde suave ${ft}px • Protección ${pr}px`;
+        }
+
+        async function openSceneBlurModal(job) {
+            if (!job?.historyId) return;
+            blurState.job = job; blurState.sceneImg = null; blurState.baseMaskU8 = null;
+            sceneBlurStatusPill.textContent = 'Extrayendo silueta exacta de tus personajes...';
+            sceneBlurSaveCardBtn.disabled = true; sceneBlurDownloadBtn.disabled = true;
+            sceneBlurModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+
+            try {
+                const [sceneBlob, baseBlob] = await Promise.all([
+                    loadFullImageBlobByHistoryId(job.historyId),
+                    loadFullImageBlobByHistoryId(job.sourceHistoryId || state.sceneStudio.sourceHistoryId)
+                ]);
+                if (!sceneBlob) throw new Error('No se encontró la imagen del escenario.');
+                const sceneImg = await decodeImageElementFromDataUrl(await blobToDataUrl(sceneBlob));
+                const maskSrcImg = baseBlob ? await decodeImageElementFromDataUrl(await blobToDataUrl(baseBlob)) : sceneImg;
+                const { mask, mw, mh } = extractForegroundMaskFromWhiteBg(maskSrcImg, 512);
+                blurState.sceneImg = sceneImg; blurState.baseMaskU8 = mask; blurState.maskW = mw; blurState.maskH = mh;
+                sceneBlurSaveCardBtn.disabled = false; sceneBlurDownloadBtn.disabled = false;
+                updateSceneBlurPreview();
+            } catch (err) {
+                sceneBlurStatusPill.textContent = err?.message || 'Error cargando máscara.';
+                showToast(err?.message || 'Error abriendo editor Bokeh.', 'error');
+            }
+        }
+
+        async function buildFullResBlurredPngBlob() {
+            if (!blurState.sceneImg || !blurState.baseMaskU8) return null;
+            const fw = blurState.sceneImg.naturalWidth, fh = blurState.sceneImg.naturalHeight;
+            const cv = renderNaturalBackgroundBlurCanvas(blurState.sceneImg, blurState.baseMaskU8, blurState.maskW, blurState.maskH, fw, fh, Number(blurStrengthSlider.value), Number(blurFeatherSlider.value), Number(blurProtectEdgeSlider.value));
+            const pb = await new Promise(rs => cv.toBlob(rs, 'image/png'));
+            const tb = await create500pxThumbBlob(cv, fw, fh);
+            cv.width = 0; cv.height = 0;
+            return { pngBlob: pb, thumbBlob: tb, width: fw, height: fh };
+        }
+
+        [blurStrengthSlider, blurFeatherSlider, blurProtectEdgeSlider].forEach(sl => sl.addEventListener('input', () => { clearTimeout(blurState.timer); blurState.timer = setTimeout(updateSceneBlurPreview, 40); }));
+        document.querySelectorAll('.blur-preset-btn').forEach(b => b.onclick = () => { blurStrengthSlider.value = b.dataset.blurPreset; updateSceneBlurPreview(); });
+        closeSceneBlurModalBtn.onclick = () => { sceneBlurModal.classList.add('hidden'); document.body.style.overflow = ''; };
+
+        sceneBlurDownloadBtn.onclick = async () => {
+            sceneBlurDownloadBtn.disabled = true;
+            try {
+                const r = await buildFullResBlurredPngBlob(); if (!r?.pngBlob) return;
+                const u = URL.createObjectURL(r.pngBlob), a = document.createElement('a'); a.href = u;
+                a.download = `nano-banana-escenario-bokeh-${r.width}x${r.height}-${Date.now()}.png`; a.click();
+                setTimeout(() => URL.revokeObjectURL(u), 12000);
+                showToast(`PNG Bokeh descargado (${r.width}×${r.height}px).`, 'success');
+            } finally { sceneBlurDownloadBtn.disabled = false; }
+        };
+
+        sceneBlurSaveCardBtn.onclick = async () => {
+            sceneBlurSaveCardBtn.disabled = true;
+            try {
+                const r = await buildFullResBlurredPngBlob(); if (!r?.pngBlob) return;
+                const thumbUrl = URL.createObjectURL(r.thumbBlob || r.pngBlob); activeBlobRegistry.add(thumbUrl);
+                const st = Number(blurStrengthSlider.value);
+                const resTag = Math.max(r.width, r.height) >= 3072 ? '4K' : Math.max(r.width, r.height) >= 1600 ? '2K' : '1K';
+                const seq = ++sceneJobSeqCounter;
+                const hist = await addToHistory({ thumbUrl, pngBlob: r.pngBlob, width: r.width, height: r.height }, resTag, `Bokeh #${seq}`, null);
+                const newJob = {
+                    id: `scene_bokeh_${seq}_${Date.now()}`, seq,
+                    sourceHistoryId: blurState.job?.sourceHistoryId || state.sceneStudio.sourceHistoryId,
+                    summary: `Bokeh ${st}px (${blurState.job?.summary || 'Escenario'})`,
+                    active: false, historyId: hist.id, thumbUrl, width: r.width, height: r.height, resTag, aspectRatio: inferAspectRatioFromDims(r.width, r.height), ui: null
+                };
+                state.sceneStudioJobs.unshift(newJob); syncSceneResultsUI();
+                const ui = createSceneResultCard(newJob); newJob.ui = ui;
+                ui.loader.classList.add('hidden'); ui.img.src = thumbUrl; ui.img.classList.remove('hidden');
+                ui.compareBtn.classList.remove('hidden'); ui.zoomBtn.classList.remove('hidden'); ui.downloadBtn.classList.remove('hidden'); ui.bottomActions.classList.remove('hidden');
+                ui.metricsBadge.textContent = `Bokeh ${st}px • ${r.width}×${r.height}`; ui.metricsBadge.classList.remove('hidden');
+                sceneBlurModal.classList.add('hidden'); document.body.style.overflow = '';
+                showToast(`Copia con fondo desenfocado (${st}px) guardada en Resultados y Caché HD.`, 'success');
+            } finally { sceneBlurSaveCardBtn.disabled = false; }
+        };
 
         // =========================================================================
         // 5. API PÚBLICA + LISTENER POSTMESSAGE PARA BASE.HTML
