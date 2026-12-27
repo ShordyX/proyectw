@@ -197,15 +197,6 @@
                             </select>
                             <p class="text-[10px] text-zinc-400 leading-snug">Elimina huecos y halos blancos, adapta la iluminación y sombras del escenario sobre piel/ropa y conserva el detalle HD 1:1.</p>
                         </div>
-
-                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="sceneDetectedStyleInput" class="text-[11px] font-semibold text-blue-200">Estilo Artístico Bloqueado del Fondo</label>
-                                <span id="sceneStyleDetectBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10">Auto</span>
-                            </div>
-                            <textarea id="sceneDetectedStyleInput" rows="2" placeholder="Se detecta automáticamente al cargar el personaje (ej: Anime 2D cel-shaded con lineart limpio; PROHIBIDO fondo fotorrealista)..." class="aero-input-f1 w-full rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none resize-y placeholder:text-zinc-500"></textarea>
-                            <button id="sceneDetectStyleBtn" type="button" class="aero-btn-f1 w-full py-1 rounded-lg text-[10px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">Re-detectar estilo del personaje</button>
-                        </div>
                     </div>
 
                     <!-- Columna Derecha: Presets + Prompt + Referencia de Escenario -->
@@ -302,46 +293,67 @@
         </main>
     </div>
 
-    <!-- MODAL: DESENFOQUE MANUAL DE FONDO NATURAL (BOKEH / DOF CON SILUETA PROTEGIDA) -->
-    <div id="sceneBlurModal" class="fixed inset-0 z-[78] hidden bg-black/88 backdrop-blur-xl flex items-center justify-center p-3 sm:p-5">
-        <div class="aero-card-f1 w-full max-w-5xl max-h-[92dvh] rounded-2xl flex flex-col overflow-hidden">
-            <div class="aero-glass-bar-f1 px-4 sm:px-6 py-3 border-x-0 border-t-0 flex items-center justify-between gap-3 shrink-0">
+    <!-- MODAL: DESENFOQUE DE FONDO (BOKEH) EN TIEMPO REAL POST-GENERACIÓN -->
+    <div id="sceneBokehModal" class="fixed inset-0 z-[78] hidden bg-black/90 backdrop-blur-lg flex items-center justify-center p-3 sm:p-5 select-none">
+        <div class="aero-card-f1 w-full max-w-5xl max-h-[92dvh] rounded-2xl overflow-hidden flex flex-col">
+            <div class="aero-glass-bar-f1 px-4 sm:px-5 py-3 border-x-0 border-t-0 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shrink-0">BOKEH DOF</span>
-                    <h3 class="text-xs sm:text-sm font-semibold text-white truncate">Desenfoque Manual de Fondo (Personajes Intactos &amp; Borde Natural)</h3>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 shrink-0">BOKEH POST-GEN</span>
+                    <h3 id="bokehModalTitle" class="text-xs sm:text-sm font-semibold text-white truncate">Desenfoque Óptico de Fondo (Personajes Intactos)</h3>
                 </div>
-                <button id="closeSceneBlurModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-semibold shrink-0">Cerrar</button>
+                <button id="closeBokehModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-xs font-semibold shrink-0">Cerrar</button>
             </div>
-            <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <div class="lg:col-span-8 aero-subpanel-f1 rounded-2xl p-2.5 flex items-center justify-center bg-zinc-950/80 min-h-[300px] max-h-[65dvh] overflow-hidden relative">
-                    <canvas id="sceneBlurPreviewCanvas" class="max-w-full max-h-[62dvh] object-contain rounded-lg"></canvas>
-                    <span id="sceneBlurStatusPill" class="aero-glass-bar-f1 absolute bottom-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-mono text-cyan-200">Preparando máscara...</span>
+
+            <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                <div class="lg:col-span-8 flex items-center justify-center bg-zinc-950/80 rounded-2xl border border-white/10 overflow-hidden min-h-[280px] max-h-[65dvh] p-2 relative">
+                    <canvas id="bokehPreviewCanvas" class="max-w-full max-h-[62dvh] object-contain rounded-lg shadow-2xl"></canvas>
+                    <span id="bokehMaskInfoBadge" class="aero-glass-bar-f1 absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-[10px] font-mono text-emerald-200">Máscara HD Lista</span>
                 </div>
-                <div class="lg:col-span-4 aero-subpanel-f1 rounded-2xl p-4 flex flex-col gap-4">
-                    <div>
-                        <div class="flex justify-between text-xs mb-1.5"><label for="blurStrengthSlider" class="font-semibold text-cyan-200">Intensidad de Desenfoque</label><span id="blurStrengthVal" class="font-mono text-cyan-200">8 px</span></div>
-                        <input id="blurStrengthSlider" type="range" min="0" max="24" step="1" value="8" class="w-full h-1.5 bg-white/10 rounded-lg accent-cyan-400 cursor-pointer">
-                        <p class="text-[10px] text-zinc-400 mt-1">0 = sin desenfoque • 6–12 = bokeh cinematográfico natural.</p>
+
+                <div class="lg:col-span-4 flex flex-col gap-3">
+                    <div class="aero-subpanel-f1 rounded-xl p-3.5 flex flex-col gap-3">
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <label for="bokehBlurSlider" class="font-semibold text-cyan-200">Desenfoque de Fondo</label>
+                                <span id="bokehBlurVal" class="font-mono text-cyan-200">6 px</span>
+                            </div>
+                            <input id="bokehBlurSlider" type="range" min="0" max="28" step="1" value="6" class="w-full h-1.5 bg-white/10 rounded-lg accent-cyan-400 cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-zinc-500"><span>0 px (Nítido)</span><span>Suave</span><span>28 px (Bokeh)</span></div>
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <label for="bokehFeatherSlider" class="font-semibold text-emerald-200">Suavidad de Borde (Feather)</label>
+                                <span id="bokehFeatherVal" class="font-mono text-emerald-200">5 px</span>
+                            </div>
+                            <input id="bokehFeatherSlider" type="range" min="1" max="14" step="1" value="5" class="w-full h-1.5 bg-white/10 rounded-lg accent-emerald-400 cursor-pointer">
+                            <p class="text-[10px] text-zinc-400">Funde suavemente cabello y hombros con el fondo sin recorte brusco.</p>
+                        </div>
+
+                        <div class="flex flex-col gap-1">
+                            <div class="flex justify-between text-[11px]">
+                                <label for="bokehEdgeSlider" class="font-semibold text-blue-200">Ajuste de Contorno</label>
+                                <span id="bokehEdgeVal" class="font-mono text-blue-200">0 px</span>
+                            </div>
+                            <input id="bokehEdgeSlider" type="range" min="-4" max="6" step="1" value="0" class="w-full h-1.5 bg-white/10 rounded-lg accent-blue-400 cursor-pointer">
+                            <p class="text-[10px] text-zinc-400">Negativo contrae el borde para evitar halo blanco; positivo protege mechones finos.</p>
+                        </div>
+
+                        <label class="aero-subpanel-f1 px-2.5 py-2 rounded-lg flex items-center gap-2 cursor-pointer text-[11px] text-zinc-200">
+                            <input id="bokehProtectAllFacesCheck" type="checkbox" checked class="accent-emerald-400 rounded">
+                            <span>Blindar todos los rostros y ojos 100% nítidos</span>
+                        </label>
                     </div>
-                    <div>
-                        <div class="flex justify-between text-xs mb-1.5"><label for="blurFeatherSlider" class="font-semibold text-blue-200">Suavidad de Borde (Feather)</label><span id="blurFeatherVal" class="font-mono text-blue-200">4 px</span></div>
-                        <input id="blurFeatherSlider" type="range" min="1" max="12" step="1" value="4" class="w-full h-1.5 bg-white/10 rounded-lg accent-blue-400 cursor-pointer">
-                        <p class="text-[10px] text-zinc-400 mt-1">Transición gradual para que cabello y hombros no se vean recortados.</p>
+
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-bokeh-preset="0" class="bokeh-preset-btn aero-btn-f1 py-1.5 rounded-lg text-[10px] font-medium">Sin blur</button>
+                        <button type="button" data-bokeh-preset="6" class="bokeh-preset-btn aero-btn-f1 py-1.5 rounded-lg text-[10px] font-medium text-cyan-200">Cine suave</button>
+                        <button type="button" data-bokeh-preset="14" class="bokeh-preset-btn aero-btn-f1 py-1.5 rounded-lg text-[10px] font-medium text-amber-200">Retrato</button>
                     </div>
-                    <div>
-                        <div class="flex justify-between text-xs mb-1.5"><label for="blurProtectEdgeSlider" class="font-semibold text-emerald-200">Protección de Silueta / Cabello</label><span id="blurProtectEdgeVal" class="font-mono text-emerald-200">2 px</span></div>
-                        <input id="blurProtectEdgeSlider" type="range" min="0" max="6" step="1" value="2" class="w-full h-1.5 bg-white/10 rounded-lg accent-emerald-400 cursor-pointer">
-                        <p class="text-[10px] text-zinc-400 mt-1">Expande ligeramente el área protegida para no difuminar mechones ni lineart.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 pt-1">
-                        <button type="button" data-blur-preset="0" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px]">0 (Orig)</button>
-                        <button type="button" data-blur-preset="5" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-blue-200">Suave (5)</button>
-                        <button type="button" data-blur-preset="10" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-cyan-200">Cine (10)</button>
-                        <button type="button" data-blur-preset="16" class="blur-preset-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] text-violet-200">Retrato (16)</button>
-                    </div>
-                    <div class="pt-3 border-t border-white/10 flex flex-col gap-2">
-                        <button id="sceneBlurSaveCardBtn" type="button" class="aero-btn-primary-f1 w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white disabled:opacity-50">Guardar Resultado (HD + Tarjeta)</button>
-                        <button id="sceneBlurDownloadBtn" type="button" class="aero-btn-f1 w-full py-2 px-4 rounded-xl text-xs font-medium text-emerald-200 hover:text-white disabled:opacity-50">Descargar PNG Desenfocado</button>
+
+                    <div class="flex flex-col gap-2 pt-1">
+                        <button id="bokehSaveNewCardBtn" type="button" class="aero-btn-primary-f1 w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white transition-all active:scale-95">Guardar Copia con Bokeh HD</button>
+                        <button id="bokehDownloadPngBtn" type="button" class="aero-btn-f1 w-full py-2 px-4 rounded-xl text-xs font-semibold text-emerald-200 hover:text-white transition-all active:scale-95">Descargar PNG Final</button>
                     </div>
                 </div>
             </div>
@@ -1101,6 +1113,86 @@
         const sceneBatchSelectedLabels = new Set();
         let sceneJobSeqCounter = 0;
 
+        async function extractCharacterArtStyle(b64, mime, sig = null) {
+            const tiny = await makeTinyJpeg(b64, mime, 384);
+            const pr = [
+                'Analiza EXCLUSIVAMENTE el estilo artístico visual de los personajes en esta imagen.',
+                'Responde SOLO un JSON válido sin texto extra ni markdown:',
+                '{"category":"anime_2d|webtoon_manhwa|illustration_2d|3d_cgi|photorealistic","styleLock":"descripción precisa en español del estilo, tipo de línea, sombreado y paleta para replicar el MISMO estilo en el fondo","forbiddenStyle":"qué estilos prohibir en el fondo para no chocar"}'
+            ].join('\n');
+            const r = await executeAuxRequest({
+                contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }],
+                generationConfig: { responseModalities: ['TEXT'], temperature: 0 }
+            }, sig, 14000);
+            const txt = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (!m) return null;
+            try {
+                const p = JSON.parse(m[0]);
+                const cat = String(p.category || '').toLowerCase();
+                let defaultForbid = 'PROHIBIDO cambiar el estilo visual entre personajes y fondo.';
+                if (/anime|webtoon|manhwa|illustration|2d/.test(cat)) {
+                    defaultForbid = 'PROHIBIDO fondo fotorrealista, fotografía real, grano de cámara DSLR o render 3D hiperrealista. El fondo DEBE ser 100% ilustrado/dibujado en el mismo estilo 2D anime/manhwa que los personajes.';
+                } else if (/3d|cgi/.test(cat)) {
+                    defaultForbid = 'PROHIBIDO fondo plano 2D o fotografía real sin renderizar. El fondo DEBE ser 3D CGI con la misma calidad de materiales y sombreado.';
+                } else if (/photo/.test(cat)) {
+                    defaultForbid = 'PROHIBIDO fondo dibujado, anime o cel-shaded.';
+                }
+                return {
+                    category: cat || 'matched',
+                    styleLock: String(p.styleLock || '').trim(),
+                    forbiddenStyle: String(p.forbiddenStyle || defaultForbid).trim()
+                };
+            } catch {
+                return null;
+            }
+        }
+
+        function buildForegroundMaskFromBaseImg(baseImg, outW, outH) {
+            if (!baseImg) return null;
+            const M = Math.min(512, Math.max(outW, outH));
+            const sc = M / Math.max(outW, outH);
+            const mw = Math.max(32, Math.round(outW * sc)), mh = Math.max(32, Math.round(outH * sc));
+            const bc = document.createElement('canvas'); bc.width = mw; bc.height = mh;
+            const ctx = bc.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(baseImg, 0, 0, mw, mh);
+            const bPx = ctx.getImageData(0, 0, mw, mh).data;
+            bc.width = 0; bc.height = 0;
+
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            const bi = [];
+            for (let x = 0; x < mw; x += 2) bi.push(x, (mh - 1) * mw + x);
+            for (let y = 0; y < mh; y += 2) bi.push(y * mw, y * mw + mw - 1);
+            bi.forEach(i => { const p = i * 4; sr += bPx[p]; sg += bPx[p + 1]; sb += bPx[p + 2]; cnt++; });
+            const br = sr / cnt, bg = sg / cnt, bb = sb / cnt;
+            let uni = 0;
+            bi.forEach(i => {
+                const p = i * 4, mx = Math.max(bPx[p], bPx[p + 1], bPx[p + 2]), mn = Math.min(bPx[p], bPx[p + 1], bPx[p + 2]);
+                if (Math.hypot(bPx[p] - br, bPx[p + 1] - bg, bPx[p + 2] - bb) < 52 || (mx - mn < 18 && mx > 195)) uni++;
+            });
+            if (uni / cnt < 0.60) return null;
+
+            const fg = new Uint8Array(mw * mh); fg.fill(1);
+            const vis = new Uint8Array(mw * mh), q = new Int32Array(mw * mh); let head = 0, tail = 0;
+            const isBg = i => {
+                const p = i * 4, r = bPx[p], g = bPx[p + 1], b = bPx[p + 2];
+                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                return (br > 190 && bg > 190 && bb > 190)
+                    ? ((mx - mn < 18 && mn > 170) || Math.hypot(r - br, g - bg, b - bb) < 42)
+                    : Math.hypot(r - br, g - bg, b - bb) < 35;
+            };
+            const push = i => { if (!vis[i] && isBg(i)) { vis[i] = 1; fg[i] = 0; q[tail++] = i; } };
+            for (let x = 0; x < mw; x++) { push(x); push((mh - 1) * mw + x); }
+            for (let y = 0; y < mh; y++) { push(y * mw); push(y * mw + mw - 1); }
+            while (head < tail) {
+                const cur = q[head++], x = cur % mw, y = (cur - x) / mw;
+                if (x > 0) push(cur - 1); if (x < mw - 1) push(cur + 1);
+                if (y > 0) push(cur - mw); if (y < mh - 1) push(cur + mw);
+            }
+            return { mask: fg, w: mw, h: mh };
+        }
+
         function syncSceneBatchPresetsUI() {
             const isBatch = Boolean(sceneBatchModeCheck.checked);
             sceneBatchCountSpan.textContent = String(sceneBatchSelectedLabels.size);
@@ -1123,53 +1215,6 @@
         sceneBatchModeCheck.addEventListener('change', syncSceneBatchPresetsUI);
         sceneClearPromptBtn.addEventListener('click', () => { scenePromptInput.value = ''; });
 
-        const sceneDetectedStyleInput = document.getElementById('sceneDetectedStyleInput');
-        const sceneStyleDetectBadge = document.getElementById('sceneStyleDetectBadge');
-        const sceneDetectStyleBtn = document.getElementById('sceneDetectStyleBtn');
-
-        async function detectSourceArtStyle(b64, mime, sig = null) {
-            sceneStyleDetectBadge.textContent = 'Analizando...';
-            sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35';
-            const tiny = await makeTinyJpeg(b64, mime, 512);
-            const pr = [
-                'Analiza el ESTILO ARTÍSTICO EXACTO de los personajes en esta imagen para que el nuevo fondo coincida al 100% (si es anime/2D NO debe ser realista).',
-                'Responde SOLO JSON válido:',
-                '{"category":"anime_2d|webtoon_2d|semi_realistic|3d_cgi|photorealistic|painterly","backgroundStyleLock":"descripción precisa en español del estilo, grosor de lineart, sombreado y paleta que DEBE usar el fondo","forbiddenStyle":"qué estilo está prohibido para el fondo (ej. fotorrealismo y texturas fotográficas)"}'
-            ].join('\n');
-            const r = await executeAuxRequest({
-                contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: 'image/jpeg', data: tiny } }] }],
-                generationConfig: { responseModalities: ['TEXT'], temperature: 0.0 }
-            }, sig, 14000);
-            const txt = (r.data?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
-            const m = txt.match(/\{[\s\S]*\}/);
-            if (m) {
-                try {
-                    const p = JSON.parse(m[0]);
-                    const catMap = { anime_2d: 'Anime 2D', webtoon_2d: 'Webtoon / Manhwa', semi_realistic: 'Semi-realista', '3d_cgi': '3D CGI', photorealistic: 'Fotorrealismo', painterly: 'Ilustración' };
-                    const lockText = `${p.backgroundStyleLock || ''}${p.forbiddenStyle ? ` PROHIBIDO usar: ${p.forbiddenStyle}.` : ''}`.trim();
-                    if (lockText) {
-                        sceneDetectedStyleInput.value = lockText;
-                        sceneStyleDetectBadge.textContent = catMap[p.category] || 'Detectado ✓';
-                        sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
-                        return lockText;
-                    }
-                } catch {}
-            }
-            sceneStyleDetectBadge.textContent = 'Manual';
-            sceneStyleDetectBadge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10';
-            return sceneDetectedStyleInput.value.trim();
-        }
-
-        async function refreshSourceStyleFromCurrent() {
-            if (!state.sceneStudio.sourceHistoryId) return;
-            const fb = await loadFullImageBlobByHistoryId(state.sceneStudio.sourceHistoryId);
-            if (!fb) return;
-            const dUrl = await blobToDataUrl(fb);
-            const apiP = await normalizeImgForApi(dUrl.split(',')[1], fb.type || 'image/png', 1024, 0.90);
-            await detectSourceArtStyle(apiP.data, apiP.mimeType, null);
-        }
-        sceneDetectStyleBtn.onclick = () => refreshSourceStyleFromCurrent();
-
         async function sendSourceToSceneStudio(src) {
             if (!src?.historyId) return showToast('Imagen origen no válida.', 'warning');
             const oldUrl = state.sceneStudio.sourcePreviewUrl;
@@ -1177,7 +1222,7 @@
                 sourceHistoryId: src.historyId, sourceLabel: src.labelTag || 'ORIGEN',
                 sourceWidth: src.width || 0, sourceHeight: src.height || 0,
                 sourceAspectRatio: src.aspectRatio || inferAspectRatioFromDims(src.width, src.height),
-                sourceResTag: src.resTag || '1K', faceProfile: src.faceProfile || null, framingProfile: src.framingProfile || null
+                sourceResTag: src.resTag || '1K', faceProfile: src.faceProfile || null, framingProfile: src.framingProfile || null, detectedArtStyle: null
             });
             const fb = await loadFullImageBlobByHistoryId(src.historyId);
             const prevUrl = fb ? URL.createObjectURL(fb) : (src.thumbUrl || '');
@@ -1190,8 +1235,6 @@
             sceneSourceLabelBadge.classList.remove('hidden');
             sceneSourceStatusBadge.textContent = `Personaje HD Listo (${state.sceneStudio.sourceResTag})`;
             sceneSourceStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
-            sceneDetectedStyleInput.value = '';
-            if (fb) refreshSourceStyleFromCurrent();
         }
 
         const forwardToBase = (type, payload) => {
@@ -1244,7 +1287,7 @@
                     <button type="button" class="scene-remove-btn aero-btn-f1 p-1.5 rounded-lg text-zinc-300 hover:bg-red-600/85 hover:text-white" title="Eliminar">×</button>
                 </div>
                 <div class="scene-bottom-actions hidden absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 flex-wrap justify-end">
-                    <button type="button" class="scene-blur-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-cyan-200 hover:text-white">Desenfocar</button>
+                    <button type="button" class="scene-bokeh-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-cyan-200 hover:text-white" title="Desenfocar fondo en tiempo real manteniendo personajes y rostros nítidos">Desenfocar Fondo</button>
                     <button type="button" class="scene-gaze-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-pink-200">Mirada HD</button>
                     <button type="button" class="scene-3d-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-violet-200">3D / Plano</button>
                 </div>
@@ -1257,8 +1300,9 @@
                 compareBtn: card.querySelector('.scene-compare-btn'), zoomBtn: card.querySelector('.scene-zoom-btn'),
                 downloadBtn: card.querySelector('.scene-download-btn'), removeBtn: card.querySelector('.scene-remove-btn'),
                 stopBtn: card.querySelector('.scene-stop-btn'), bottomActions: card.querySelector('.scene-bottom-actions'),
-                blurBtn: card.querySelector('.scene-blur-btn'), gazeBtn: card.querySelector('.scene-gaze-btn'),
-                btn3d: card.querySelector('.scene-3d-btn'), metricsBadge: card.querySelector('.scene-metrics-badge')
+                bokehBtn: card.querySelector('.scene-bokeh-btn'),
+                gazeBtn: card.querySelector('.scene-gaze-btn'), btn3d: card.querySelector('.scene-3d-btn'),
+                metricsBadge: card.querySelector('.scene-metrics-badge')
             };
             ui.stopBtn.addEventListener('click', () => stopSceneJob(job.id, true));
             ui.removeBtn.addEventListener('click', () => { if (job.active) stopSceneJob(job.id, false); state.sceneStudioJobs = state.sceneStudioJobs.filter(x => x.id !== job.id); card.remove(); safeRevokeBlobUrl(job.thumbUrl); syncSceneResultsUI(); });
@@ -1266,11 +1310,241 @@
             ui.compareBtn.addEventListener('click', () => job.historyId && openSceneJobInLightbox(job.id, { startCompare: true }));
             ui.zoomBtn.addEventListener('click', () => job.historyId && openSceneJobInLightbox(job.id));
             ui.downloadBtn.addEventListener('click', () => downloadSceneJobImage(job));
-            ui.blurBtn.addEventListener('click', () => job.historyId && openSceneBlurModal(job));
+            ui.bokehBtn.addEventListener('click', () => job.historyId && openSceneBokehModal(job));
             ui.gazeBtn.addEventListener('click', () => job.historyId && forwardToBase('gaze', { historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `ESCENARIO #${job.seq}` }));
             ui.btn3d.addEventListener('click', () => job.historyId && forwardToBase('camera', { historyId: job.historyId, thumbUrl: job.thumbUrl, width: job.width, height: job.height, resTag: job.resTag, aspectRatio: job.aspectRatio, labelTag: `ESCENARIO #${job.seq}` }));
             return ui;
         }
+
+        // Motor Post-Generación de Desenfoque Óptico de Fondo (Bokeh) — 0 coste API
+        const sceneBokehModal = document.getElementById('sceneBokehModal');
+        const bokehModalTitle = document.getElementById('bokehModalTitle');
+        const bokehPreviewCanvas = document.getElementById('bokehPreviewCanvas');
+        const bokehMaskInfoBadge = document.getElementById('bokehMaskInfoBadge');
+        const bokehBlurSlider = document.getElementById('bokehBlurSlider');
+        const bokehBlurVal = document.getElementById('bokehBlurVal');
+        const bokehFeatherSlider = document.getElementById('bokehFeatherSlider');
+        const bokehFeatherVal = document.getElementById('bokehFeatherVal');
+        const bokehEdgeSlider = document.getElementById('bokehEdgeSlider');
+        const bokehEdgeVal = document.getElementById('bokehEdgeVal');
+        const bokehProtectAllFacesCheck = document.getElementById('bokehProtectAllFacesCheck');
+        const bokehSaveNewCardBtn = document.getElementById('bokehSaveNewCardBtn');
+        const bokehDownloadPngBtn = document.getElementById('bokehDownloadPngBtn');
+
+        const bokehState = { job: null, resultImg: null, baseMaskObj: null, faceProfile: null, rafId: null };
+
+        function morphBinaryMask(src, w, h, deltaPx) {
+            if (!deltaPx) return src;
+            const r = Math.abs(deltaPx), dilate = deltaPx > 0;
+            const tmp = new Uint8Array(w * h), dst = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) {
+                const row = y * w;
+                for (let x = 0; x < w; x++) {
+                    let val = dilate ? 0 : 1;
+                    for (let k = -r; k <= r; k++) {
+                        const s = src[row + clampNum(x + k, 0, w - 1)];
+                        if (dilate ? s : !s) { val = dilate ? 1 : 0; break; }
+                    }
+                    tmp[row + x] = val;
+                }
+            }
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let val = dilate ? 0 : 1;
+                    for (let k = -r; k <= r; k++) {
+                        const s = tmp[clampNum(y + k, 0, h - 1) * w + x];
+                        if (dilate ? s : !s) { val = dilate ? 1 : 0; break; }
+                    }
+                    dst[y * w + x] = val;
+                }
+            }
+            return dst;
+        }
+
+        function buildBokehSoftMaskCanvas(outW, outH, featherPx, edgeDeltaPx, protectFaces) {
+            const mw = bokehState.baseMaskObj ? bokehState.baseMaskObj.w : 256;
+            const mh = bokehState.baseMaskObj ? bokehState.baseMaskObj.h : Math.max(128, Math.round(256 * (outH / Math.max(1, outW))));
+            let alphaMask = new Uint8Array(mw * mh);
+
+            if (bokehState.baseMaskObj) {
+                const morphed = morphBinaryMask(bokehState.baseMaskObj.mask, mw, mh, edgeDeltaPx);
+                for (let i = 0; i < mw * mh; i++) alphaMask[i] = morphed[i] ? 255 : 0;
+            } else {
+                // Respaldo suave si la imagen origen no tenía fondo blanco uniforme
+                const fp = bokehState.faceProfile;
+                const faces = Array.isArray(fp?.faces) && fp.faces.length ? fp.faces : (fp?.faceBox ? [fp] : []);
+                if (faces.length) {
+                    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+                        const nx = x / mw, ny = y / mh;
+                        let keep = 0;
+                        faces.forEach(f => {
+                            const cx = f.faceBox.x + f.faceBox.w / 2, cy = f.faceBox.y + f.faceBox.h * 0.9;
+                            const d = Math.hypot((nx - cx) / Math.max(0.16, f.faceBox.w * 1.4), (ny - cy) / Math.max(0.32, f.faceBox.h * 3.2));
+                            if (d < 1) keep = Math.max(keep, 1);
+                        });
+                        alphaMask[y * mw + x] = keep ? 255 : 0;
+                    }
+                } else {
+                    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+                        const d = Math.hypot((x / mw - 0.5) / 0.36, (y / mh - 0.55) / 0.48);
+                        alphaMask[y * mw + x] = d < 1 ? 255 : 0;
+                    }
+                }
+            }
+
+            // Blindaje adicional de todos los rostros/ojos para nitidez 100% garantizada
+            if (protectFaces && bokehState.faceProfile) {
+                const faces = Array.isArray(bokehState.faceProfile.faces) && bokehState.faceProfile.faces.length ? bokehState.faceProfile.faces : (bokehState.faceProfile.faceBox ? [bokehState.faceProfile] : []);
+                faces.forEach(f => {
+                    const cx = (f.faceBox.x + f.faceBox.w / 2) * mw, cy = (f.faceBox.y + f.faceBox.h / 2) * mh;
+                    const rx = f.faceBox.w * mw * 0.72, ry = f.faceBox.h * mh * 0.72;
+                    for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(mh - 1, Math.ceil(cy + ry)); y++) {
+                        for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(mw - 1, Math.ceil(cx + rx)); x++) {
+                            if (Math.hypot((x - cx) / rx, (y - cy) / ry) <= 1) alphaMask[y * mw + x] = 255;
+                        }
+                    }
+                });
+            }
+
+            // Suavizado multi-pasada tipo coseno para transición natural cabello/hombros -> bokeh
+            const r = clampNum(Math.round(featherPx), 1, 14);
+            const blurred = boxBlurMask2D(boxBlurMask2D(alphaMask, mw, mh, r), mw, mh, Math.max(1, Math.round(r * 0.65)));
+
+            const maskC = document.createElement('canvas'); maskC.width = mw; maskC.height = mh;
+            const mCtx = maskC.getContext('2d'), mId = mCtx.createImageData(mw, mh);
+            for (let i = 0, p = 0; i < mw * mh; i++, p += 4) {
+                mId.data[p] = 255; mId.data[p + 1] = 255; mId.data[p + 2] = 255; mId.data[p + 3] = blurred[i];
+            }
+            mCtx.putImageData(mId, 0, 0);
+            return maskC;
+        }
+
+        function composeBokehOntoCanvas(targetCanvas, outW, outH, blurPx, featherPx, edgeDeltaPx, protectFaces) {
+            targetCanvas.width = outW; targetCanvas.height = outH;
+            const ctx = targetCanvas.getContext('2d', { alpha: true });
+            const scaleBlur = blurPx * (Math.max(outW, outH) / 1100);
+
+            // 1. Capa de fondo desenfocada (con ligera expansión para evitar bordes oscuros)
+            if (scaleBlur > 0.2) {
+                ctx.save();
+                ctx.filter = `blur(${scaleBlur.toFixed(1)}px)`;
+                const pad = Math.ceil(scaleBlur * 2);
+                ctx.drawImage(bokehState.resultImg, -pad, -pad, outW + pad * 2, outH + pad * 2);
+                ctx.restore();
+            } else {
+                ctx.drawImage(bokehState.resultImg, 0, 0, outW, outH);
+            }
+
+            // 2. Capa de personajes 100% nítidos recortados con máscara featherizada
+            const maskC = buildBokehSoftMaskCanvas(outW, outH, featherPx, edgeDeltaPx, protectFaces);
+            const fgC = document.createElement('canvas'); fgC.width = outW; fgC.height = outH;
+            const fgCtx = fgC.getContext('2d', { alpha: true });
+            fgCtx.imageSmoothingEnabled = true; fgCtx.imageSmoothingQuality = 'high';
+            fgCtx.drawImage(bokehState.resultImg, 0, 0, outW, outH);
+            fgCtx.globalCompositeOperation = 'destination-in';
+            fgCtx.drawImage(maskC, 0, 0, outW, outH);
+            fgCtx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(fgC, 0, 0, outW, outH);
+
+            maskC.width = 0; fgC.width = 0;
+        }
+
+        function renderBokehPreview() {
+            if (!bokehState.resultImg) return;
+            const blurPx = Number(bokehBlurSlider.value);
+            const featherPx = Number(bokehFeatherSlider.value);
+            const edgeDeltaPx = Number(bokehEdgeSlider.value);
+            bokehBlurVal.textContent = `${blurPx} px`;
+            bokehFeatherVal.textContent = `${featherPx} px`;
+            bokehEdgeVal.textContent = `${edgeDeltaPx > 0 ? '+' : ''}${edgeDeltaPx} px`;
+
+            const nw = bokehState.resultImg.naturalWidth || 1024, nh = bokehState.resultImg.naturalHeight || 1024;
+            const sc = Math.max(nw, nh) > 1050 ? 1050 / Math.max(nw, nh) : 1;
+            composeBokehOntoCanvas(bokehPreviewCanvas, Math.max(64, Math.round(nw * sc)), Math.max(64, Math.round(nh * sc)), blurPx, featherPx, edgeDeltaPx, bokehProtectAllFacesCheck.checked);
+        }
+        const scheduleBokehPreview = () => { if (bokehState.rafId) cancelAnimationFrame(bokehState.rafId); bokehState.rafId = requestAnimationFrame(renderBokehPreview); };
+
+        async function openSceneBokehModal(job) {
+            try {
+                const resBlob = await loadFullImageBlobByHistoryId(job.historyId);
+                if (!resBlob) return showToast('No se encontró el render en caché.', 'warning');
+                const resImg = await decodeImageElementFromDataUrl(URL.createObjectURL(resBlob));
+                let baseMaskObj = null;
+                const srcBlob = job.sourceHistoryId ? await loadFullImageBlobByHistoryId(job.sourceHistoryId) : null;
+                if (srcBlob) {
+                    const srcImg = await decodeImageElementFromDataUrl(URL.createObjectURL(srcBlob));
+                    baseMaskObj = buildForegroundMaskFromBaseImg(srcImg, resImg.naturalWidth, resImg.naturalHeight);
+                    URL.revokeObjectURL(srcImg.src);
+                }
+                bokehState.job = job;
+                bokehState.resultImg = resImg;
+                bokehState.baseMaskObj = baseMaskObj;
+                bokehState.faceProfile = state.sceneStudio.faceProfile || null;
+                bokehModalTitle.textContent = `Desenfoque Óptico — Escenario #${job.seq}`;
+                bokehMaskInfoBadge.textContent = baseMaskObj ? 'Máscara Exacta Personajes HD ✓' : 'Máscara Inteligente de Rostros';
+                sceneBokehModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                renderBokehPreview();
+            } catch (e) { showToast(e?.message || 'Error abriendo desenfoque de fondo.', 'error'); }
+        }
+
+        const closeBokehModal = () => {
+            sceneBokehModal.classList.add('hidden');
+            document.body.style.overflow = '';
+            if (bokehState.resultImg?.src?.startsWith('blob:')) URL.revokeObjectURL(bokehState.resultImg.src);
+            bokehState.resultImg = null; bokehState.baseMaskObj = null; bokehState.job = null;
+        };
+        document.getElementById('closeBokehModalBtn').onclick = closeBokehModal;
+        [bokehBlurSlider, bokehFeatherSlider, bokehEdgeSlider].forEach(el => el.addEventListener('input', scheduleBokehPreview));
+        bokehProtectAllFacesCheck.onchange = scheduleBokehPreview;
+        document.querySelectorAll('.bokeh-preset-btn').forEach(b => b.onclick = () => { bokehBlurSlider.value = b.dataset.bokehPreset; scheduleBokehPreview(); });
+
+        async function exportFullResBokehBlob() {
+            const j = bokehState.job; if (!j || !bokehState.resultImg) return null;
+            const fw = bokehState.resultImg.naturalWidth, fh = bokehState.resultImg.naturalHeight;
+            const fullC = document.createElement('canvas');
+            composeBokehOntoCanvas(fullC, fw, fh, Number(bokehBlurSlider.value), Number(bokehFeatherSlider.value), Number(bokehEdgeSlider.value), bokehProtectAllFacesCheck.checked);
+            const tb = await create500pxThumbBlob(fullC, fw, fh);
+            const pngBlob = await new Promise(r => fullC.toBlob(r, 'image/png'));
+            fullC.width = 0; fullC.height = 0;
+            return { pngBlob, thumbBlob: tb, width: fw, height: fh };
+        }
+
+        bokehSaveNewCardBtn.onclick = async () => {
+            bokehSaveNewCardBtn.disabled = true;
+            try {
+                const exp = await exportFullResBokehBlob(); if (!exp?.pngBlob) return;
+                const thumbUrl = URL.createObjectURL(exp.thumbBlob || exp.pngBlob); activeBlobRegistry.add(thumbUrl);
+                const seq = ++sceneJobSeqCounter;
+                const srcJob = bokehState.job;
+                const norm = { thumbUrl, pngBlob: exp.pngBlob, width: exp.width, height: exp.height };
+                const hist = await addToHistory(norm, srcJob.resTag, `Bokeh #${seq}`, { elapsedText: 'Local', attempts: 1 });
+                const newJob = {
+                    id: `scene_bokeh_${seq}_${Date.now()}`, seq, sourceHistoryId: srcJob.sourceHistoryId,
+                    summary: `Bokeh ${bokehBlurSlider.value}px`, active: false, controller: null, timerId: null,
+                    historyId: hist.id, thumbUrl, width: exp.width, height: exp.height, resTag: srcJob.resTag, aspectRatio: srcJob.aspectRatio, ui: null
+                };
+                state.sceneStudioJobs.unshift(newJob); syncSceneResultsUI();
+                const ui = createSceneResultCard(newJob); newJob.ui = ui;
+                ui.loader.classList.add('hidden'); ui.img.src = thumbUrl; ui.img.classList.remove('hidden');
+                ui.compareBtn.classList.remove('hidden'); ui.zoomBtn.classList.remove('hidden'); ui.downloadBtn.classList.remove('hidden'); ui.bottomActions.classList.remove('hidden');
+                ui.metricsBadge.textContent = `Bokeh ${bokehBlurSlider.value}px • Personajes HD`; ui.metricsBadge.classList.remove('hidden');
+                closeBokehModal();
+                showToast(`Copia con Bokeh ${bokehBlurSlider.value}px guardada como Escenario #${seq}.`, 'success');
+            } finally { bokehSaveNewCardBtn.disabled = false; }
+        };
+
+        bokehDownloadPngBtn.onclick = async () => {
+            bokehDownloadPngBtn.disabled = true;
+            try {
+                const exp = await exportFullResBokehBlob(); if (!exp?.pngBlob) return;
+                const u = URL.createObjectURL(exp.pngBlob), a = document.createElement('a');
+                a.href = u; a.download = `nano-banana-bokeh-${exp.width}x${exp.height}-${Date.now()}.png`;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(u), 15000);
+                showToast(`Descargando PNG con Bokeh (${exp.width}×${exp.height}px)...`, 'success');
+            } finally { bokehDownloadPngBtn.disabled = false; }
+        };
 
         async function launchSceneIntegrationJob(promptOv = null, summaryOv = null, silent = false) {
             if (!state.sceneStudio.sourceHistoryId) return showToast('Selecciona o sube primero un personaje.', 'warning');
@@ -1307,6 +1581,17 @@
                         sceneSourceStatusBadge.textContent = faceCount === 1 ? '1 rostro HD detectado ✓' : `${faceCount} rostros HD protegidos ✓`;
                         sceneSourceStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
                     }
+                    if (!state.sceneStudio.detectedArtStyle) {
+                        status = 'Extrayendo estilo artístico exacto del origen...'; tick();
+                        state.sceneStudio.detectedArtStyle = await extractCharacterArtStyle(apiBase.data, apiBase.mimeType, job.controller.signal);
+                    }
+                    const artStyle = state.sceneStudio.detectedArtStyle;
+                    if (artStyle?.styleLock || faceCount > 0) {
+                        const styleTag = artStyle?.category ? ` • Estilo: ${artStyle.category}` : '';
+                        sceneSourceStatusBadge.textContent = `${faceCount > 0 ? `${faceCount} ${faceCount === 1 ? 'rostro' : 'rostros'} HD` : 'Origen HD'}${styleTag}`;
+                        sceneSourceStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                    }
+
                     const bbox = computeBaseStudioFgBbox(loadedBase);
                     let safety = 'BLOCK_ONLY_HIGH', allowSamp = true, allowThink = true, imgOnly = false, forceSkip = false, temp = 0.18, sizeOv = null, guardRet = 0, corrNote = '', attempts = 0, lastSeed = null;
 
@@ -1326,19 +1611,19 @@
                                 ? `- SEPARACIÓN ESTRICTA DE LOS ${faceCount} PERSONAJES (CERO MEZCLA): Conserva por separado la cara, ojos, color de iris, cejas, rubor, sonrisa/gesto, peinado, género y ropa EXACTOS de cada uno (${anchorEntries.map(a => `Personaje #${a.id} ${a.posLabel}`).join(', ')}). PROHIBIDO intercambiar, clonar o promediar rostros o expresiones entre ellos.`
                                 : '';
                             const anchorLines = anchorEntries.map(a => `- ANCLA FACIAL HD PERSONAJE #${a.id} (${a.posLabel} — IMAGEN ${a.imgIdx}): Mantén idénticos sus ojos, mirada, rubor, labios, peinado y gesto propios (no lo mezcles con otro personaje).`);
+                            const artStyleBlock = artStyle
+                                ? `- BLOQUEO OBLIGATORIO DE ESTILO DEL FONDO (EXTRAÍDO DE LA IMAGEN 1): ${artStyle.styleLock}. ${artStyle.forbiddenStyle}`
+                                : '- COHERENCIA ARTÍSTICA ESTRICTA: Dibuja el fondo exactamente en el mismo estilo artístico (trazo, sombreado, paleta) que la Imagen 1; si la Imagen 1 es anime/ilustración 2D, PROHIBIDO fondo fotorrealista.';
 
-                            const styleLockText = sceneDetectedStyleInput.value.trim();
                             const promptText = [
                                 'INPAINTING DE FONDO Y RELIGHTING CON ESCALA CONGELADA 1:1 (PG-13):',
                                 `Reemplaza el fondo blanco de estudio de la Imagen 1 (incluidos huecos internos entre brazos/cuerpos) por el escenario indicado manteniendo a ${subjectPhrase} congelados en tamaño, orden y posición.`,
-                                styleLockText
-                                    ? `- BLOQUEO ESTRICTO DE ESTILO ARTÍSTICO DEL FONDO (OBLIGATORIO): El fondo DEBE dibujarse exactamente en el MISMO estilo artístico que los personajes de la Imagen 1 -> ${styleLockText}`
-                                    : '- BLOQUEO DE ESTILO ARTÍSTICO: El fondo DEBE igualar exactamente el estilo artístico (2D anime cel-shaded, webtoon, ilustración o 3D CGI) de la Imagen 1. Si los personajes son 2D/anime, PROHIBIDO generar un fondo fotorrealista o 3D.',
+                                artStyleBlock,
                                 bbox.isStudioBg ? `- COORDENADAS CONGELADAS: El grupo ocupa X=${bbox.xminPct}%..${bbox.xmaxPct}% e Y=${bbox.yminPct}%..${bbox.ymaxPct}%. Prohibido alejar cámara o encogerlos.` : '- ESCALA CONGELADA al 100%.',
                                 multiCharLock,
-                                preserveMode === 'only_replace_white' ? '- SOLO REEMPLAZAR LO BLANCO: Conserva intactos los rostros, expresiones, cabellos, poses y ropas.' : '- RELIGHTING COHERENTE: Añade luz ambiental, rim-light y sombras de contacto en el MISMO estilo artístico acordes al escenario sin mover, alterar ni mezclar ningún rostro o gesto.',
+                                preserveMode === 'only_replace_white' ? '- SOLO REEMPLAZAR LO BLANCO: Conserva intactos los rostros, expresiones, cabellos, poses y ropas.' : '- RELIGHTING COHERENTE AL ESTILO: Añade luz ambiental, rim-light y sombras de contacto acordes al escenario y al estilo artístico de la Imagen 1 sin mover, alterar ni mezclar ningún rostro o gesto.',
                                 scenePrompt ? `- ESCENARIO E ILUMINACIÓN: ${scenePrompt}` : '',
-                                hasRef ? (adaptMode === 'preserve_scene_faithful' ? `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Sigue la arquitectura y luz pero renderizada en el estilo de la Imagen 1.` : `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Adapta perspectiva, suelo y estilo artístico a la Imagen 1.`) : '',
+                                hasRef ? (adaptMode === 'preserve_scene_faithful' ? `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Sigue fielmente la arquitectura y luz adaptándolas al estilo de la Imagen 1.` : `- REFERENCIA ESCENARIO (IMAGEN ${refIdx}): Adapta perspectiva, suelo y estilo artístico a la Imagen 1.`) : '',
                                 ...anchorLines,
                                 corrNote
                             ].filter(Boolean).join('\n');
@@ -1529,208 +1814,6 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && !liteLightboxModal.classList.contains('hidden')) closeLb(); });
         lightboxSwitchImgBtn.onclick = () => { const r = state.sceneStudioJobs.filter(j => j.historyId && j.thumbUrl); if (r.length > 1) openSceneJobInLightbox(r[(r.findIndex(j => j.id === state.activeLightboxItemKey) + 1) % r.length].id); };
         document.getElementById('lightboxDownloadBtn').onclick = () => { if (state.activeLightboxHistoryId) downloadFullPngByHistoryId(state.activeLightboxHistoryId, `nano-banana-escenario-${Date.now()}.png`, 'PNG Escenario'); };
-
-        // =========================================================================
-        // 4B. EDITOR MANUAL DE DESENFOQUE DE FONDO NATURAL (BOKEH NORMALIZADO)
-        // =========================================================================
-        const sceneBlurModal = document.getElementById('sceneBlurModal');
-        const closeSceneBlurModalBtn = document.getElementById('closeSceneBlurModalBtn');
-        const sceneBlurPreviewCanvas = document.getElementById('sceneBlurPreviewCanvas');
-        const sceneBlurStatusPill = document.getElementById('sceneBlurStatusPill');
-        const blurStrengthSlider = document.getElementById('blurStrengthSlider');
-        const blurStrengthVal = document.getElementById('blurStrengthVal');
-        const blurFeatherSlider = document.getElementById('blurFeatherSlider');
-        const blurFeatherVal = document.getElementById('blurFeatherVal');
-        const blurProtectEdgeSlider = document.getElementById('blurProtectEdgeSlider');
-        const blurProtectEdgeVal = document.getElementById('blurProtectEdgeVal');
-        const sceneBlurSaveCardBtn = document.getElementById('sceneBlurSaveCardBtn');
-        const sceneBlurDownloadBtn = document.getElementById('sceneBlurDownloadBtn');
-
-        const blurState = { job: null, sceneImg: null, baseMaskU8: null, maskW: 0, maskH: 0, timer: null };
-
-        function extractForegroundMaskFromWhiteBg(baseImg, targetMax = 512) {
-            const w = baseImg.naturalWidth || 1, h = baseImg.naturalHeight || 1;
-            const sc = Math.max(w, h) > targetMax ? targetMax / Math.max(w, h) : 1;
-            const mw = Math.max(64, Math.round(w * sc)), mh = Math.max(64, Math.round(h * sc));
-            const c = document.createElement('canvas'); c.width = mw; c.height = mh;
-            const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(baseImg, 0, 0, mw, mh);
-            const px = ctx.getImageData(0, 0, mw, mh).data; c.width = 0; c.height = 0;
-
-            let sr = 0, sg = 0, sb = 0, cnt = 0; const bi = [];
-            for (let x = 0; x < mw; x += 2) bi.push(x, (mh - 1) * mw + x);
-            for (let y = 0; y < mh; y += 2) bi.push(y * mw, y * mw + mw - 1);
-            bi.forEach(i => { const p = i * 4; sr += px[p]; sg += px[p + 1]; sb += px[p + 2]; cnt++; });
-            const br = sr / cnt, bg = sg / cnt, bb = sb / cnt;
-
-            const fg = new Uint8Array(mw * mh); fg.fill(255);
-            const vis = new Uint8Array(mw * mh), q = new Int32Array(mw * mh); let head = 0, tail = 0;
-            const isBg = i => {
-                const p = i * 4, r = px[p], g = px[p + 1], b = px[p + 2];
-                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-                if (br > 190 && bg > 190 && bb > 190) return (mx - mn < 20 && mn > 175) || Math.hypot(r - br, g - bg, b - bb) < 42;
-                return Math.hypot(r - br, g - bg, b - bb) < 36;
-            };
-            const push = i => { if (!vis[i] && isBg(i)) { vis[i] = 1; fg[i] = 0; q[tail++] = i; } };
-            for (let x = 0; x < mw; x++) { push(x); push((mh - 1) * mw + x); }
-            for (let y = 0; y < mh; y++) { push(y * mw); push(y * mw + mw - 1); }
-            while (head < tail) {
-                const cur = q[head++], x = cur % mw, y = (cur - x) / mw;
-                if (x > 0) push(cur - 1); if (x < mw - 1) push(cur + 1);
-                if (y > 0) push(cur - mw); if (y < mh - 1) push(cur + mw);
-            }
-            return { mask: fg, mw, mh };
-        }
-
-        function dilateBinaryMaskU8(src, w, h, radius) {
-            if (radius <= 0) return new Uint8Array(src);
-            const tmp = new Uint8Array(w * h), dst = new Uint8Array(w * h);
-            for (let y = 0; y < h; y++) {
-                const r = y * w;
-                for (let x = 0; x < w; x++) {
-                    let m = 0; for (let xx = Math.max(0, x - radius); xx <= Math.min(w - 1, x + radius); xx++) if (src[r + xx] > m) m = src[r + xx];
-                    tmp[r + x] = m;
-                }
-            }
-            for (let y = 0; y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    let m = 0; for (let yy = Math.max(0, y - radius); yy <= Math.min(h - 1, y + radius); yy++) if (tmp[yy * w + x] > m) m = tmp[yy * w + x];
-                    dst[y * w + x] = m;
-                }
-            }
-            return dst;
-        }
-
-        // Desenfoque normalizado: solo promedia píxeles del fondo para que los personajes jamás "sangren" color hacia el bokeh
-        function renderNaturalBackgroundBlurCanvas(sceneImg, baseMaskU8, mw, mh, outW, outH, strengthPx, featherPx, protectPx) {
-            const outC = document.createElement('canvas'); outC.width = outW; outC.height = outH;
-            const oCtx = outC.getContext('2d', { alpha: true });
-            oCtx.imageSmoothingEnabled = true; oCtx.imageSmoothingQuality = 'high';
-            oCtx.drawImage(sceneImg, 0, 0, outW, outH);
-            if (strengthPx <= 0 || !baseMaskU8) return outC;
-
-            const dilatedFg = dilateBinaryMaskU8(baseMaskU8, mw, mh, protectPx);
-            const softFg = boxBlurMask2D(boxBlurMask2D(dilatedFg, mw, mh, featherPx), mw, mh, Math.max(1, Math.round(featherPx * 0.6)));
-
-            const maskC = document.createElement('canvas'); maskC.width = mw; maskC.height = mh;
-            const mCtx = maskC.getContext('2d'), mId = mCtx.createImageData(mw, mh);
-            for (let i = 0, p = 0; i < mw * mh; i++, p += 4) { mId.data[p] = 255; mId.data[p + 1] = 255; mId.data[p + 2] = 255; mId.data[p + 3] = softFg[i]; }
-            mCtx.putImageData(mId, 0, 0);
-
-            // Relleno de borde del fondo para evitar halo oscuro/claro alrededor del cabello
-            const bgC = document.createElement('canvas'); bgC.width = outW; bgC.height = outH;
-            const bgCtx = bgC.getContext('2d', { willReadFrequently: true });
-            const scaleRad = Math.max(1, Math.round(strengthPx * (Math.max(outW, outH) / 1024)));
-            bgCtx.filter = `blur(${scaleRad}px)`;
-            bgCtx.drawImage(sceneImg, -scaleRad, -scaleRad, outW + scaleRad * 2, outH + scaleRad * 2);
-            bgCtx.filter = 'none';
-
-            // Capa de fondo desenfocada como base
-            oCtx.clearRect(0, 0, outW, outH);
-            oCtx.drawImage(bgC, 0, 0, outW, outH);
-            bgC.width = 0; bgC.height = 0;
-
-            // Capa de personajes 100% nítida con máscara suave en el contorno
-            const fgC = document.createElement('canvas'); fgC.width = outW; fgC.height = outH;
-            const fgCtx = fgC.getContext('2d', { alpha: true });
-            fgCtx.imageSmoothingEnabled = true; fgCtx.imageSmoothingQuality = 'high';
-            fgCtx.drawImage(sceneImg, 0, 0, outW, outH);
-            fgCtx.globalCompositeOperation = 'destination-in';
-            fgCtx.drawImage(maskC, 0, 0, outW, outH);
-            fgCtx.globalCompositeOperation = 'source-over';
-
-            oCtx.drawImage(fgC, 0, 0, outW, outH);
-            maskC.width = 0; maskC.height = 0; fgC.width = 0; fgC.height = 0;
-            return outC;
-        }
-
-        function updateSceneBlurPreview() {
-            if (!blurState.sceneImg || !blurState.baseMaskU8) return;
-            const st = Number(blurStrengthSlider.value), ft = Number(blurFeatherSlider.value), pr = Number(blurProtectEdgeSlider.value);
-            blurStrengthVal.textContent = `${st} px`; blurFeatherVal.textContent = `${ft} px`; blurProtectEdgeVal.textContent = `${pr} px`;
-            const sw = blurState.sceneImg.naturalWidth, sh = blurState.sceneImg.naturalHeight;
-            const sc = Math.max(sw, sh) > 1000 ? 1000 / Math.max(sw, sh) : 1;
-            const pw = Math.max(64, Math.round(sw * sc)), ph = Math.max(64, Math.round(sh * sc));
-            const cv = renderNaturalBackgroundBlurCanvas(blurState.sceneImg, blurState.baseMaskU8, blurState.maskW, blurState.maskH, pw, ph, st, ft, pr);
-            sceneBlurPreviewCanvas.width = pw; sceneBlurPreviewCanvas.height = ph;
-            sceneBlurPreviewCanvas.getContext('2d').drawImage(cv, 0, 0);
-            cv.width = 0; cv.height = 0;
-            sceneBlurStatusPill.textContent = st === 0 ? 'Original sin desenfoque' : `Bokeh ${st}px • Borde suave ${ft}px • Protección ${pr}px`;
-        }
-
-        async function openSceneBlurModal(job) {
-            if (!job?.historyId) return;
-            blurState.job = job; blurState.sceneImg = null; blurState.baseMaskU8 = null;
-            sceneBlurStatusPill.textContent = 'Extrayendo silueta exacta de tus personajes...';
-            sceneBlurSaveCardBtn.disabled = true; sceneBlurDownloadBtn.disabled = true;
-            sceneBlurModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
-
-            try {
-                const [sceneBlob, baseBlob] = await Promise.all([
-                    loadFullImageBlobByHistoryId(job.historyId),
-                    loadFullImageBlobByHistoryId(job.sourceHistoryId || state.sceneStudio.sourceHistoryId)
-                ]);
-                if (!sceneBlob) throw new Error('No se encontró la imagen del escenario.');
-                const sceneImg = await decodeImageElementFromDataUrl(await blobToDataUrl(sceneBlob));
-                const maskSrcImg = baseBlob ? await decodeImageElementFromDataUrl(await blobToDataUrl(baseBlob)) : sceneImg;
-                const { mask, mw, mh } = extractForegroundMaskFromWhiteBg(maskSrcImg, 512);
-                blurState.sceneImg = sceneImg; blurState.baseMaskU8 = mask; blurState.maskW = mw; blurState.maskH = mh;
-                sceneBlurSaveCardBtn.disabled = false; sceneBlurDownloadBtn.disabled = false;
-                updateSceneBlurPreview();
-            } catch (err) {
-                sceneBlurStatusPill.textContent = err?.message || 'Error cargando máscara.';
-                showToast(err?.message || 'Error abriendo editor Bokeh.', 'error');
-            }
-        }
-
-        async function buildFullResBlurredPngBlob() {
-            if (!blurState.sceneImg || !blurState.baseMaskU8) return null;
-            const fw = blurState.sceneImg.naturalWidth, fh = blurState.sceneImg.naturalHeight;
-            const cv = renderNaturalBackgroundBlurCanvas(blurState.sceneImg, blurState.baseMaskU8, blurState.maskW, blurState.maskH, fw, fh, Number(blurStrengthSlider.value), Number(blurFeatherSlider.value), Number(blurProtectEdgeSlider.value));
-            const pb = await new Promise(rs => cv.toBlob(rs, 'image/png'));
-            const tb = await create500pxThumbBlob(cv, fw, fh);
-            cv.width = 0; cv.height = 0;
-            return { pngBlob: pb, thumbBlob: tb, width: fw, height: fh };
-        }
-
-        [blurStrengthSlider, blurFeatherSlider, blurProtectEdgeSlider].forEach(sl => sl.addEventListener('input', () => { clearTimeout(blurState.timer); blurState.timer = setTimeout(updateSceneBlurPreview, 40); }));
-        document.querySelectorAll('.blur-preset-btn').forEach(b => b.onclick = () => { blurStrengthSlider.value = b.dataset.blurPreset; updateSceneBlurPreview(); });
-        closeSceneBlurModalBtn.onclick = () => { sceneBlurModal.classList.add('hidden'); document.body.style.overflow = ''; };
-
-        sceneBlurDownloadBtn.onclick = async () => {
-            sceneBlurDownloadBtn.disabled = true;
-            try {
-                const r = await buildFullResBlurredPngBlob(); if (!r?.pngBlob) return;
-                const u = URL.createObjectURL(r.pngBlob), a = document.createElement('a'); a.href = u;
-                a.download = `nano-banana-escenario-bokeh-${r.width}x${r.height}-${Date.now()}.png`; a.click();
-                setTimeout(() => URL.revokeObjectURL(u), 12000);
-                showToast(`PNG Bokeh descargado (${r.width}×${r.height}px).`, 'success');
-            } finally { sceneBlurDownloadBtn.disabled = false; }
-        };
-
-        sceneBlurSaveCardBtn.onclick = async () => {
-            sceneBlurSaveCardBtn.disabled = true;
-            try {
-                const r = await buildFullResBlurredPngBlob(); if (!r?.pngBlob) return;
-                const thumbUrl = URL.createObjectURL(r.thumbBlob || r.pngBlob); activeBlobRegistry.add(thumbUrl);
-                const st = Number(blurStrengthSlider.value);
-                const resTag = Math.max(r.width, r.height) >= 3072 ? '4K' : Math.max(r.width, r.height) >= 1600 ? '2K' : '1K';
-                const seq = ++sceneJobSeqCounter;
-                const hist = await addToHistory({ thumbUrl, pngBlob: r.pngBlob, width: r.width, height: r.height }, resTag, `Bokeh #${seq}`, null);
-                const newJob = {
-                    id: `scene_bokeh_${seq}_${Date.now()}`, seq,
-                    sourceHistoryId: blurState.job?.sourceHistoryId || state.sceneStudio.sourceHistoryId,
-                    summary: `Bokeh ${st}px (${blurState.job?.summary || 'Escenario'})`,
-                    active: false, historyId: hist.id, thumbUrl, width: r.width, height: r.height, resTag, aspectRatio: inferAspectRatioFromDims(r.width, r.height), ui: null
-                };
-                state.sceneStudioJobs.unshift(newJob); syncSceneResultsUI();
-                const ui = createSceneResultCard(newJob); newJob.ui = ui;
-                ui.loader.classList.add('hidden'); ui.img.src = thumbUrl; ui.img.classList.remove('hidden');
-                ui.compareBtn.classList.remove('hidden'); ui.zoomBtn.classList.remove('hidden'); ui.downloadBtn.classList.remove('hidden'); ui.bottomActions.classList.remove('hidden');
-                ui.metricsBadge.textContent = `Bokeh ${st}px • ${r.width}×${r.height}`; ui.metricsBadge.classList.remove('hidden');
-                sceneBlurModal.classList.add('hidden'); document.body.style.overflow = '';
-                showToast(`Copia con fondo desenfocado (${st}px) guardada en Resultados y Caché HD.`, 'success');
-            } finally { sceneBlurSaveCardBtn.disabled = false; }
-        };
 
         // =========================================================================
         // 5. API PÚBLICA + LISTENER POSTMESSAGE PARA BASE.HTML
