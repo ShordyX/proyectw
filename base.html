@@ -1082,7 +1082,282 @@
             motorFileNameDisplay.textContent = 'No se pudo auto-cargar motor lumi.txt. Súbelo manualmente.';
         })();
 
-        // Generador Base (usa window.fetch para que Gemini inyecte la API Key)
+        // Generador Base Robusto (cola anti-ban, reintentos adaptativos, diagnóstico exacto y PNG real)
+        const MAX_ATTEMPTS_PER_CYCLE = 3;
+        const MAX_POLICY_BLOCKS_PER_CYCLE = 2;
+        const CYCLE_COOLDOWN_MS = 10000;
+        const MAX_CONSECUTIVE_429_BEFORE_BREAK = 4;
+        const GUI_THUMB_MAX_SIDE = 500;
+
+        const baseApiCoordinator = {
+            name: 'base',
+            maxConcurrent: 2,
+            minSpacingMs: 3200,
+            jitterMinMs: 300,
+            jitterMaxMs: 1100,
+            globalCooldownUntil: 0,
+            consecutiveRateLimits: 0,
+            lastRequestDispatchedAt: 0,
+            inFlightCount: 0,
+            circuitBroken: false,
+            dispatchQueue: Promise.resolve()
+        };
+
+        const TARGET_LONG_SIDE_PIXELS = { '1K': 1024, '2K': 2048, '4K': 4096 };
+        const CANONICAL_OUTPUT_DIMENSIONS = {
+            '1:1': { '1K': [1024, 1024], '2K': [2048, 2048], '4K': [4096, 4096] },
+            '16:9': { '1K': [1360, 765], '2K': [2720, 1530], '4K': [4096, 2304] },
+            '9:16': { '1K': [765, 1360], '2K': [1530, 2720], '4K': [2304, 4096] },
+            '4:3': { '1K': [1200, 900], '2K': [2400, 1800], '4K': [4096, 3072] },
+            '3:4': { '1K': [900, 1200], '2K': [1800, 2400], '4K': [3072, 4096] }
+        };
+
+        const CHAIN_CREATIVE_APPROACHES = [
+            'Propuesta visual fresca y natural fiel al motor y referencias.',
+            'Propuesta visual alternativa independiente en ritmo de pose o encuadre sutil dentro de las reglas activas del motor.',
+            'Propuesta visual equilibrada con variación orgánica en lenguaje corporal y composición dentro del motor.',
+            'Propuesta visual expresiva con sutil variación en ángulo de cámara y postura respetando el motor.',
+            'Propuesta visual dinámica con distribución espacial renovada y gesto natural dentro de las reglas del motor.',
+            'Propuesta visual limpia con ligero cambio de perspectiva y equilibrio visual manteniendo intactos los rasgos.',
+            'Propuesta visual artística independiente con postura relajada y encuadre armonioso fiel al motor.',
+            'Propuesta visual espontánea con sutil giro corporal y actitud natural dentro de los parámetros activos.',
+            'Propuesta visual cinematográfica con composición renovada y lenguaje corporal fluido fiel al motor.',
+            'Propuesta visual autónoma con variación sutil de ángulo y presencia escénica respetando el motor.'
+        ];
+
+        function formatElapsedDuration(ms) {
+            const safeMs = Math.max(0, ms);
+            if (safeMs < 60000) return `${(safeMs / 1000).toFixed(2)} s`;
+            const totalSeconds = safeMs / 1000;
+            const minutes = Math.floor(totalSeconds / 60);
+            const remSeconds = (totalSeconds % 60).toFixed(2).padStart(5, '0');
+            return `${minutes}m ${remSeconds}s`;
+        }
+
+        function formatAttemptsLabel(attempts) {
+            const count = Math.max(1, Number(attempts) || 1);
+            return `${count} ${count === 1 ? 'intento' : 'intentos'}`;
+        }
+
+        function randomJitterMs(minMs, maxMs) {
+            return minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
+        }
+
+        function parseRetryAfterMs(headerVal) {
+            if (!headerVal) return 0;
+            const asSeconds = Number(headerVal);
+            if (!Number.isNaN(asSeconds) && asSeconds > 0) return Math.min(30000, Math.ceil(asSeconds * 1000));
+            const asDate = Date.parse(headerVal);
+            if (!Number.isNaN(asDate) && asDate > Date.now()) return Math.min(30000, asDate - Date.now());
+            return 0;
+        }
+
+        function sleepWithAbort(ms, signal) {
+            return new Promise((resolve, reject) => {
+                if (signal?.aborted) {
+                    const abortErr = new Error('Aborted');
+                    abortErr.name = 'AbortError';
+                    reject(abortErr);
+                    return;
+                }
+                const timer = setTimeout(() => {
+                    if (signal) signal.removeEventListener('abort', onAbort);
+                    resolve();
+                }, ms);
+                function onAbort() {
+                    clearTimeout(timer);
+                    const abortErr = new Error('Aborted');
+                    abortErr.name = 'AbortError';
+                    reject(abortErr);
+                }
+                if (signal) signal.addEventListener('abort', onAbort, { once: true });
+            });
+        }
+
+        function createIsolatedChatSessionId(chainIndex, attempt) {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return `fresh-v${chainIndex + 1}-a${attempt}-${window.crypto.randomUUID()}`;
+            }
+            return `fresh-v${chainIndex + 1}-a${attempt}-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 10)}`;
+        }
+
+        function createIsolatedRandomSeed(previousSeed = null) {
+            let candidate = 1;
+            do {
+                if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                    const arr = new Uint32Array(1);
+                    window.crypto.getRandomValues(arr);
+                    candidate = (arr[0] % 2147483646) + 1;
+                } else {
+                    candidate = Math.floor(Math.random() * 2147483646) + 1;
+                }
+            } while (candidate === previousSeed);
+            return candidate;
+        }
+
+        function buildUniformSafetySettings(thresholdMode = 'BLOCK_NONE') {
+            if (thresholdMode === 'OMIT') return null;
+            const threshold = thresholdMode === 'BLOCK_ONLY_HIGH' ? 'BLOCK_ONLY_HIGH' : 'BLOCK_NONE';
+            return [
+                { category: 'HARM_CATEGORY_HARASSMENT', threshold },
+                { category: 'HARM_CATEGORY_HATE_SPEECH', threshold },
+                { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold },
+                { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold }
+            ];
+        }
+
+        async function acquireApiDispatchTurn(signal, onStatusUpdate, coordinator = baseApiCoordinator) {
+            const previousLock = coordinator.dispatchQueue;
+            let releaseLock;
+            coordinator.dispatchQueue = new Promise((resolve) => { releaseLock = resolve; });
+            try {
+                await previousLock;
+                if (signal?.aborted) {
+                    const abortErr = new Error('Aborted');
+                    abortErr.name = 'AbortError';
+                    throw abortErr;
+                }
+                if (coordinator.circuitBroken) {
+                    const err = new Error('CIRCUIT_BROKEN');
+                    err.code = 'CIRCUIT_BROKEN';
+                    throw err;
+                }
+                while (coordinator.inFlightCount >= coordinator.maxConcurrent) {
+                    if (typeof onStatusUpdate === 'function') {
+                        onStatusUpdate(`En cola (máx. ${coordinator.maxConcurrent})`);
+                    }
+                    await sleepWithAbort(350, signal);
+                    if (coordinator.circuitBroken) {
+                        const err = new Error('CIRCUIT_BROKEN');
+                        err.code = 'CIRCUIT_BROKEN';
+                        throw err;
+                    }
+                }
+                const spacedMinTime = coordinator.lastRequestDispatchedAt > 0
+                    ? coordinator.lastRequestDispatchedAt + coordinator.minSpacingMs + randomJitterMs(coordinator.jitterMinMs, coordinator.jitterMaxMs)
+                    : 0;
+                const waitMs = Math.max(coordinator.globalCooldownUntil, spacedMinTime) - Date.now();
+                if (waitMs > 0) {
+                    if (typeof onStatusUpdate === 'function') {
+                        onStatusUpdate(`Espaciado (${(waitMs / 1000).toFixed(1)}s)`);
+                    }
+                    await sleepWithAbort(waitMs, signal);
+                }
+                if (coordinator.circuitBroken) {
+                    const err = new Error('CIRCUIT_BROKEN');
+                    err.code = 'CIRCUIT_BROKEN';
+                    throw err;
+                }
+                coordinator.inFlightCount++;
+                coordinator.lastRequestDispatchedAt = Date.now();
+                let released = false;
+                return () => {
+                    if (!released) {
+                        released = true;
+                        coordinator.inFlightCount = Math.max(0, coordinator.inFlightCount - 1);
+                    }
+                };
+            } finally {
+                releaseLock();
+            }
+        }
+
+        function parseAspectRatioFloat(aspectStr) {
+            const parts = String(aspectStr || '1:1').split(':');
+            const w = parseFloat(parts[0]);
+            const h = parseFloat(parts[1]);
+            return (w > 0 && h > 0) ? w / h : 1;
+        }
+
+        function resolveCanonicalDimensions(requestedAspectRatio, requestedResTag, srcW, srcH) {
+            const byRatio = CANONICAL_OUTPUT_DIMENSIONS[requestedAspectRatio];
+            if (byRatio && byRatio[requestedResTag]) return byRatio[requestedResTag];
+            const targetMaxSide = TARGET_LONG_SIDE_PIXELS[requestedResTag] || 1024;
+            const currentMaxSide = Math.max(srcW, srcH) || 1;
+            if (currentMaxSide < targetMaxSide) {
+                const scale = targetMaxSide / currentMaxSide;
+                return [Math.round(srcW * scale), Math.round(srcH * scale)];
+            }
+            return [srcW, srcH];
+        }
+
+        function create500pxThumbBlob(sourceCanvas, srcW, srcH) {
+            return new Promise((resolve) => {
+                const maxSide = Math.max(srcW, srcH);
+                const scale = maxSide > GUI_THUMB_MAX_SIDE ? GUI_THUMB_MAX_SIDE / maxSide : 1;
+                const thumbCanvas = document.createElement('canvas');
+                thumbCanvas.width = Math.max(1, Math.round(srcW * scale));
+                thumbCanvas.height = Math.max(1, Math.round(srcH * scale));
+                const tCtx = thumbCanvas.getContext('2d', { alpha: true });
+                tCtx.imageSmoothingEnabled = true;
+                tCtx.imageSmoothingQuality = 'high';
+                tCtx.drawImage(sourceCanvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+                thumbCanvas.toBlob((blob) => {
+                    thumbCanvas.width = 0;
+                    thumbCanvas.height = 0;
+                    resolve(blob || null);
+                }, 'image/webp', 0.86);
+            });
+        }
+
+        let basePngEncodeQueue = Promise.resolve();
+        function normalizeToTruePngBlobUrl(base64Data, rawMimeType, requestedResTag, requestedAspectRatio = '1:1') {
+            const runTask = () => new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = async () => {
+                    try {
+                        const srcW = img.naturalWidth;
+                        const srcH = img.naturalHeight;
+                        const expectedRatio = parseAspectRatioFloat(requestedAspectRatio);
+                        const actualRatio = srcW / Math.max(1, srcH);
+                        if (Math.abs(actualRatio - expectedRatio) / expectedRatio > 0.12) {
+                            const ratioErr = new Error(`Proporción devuelta (${srcW}×${srcH}) no coincide con ${requestedAspectRatio}`);
+                            ratioErr.code = 'ASPECT_RATIO_MISMATCH';
+                            ratioErr.actualDims = `${srcW}×${srcH}`;
+                            reject(ratioErr);
+                            return;
+                        }
+                        const [finalW, finalH] = resolveCanonicalDimensions(requestedAspectRatio, requestedResTag, srcW, srcH);
+                        const targetRatio = finalW / finalH;
+                        let cropW = srcW, cropH = srcH, sx = 0, sy = 0;
+                        if (actualRatio > targetRatio) {
+                            cropW = Math.max(1, Math.round(srcH * targetRatio));
+                            sx = Math.max(0, Math.round((srcW - cropW) / 2));
+                        } else if (actualRatio < targetRatio) {
+                            cropH = Math.max(1, Math.round(srcW / targetRatio));
+                            sy = Math.max(0, Math.round((srcH - cropH) * 0.35));
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = finalW;
+                        canvas.height = finalH;
+                        const ctx = canvas.getContext('2d', { alpha: true });
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, finalW, finalH);
+                        const thumbBlob = await create500pxThumbBlob(canvas, finalW, finalH);
+                        canvas.toBlob((pngBlob) => {
+                            canvas.width = 0;
+                            canvas.height = 0;
+                            if (!pngBlob) {
+                                reject(new Error('No se pudo codificar el PNG real.'));
+                                return;
+                            }
+                            const thumbUrl = URL.createObjectURL(thumbBlob || pngBlob);
+                            activeBlobRegistry.add(thumbUrl);
+                            resolve({ thumbUrl, pngBlob, width: finalW, height: finalH });
+                        }, 'image/png');
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                img.onerror = () => reject(new Error('Error al decodificar los bytes de imagen de la API.'));
+                img.src = `data:${rawMimeType || 'image/png'};base64,${base64Data}`;
+            });
+            const queued = basePngEncodeQueue.then(runTask, runTask);
+            basePngEncodeQueue = queued.catch(() => {});
+            return queued;
+        }
+
         const dualResultsGrid = document.getElementById('dualResultsGrid'), historyThumbnails = document.getElementById('historyThumbnails');
         const setVarCount = n => {
             state.selectedVariationCount = Math.min(MAX_VARIATIONS_CAP, Math.max(1, Number(n) || 4));
@@ -1105,11 +1380,14 @@
             state.selectedThinkingLevel = b.dataset.thinking;
             document.getElementById('thinkingHintText').textContent = state.selectedThinkingLevel;
             document.querySelectorAll('.thinking-option-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); });
+            sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel });
+            sendMsgToTab('camera', { type: 'CAMARA_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel });
+            sendMsgToTab('scene', { type: 'ESCENARIOS_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel });
         });
 
-        async function addToHistory(norm, resTag, label) {
+        async function addToHistory(norm, resTag, label, metrics = null) {
             const id = 'f1_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-            const item = { id, orderNumber: state.history.length + 1, thumbUrl: norm.thumbUrl, resTag, chainNumber: label, width: norm.width, height: norm.height, fallbackBlob: null };
+            const item = { id, orderNumber: state.history.length + 1, thumbUrl: norm.thumbUrl, resTag, chainNumber: label, width: norm.width, height: norm.height, elapsedText: metrics?.elapsedText || '', attempts: metrics?.attempts || 1, fallbackBlob: null };
             state.history.unshift(item);
             if (!(await saveFullBlobToCache(IDB_STORE_F1, id, norm.pngBlob))) item.fallbackBlob = norm.pngBlob;
             document.getElementById('historySection').classList.remove('hidden');
@@ -1123,13 +1401,52 @@
             return item;
         }
 
+        function syncGlobalBaseButtons() {
+            const anyActive = state.chains.some(c => c.active);
+            document.getElementById('generateBtn').disabled = anyActive;
+            document.getElementById('stopAllChainsBtn').classList.toggle('hidden', !anyActive);
+            document.getElementById('mainTabActivityDot').classList.toggle('hidden', !anyActive);
+        }
+
+        function stopSingleChain(i, notify = true) {
+            const ch = state.chains[i];
+            if (!ch) return;
+            ch.active = false;
+            if (ch.timerId) { clearInterval(ch.timerId); ch.timerId = null; }
+            if (ch.controller) { ch.controller.abort(); ch.controller = null; }
+            if (ch.ui) {
+                ch.ui.loader.classList.add('hidden');
+                if (!state.currentGeneratedUrls[i]) {
+                    ch.ui.stoppedText.textContent = `Variación #${i + 1} detenida manualmente`;
+                    ch.ui.stoppedSub.classList.add('hidden');
+                    ch.ui.stopped.classList.remove('hidden');
+                }
+            }
+            syncGlobalBaseButtons();
+            if (notify) showToast(`Variación #${i + 1} detenida.`, 'warning');
+        }
+
         function createSlotCard(i) {
             const card = document.createElement('div');
             card.className = 'perf-card aero-subpanel-f1 relative rounded-xl overflow-hidden flex flex-col items-center justify-center min-h-[290px]';
             card.innerHTML = `
-                <span class="aero-glass-bar-f1 absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded text-[10px] font-mono text-blue-200">VARIACIÓN #${i + 1}</span>
-                <div class="slot-loader aero-loader-backdrop-f1 absolute inset-0 z-10 flex flex-col items-center justify-center p-4"><div class="aero-border-sweep-f1"></div><div class="aero-orb-shell-f1 mb-2"><div class="aero-orb-ring-main-f1"></div><div class="aero-orb-core-f1 text-blue-100">✦</div></div><p class="slot-status text-xs text-blue-200 font-mono">Generando...</p></div>
+                <span class="aero-glass-bar-f1 absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded text-[10px] font-mono text-blue-200">VARIACIÓN #${i + 1} • SIN MEMORIA</span>
+                <div class="slot-loader aero-loader-backdrop-f1 absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
+                    <div class="aero-border-sweep-f1"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="aero-orb-shell-f1 mb-2.5"><div class="aero-orb-aura-f1"></div><div class="aero-orb-ring-main-f1"></div><div class="aero-orb-core-f1 text-blue-100">✦</div></div>
+                        <p class="text-xs font-semibold text-white">Variación API #${i + 1}</p>
+                        <p class="slot-status text-[11px] text-blue-200/90 font-mono mt-1">Iniciando...</p>
+                        <p class="slot-last-reason hidden text-[10px] font-mono text-amber-300 bg-amber-950/50 border border-amber-400/25 rounded-md px-2 py-0.5 mt-1.5 max-w-[260px] truncate"></p>
+                        <button type="button" class="b-stop mt-3.5 px-3.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/40 text-red-100 text-[11px] font-semibold">Parar Variación #${i + 1}</button>
+                    </div>
+                </div>
+                <div class="slot-stopped hidden text-center p-4">
+                    <p class="slot-stopped-text text-xs text-zinc-300 font-medium"></p>
+                    <p class="slot-stopped-sub hidden text-[11px] text-amber-300/90 mt-1.5 max-w-[260px] mx-auto break-words"></p>
+                </div>
                 <img class="slot-img hidden w-full h-full object-contain max-h-[380px] cursor-zoom-in">
+                <div class="slot-metrics aero-glass-bar-f1 hidden absolute bottom-2.5 left-2.5 z-20 px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-200 pointer-events-none"></div>
                 <div class="slot-actions hidden absolute bottom-2.5 right-2.5 z-20 flex flex-wrap gap-1 justify-end">
                     <button type="button" class="b-pp aero-btn-f1 px-2 py-1 rounded text-[10px] text-rose-200 font-semibold">Objetos/Pelo</button>
                     <button type="button" class="b-sc aero-btn-f1 px-2 py-1 rounded text-[10px] text-amber-200 font-semibold">Escenario</button>
@@ -1137,63 +1454,319 @@
                     <button type="button" class="b-out aero-btn-primary-f1 px-2 py-1 rounded text-[10px] text-white font-semibold">Aplicar Outfit</button>
                 </div>`;
             dualResultsGrid.appendChild(card);
-            return { card, loader: card.querySelector('.slot-loader'), status: card.querySelector('.slot-status'), img: card.querySelector('.slot-img'), actions: card.querySelector('.slot-actions'), bPp: card.querySelector('.b-pp'), bSc: card.querySelector('.b-sc'), b3d: card.querySelector('.b-3d'), bOut: card.querySelector('.b-out') };
+            const ui = {
+                card,
+                loader: card.querySelector('.slot-loader'),
+                status: card.querySelector('.slot-status'),
+                lastReason: card.querySelector('.slot-last-reason'),
+                stopped: card.querySelector('.slot-stopped'),
+                stoppedText: card.querySelector('.slot-stopped-text'),
+                stoppedSub: card.querySelector('.slot-stopped-sub'),
+                img: card.querySelector('.slot-img'),
+                metrics: card.querySelector('.slot-metrics'),
+                actions: card.querySelector('.slot-actions'),
+                bStop: card.querySelector('.b-stop'),
+                bPp: card.querySelector('.b-pp'),
+                bSc: card.querySelector('.b-sc'),
+                b3d: card.querySelector('.b-3d'),
+                bOut: card.querySelector('.b-out')
+            };
+            ui.bStop.onclick = () => stopSingleChain(i, true);
+            return ui;
         }
 
-        document.getElementById('generateBtn').onclick = async () => {
+        async function runIndependentApiChain(i, promptBody, refs, aspect, resTag, thinkingLevel) {
+            const ui = createSlotCard(i);
+            const ctrl = new AbortController();
+            const ch = { active: true, controller: ctrl, timerId: null, ui };
+            state.chains[i] = ch;
+            syncGlobalBaseButtons();
+
+            const startedAt = performance.now();
+            const perAttemptTimeoutMs = resTag === '4K' ? 95000 : 65000;
+            const creativeApproach = CHAIN_CREATIVE_APPROACHES[i % CHAIN_CREATIVE_APPROACHES.length];
+            let cycleNumber = 1, cycleAttempt = 0, totalAttempts = 0, policyBlockHitsInCycle = 0;
+            let consecutiveAuthErrors = 0, safetyThresholdMode = 'BLOCK_NONE', allowSamplingTuning = true, allowThinking = true, preferImageOnly = false, apiSizeOverride = null, lastSeed = null;
+            let currentStatus = i > 0 ? `En cola (#${i + 1})` : `Sesión cero (${resTag} • ${aspect})`;
+            let stopSummary = '', lastErrDetail = '';
+
+            const setReason = msg => {
+                if (!msg) return;
+                lastErrDetail = msg;
+                ui.lastReason.textContent = msg;
+                ui.lastReason.title = msg;
+                ui.lastReason.classList.remove('hidden');
+            };
+            const updateLiveText = () => {
+                ui.status.textContent = `${currentStatus} • ${((performance.now() - startedAt) / 1000).toFixed(1)} s`;
+            };
+            updateLiveText();
+            ch.timerId = setInterval(updateLiveText, 100);
+
+            try {
+                while (ch.active && !baseApiCoordinator.circuitBroken) {
+                    let releaseSlot = null;
+                    try {
+                        releaseSlot = await acquireApiDispatchTurn(ctrl.signal, qStatus => {
+                            currentStatus = qStatus;
+                            updateLiveText();
+                        }, baseApiCoordinator);
+                    } catch (queueErr) {
+                        if (queueErr?.code === 'CIRCUIT_BROKEN') {
+                            stopSummary = 'Detenida por disyuntor anti-ban (429)';
+                            break;
+                        }
+                        throw queueErr;
+                    }
+
+                    let pendingRetryDelayMs = 0;
+                    try {
+                        cycleAttempt++;
+                        totalAttempts++;
+                        const sessionSeed = createIsolatedRandomSeed(lastSeed);
+                        lastSeed = sessionSeed;
+                        const sessionId = createIsolatedChatSessionId(i, totalAttempts);
+
+                        currentStatus = `C${cycleNumber} • Intento ${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}`;
+                        updateLiveText();
+
+                        const sessionPrompt = `[SESIÓN AISLADA ${sessionId} | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${aspect}]\n${creativeApproach}\n\n${promptBody}`;
+                        const parts = [
+                            { text: sessionPrompt },
+                            ...refs.flatMap((r, k) => [
+                                { text: `[REFERENCIA #${k + 1} "${(r.name || `Ref_${k + 1}`).trim()}"]:` },
+                                { inlineData: { mimeType: r.mimeType || 'image/png', data: r.base64 } }
+                            ])
+                        ];
+
+                        const genConfig = {
+                            responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
+                            imageConfig: { aspectRatio: aspect, imageSize: apiSizeOverride || resTag }
+                        };
+                        if (allowThinking) genConfig.thinkingConfig = { thinkingLevel };
+                        if (allowSamplingTuning) { genConfig.seed = sessionSeed; genConfig.temperature = 1.0; }
+
+                        const payload = { contents: [{ role: 'user', parts }], generationConfig: genConfig };
+                        const safety = buildUniformSafetySettings(safetyThresholdMode);
+                        if (safety) payload.safetySettings = safety;
+
+                        const attemptCtrl = new AbortController();
+                        let timedOut = false;
+                        const onParentAbort = () => attemptCtrl.abort();
+                        ctrl.signal.addEventListener('abort', onParentAbort, { once: true });
+                        const timeoutTimer = setTimeout(() => { timedOut = true; attemptCtrl.abort(); }, perAttemptTimeoutMs);
+
+                        try {
+                            const response = await window.fetch(API_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                cache: 'no-store',
+                                body: JSON.stringify(payload),
+                                signal: attemptCtrl.signal
+                            });
+                            clearTimeout(timeoutTimer);
+                            ctrl.signal.removeEventListener('abort', onParentAbort);
+
+                            if (!response.ok) {
+                                let apiErrMsg = '';
+                                try { apiErrMsg = (await response.json())?.error?.message || ''; } catch {}
+                                const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'));
+                                console.warn(`[NanoBanana Variación #${i + 1}] HTTP ${response.status}`, apiErrMsg);
+
+                                if (response.status === 400) {
+                                    if (safetyThresholdMode === 'BLOCK_NONE') safetyThresholdMode = 'BLOCK_ONLY_HIGH';
+                                    else if (safetyThresholdMode === 'BLOCK_ONLY_HIGH') safetyThresholdMode = 'OMIT';
+                                    else if (allowSamplingTuning) allowSamplingTuning = false;
+                                    else if (allowThinking) allowThinking = false;
+                                    else if (!preferImageOnly) preferImageOnly = true;
+                                    else if (!apiSizeOverride && resTag !== '1K') apiSizeOverride = '1K';
+                                    else {
+                                        stopSummary = 'Solicitud rechazada (HTTP 400)';
+                                        setReason(`HTTP 400: ${apiErrMsg || 'Parámetros rechazados'}`);
+                                        break;
+                                    }
+                                }
+                                if (response.status === 401 || response.status === 403) {
+                                    consecutiveAuthErrors++;
+                                    if (consecutiveAuthErrors === 1) { safetyThresholdMode = 'BLOCK_ONLY_HIGH'; allowSamplingTuning = false; }
+                                    else if (consecutiveAuthErrors === 2) { safetyThresholdMode = 'OMIT'; allowThinking = false; preferImageOnly = true; }
+                                    else {
+                                        stopSummary = `Error de acceso (HTTP ${response.status})`;
+                                        setReason(`HTTP ${response.status}: ${apiErrMsg || 'Revisa entorno Gemini'}`);
+                                        break;
+                                    }
+                                } else if (response.status === 404) {
+                                    stopSummary = 'Modelo no encontrado (HTTP 404)';
+                                    setReason(apiErrMsg || 'HTTP 404');
+                                    break;
+                                } else {
+                                    consecutiveAuthErrors = 0;
+                                }
+                                const httpErr = new Error(`HTTP ${response.status}`);
+                                httpErr.status = response.status;
+                                httpErr.apiMessage = apiErrMsg;
+                                httpErr.retryAfterMs = retryAfterMs;
+                                throw httpErr;
+                            }
+
+                            consecutiveAuthErrors = 0;
+                            const result = await response.json();
+                            const candidate = result?.candidates?.[0];
+                            const candidateParts = candidate?.content?.parts || [];
+                            const imagePart = candidateParts.find(p => p.inlineData && p.inlineData.data);
+
+                            if (imagePart && ch.active) {
+                                baseApiCoordinator.consecutiveRateLimits = Math.max(0, baseApiCoordinator.consecutiveRateLimits - 1);
+                                currentStatus = `Validando ${aspect} y codificando PNG ${resTag}`;
+                                updateLiveText();
+
+                                const norm = await normalizeToTruePngBlobUrl(imagePart.inlineData.data, imagePart.inlineData.mimeType, resTag, aspect);
+                                if (!ch.active) { URL.revokeObjectURL(norm.thumbUrl); break; }
+
+                                clearInterval(ch.timerId); ch.timerId = null;
+                                const elapsedText = formatElapsedDuration(performance.now() - startedAt);
+                                const metrics = { elapsedText, attempts: totalAttempts };
+                                const hist = await addToHistory(norm, resTag, `V#${i + 1}`, metrics);
+                                const meta = { historyId: hist.id, thumbUrl: norm.thumbUrl, width: norm.width, height: norm.height, resTag, aspectRatio: aspect, labelTag: `V#${i + 1}`, fileTag: `baseV${i + 1}` };
+
+                                state.slotBaseImages[i] = meta;
+                                state.currentGeneratedUrls[i] = norm.thumbUrl;
+                                state.currentGeneratedHistoryIds[i] = hist.id;
+                                state.currentGeneratedDims[i] = { width: norm.width, height: norm.height };
+
+                                ui.loader.classList.add('hidden');
+                                ui.stopped.classList.add('hidden');
+                                ui.img.src = norm.thumbUrl;
+                                ui.img.classList.remove('hidden');
+                                ui.actions.classList.remove('hidden');
+                                ui.metrics.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}`;
+                                ui.metrics.classList.remove('hidden');
+                                ui.img.onclick = () => openInLightbox(meta);
+                                ui.bOut.onclick = () => applyOutfitToBaseSource(meta);
+                                ui.b3d.onclick = () => sendSourceToCameraStudio(meta, true);
+                                ui.bSc.onclick = () => sendSourceToSceneStudio(meta);
+                                ui.bPp.onclick = () => sendSourceToPostProdStudio(meta);
+                                document.getElementById('outputResolutionText').textContent = `PNG Real • ${resTag} (${norm.width} × ${norm.height} px)`;
+                                document.getElementById('outputResolutionBadge').classList.remove('hidden');
+                                document.getElementById('viewerActions').classList.remove('hidden');
+                                showToast(`¡Variación #${i + 1} lista en PNG ${resTag} (${norm.width}×${norm.height}px)!`, 'success');
+                                break;
+                            }
+
+                            if (ch.active) {
+                                const textPart = candidateParts.find(p => typeof p.text === 'string' && p.text.trim());
+                                const finishReason = candidate?.finishReason || result?.promptFeedback?.blockReason || 'NO_IMAGE';
+                                const isPolicy = /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION|IMAGE_SAFETY/i.test(finishReason);
+                                const reasonLabel = textPart && finishReason === 'STOP' ? `Solo texto: "${textPart.text.trim().slice(0, 48)}"` : `Sin imagen (${finishReason})`;
+                                setReason(`C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}): ${reasonLabel}`);
+                                console.warn(`[NanoBanana Variación #${i + 1}]`, reasonLabel, result);
+                                if (isPolicy) {
+                                    policyBlockHitsInCycle++;
+                                    safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE');
+                                    allowSamplingTuning = false;
+                                }
+                                preferImageOnly = !preferImageOnly;
+                                if ((isPolicy && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) {
+                                    cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0;
+                                }
+                                pendingRetryDelayMs = 15000 + randomJitterMs(400, 1400);
+                                currentStatus = `${reasonLabel} • Pausa 15s (C${cycleNumber})`;
+                                updateLiveText();
+                            }
+                        } catch (err) {
+                            clearTimeout(timeoutTimer);
+                            ctrl.signal.removeEventListener('abort', onParentAbort);
+                            if (ctrl.signal.aborted) break;
+                            if (err.code === 'ASPECT_RATIO_MISMATCH') {
+                                setReason(`C${cycleNumber}: Aspecto ${err.actualDims} ≠ ${aspect}`);
+                                pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200);
+                                currentStatus = `Aspecto ≠ ${aspect} • Reintentando`;
+                            } else if (err.name === 'AbortError' && timedOut) {
+                                setReason(`C${cycleNumber}: Timeout (${Math.round(perAttemptTimeoutMs / 1000)}s)`);
+                                pendingRetryDelayMs = 3500 + randomJitterMs(500, 1500);
+                                currentStatus = 'Tiempo agotado • Reintentando';
+                            } else {
+                                const st = err.status || 0;
+                                const is429 = st === 429 || /quota|rate|exhausted|too many/i.test(err.apiMessage || '');
+                                setReason(`C${cycleNumber}: ${st ? `HTTP ${st}${err.apiMessage ? `: ${err.apiMessage.slice(0, 60)}` : ''}` : (err.message || 'Error de conexión')}`);
+                                if (is429) {
+                                    baseApiCoordinator.consecutiveRateLimits++;
+                                    const cd = Math.max(err.retryAfterMs || 0, 16000 * baseApiCoordinator.consecutiveRateLimits);
+                                    baseApiCoordinator.globalCooldownUntil = Math.max(baseApiCoordinator.globalCooldownUntil, Date.now() + cd);
+                                    if (baseApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) {
+                                        baseApiCoordinator.circuitBroken = true;
+                                        stopSummary = `Disyuntor anti-ban (${baseApiCoordinator.consecutiveRateLimits}× 429)`;
+                                        showToast('Demasiados límites 429 seguidos. Se detiene la tanda.', 'error');
+                                        break;
+                                    }
+                                    pendingRetryDelayMs = cd + randomJitterMs(800, 2200);
+                                    currentStatus = `Pausa 429 (${(pendingRetryDelayMs / 1000).toFixed(1)}s)`;
+                                } else {
+                                    pendingRetryDelayMs = (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE ? CYCLE_COOLDOWN_MS : 4000) + randomJitterMs(500, 1500);
+                                    currentStatus = st ? `HTTP ${st} • Reintentando` : 'Error de red • Reintentando';
+                                }
+                            }
+                            if (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
+                            updateLiveText();
+                        }
+                    } finally {
+                        if (releaseSlot) releaseSlot();
+                    }
+
+                    if (pendingRetryDelayMs > 0 && ch.active && !baseApiCoordinator.circuitBroken) {
+                        await sleepWithAbort(pendingRetryDelayMs, ctrl.signal);
+                    }
+                }
+            } finally {
+                ch.active = false;
+                if (ch.timerId) { clearInterval(ch.timerId); ch.timerId = null; }
+                ch.controller = null;
+                ui.loader.classList.add('hidden');
+                if (!state.currentGeneratedUrls[i]) {
+                    ui.stoppedText.textContent = stopSummary || `Variación #${i + 1} detenida`;
+                    if (lastErrDetail && lastErrDetail !== stopSummary) {
+                        ui.stoppedSub.textContent = lastErrDetail;
+                        ui.stoppedSub.classList.remove('hidden');
+                    }
+                    ui.stopped.classList.remove('hidden');
+                }
+                syncGlobalBaseButtons();
+            }
+        }
+
+        document.getElementById('generateBtn').onclick = () => {
+            if (state.chains.some(c => c.active)) return;
             alignMotorPromptWithCells();
             const refs = state.references.filter(r => r.selected !== false);
             if (!refs.length) return showToast('Selecciona al menos un personaje activo.', 'warning');
             const aspect = document.getElementById('aspectRatioSelect').value;
             const resTag = state.selectedResolution;
+            const thinkingLevel = state.selectedThinkingLevel;
             const extra = document.getElementById('extraNotesInput').value.trim();
-            const bodyTxt = state.femaleBody.enabled ? `[PRIORIDAD #1 CUERPO]: estatura ${state.femaleBody.height}%, pechos ${state.femaleBody.bust}%, cintura ${state.femaleBody.waist}%, caderas ${state.femaleBody.hips}%, muslos ${state.femaleBody.thighs}%, glúteos ${state.femaleBody.glutes}%.` : '';
-            const prompt = [bodyTxt, `RELACIÓN DE ASPECTO: ${aspect}`, state.motorContent, extra].filter(Boolean).join('\n\n');
+            const bodyTxt = state.femaleBody.enabled ? `[PRIORIDAD MÁXIMA #1 — CONFIGURACIÓN CORPORAL FEMENINA]: estatura ${state.femaleBody.height}%, pechos ${state.femaleBody.bust}%, cintura ${state.femaleBody.waist}%, caderas ${state.femaleBody.hips}%, muslos ${state.femaleBody.thighs}%, glúteos ${state.femaleBody.glutes}%.` : '';
+            const promptBody = [bodyTxt, `RELACIÓN DE ASPECTO OBLIGATORIA: ${aspect}`, state.motorContent, extra].filter(Boolean).join('\n\n');
+
+            baseApiCoordinator.consecutiveRateLimits = 0;
+            baseApiCoordinator.circuitBroken = false;
+            state.currentGeneratedUrls.fill(null);
+            state.currentGeneratedHistoryIds.fill(null);
+            state.currentGeneratedDims.fill(null);
+            state.slotBaseImages.fill(null);
 
             document.getElementById('viewerPlaceholder').classList.add('hidden');
-            dualResultsGrid.classList.remove('hidden'); dualResultsGrid.innerHTML = '';
-            document.getElementById('stopAllChainsBtn').classList.remove('hidden');
-            document.getElementById('mainTabActivityDot').classList.remove('hidden');
+            dualResultsGrid.classList.remove('hidden');
+            dualResultsGrid.innerHTML = '';
 
             for (let i = 0; i < state.selectedVariationCount; i++) {
-                const ui = createSlotCard(i), ctrl = new AbortController();
-                state.chains[i] = { active: true, controller: ctrl };
-                (async () => {
-                    try {
-                        const parts = [{ text: prompt }, ...refs.flatMap((r, k) => [{ text: `[REF #${k + 1} "${r.name}"]:` }, { inlineData: { mimeType: r.mimeType, data: r.base64 } }])];
-                        const resp = await window.fetch(API_URL, {
-                            method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect, imageSize: resTag }, thinkingConfig: { thinkingLevel: state.selectedThinkingLevel } } }),
-                            signal: ctrl.signal
-                        });
-                        const ip = ((await resp.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
-                        if (!ip) throw new Error('Sin imagen');
-                        const bin = Uint8Array.from(atob(ip.inlineData.data), c => c.charCodeAt(0));
-                        const pngBlob = new Blob([bin], { type: ip.inlineData.mimeType || 'image/png' });
-                        const thumbUrl = URL.createObjectURL(pngBlob); activeBlobRegistry.add(thumbUrl);
-                        const imgEl = await new Promise(rs => { const im = new Image(); im.onload = () => rs(im); im.src = thumbUrl; });
-                        const hist = await addToHistory({ thumbUrl, pngBlob, width: imgEl.naturalWidth, height: imgEl.naturalHeight }, resTag, `V#${i + 1}`);
-                        const meta = { historyId: hist.id, thumbUrl, width: imgEl.naturalWidth, height: imgEl.naturalHeight, resTag, aspectRatio: aspect, labelTag: `V#${i + 1}`, fileTag: `baseV${i + 1}` };
-                        state.slotBaseImages[i] = meta; state.currentGeneratedUrls[i] = thumbUrl; state.currentGeneratedHistoryIds[i] = hist.id;
-                        ui.loader.classList.add('hidden'); ui.img.src = thumbUrl; ui.img.classList.remove('hidden'); ui.actions.classList.remove('hidden');
-                        ui.img.onclick = () => openInLightbox(meta);
-                        ui.bOut.onclick = () => applyOutfitToBaseSource(meta);
-                        ui.b3d.onclick = () => sendSourceToCameraStudio(meta, true);
-                        ui.bSc.onclick = () => sendSourceToSceneStudio(meta);
-                        ui.bPp.onclick = () => sendSourceToPostProdStudio(meta);
-                        document.getElementById('viewerActions').classList.remove('hidden');
-                    } catch { ui.status.textContent = 'Detenida / Sin imagen'; }
-                    finally {
-                        state.chains[i].active = false;
-                        if (!state.chains.some(c => c.active)) {
-                            document.getElementById('stopAllChainsBtn').classList.add('hidden');
-                            document.getElementById('mainTabActivityDot').classList.add('hidden');
-                        }
-                    }
-                })();
+                runIndependentApiChain(i, promptBody, refs, aspect, resTag, thinkingLevel);
             }
         };
-        document.getElementById('stopAllChainsBtn').onclick = () => state.chains.forEach(c => { c.active = false; c.controller?.abort(); });
+
+        document.getElementById('stopAllChainsBtn').onclick = () => {
+            for (let i = 0; i < MAX_VARIATIONS_CAP; i++) stopSingleChain(i, false);
+            baseApiCoordinator.circuitBroken = false;
+            showToast('Variaciones base detenidas.', 'warning');
+        };
         document.getElementById('clearHistoryBtn').onclick = async () => { state.history = []; historyThumbnails.innerHTML = ''; document.getElementById('historySection').classList.add('hidden'); await clearCacheStore(IDB_STORE_F1); };
         document.getElementById('extraNotesInput').oninput = e => document.getElementById('clearExtraNotesBtn').classList.toggle('hidden', !e.target.value.length);
         document.getElementById('clearExtraNotesBtn').onclick = () => { document.getElementById('extraNotesInput').value = ''; document.getElementById('clearExtraNotesBtn').classList.add('hidden'); };
