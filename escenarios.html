@@ -1279,19 +1279,21 @@
                     </div>
                 </div>
                 <div class="scene-stopped hidden text-center p-4"><p class="scene-stopped-text text-xs text-zinc-300 font-medium"></p></div>
-                <img src="" loading="lazy" decoding="async" class="scene-result-img hidden w-full h-full object-contain max-h-[380px] cursor-zoom-in">
+                <img src="" loading="lazy" decoding="async" class="scene-result-img hidden w-full h-full object-contain max-h-[340px] cursor-zoom-in mt-9">
                 <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
                     <button type="button" class="scene-compare-btn hidden aero-btn-f1 p-1.5 rounded-lg text-cyan-200" title="Comparar Split"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 2v20"></path></svg></button>
                     <button type="button" class="scene-zoom-btn hidden aero-btn-f1 p-1.5 rounded-lg text-white" title="Ampliar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button>
                     <button type="button" class="scene-download-btn hidden aero-btn-primary-f1 p-1.5 rounded-lg text-white" title="Descargar PNG"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"></path></svg></button>
                     <button type="button" class="scene-remove-btn aero-btn-f1 p-1.5 rounded-lg text-zinc-300 hover:bg-red-600/85 hover:text-white" title="Eliminar">×</button>
                 </div>
-                <div class="scene-bottom-actions hidden absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 flex-wrap justify-end">
-                    <button type="button" class="scene-bokeh-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-cyan-200 hover:text-white" title="Desenfocar fondo en tiempo real manteniendo personajes y rostros nítidos">Desenfocar Fondo</button>
-                    <button type="button" class="scene-gaze-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-pink-200">Mirada HD</button>
-                    <button type="button" class="scene-3d-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-violet-200">3D / Plano</button>
-                </div>
-                <div class="scene-metrics-badge aero-glass-bar-f1 hidden absolute bottom-2.5 left-2.5 z-20 px-2.5 py-1 rounded-lg text-[11px] font-mono text-emerald-200 pointer-events-none"></div>`;
+                <div class="scene-bottom-actions hidden w-full px-3 py-2.5 mt-auto border-t border-white/10 bg-zinc-950/65 flex flex-col gap-2">
+                    <div class="scene-metrics-badge hidden text-[10px] font-mono text-emerald-200 truncate"></div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" class="scene-bokeh-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/45 text-[10px] font-semibold text-cyan-100 transition-colors active:scale-95" title="Desenfocar fondo en tiempo real manteniendo personajes y rostros nítidos">Desenfocar Fondo</button>
+                        <button type="button" class="scene-gaze-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-pink-200 hover:text-white">Mirada HD</button>
+                        <button type="button" class="scene-3d-btn aero-btn-f1 px-2 py-1 rounded-lg text-[10px] font-semibold text-violet-200 hover:text-white">3D / Plano</button>
+                    </div>
+                </div>`;
             sceneResultsGrid.prepend(card);
             const ui = {
                 card, loader: card.querySelector('.aero-loader-backdrop-f1'), attemptText: card.querySelector('.scene-attempt-text'),
