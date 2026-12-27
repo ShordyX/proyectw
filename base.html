@@ -161,6 +161,11 @@
                 <span id="postProdTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/30">0</span>
                 <span id="postProdTabActivityDot" class="hidden w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
             </button>
+            <button id="tabBtnUpscaler" type="button" role="tab" aria-selected="false" data-studio-tab="upscaler" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span>Upscaler 4K</span>
+                <span id="upscalerTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">0</span>
+                <span id="upscalerTabActivityDot" class="hidden w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            </button>
             <button id="tabBtnWeebtoon" type="button" role="tab" aria-selected="false" data-studio-tab="weebtoon" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
                 <span>Weebtoon</span>
                 <span id="weebtoonTabActivityDot" class="hidden w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
@@ -379,6 +384,282 @@
                     </div>
                     <textarea id="extraNotesInput" rows="3" placeholder="Detalles extra, escena, composición, iluminación..." class="aero-input-f1 w-full min-h-[92px] rounded-xl text-sm text-zinc-100 px-3.5 py-3 outline-none resize-y"></textarea>
                 </div>
+
+                <!-- Presets de Miradas Femeninas -->
+                <div id="femaleGazePresetsPanel" class="aero-subpanel-f1 mt-4 rounded-xl p-3.5 sm:p-4">
+                    <div id="femaleGazeHeader" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none">
+                        <div class="min-w-0">
+                            <h3 class="text-xs sm:text-sm font-semibold text-white flex items-center gap-2 flex-wrap">
+                                <span>Presets de Miradas Femeninas</span>
+                                <span id="activeFemaleGazeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Sin preset activo</span>
+                            </h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">Se combina con la pose sin borrarla. Categorías: provocativas, acaloradas, doujin/ecchi, yuri, tímidas, dominantes, dramáticas y cinema.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button id="randomFemaleGazeBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-pink-200 hover:text-white">Aleatoria</button>
+                            <button id="clearFemaleGazeBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white">Quitar mirada</button>
+                            <button id="toggleFemaleGazeBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-lg text-[11px] font-medium text-blue-200 hover:text-white">Explorar miradas</button>
+                        </div>
+                    </div>
+                    <div id="femaleGazeBody" class="hidden mt-3.5 pt-3.5 border-t border-white/10">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
+                            <div id="femaleGazeCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" data-gaze-cat="all" class="gaze-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-gaze-cat="provocative" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Provocativas</button>
+                                <button type="button" data-gaze-cat="heated" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Acaloradas</button>
+                                <button type="button" data-gaze-cat="doujin" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">Doujin / Ecchi</button>
+                                <button type="button" data-gaze-cat="yuri" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Yuri</button>
+                                <button type="button" data-gaze-cat="shy" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Tímidas</button>
+                                <button type="button" data-gaze-cat="dominant" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Dominantes</button>
+                                <button type="button" data-gaze-cat="dramatic" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Dramáticas</button>
+                                <button type="button" data-gaze-cat="cinema" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Cinema</button>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <input id="femaleGazeSearchInput" type="text" placeholder="Buscar mirada..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-44">
+                                <select id="femaleGazeTargetSelect" class="aero-input-f1 text-[11px] text-blue-200 rounded-lg px-2.5 py-1.5 outline-none">
+                                    <option value="cell_pose" class="bg-zinc-900">En: Celda Expresión y Pose</option>
+                                    <option value="extra_notes" class="bg-zinc-900">En: Instrucción rápida</option>
+                                    <option value="both" class="bg-zinc-900">En: Ambas</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="femaleGazeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- Biblioteca de Poses + Perfiles de Escena -->
+                <div id="poseLibraryPanel" class="aero-subpanel-f1 mt-4 rounded-xl p-3.5 sm:p-4">
+                    <div id="poseLibraryHeader" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none">
+                        <div class="min-w-0">
+                            <h3 class="text-xs sm:text-sm font-semibold text-white flex items-center gap-2 flex-wrap">
+                                <span>Biblioteca de Poses &amp; Perfiles de Escena</span>
+                                <span id="activePosePresetBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Sin pose fija</span>
+                            </h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">Se combina con la mirada activa y permite guardar tus poses y perfiles completos.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button id="randomPosePresetBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-violet-200 hover:text-white">Pose aleatoria</button>
+                            <button id="clearPosePresetBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white">Quitar pose</button>
+                            <button id="togglePoseLibraryBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-lg text-[11px] font-medium text-blue-200 hover:text-white">Explorar poses</button>
+                        </div>
+                    </div>
+                    <div id="poseLibraryBody" class="hidden mt-3.5 pt-3.5 border-t border-white/10 flex flex-col gap-3.5">
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                <span class="text-[11px] font-semibold text-emerald-200">Perfiles de Escena Guardados</span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <input id="sceneProfileNameInput" type="text" placeholder="Nombre del perfil..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1 outline-none w-44">
+                                    <button id="saveSceneProfileBtn" type="button" class="aero-btn-primary-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-white">Guardar perfil</button>
+                                </div>
+                            </div>
+                            <div id="savedSceneProfilesBar" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+                            <div id="poseCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" data-pose-cat="all" class="pose-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-pose-cat="fanservice" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">Fan-Service</button>
+                                <button type="button" data-pose-cat="provocative" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-200">Provocadoras</button>
+                                <button type="button" data-pose-cat="yuri" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-violet-200">Yuri / 2 Chicas</button>
+                                <button type="button" data-pose-cat="dynamic" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Dinámicas</button>
+                                <button type="button" data-pose-cat="custom" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-emerald-200">Mis Poses (<span id="customPosesCountSpan">0</span>)</button>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <label class="aero-subpanel-f1 px-2 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer text-[11px] text-zinc-200">
+                                    <input type="checkbox" id="poseAutoFramingCheck" checked class="accent-blue-400 rounded">
+                                    <span>Auto-encuadre</span>
+                                </label>
+                                <input id="poseSearchInput" type="text" placeholder="Buscar pose..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-40">
+                                <button id="saveCurrentPoseBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-200">+ Guardar actual</button>
+                            </div>
+                        </div>
+                        <div id="posePresetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2B: COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (BLUEPRINT + CONTROLNET 1:1 LOCAL + MANIQUÍ 3D) -->
+            <section id="poseRefCopyCard" class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 mb-4 border-b border-white/10">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="aero-icon-box-f1 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-blue-300/90">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                                <circle cx="12" cy="13" r="3"></circle>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
+                                <span>2B. Copia Exacta de Cámara, Pose y Expresión</span>
+                                <span id="poseRefStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10">Inactivo • Opcional</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400 mt-0.5">Extrae un <strong>plano geométrico exacto en coordenadas de pantalla</strong> (cámara, recorte, ángulos, curva S, brazos izq/der y gesto facial). Jamás copia identidad, ropa, estilo ni fondo.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <label for="poseRefWhiteBgCheck" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <input type="checkbox" id="poseRefWhiteBgCheck" checked class="accent-blue-400 rounded">
+                            <span class="text-[11px] font-medium text-zinc-200">Fondo blanco</span>
+                        </label>
+                        <label for="poseRefKeepPropCheck" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <input type="checkbox" id="poseRefKeepPropCheck" class="accent-blue-400 rounded">
+                            <span class="text-[11px] font-medium text-zinc-200">Copiar objeto de mano</span>
+                        </label>
+                        <label for="poseRefMannequinToggle" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <input type="checkbox" id="poseRefMannequinToggle" class="accent-violet-400 rounded">
+                            <span class="text-[11px] font-medium text-violet-200">Guía Maniquí / ControlNet</span>
+                        </label>
+                        <label for="poseRefAutoAnalyzeCheck" class="aero-subpanel-f1 cursor-pointer select-none px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <input type="checkbox" id="poseRefAutoAnalyzeCheck" checked class="accent-blue-400 rounded">
+                            <span class="text-[11px] font-medium text-zinc-200">Auto-analizar</span>
+                        </label>
+                        <label for="poseRefActiveToggle" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2">
+                            <span class="text-[11px] font-medium text-emerald-200">Aplicar</span>
+                            <span class="relative inline-flex items-center">
+                                <input type="checkbox" id="poseRefActiveToggle" class="sr-only peer">
+                                <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-emerald-500/80 transition-all"></span>
+                                <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                            </span>
+                        </label>
+                        <input type="file" id="poseRefImageInput" accept="image/*" class="hidden">
+                    </div>
+                </div>
+
+                <div id="poseRefDropZone" class="aero-subpanel-f1 border border-dashed border-white/15 hover:border-blue-400/50 rounded-xl px-6 py-4 text-center cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div class="aero-icon-box-f1 w-10 h-10 rounded-xl flex items-center justify-center text-zinc-300 text-lg">↑</div>
+                    <div class="text-center sm:text-left">
+                        <p class="text-sm font-medium text-zinc-200">Arrastra o haz clic para subir una imagen de pose/cámara (anime, 3D o foto)</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">Solo lectura por visión → mapa exacto de cámara, recorte, ángulos, brazos y expresión facial.</p>
+                    </div>
+                </div>
+
+                <div id="poseRefWorkspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-3 flex flex-col gap-2.5">
+                        <div class="aero-subpanel-f1 relative rounded-xl overflow-hidden aspect-[3/4] max-h-[260px] w-full flex items-center justify-center bg-zinc-950/70">
+                            <img id="poseRefPreviewImg" src="" alt="Referencia de pose y cámara" class="w-full h-full object-contain cursor-zoom-in">
+                            <span class="aero-glass-bar-f1 absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-mono text-blue-200">SOLO LECTURA IA</span>
+                            <button id="poseRefReplaceBtn" type="button" class="aero-glass-bar-f1 absolute bottom-2 right-2 px-2 py-1 rounded-lg text-[10px] font-medium text-zinc-100">Cambiar</button>
+                        </div>
+
+                        <div id="poseRefMannequinCard" class="hidden aero-subpanel-f1 relative rounded-xl overflow-hidden aspect-[3/4] max-h-[200px] w-full flex items-center justify-center bg-white">
+                            <img id="poseRefMannequinImg" src="" alt="Guía 1:1" class="w-full h-full object-contain cursor-zoom-in">
+                            <span id="poseRefMannequinBadge" class="aero-glass-bar-f1 absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[9px] font-mono text-violet-200">CONTROLNET 1:1</span>
+                        </div>
+
+                        <p id="poseRefFileName" class="text-[11px] font-mono text-zinc-400 truncate text-center"></p>
+                        <button id="poseRefApplyRatioBtn" type="button" class="hidden aero-btn-f1 w-full py-1.5 px-2.5 rounded-lg text-[11px] font-medium text-blue-200">Usar formato sugerido</button>
+                        <button id="poseRefAnalyzeBtn" type="button" class="aero-btn-primary-f1 w-full py-2 px-3 rounded-xl text-xs font-semibold text-white disabled:opacity-50">Analizar Exacto y Llenar</button>
+                        <button id="poseRefGenMannequinBtn" type="button" class="aero-btn-f1 w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-violet-200 disabled:opacity-50">Generar Maniquí 3D (1:1)</button>
+                        <button id="poseRefGenLocalControlNetBtn" type="button" class="aero-btn-f1 w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-cyan-200 disabled:opacity-50">ControlNet Contorno 1:1 (Local)</button>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="poseRefCopyBtn" type="button" class="aero-btn-f1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-zinc-200">Copiar texto</button>
+                            <button id="poseRefClearBtn" type="button" class="aero-btn-f1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-zinc-300 hover:text-red-300">Quitar y restaurar</button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-9 flex flex-col gap-3">
+                        <div id="poseRefLoadingBar" class="hidden aero-subpanel-f1 rounded-xl px-3.5 py-2.5 border-blue-400/35 bg-blue-950/20 flex items-center gap-2.5 text-xs text-blue-200">
+                            <span class="w-3.5 h-3.5 rounded-full border-2 border-blue-300 border-t-transparent animate-spin shrink-0"></span>
+                            <span id="poseRefLoadingText">Extrayendo mapa geométrico de cámara, pose exacta y micro-gestos faciales...</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                                <label for="poseRefCameraInput" class="text-[11px] font-semibold text-blue-200">Cámara / Ángulos / Límites de Recorte</label>
+                                <textarea id="poseRefCameraInput" rows="3" placeholder="Pitch, Yaw, bordes cortados..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y"></textarea>
+                            </div>
+                            <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                                <label for="poseRefExpressionInput" class="text-[11px] font-semibold text-blue-200">Expresión y Micro-Gestos Faciales</label>
+                                <textarea id="poseRefExpressionInput" rows="3" placeholder="Ojos, mirada, cejas, boca..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                            <label for="poseRefPoseInput" class="text-[11px] font-semibold text-blue-200">Pose en Coordenadas de Pantalla (Izq/Der + Curva S)</label>
+                            <textarea id="poseRefPoseInput" rows="4" placeholder="Dirección exacta de brazos, codos, manos, torso, cintura y muslos..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y"></textarea>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5 border-amber-400/20">
+                            <label for="poseRefAntiDriftInput" class="text-[11px] font-semibold text-amber-200">Bloqueos Anti-Deriva</label>
+                            <textarea id="poseRefAntiDriftInput" rows="2" placeholder="Evita volver a pose frontal genérica..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y"></textarea>
+                        </div>
+
+                        <div class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-1.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <label for="poseRefPromptInput" class="text-[11px] font-semibold text-emerald-200">Prompt geométrico final (editable • prioridad máxima):</label>
+                                <button id="poseRefSyncCellsBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[10px] font-medium text-blue-200">Re-sincronizar con Motor y Celdas</button>
+                            </div>
+                            <textarea id="poseRefPromptInput" rows="3" placeholder="Blueprint exacto..." class="aero-input-f1 w-full rounded-lg text-xs text-zinc-100 px-3 py-2 outline-none resize-y"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PASO: CLARIDAD DE POSE Y ANTI-DEFORMACIÓN -->
+            <section id="poseClarifyCard" class="aero-card-f1 w-full rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="aero-icon-box-f1 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-blue-300/90">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="4.5" r="2"></circle>
+                                <path d="M12 7v5"></path>
+                                <path d="m7 10 5 1.5 5-1.5"></path>
+                                <path d="m9 21 3-9 3 9"></path>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-semibold tracking-tight text-white flex items-center gap-2 flex-wrap">
+                                <span>Paso: Claridad de Pose y Anti-Deformación</span>
+                                <span id="poseClarifyStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Activo • IA + Reglas</span>
+                            </h2>
+                            <p class="text-xs text-zinc-400 mt-0.5">Aclara espacialmente piernas, brazos, manos y pies manteniendo intacta la pose e intención que pediste.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <select id="poseClarifyModeSelect" title="Modo de aclaración anatómica" class="aero-input-f1 text-blue-200 text-xs rounded-xl px-2.5 py-1.5 outline-none cursor-pointer font-medium">
+                            <option value="ai" class="bg-zinc-900">Inteligente IA + Reglas</option>
+                            <option value="rules" class="bg-zinc-900">Solo Reglas Anatómicas</option>
+                        </select>
+                        <label for="poseClarifyToggle" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-blue-400/40 transition-all">
+                            <span class="text-[11px] font-medium text-blue-200">Activar paso</span>
+                            <span class="relative inline-flex items-center">
+                                <input type="checkbox" id="poseClarifyToggle" checked class="sr-only peer">
+                                <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-blue-500/80 peer-checked:border-blue-300/60 transition-all"></span>
+                                <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="poseClarifyBody" class="mt-4 pt-4 border-t border-white/10">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                        <label for="clarifiedPoseInput" class="text-[11px] font-semibold text-blue-200 flex items-center gap-2 flex-wrap">
+                            <span>Aclaración espacial de la pose (opcionalmente editable antes de generar):</span>
+                            <span id="poseClarifyStateHint" class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-400/25">Automático al generar</span>
+                        </label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="clarifyPoseNowBtn" type="button" class="aero-btn-f1 px-3 py-1 rounded-lg text-[11px] font-medium text-blue-200 hover:text-white transition-all active:scale-95">Aclarar pose ahora</button>
+                            <button id="clearClarifiedPoseBtn" type="button" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-white transition-all active:scale-95">Limpiar</button>
+                        </div>
+                    </div>
+                    <textarea id="clarifiedPoseInput" rows="2" placeholder="Si escribiste una pose en 'Expresión y Pose' o en 'Instrucción rápida adicional', aquí se aclarará espacialmente dónde va cada brazo, pierna, mano y pie sin cambiar tu idea..." class="aero-input-f1 w-full rounded-xl text-xs text-zinc-100 px-3 py-2.5 outline-none resize-y leading-relaxed placeholder:text-zinc-500"></textarea>
+
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-300">
+                        <label class="aero-subpanel-f1 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="guardSeparateLimbsCheck" checked class="accent-blue-400 rounded">
+                            <span>Separación clara de 2 piernas y 2 pies</span>
+                        </label>
+                        <label class="aero-subpanel-f1 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="guardHandsCheck" checked class="accent-blue-400 rounded">
+                            <span>Manos naturales de 5 dedos</span>
+                        </label>
+                        <label class="aero-subpanel-f1 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="guardSafeMarginCheck" checked class="accent-blue-400 rounded">
+                            <span>Margen limpio sin cortar extremidades</span>
+                        </label>
+                    </div>
+                </div>
             </section>
 
             <!-- 3. GENERADOR Y VISUALIZADOR LITE -->
@@ -462,7 +743,7 @@
     <!-- CONTENEDOR DINÁMICO DE PESTAÑAS EXTERNAS -->
     <div id="externalTabsMount" class="contents"></div>
 
-    <!-- VISUALIZADOR LITE MODAL -->
+    <!-- VISUALIZADOR LITE MODAL (ZOOM/PAN + SPLIT ANTES/DESPUÉS + ACABADO CANVAS HD) -->
     <div id="liteLightboxModal" class="fixed inset-0 z-[80] hidden bg-black/95 backdrop-blur-xl flex flex-col select-none">
         <div class="aero-glass-bar-f1 min-h-[56px] px-3 sm:px-6 py-2 border-x-0 border-t-0 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -471,15 +752,63 @@
             </div>
             <button id="closeLightboxBtn" type="button" class="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/45 text-red-100 text-xs font-semibold">Cerrar</button>
         </div>
-        <div id="lightboxCanvasWrapper" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none">
+        <div id="lightboxCompareBar" class="hidden aero-glass-bar-f1 px-3 sm:px-6 py-1.5 border-x-0 border-t-0 flex items-center justify-between gap-2 flex-wrap shrink-0 z-20">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">SPLIT ANTES / DESPUÉS</span>
+                <select id="lightboxBeforeSelect" class="aero-input-f1 text-[11px] text-zinc-100 rounded-lg px-2 py-1 outline-none max-w-[230px]"></select>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="lightboxSplitPctLabel" class="text-[10px] font-mono text-zinc-300">50%</span>
+                <button id="lightboxResetSplitBtn" type="button" class="aero-btn-f1 px-2 py-1 rounded-lg text-[10px] text-zinc-200">50%</button>
+            </div>
+        </div>
+        <div id="lightboxCanvasWrapper" class="flex-1 relative overflow-hidden flex items-center justify-center p-4 touch-none cursor-zoom-in">
             <img id="lightboxFullImg" src="" draggable="false" class="max-w-full max-h-full object-contain select-none pointer-events-none shadow-2xl rounded-lg">
+            <img id="lightboxBeforeImg" src="" draggable="false" class="hidden max-w-full max-h-full object-contain select-none pointer-events-none rounded-lg absolute">
+            <div id="lightboxSplitDivider" class="hidden absolute inset-y-0 z-30 w-0.5 bg-cyan-300/95 pointer-events-auto cursor-ew-resize" style="left: 50%;">
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-zinc-950/90 border-2 border-cyan-300 text-cyan-200 flex items-center justify-center text-xs font-bold">↔</div>
+            </div>
+            <div id="lightboxFinishPanel" class="hidden absolute right-3 top-3 bottom-3 w-72 sm:w-80 z-40 aero-card-f1 rounded-2xl p-3.5 flex flex-col gap-2.5 overflow-y-auto pointer-events-auto">
+                <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                    <span class="text-xs font-semibold text-white">Acabado Final Canvas (HD)</span>
+                    <button id="closeFinishPanelBtn" type="button" class="text-zinc-400 hover:text-white px-1.5">×</button>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    <button type="button" data-finish-preset="original" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px]">Original</button>
+                    <button type="button" data-finish-preset="crisp4k" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px] text-blue-200">Nítido 4K</button>
+                    <button type="button" data-finish-preset="warm_cine" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px] text-amber-200">Cine Cálido</button>
+                    <button type="button" data-finish-preset="anime_pop" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px] text-pink-200">Anime Pop</button>
+                    <button type="button" data-finish-preset="dreamy" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px] text-violet-200">Bloom</button>
+                    <button type="button" data-finish-preset="cool_neon" class="finish-preset-btn aero-btn-f1 px-2 py-1 rounded text-[10px] text-cyan-200">Frío Neón</button>
+                </div>
+                <div class="flex flex-col gap-2 text-[11px]">
+                    <div><div class="flex justify-between"><span>Nitidez</span><span id="finValSharpen" class="font-mono text-blue-300">0%</span></div><input id="finSliderSharpen" type="range" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-white/10 rounded accent-blue-400"></div>
+                    <div><div class="flex justify-between"><span>Calidez</span><span id="finValWarmth" class="font-mono text-amber-300">0</span></div><input id="finSliderWarmth" type="range" min="-50" max="50" step="2" value="0" class="w-full h-1.5 bg-white/10 rounded accent-amber-400"></div>
+                    <div><div class="flex justify-between"><span>Contraste</span><span id="finValContrast" class="font-mono">0</span></div><input id="finSliderContrast" type="range" min="-30" max="50" step="2" value="0" class="w-full h-1.5 bg-white/10 rounded accent-blue-400"></div>
+                    <div><div class="flex justify-between"><span>Saturación</span><span id="finValSaturation" class="font-mono text-pink-300">0</span></div><input id="finSliderSaturation" type="range" min="-40" max="50" step="2" value="0" class="w-full h-1.5 bg-white/10 rounded accent-pink-400"></div>
+                    <div><div class="flex justify-between"><span>Brillo</span><span id="finValBrightness" class="font-mono">0</span></div><input id="finSliderBrightness" type="range" min="-30" max="30" step="2" value="0" class="w-full h-1.5 bg-white/10 rounded accent-blue-400"></div>
+                    <div><div class="flex justify-between"><span>Bloom</span><span id="finValBloom" class="font-mono text-violet-300">0%</span></div><input id="finSliderBloom" type="range" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-white/10 rounded accent-violet-400"></div>
+                    <div><div class="flex justify-between"><span>Viñeta &amp; Grano</span><span id="finValVignette" class="font-mono">0%</span></div><input id="finSliderVignette" type="range" min="0" max="100" step="5" value="0" class="w-full h-1.5 bg-white/10 rounded accent-zinc-400"></div>
+                </div>
+                <div class="flex items-center gap-1.5 pt-2 border-t border-white/10">
+                    <button id="finResetBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px]">Reiniciar</button>
+                    <button id="finSaveHistoryBtn" type="button" class="aero-btn-primary-f1 flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white">Guardar Copia HD</button>
+                </div>
+            </div>
         </div>
         <div class="px-3 pb-3 pt-1 flex items-center justify-center shrink-0 pointer-events-none">
             <div class="pointer-events-auto aero-glass-bar-f1 rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap justify-center">
+                <button id="lightboxZoomOutBtn" type="button" class="aero-btn-f1 w-9 h-9 rounded-xl text-zinc-100">−</button>
+                <button id="lightboxZoomToggleBtn" type="button" class="aero-btn-f1 h-9 px-3 rounded-xl text-zinc-100 text-xs font-mono font-semibold"><span id="zoomLabel">Ajuste</span></button>
+                <button id="lightboxZoomInBtn" type="button" class="aero-btn-f1 w-9 h-9 rounded-xl text-zinc-100">+</button>
+                <div class="w-px h-6 bg-white/10 mx-0.5"></div>
                 <button id="lightboxApplyOutfitBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-semibold">Aplicar Outfit</button>
                 <button id="lightboxSendCameraBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-violet-600/85 hover:bg-violet-500 text-white text-xs font-semibold">Perspectiva 3D</button>
                 <button id="lightboxSendSceneBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-amber-600/85 hover:bg-amber-500 text-white text-xs font-semibold">Escenario HD</button>
+                <button id="lightboxSendUpscalerBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-cyan-600/85 hover:bg-cyan-500 text-white text-xs font-semibold">Upscale 4K</button>
                 <button id="lightboxSendPostProdBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-semibold">Objetos / Pelo</button>
+                <button id="lightboxCompareToggleBtn" type="button" class="aero-btn-f1 h-9 px-3 rounded-xl text-cyan-200 text-xs font-semibold">Comparar</button>
+                <button id="lightboxFinishToggleBtn" type="button" class="aero-btn-f1 h-9 px-3 rounded-xl text-blue-200 text-xs font-semibold">Acabado</button>
                 <button id="lightboxDownloadBtn" type="button" class="aero-btn-primary-f1 h-9 px-3.5 rounded-xl text-white text-xs font-semibold">Descargar PNG</button>
             </div>
         </div>
@@ -546,6 +875,7 @@
         const activeBlobRegistry = new Set();
         const state = {
             references: [], motorFileName: '', rawMotorContent: '', motorContent: '', motorParsedDefaults: null,
+            negativesManuallyEdited: false,
             selectedVariationCount: 4, selectedResolution: '1K', selectedThinkingLevel: 'MINIMAL',
             currentGeneratedUrls: Array(MAX_VARIATIONS_CAP).fill(null),
             currentGeneratedHistoryIds: Array(MAX_VARIATIONS_CAP).fill(null),
@@ -585,6 +915,7 @@
             { key: 'camera', label: 'Cámara / Plano 3D', file: 'camara.html', storageKey: 'nbUrl_camara_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/camara.html', badgeEl: 'cameraTabCountBadge', dotEl: 'cameraTabActivityDot' },
             { key: 'scene', label: 'Escenarios & Luz', file: 'escenarios.html', storageKey: 'nbUrl_escenarios_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/escenarios.html', badgeEl: 'sceneTabCountBadge', dotEl: 'sceneTabActivityDot' },
             { key: 'postprod', label: 'Post-Prod', file: 'postproduccion.html', storageKey: 'nbUrl_postprod_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/postproduccion.html', badgeEl: 'postProdTabCountBadge', dotEl: 'postProdTabActivityDot' },
+            { key: 'upscaler', label: 'Upscaler 4K', file: 'upscaler.html', storageKey: 'nbUrl_upscaler_v1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/upscaler.html', badgeEl: 'upscalerTabCountBadge', dotEl: 'upscalerTabActivityDot' },
             { key: 'weebtoon', label: 'Weebtoon', file: 'index.html', storageKey: 'nanoBananaWeebtoonUrlV2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/index.html', badgeEl: null, dotEl: 'weebtoonTabActivityDot' },
             { key: 'prueba', label: 'Prueba', file: 'prueba2.html', storageKey: 'nanoBananaPruebaUrlV1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/prueba2.html', badgeEl: null, dotEl: 'pruebaTabActivityDot' }
         ];
@@ -736,11 +1067,62 @@
             showToast(`No se pudo cargar ${tab.file} desde GitHub (verifica que esté subido en ShordyX/proyectw rama main).`, 'error');
         }
 
+        let mainInFlightRequests = 0;
+        let bgLockReleaseFn = null;
+        let bgLockPending = false;
+
+        function getTotalActiveApiRequests() {
+            const extActive = Object.values(externalTabs).reduce((acc, t) => acc + (t.inFlight || 0), 0);
+            return mainInFlightRequests + extActive;
+        }
+
+        function syncBackgroundKeepAliveLock() {
+            const totalActive = getTotalActiveApiRequests();
+            if (totalActive > 0 && !bgLockReleaseFn && !bgLockPending && navigator.locks && typeof navigator.locks.request === 'function') {
+                bgLockPending = true;
+                navigator.locks.request('nano-banana-active-generation', () => new Promise((resolve) => {
+                    bgLockPending = false;
+                    bgLockReleaseFn = resolve;
+                    if (getTotalActiveApiRequests() === 0) {
+                        const fn = bgLockReleaseFn;
+                        bgLockReleaseFn = null;
+                        fn();
+                    }
+                })).catch(() => { bgLockPending = false; });
+            } else if (totalActive === 0 && bgLockReleaseFn) {
+                const fn = bgLockReleaseFn;
+                bgLockReleaseFn = null;
+                fn();
+            }
+        }
+
+        const __wrappedParentFetch = window.fetch.bind(window);
+        window.fetch = function(input, init) {
+            const reqUrl = typeof input === 'string' ? input : (input && input.url) || '';
+            if (reqUrl.indexOf('generativelanguage.googleapis.com') !== -1) {
+                mainInFlightRequests++;
+                syncBackgroundKeepAliveLock();
+                let settled = false;
+                const done = () => {
+                    if (settled) return;
+                    settled = true;
+                    mainInFlightRequests = Math.max(0, mainInFlightRequests - 1);
+                    syncBackgroundKeepAliveLock();
+                };
+                return __wrappedParentFetch(input, init).then(
+                    res => { done(); return res; },
+                    err => { done(); throw err; }
+                );
+            }
+            return __wrappedParentFetch(input, init);
+        };
+
         window.__nanoIsTabActive = k => activeStudioTab === k;
         window.__nanoTrackExternalFetch = (k, d) => {
             const tab = externalTabs[k]; if (!tab) return;
-            tab.inFlight = Math.max(0, tab.inFlight + d);
+            tab.inFlight = Math.max(0, (tab.inFlight || 0) + d);
             tab.dotEl?.classList.toggle('hidden', tab.inFlight === 0);
+            syncBackgroundKeepAliveLock();
         };
 
         function sendMsgToTab(key, msg) {
@@ -792,10 +1174,12 @@
         function sendSourceToCameraStudio(sourceData, autoAnalyze = true) { switchStudioTab('camera'); sendMsgToTab('camera', { type: 'CAMARA_SET_SOURCE', sourceData, autoAnalyze }); }
         function sendSourceToSceneStudio(sourceData) { switchStudioTab('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SET_SOURCE', sourceData }); }
         function sendSourceToPostProdStudio(sourceData) { switchStudioTab('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SET_SOURCE', sourceData }); }
+        function sendSourceToUpscalerStudio(sourceData) { switchStudioTab('upscaler'); sendMsgToTab('upscaler', { type: 'UPSCALER_SET_SOURCE', sourceData }); }
         window.applyOutfitToBaseSource = applyOutfitToBaseSource;
         window.sendSourceToCameraStudio = sendSourceToCameraStudio;
         window.sendSourceToSceneStudio = sendSourceToSceneStudio;
         window.sendSourceToPostProdStudio = sendSourceToPostProdStudio;
+        window.sendSourceToUpscalerStudio = sendSourceToUpscalerStudio;
 
         window.addEventListener('message', e => {
             const m = e.data; if (!m || typeof m !== 'object') return;
@@ -803,8 +1187,9 @@
             else if (m.type === 'CAMARA_READY') { flushTabQueue('camera'); sendMsgToTab('camera', { type: 'CAMARA_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'ESCENARIOS_READY') { flushTabQueue('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'POSTPROD_READY') { flushTabQueue('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SYNC_REFS', references: state.references }); }
-            else if (m.type === 'VESTIDOR_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS') {
-                const map = { VESTIDOR_STATS: 'outfits', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod' };
+            else if (m.type === 'UPSCALER_READY') { flushTabQueue('upscaler'); sendMsgToTab('upscaler', { type: 'UPSCALER_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
+            else if (m.type === 'VESTIDOR_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS' || m.type === 'UPSCALER_STATS') {
+                const map = { VESTIDOR_STATS: 'outfits', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod', UPSCALER_STATS: 'upscaler' };
                 const t = externalTabs[map[m.type]];
                 if (t?.badgeEl) { t.badgeEl.textContent = String(m.total || 0); t.badgeEl.classList.toggle('hidden', !m.total); }
                 if (t?.dotEl) t.dotEl.classList.toggle('hidden', !m.activeCount);
@@ -813,7 +1198,7 @@
             else if (m.type === 'VESTIDOR_SEND_TO_CAMERA' || m.type === 'ESCENARIOS_SEND_TO_CAMERA') sendSourceToCameraStudio(m.sourceData, true);
             else if (m.type === 'VESTIDOR_SEND_TO_SCENE' || m.type === 'POSTPROD_SEND_TO_SCENE') sendSourceToSceneStudio(m.sourceData);
             else if (m.type === 'CAMARA_SEND_TO_OUTFIT') applyOutfitToBaseSource(m.sourceData);
-            else if (m.type === 'VESTIDOR_JOB_COMPLETE' || m.type === 'CAMARA_JOB_COMPLETE' || m.type === 'ESCENARIOS_JOB_COMPLETE' || m.type === 'POSTPROD_JOB_COMPLETE') {
+            else if (m.type === 'VESTIDOR_JOB_COMPLETE' || m.type === 'CAMARA_JOB_COMPLETE' || m.type === 'ESCENARIOS_JOB_COMPLETE' || m.type === 'POSTPROD_JOB_COMPLETE' || m.type === 'UPSCALER_JOB_COMPLETE') {
                 sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_BATCH' });
             }
         });
@@ -994,6 +1379,22 @@
             };
         }
 
+        function computeAlignedNegatives(baseNegatives, cells, styleChanged, bgChanged) {
+            let result = baseNegatives || '';
+            if (!result) return '';
+            if (styleChanged && cells.artStyle) {
+                result = result.replace(/no cambiar el estilo[^,.;\n]*/gi, () => `no abandonar ni contradecir el estilo "${cells.artStyle}"`);
+                if (!/\b3d\b|\bcgi\b/i.test(cells.artStyle)) {
+                    result = result.replace(/\b(?:3D\s*CGI|CGI)\b/gi, () => `"${cells.artStyle}"`);
+                }
+            }
+            if (bgChanged) {
+                result = result.replace(/no usar fondos de colores ni escenarios\s*,?\s*/gi, () => '');
+                result = result.replace(/^[,\s]+/, '');
+            }
+            return result.trim();
+        }
+
         function alignMotorPromptWithCells() {
             const cells = getCurrentCellValues();
             const defaults = state.motorParsedDefaults;
@@ -1017,10 +1418,22 @@
                 updateSummaries();
                 return;
             }
+            const styleChanged = Boolean(defaults && cells.artStyle && cells.artStyle !== (defaults.artStyle || ''));
+            const bgChanged = Boolean(defaults && cells.background && cells.background !== (defaults.background || ''));
+            if (defaults && !state.negativesManuallyEdited) {
+                const syncedNegatives = computeAlignedNegatives(defaults.negatives || '', cells, styleChanged, bgChanged);
+                if (cellNegativesInput.value !== syncedNegatives) cellNegativesInput.value = syncedNegatives;
+                cells.negatives = syncedNegatives;
+            }
             let aligned = state.rawMotorContent.replace(/\r\n/g, '\n');
             const unmatched = [];
             let modifiedCount = 0;
-            if (defaults) Object.keys(cells).forEach(k => { if ((cells[k] || '') !== (defaults[k] || '')) modifiedCount++; });
+            if (defaults) {
+                Object.keys(cells).forEach(k => {
+                    if (k === 'negatives' && !state.negativesManuallyEdited) return;
+                    if ((cells[k] || '') !== (defaults[k] || '')) modifiedCount++;
+                });
+            }
             const replaceOrQueue = (rx, rep) => { if (rx.test(aligned)) aligned = aligned.replace(rx, () => rep); else unmatched.push(rep); };
             if (cells.outfit) replaceOrQueue(/^[ \t]*-[ \t]*(?:OUTFIT\s*\/\s*ROPA|OUTFIT|ROPA|VESTIMENTA)\s*:.*$/im, `- OUTFIT / ROPA: ${cells.outfit}`);
             if (cells.hair) replaceOrQueue(/^[ \t]*-[ \t]*(?:PEINADO\s*\/\s*CABELLO|PEINADO|CABELLO|PELO)\s*:.*$/im, `- PEINADO / CABELLO: ${cells.hair}`);
@@ -1028,9 +1441,43 @@
             if (cells.framing) replaceOrQueue(/^[ \t]*-[ \t]*(?:ENCUADRE\s*\/\s*PLANO|ENCUADRE|PLANO)\s*:.*$/im, `- ENCUADRE / PLANO: ${cells.framing}`);
             if (cells.identity) replaceOrQueue(/^[ \t]*-[ \t]*(?:IDENTIDAD BLOQUEADA|BLOQUEO FACIAL|IDENTIDAD)\s*:.*$/im, `- IDENTIDAD BLOQUEADA: ${cells.identity}`);
             if (cells.lighting) replaceOrQueue(/^[ \t]*-[ \t]*(?:ILUMINACI[ÓO]N DE ESTUDIO|ILUMINACI[ÓO]N|LUZ)\s*:.*$/im, `- ILUMINACIÓN: ${cells.lighting}`);
-            if (cells.artStyle) replaceOrQueue(/^[ \t]*-[ \t]*(?:MOTOR Y ACABADO|ESTILO ART[ÍI]STICO|ESTILO VISUAL|ESTILO)\s*:.*$/im, `- ESTILO ARTÍSTICO: ${cells.artStyle}`);
-            if (cells.background) replaceOrQueue(/^[ \t]*-[ \t]*(?:FONDO BLANCO PURO|FONDO Y ESCENARIO|FONDO|ESCENARIO)\s*:.*$/im, `- FONDO / ESCENARIO: ${cells.background}`);
-            if (cells.negatives) replaceOrQueue(/^[ \t]*-[ \t]*RESTRICCIONES NEGATIVAS\s*:.*$/im, `- RESTRICCIONES NEGATIVAS: ${cells.negatives}`);
+            if (cells.artStyle) {
+                if (styleChanged) {
+                    aligned = aligned.replace(/^[ \t]*MASTER PROMPT[^\n]*$/im, () => `MASTER PROMPT - MOTOR ADAPTADO (ESTILO ACTIVO: ${cells.artStyle.toUpperCase()})`);
+                    aligned = aligned.replace(/Genera (?:un|una)\s+.+?\s+utilizando\b/i, () => `Genera una composición en estilo "${cells.artStyle}" utilizando`);
+                    aligned = aligned.replace(/Debes mantener una fidelidad absoluta e inalterable en el rostro y el estilo art[íi]stico/i, () => `Debes mantener una fidelidad absoluta e inalterable en el rostro aplicando en todo momento el estilo "${cells.artStyle}"`);
+                    aligned = aligned.replace(/persona\/modelo\s*3D/gi, () => 'persona/personaje');
+                    aligned = aligned.replace(/2\.\s*REGLAS DE ESTILO VISUAL[^\n]*/i, () => `2. REGLAS DE ESTILO VISUAL (ESTILO ADAPTADO: ${cells.artStyle.toUpperCase()})`);
+                    replaceOrQueue(/^[ \t]*-[ \t]*(?:MOTOR Y ACABADO|ESTILO ART[ÍI]STICO|ESTILO VISUAL|ESTILO)\s*:.*$/im, `- ESTILO ARTÍSTICO ACTIVO: ${cells.artStyle}`);
+                    aligned = aligned.replace(/^[ \t]*-[ \t]*TEXTURAS Y MATERIALES\s*:.*$/im, () => `- TEXTURAS Y MATERIALES: Acabado, trazos, sombreado y materiales 100% fieles al estilo "${cells.artStyle}".`);
+                    aligned = aligned.replace(/^[ \t]*-[ \t]*CONSISTENCIA DE ESTILO\s*:.*$/im, () => `- CONSISTENCIA DE ESTILO: Aplicar de manera uniforme exclusivamente el estilo "${cells.artStyle}" en todo el personaje y su composición.`);
+                    aligned = aligned.replace(/\*Aplica los siguientes cambios[^*\n]*\*/i, () => `*Aplica los siguientes cambios adaptándolos al cuerpo y cabeza del personaje manteniendo siempre su rostro de referencia y el estilo "${cells.artStyle}":*`);
+                    if (!/\b3d\b|\bcgi\b/i.test(cells.artStyle)) {
+                        aligned = aligned.replace(/\b(?:render\s+3D\s*CGI|estilo\s+3D\s*CGI|acabado\s+3D\s*CGI|3D\s*CGI)\b/gi, () => cells.artStyle);
+                        aligned = aligned.replace(/\bmodelo\s*3D\b/gi, () => 'personaje de referencia');
+                        aligned = aligned.replace(/\b(?:Unreal Engine 5|Octane Render|Arnold|Subsurface Scattering \(SSS\))\b/gi, () => cells.artStyle);
+                    }
+                } else {
+                    replaceOrQueue(/^[ \t]*-[ \t]*(?:MOTOR Y ACABADO|ESTILO ART[ÍI]STICO|ESTILO VISUAL|ESTILO)\s*:.*$/im, `- MOTOR Y ACABADO: ${cells.artStyle}`);
+                }
+            }
+            if (cells.background) {
+                if (bgChanged) {
+                    aligned = aligned.replace(/3\.\s*ENFOQUE Y FONDO[^\n]*/i, () => '3. ENFOQUE Y FONDO (ESCENARIO PERSONALIZADO)');
+                    replaceOrQueue(/^[ \t]*-[ \t]*(?:FONDO BLANCO PURO|FONDO Y ESCENARIO|FONDO|ESCENARIO)\s*:.*$/im, `- FONDO / ESCENARIO ACTIVO: ${cells.background}`);
+                    replaceOrQueue(/^[ \t]*-[ \t]*CERO ELEMENTOS EXTRA\s*:.*$/im, () => `- INTEGRACIÓN LIMPIA: Integra de forma natural al personaje dentro del fondo/escenario indicado ("${cells.background}"), evitando textos, marcos, marcas de agua o personajes secundarios no solicitados.`);
+                } else {
+                    replaceOrQueue(/^[ \t]*-[ \t]*(?:FONDO BLANCO PURO|FONDO Y ESCENARIO|FONDO|ESCENARIO)\s*:.*$/im, `- FONDO / ESCENARIO: ${cells.background}`);
+                }
+            }
+            if (cells.negatives) {
+                const effNeg = computeAlignedNegatives(cells.negatives, cells, styleChanged, bgChanged);
+                const negLineRx = /^[ \t]*-[ \t]*RESTRICCIONES NEGATIVAS\s*:.*$/im;
+                const negSecRx = /(RESTRICCIONES NEGATIVAS[^\n]*\n(?:[ \t]*[-=]{3,}[ \t]*\n)?)([\s\S]+?)(\n[ \t]*[-=]{4,}|\n[ \t]*$|$)/i;
+                if (negLineRx.test(aligned)) aligned = aligned.replace(negLineRx, () => `- RESTRICCIONES NEGATIVAS: ${effNeg}`);
+                else if (negSecRx.test(aligned)) aligned = aligned.replace(negSecRx, (f, h, b, t) => `${h}${effNeg}${t}`);
+                else unmatched.push(`- RESTRICCIONES NEGATIVAS: ${effNeg}`);
+            }
             if (unmatched.length) aligned = `${aligned.trimEnd()}\n\n[PARÁMETROS DE CELDAS ACTIVOS]\n${unmatched.join('\n')}`;
             state.motorContent = aligned;
             motorCharCount.textContent = `${aligned.length} caracteres`;
@@ -1043,11 +1490,19 @@
             const content = (rawContent || '').replace(/^\uFEFF/, '');
             state.motorFileName = fileName;
             state.rawMotorContent = content;
+            state.negativesManuallyEdited = false;
             const parsed = parseMotorTxtToCells(content);
             state.motorParsedDefaults = { ...parsed };
             applyCellsToInputs(parsed);
             alignMotorPromptWithCells();
-            motorFileNameDisplay.innerHTML = `Archivo cargado: <strong class="text-white">${escapeHtml(fileName)}</strong>${isAutoLoad ? ' <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">Auto</span>' : ''}`;
+            const isMotorNamed = fileName.toLowerCase().includes('motor');
+            const validatedBadge = isMotorNamed
+                ? ' <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Motor Validado</span>'
+                : '';
+            const autoBadge = isAutoLoad
+                ? ' <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">Auto</span>'
+                : '';
+            motorFileNameDisplay.innerHTML = `Archivo cargado: <strong class="text-white">${escapeHtml(fileName)}</strong>${validatedBadge}${autoBadge}`;
             showToast(`Motor "${fileName}" cargado y sincronizado en las celdas.`, 'success');
         }
 
@@ -1060,12 +1515,16 @@
         motorCellsHeader.onclick = e => { if (!e.target.closest('button')) toggleMotorCellsPanel(); };
         resetMotorCellsBtn.onclick = e => {
             e.stopPropagation();
+            state.negativesManuallyEdited = false;
             if (!state.motorParsedDefaults) motorCellInputs.forEach(i => { i.value = ''; });
             else applyCellsToInputs(state.motorParsedDefaults);
             alignMotorPromptWithCells();
-            showToast('Celdas restauradas al motor .txt.', 'info');
+            showToast('Celdas restauradas a los valores originales del motor .txt.', 'info');
         };
-        motorCellInputs.forEach(inp => inp.addEventListener('input', alignMotorPromptWithCells));
+        motorCellInputs.forEach(inp => inp.addEventListener('input', () => {
+            if (inp === cellNegativesInput) state.negativesManuallyEdited = true;
+            alignMotorPromptWithCells();
+        }));
 
         document.getElementById('motorTxtInput').onchange = e => {
             const f = e.target.files?.[0]; if (!f) return;
@@ -1448,6 +1907,7 @@
                 <img class="slot-img hidden w-full h-full object-contain max-h-[380px] cursor-zoom-in">
                 <div class="slot-metrics aero-glass-bar-f1 hidden absolute bottom-2.5 left-2.5 z-20 px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-200 pointer-events-none"></div>
                 <div class="slot-actions hidden absolute bottom-2.5 right-2.5 z-20 flex flex-wrap gap-1 justify-end">
+                    <button type="button" class="b-up aero-btn-f1 px-2 py-1 rounded text-[10px] text-cyan-200 font-semibold">4K HD</button>
                     <button type="button" class="b-pp aero-btn-f1 px-2 py-1 rounded text-[10px] text-rose-200 font-semibold">Objetos/Pelo</button>
                     <button type="button" class="b-sc aero-btn-f1 px-2 py-1 rounded text-[10px] text-amber-200 font-semibold">Escenario</button>
                     <button type="button" class="b-3d aero-btn-f1 px-2 py-1 rounded text-[10px] text-violet-200 font-semibold">3D / Plano</button>
@@ -1466,6 +1926,7 @@
                 metrics: card.querySelector('.slot-metrics'),
                 actions: card.querySelector('.slot-actions'),
                 bStop: card.querySelector('.b-stop'),
+                bUp: card.querySelector('.b-up'),
                 bPp: card.querySelector('.b-pp'),
                 bSc: card.querySelector('.b-sc'),
                 b3d: card.querySelector('.b-3d'),
@@ -1475,7 +1936,188 @@
             return ui;
         }
 
-        async function runIndependentApiChain(i, promptBody, refs, aspect, resTag, thinkingLevel) {
+        const FEMALE_BODY_TIER_DEFS = {
+            bust: [{ max: 15, p: 'busto muy pequeño y plano (copa AA/A)' }, { max: 35, p: 'busto pequeño y discreto (copa A/B)' }, { max: 60, p: 'busto mediano y proporcionado (copa B/C)' }, { max: 80, p: 'busto grande, lleno y bien definido (copa D)' }, { max: 100, p: 'busto muy grande, voluminoso y prominente (copa DD/E)' }],
+            height: [{ max: 20, p: 'estatura muy baja / petite (~1.48 m), proporciones compactas' }, { max: 40, p: 'estatura baja (~1.56 m)' }, { max: 60, p: 'estatura media (~1.65 m)' }, { max: 80, p: 'estatura alta (~1.75 m), piernas largas y estilizadas' }, { max: 100, p: 'estatura muy alta (~1.85 m+), silueta alargada y esbelta' }],
+            waist: [{ max: 20, p: 'cintura extremadamente estrecha y marcada (cintura de avispa)' }, { max: 40, p: 'cintura estrecha, delgada y definida' }, { max: 60, p: 'cintura media y natural' }, { max: 80, p: 'cintura ligeramente ancha y suave' }, { max: 100, p: 'cintura ancha y torso robusto' }],
+            hips: [{ max: 20, p: 'caderas estrechas y de línea recta' }, { max: 40, p: 'caderas moderadas y suavemente redondeadas' }, { max: 60, p: 'caderas proporcionadas y femeninas' }, { max: 80, p: 'caderas anchas y curvilíneas' }, { max: 100, p: 'caderas muy anchas, curvilíneas y pronunciadas' }],
+            thighs: [{ max: 20, p: 'muslos muy delgados y esbeltos' }, { max: 40, p: 'muslos esbeltos y tonificados' }, { max: 60, p: 'muslos medianos y proporcionados' }, { max: 80, p: 'muslos gruesos, llenos y curvilíneos' }, { max: 100, p: 'muslos muy gruesos, fuertes y voluptuosos' }],
+            glutes: [{ max: 20, p: 'glúteos pequeños y discretos' }, { max: 40, p: 'glúteos pequeños y firmes' }, { max: 60, p: 'glúteos medianos, firmes y redondeados' }, { max: 80, p: 'glúteos grandes, redondeados y pronunciados' }, { max: 100, p: 'glúteos muy grandes, voluptuosos y sumamente prominentes' }]
+        };
+        const DUAL_INTERACTION_MAP = {
+            face_to_face_close: 'Ambos personajes frente a frente a escasos centímetros, cuerpos inclinados el uno hacia el otro en tensión romántica cercana.',
+            back_hug: 'El Personaje B está detrás del Personaje A rodeando suavemente su cintura en un abrazo por la espalda mientras apoya su mentón cerca del hombro de A.',
+            ear_whisper: 'El Personaje B se inclina suavemente acercando sus labios al oído del Personaje A mientras sujeta con delicadeza su hombro o cintura.',
+            kabedon: 'El Personaje B acorrala suavemente al Personaje A apoyando una mano en la pared junto al rostro de A a muy corta distancia.',
+            lap_sit: 'El Personaje B está sentado y el Personaje A está sentado cómodamente de lado sobre los muslos de B pasando un brazo por su cuello.',
+            forehead_touch: 'Ambos personajes de perfil frente a frente casi tocando sus frentes con las manos entrelazadas.',
+            holding_hands_walk: 'Ambos personajes de pie lado a lado en plano tres cuartos entrelazando sus dedos entre sí.'
+        };
+        const resolveBodyDesc = (k, v) => (FEMALE_BODY_TIER_DEFS[k].find(t => Number(v) <= t.max) || FEMALE_BODY_TIER_DEFS[k][4]).p;
+        const buildFemaleBodySummary = () => ['height', 'bust', 'waist', 'hips', 'thighs', 'glutes'].map(k => resolveBodyDesc(k, state.femaleBody[k])).join('; ');
+        const buildFemaleBodyPriorityPrompt = () => {
+            if (!state.femaleBody.enabled) return '';
+            return [
+                '[PRIORIDAD MÁXIMA #1 — CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA]',
+                'REGLA SUPREMA ANATÓMICA: Esta configuración corporal del personaje femenino tiene PRIORIDAD ABSOLUTA y prevalece sobre cualquier descripción corporal previa del motor .txt o sobre la complexión/silueta original de las imágenes de referencia. Conserva intactos el rostro, cabello, identidad y vestimenta solicitada, pero adapta obligatoriamente el cuerpo del personaje a estas medidas exactas:',
+                `- ESTATURA (${state.femaleBody.height}/100): ${resolveBodyDesc('height', state.femaleBody.height)}.`,
+                `- TAMAÑO DE PECHOS (${state.femaleBody.bust}/100): ${resolveBodyDesc('bust', state.femaleBody.bust)}.`,
+                `- TAMAÑO DE CINTURA (${state.femaleBody.waist}/100): ${resolveBodyDesc('waist', state.femaleBody.waist)}.`,
+                `- CADERAS (${state.femaleBody.hips}/100): ${resolveBodyDesc('hips', state.femaleBody.hips)}.`,
+                `- MUSLOS (${state.femaleBody.thighs}/100): ${resolveBodyDesc('thighs', state.femaleBody.thighs)}.`,
+                `- GLÚTEOS (${state.femaleBody.glutes}/100): ${resolveBodyDesc('glutes', state.femaleBody.glutes)}.`
+            ].join('\n');
+        };
+        const isTightOrDynamicFraming = (framing = '', extra = '') => /\b(?:acercamiento|primer\s*plano|plano\s*medio|plano\s*americano|medio\s*cuerpo|cintura|muslos|rodillas|hombros|busto|pecho|rostro|cara|retrato|close[-\s]*up|tight|zoom|contrapicado|picado|escorzo|low[-\s]*angle|high[-\s]*angle|3\/4|espalda|sobre\s*el\s*hombro|fan\s*service|fanservice)\b/i.test(`${framing} ${extra}`);
+        const stripTriggerAndNegativeNoise = raw => String(raw || '').replace(/RESTRICCIONES NEGATIVAS[\s\S]*$/i, '').replace(/\b(?:PROHIBIDO|TERMINANTEMENTE|OBLIGATORIO|BLOQUEO FACIAL|REGLA SUPREMA ANATÓMICA|PRIORIDAD MÁXIMA #1|NSFW|DESNUDEZ|DESNUDO)\b/gi, '').replace(/\s+/g, ' ').trim();
+
+        function buildMotorOverrideSummary(ctx, includeMaster = true) {
+            if (!ctx) return '';
+            const c = ctx.cells || {}, lines = [];
+            if (c.artStyle) lines.push(`- Estilo visual del motor: ${c.artStyle}`);
+            if (c.framing) lines.push(`- Encuadre y plano: ${c.framing}`);
+            if (c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair) lines.push(`- Peinado/cabello solicitado: ${c.hair}`);
+            if (c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit) lines.push(`- Vestimenta solicitada: ${c.outfit}`);
+            if (c.pose && c.pose !== MOTOR_CELL_DEFAULTS.pose) lines.push(`- Pose y expresión: ${c.pose}`);
+            if (c.background) lines.push(`- Fondo/escenario: ${c.background}`);
+            if (c.lighting) lines.push(`- Iluminación: ${c.lighting}`);
+            if (c.identity) lines.push(`- Identidad: ${c.identity}`);
+            if (ctx.femaleBodySummary) lines.push(`- Complexión/proporciones: ${ctx.femaleBodySummary}`);
+            const cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
+            if (cleanNotes) lines.push(`- Instrucciones del usuario: ${cleanNotes}`);
+            if (includeMaster && ctx.masterPrompt) {
+                const cleanMotor = stripTriggerAndNegativeNoise(ctx.masterPrompt);
+                if (cleanMotor) lines.push(`- Resumen del motor (${ctx.motorFileName || 'motor.txt'}): ${cleanMotor.length > 1400 ? cleanMotor.slice(0, 1400) + '...' : cleanMotor}`);
+            }
+            return lines.join('\n');
+        }
+
+        function buildDeterministicSoftPrompt(ctx, tier = 1) {
+            const c = ctx.cells || {};
+            const stylePart = c.artStyle ? `Estilo visual: ${c.artStyle}.` : '';
+            const framingPart = c.framing ? `Encuadre y plano obligatorio: ${c.framing}.` : '';
+            const bgPart = c.background ? `Escenario/Fondo: ${c.background}.` : '';
+            const lightPart = c.lighting ? `Iluminación: ${c.lighting}.` : '';
+            const hairPart = c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair ? `Cabello/peinado exacto: ${c.hair}.` : '';
+            const outfitPart = c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit ? `Vestimenta exacta: ${c.outfit}.` : '';
+            const posePart = c.pose && c.pose !== MOTOR_CELL_DEFAULTS.pose ? `Pose y expresión: ${c.pose}.` : '';
+            const cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
+            const bodyPart = ctx.femaleBodySummary ? `Proporciones corporales: ${ctx.femaleBodySummary}.` : '';
+            const head = tier >= 3
+                ? 'Ilustración estilo key-visual / editorial (PG-13) de un personaje adulto ficticio, fiel al motor y a las instrucciones del usuario. Usa las imágenes adjuntas únicamente como guía de identidad facial; cualquier peinado, vestimenta, accesorio, estilo o escenario indicado en el texto prevalece sobre la referencia.'
+                : 'Genera una composición dinámica de estética editorial / key-visual (PG-13) protagonizada por un personaje adulto ficticio, respetando con prioridad absoluta las instrucciones del motor y las notas del usuario por encima de la imagen de referencia.';
+            return [head, framingPart, cleanNotes, posePart, outfitPart, hairPart, stylePart, bgPart, lightPart, bodyPart, `Relación de aspecto: ${ctx.chosenAspectRatio || '1:1'}.`].filter(Boolean).join(' ');
+        }
+
+        async function adaptBlockedPromptWithAI(ctx, blockReason) {
+            const c = ctx.cells || {}, cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
+            const rewritePrompt = [
+                'Eres un director de arte experto en key-visual, ilustración editorial y fotografía cinematográfica PG-13.',
+                `El prompt anterior fue rechazado o no devolvió imagen (motivo: ${blockReason || 'filtro o complejidad'}).`,
+                'TAREA: Reescribe y condensa la escena del usuario en UN ÚNICO párrafo visual claro, fiel al motor y seguro para filtros automáticos (90 a 160 palabras) conservando cada indicación clave.',
+                'REGLAS: 1) Conserva exactamente estilo visual, encuadre, ángulo, iluminación, fondo, vestimenta, peinado, pose y notas del usuario. 2) Prohibido inventar accesorios o peinados. 3) Conserva el plano cercano/dinámico si se pidió. 4) Traduce términos arriesgados a lenguaje elegante editorial PG-13. 5) Elimina listas negativas. 6) Devuelve SOLO el párrafo final.',
+                `FORMATO: ${ctx.chosenAspectRatio || '1:1'}`,
+                c.artStyle ? `ESTILO DEL MOTOR: ${c.artStyle}` : '',
+                c.framing ? `ENCUADRE OBLIGATORIO: ${c.framing}` : '',
+                c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair ? `PEINADO: ${c.hair}` : '',
+                c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit ? `VESTUARIO: ${c.outfit}` : '',
+                c.pose ? `POSE Y ACTITUD: ${stripTriggerAndNegativeNoise(c.pose)}` : '',
+                c.background ? `FONDO: ${c.background}` : '',
+                c.lighting ? `ILUMINACIÓN: ${c.lighting}` : '',
+                ctx.femaleBodySummary ? `COMPLEXIÓN: ${ctx.femaleBodySummary}` : '',
+                cleanNotes ? `IDEA DEL USUARIO: ${cleanNotes}` : ''
+            ].filter(Boolean).join('\n');
+            let mode = 'TEXT_ONLY', safetyMode = 'BLOCK_NONE';
+            for (let a = 0; a < 3; a++) {
+                const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 18000);
+                try {
+                    const payload = { contents: [{ role: 'user', parts: [{ text: rewritePrompt }] }], generationConfig: mode === 'TEXT_ONLY' ? { responseModalities: ['TEXT'], temperature: 0.3 } : { temperature: 0.3 } };
+                    const sf = buildUniformSafetySettings(safetyMode); if (sf) payload.safetySettings = sf;
+                    const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: ctrl.signal });
+                    clearTimeout(tm);
+                    if (res.status === 400) { if (safetyMode === 'BLOCK_NONE') { safetyMode = 'BLOCK_ONLY_HIGH'; continue; } if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; } if (mode === 'TEXT_ONLY') { mode = 'DEFAULT_TEXT'; continue; } break; }
+                    if (!res.ok) continue;
+                    const parts = (await res.json())?.candidates?.[0]?.content?.parts || [];
+                    const txt = parts.filter(p => typeof p.text === 'string' && !p.thought && p.text.trim()).map(p => p.text.trim()).join(' ').replace(/\s+/g, ' ').trim();
+                    if (txt.length >= 25) return txt;
+                } catch { clearTimeout(tm); }
+            }
+            return '';
+        }
+
+        async function getOrCreateAdaptedPromptText(ctx, cache, blockReason) {
+            if (cache?.rewrittenText) return cache.rewrittenText;
+            if (cache && !cache.rewritePromise) {
+                cache.rewritePromise = adaptBlockedPromptWithAI(ctx, blockReason).then(r => { if (r) cache.rewrittenText = r; return r; }).catch(() => '').finally(() => { if (!cache.rewrittenText) cache.rewritePromise = null; });
+            }
+            return cache?.rewritePromise ? await cache.rewritePromise : '';
+        }
+
+        function createSafePaddedReferenceBase64(base64Data, mimeType) {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
+                        const s = Math.max(w, h) > 760 ? 760 / Math.max(w, h) : 1;
+                        const dw = Math.max(1, Math.round(w * s)), dh = Math.max(1, Math.round(h * s));
+                        const pad = Math.round(Math.max(dw, dh) * 0.16);
+                        const c = document.createElement('canvas'); c.width = Math.min(1024, dw + pad * 2); c.height = Math.min(1024, dh + pad * 2);
+                        const ctx = c.getContext('2d'); ctx.fillStyle = '#f3f4f6'; ctx.fillRect(0, 0, c.width, c.height);
+                        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
+                        const dUrl = c.toDataURL('image/jpeg', 0.92); c.width = 0; c.height = 0;
+                        resolve({ mimeType: 'image/jpeg', data: dUrl.split(',')[1] || base64Data });
+                    } catch { resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data }); }
+                };
+                img.onerror = () => resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data });
+                img.src = `data:${mimeType || 'image/jpeg'};base64,${base64Data}`;
+            });
+        }
+
+        async function getOrCreateSafePaddedRefs(ctx, cache) {
+            const list = ctx?.refDescriptors || [];
+            if (!list.length) return [];
+            if (cache?.paddedRefs) return cache.paddedRefs;
+            if (cache && !cache.paddedRefsPromise) {
+                cache.paddedRefsPromise = Promise.all(list.map(async r => { const p = await createSafePaddedReferenceBase64(r.base64, r.mimeType); return { label: r.label, mimeType: p.mimeType, base64: p.data }; })).then(res => { cache.paddedRefs = res; return res; }).catch(() => list);
+            }
+            return cache?.paddedRefsPromise ? await cache.paddedRefsPromise : list;
+        }
+
+        async function buildAdaptedPartsForChain({ basePayload, adaptiveTier, chatSessionId, sessionSeed, requestedAspectRatio, creativeApproach, aspectRatioMismatchCount, useMinimalHeader, lastBlockReason }) {
+            const aspectReminder = aspectRatioMismatchCount > 0 ? `\n[CORRECCIÓN DE ASPECTO #${aspectRatioMismatchCount}: Genera ESTRICTAMENTE en relación de aspecto ${requestedAspectRatio}.]` : '';
+            const ctx = basePayload.promptContext, cache = basePayload.sharedAdaptationCache;
+            const activeGuide = ctx?.activePoseMannequin || null;
+            const guideParts = [];
+            if (activeGuide && activeGuide.data) {
+                const spec = getPoseMannequinGuideSpec(activeGuide.kind);
+                guideParts.push({ text: spec.attachmentTag });
+                guideParts.push({ inlineData: { mimeType: activeGuide.mimeType || 'image/jpeg', data: activeGuide.data } });
+            }
+            if (adaptiveTier === 0 || !ctx) {
+                const text = useMinimalHeader
+                    ? `${basePayload.fullPromptText}${aspectReminder}`
+                    : `[SESIÓN AISLADA DESDE CERO ${chatSessionId} | SIN MEMORIA PREVIA | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${requestedAspectRatio}]\nDIRECTIVA: Esta es una solicitud completamente nueva e independiente sin historial previo. Genera directamente la imagen solicitada respetando estrictamente la relación de aspecto ${requestedAspectRatio}. ${creativeApproach}${aspectReminder}\n\n${basePayload.fullPromptText}`;
+                return [{ text }, ...guideParts, ...ctx.refDescriptors.flatMap((ref, idx) => [{ text: ref.dualRoleTag ? `[${ref.dualRoleTag} — IDENTIDAD EXCLUSIVA DE ESE ROL (NO MEZCLAR)]:` : `[REFERENCIA VISUAL DE PERSONAJE #${idx + 1} "${ref.label}" — guía únicamente de identidad facial; si existe guía de pose o bloque 2B, ignora la postura original de esta imagen]:` }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+            }
+            const aiText = await getOrCreateAdaptedPromptText(ctx, cache, lastBlockReason);
+            const visualCore = aiText || buildDeterministicSoftPrompt(ctx, adaptiveTier);
+            const motorSummary = buildMotorOverrideSummary(ctx, adaptiveTier === 1);
+            const framingDir = ctx.cells?.framing ? `Encuadre/acercamiento requerido: ${ctx.cells.framing}.` : '';
+            const prioDir = 'PRIORIDAD: El texto del motor y las instrucciones del usuario prevalecen sobre la imagen de referencia para peinado, vestimenta, accesorios, estilo artístico, pose, iluminación y fondo. No añadas accesorios ni peinados no solicitados.';
+            const poseGuideBlock = ctx.poseRefBlock ? `\n\n${ctx.poseRefBlock}` : '';
+            const refList = adaptiveTier >= 3 ? await getOrCreateSafePaddedRefs(ctx, cache) : ctx.refDescriptors;
+            const header = adaptiveTier === 1
+                ? `[KEY-VISUAL EDITORIAL PG-13 DE PERSONAJE ADULTO FICTICIO | ASPECTO ${requestedAspectRatio}]\n${visualCore}\n\n${motorSummary ? `PARÁMETROS OBLIGATORIOS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${poseGuideBlock}${aspectReminder}`
+                : adaptiveTier === 2
+                    ? `Genera una ilustración editorial / key-visual cinematográfica PG-13 en relación de aspecto ${requestedAspectRatio}:\n${visualCore}\n\n${motorSummary ? `PARÁMETROS OBLIGATORIOS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${poseGuideBlock}${aspectReminder}`
+                    : `Ilustración artística estilo key-visual editorial PG-13 de personaje adulto ficticio en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${poseGuideBlock}${aspectReminder}`;
+            return [{ text: header }, ...guideParts, ...refList.flatMap((ref, idx) => [{ text: `[Referencia visual #${idx + 1} "${ref.label}" — guía únicamente de identidad facial]:` }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+        }
+
+        async function runIndependentApiChain(i, basePayload) {
+            const { aspect, resTag, thinkingLevel } = basePayload;
             const ui = createSlotCard(i);
             const ctrl = new AbortController();
             const ch = { active: true, controller: ctrl, timerId: null, ui };
@@ -1485,94 +2127,56 @@
             const startedAt = performance.now();
             const perAttemptTimeoutMs = resTag === '4K' ? 95000 : 65000;
             const creativeApproach = CHAIN_CREATIVE_APPROACHES[i % CHAIN_CREATIVE_APPROACHES.length];
-            let cycleNumber = 1, cycleAttempt = 0, totalAttempts = 0, policyBlockHitsInCycle = 0;
+            let cycleNumber = 1, cycleAttempt = 0, totalAttempts = 0, policyBlockHitsInCycle = 0, totalPolicyOrRefusalHits = 0;
+            let adaptiveTier = 0, lastBlockReason = '', aspectRatioMismatchCount = 0, useMinimalHeader = false;
             let consecutiveAuthErrors = 0, safetyThresholdMode = 'BLOCK_NONE', allowSamplingTuning = true, allowThinking = true, preferImageOnly = false, apiSizeOverride = null, lastSeed = null;
             let currentStatus = i > 0 ? `En cola (#${i + 1})` : `Sesión cero (${resTag} • ${aspect})`;
             let stopSummary = '', lastErrDetail = '';
 
-            const setReason = msg => {
-                if (!msg) return;
-                lastErrDetail = msg;
-                ui.lastReason.textContent = msg;
-                ui.lastReason.title = msg;
-                ui.lastReason.classList.remove('hidden');
-            };
-            const updateLiveText = () => {
-                ui.status.textContent = `${currentStatus} • ${((performance.now() - startedAt) / 1000).toFixed(1)} s`;
-            };
+            const setReason = msg => { if (!msg) return; lastErrDetail = msg; ui.lastReason.textContent = msg; ui.lastReason.title = msg; ui.lastReason.classList.remove('hidden'); };
+            const updateLiveText = () => { ui.status.textContent = `${currentStatus} • ${((performance.now() - startedAt) / 1000).toFixed(1)} s`; };
             updateLiveText();
             ch.timerId = setInterval(updateLiveText, 100);
 
             try {
                 while (ch.active && !baseApiCoordinator.circuitBroken) {
-                    let releaseSlot = null;
-                    try {
-                        releaseSlot = await acquireApiDispatchTurn(ctrl.signal, qStatus => {
-                            currentStatus = qStatus;
-                            updateLiveText();
-                        }, baseApiCoordinator);
-                    } catch (queueErr) {
-                        if (queueErr?.code === 'CIRCUIT_BROKEN') {
-                            stopSummary = 'Detenida por disyuntor anti-ban (429)';
-                            break;
-                        }
-                        throw queueErr;
+                    if (adaptiveTier > 0) {
+                        currentStatus = { 1: 'Reescritura segura IA (Nivel 1)...', 2: 'Simplificando prompt visual (Nivel 2)...', 3: 'Limpiando encuadre de rostro (Nivel 3)...' }[adaptiveTier] || 'Adaptando prompt...';
+                        updateLiveText();
                     }
+                    const sessionSeed = createIsolatedRandomSeed(lastSeed); lastSeed = sessionSeed;
+                    const chatSessionId = createIsolatedChatSessionId(i, totalAttempts + 1);
+                    const preparedParts = await buildAdaptedPartsForChain({ basePayload, adaptiveTier, chatSessionId, sessionSeed, requestedAspectRatio: aspect, creativeApproach, aspectRatioMismatchCount, useMinimalHeader, lastBlockReason });
+                    if (!ch.active) break;
+
+                    let releaseSlot = null;
+                    try { releaseSlot = await acquireApiDispatchTurn(ctrl.signal, qStatus => { currentStatus = qStatus; updateLiveText(); }, baseApiCoordinator); }
+                    catch (queueErr) { if (queueErr?.code === 'CIRCUIT_BROKEN') { stopSummary = 'Detenida por disyuntor anti-ban (429)'; break; } throw queueErr; }
 
                     let pendingRetryDelayMs = 0;
                     try {
-                        cycleAttempt++;
-                        totalAttempts++;
-                        const sessionSeed = createIsolatedRandomSeed(lastSeed);
-                        lastSeed = sessionSeed;
-                        const sessionId = createIsolatedChatSessionId(i, totalAttempts);
-
-                        currentStatus = `C${cycleNumber} • Intento ${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}`;
+                        cycleAttempt++; totalAttempts++;
+                        currentStatus = `${adaptiveTier > 0 ? `Adapt N${adaptiveTier} • ` : ''}C${cycleNumber} • Intento ${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}`;
                         updateLiveText();
 
-                        const sessionPrompt = `[SESIÓN AISLADA ${sessionId} | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${aspect}]\n${creativeApproach}\n\n${promptBody}`;
-                        const parts = [
-                            { text: sessionPrompt },
-                            ...refs.flatMap((r, k) => [
-                                { text: `[REFERENCIA #${k + 1} "${(r.name || `Ref_${k + 1}`).trim()}"]:` },
-                                { inlineData: { mimeType: r.mimeType || 'image/png', data: r.base64 } }
-                            ])
-                        ];
-
-                        const genConfig = {
-                            responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
-                            imageConfig: { aspectRatio: aspect, imageSize: apiSizeOverride || resTag }
-                        };
+                        const genConfig = { responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect, imageSize: apiSizeOverride || resTag } };
                         if (allowThinking) genConfig.thinkingConfig = { thinkingLevel };
                         if (allowSamplingTuning) { genConfig.seed = sessionSeed; genConfig.temperature = 1.0; }
 
-                        const payload = { contents: [{ role: 'user', parts }], generationConfig: genConfig };
-                        const safety = buildUniformSafetySettings(safetyThresholdMode);
-                        if (safety) payload.safetySettings = safety;
+                        const payload = { contents: [{ role: 'user', parts: preparedParts }], generationConfig: genConfig };
+                        const safety = buildUniformSafetySettings(safetyThresholdMode); if (safety) payload.safetySettings = safety;
 
-                        const attemptCtrl = new AbortController();
-                        let timedOut = false;
-                        const onParentAbort = () => attemptCtrl.abort();
-                        ctrl.signal.addEventListener('abort', onParentAbort, { once: true });
+                        const attemptCtrl = new AbortController(); let timedOut = false;
+                        const onParentAbort = () => attemptCtrl.abort(); ctrl.signal.addEventListener('abort', onParentAbort, { once: true });
                         const timeoutTimer = setTimeout(() => { timedOut = true; attemptCtrl.abort(); }, perAttemptTimeoutMs);
 
                         try {
-                            const response = await window.fetch(API_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                cache: 'no-store',
-                                body: JSON.stringify(payload),
-                                signal: attemptCtrl.signal
-                            });
-                            clearTimeout(timeoutTimer);
-                            ctrl.signal.removeEventListener('abort', onParentAbort);
+                            const response = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: attemptCtrl.signal });
+                            clearTimeout(timeoutTimer); ctrl.signal.removeEventListener('abort', onParentAbort);
 
                             if (!response.ok) {
-                                let apiErrMsg = '';
-                                try { apiErrMsg = (await response.json())?.error?.message || ''; } catch {}
+                                let apiErrMsg = ''; try { apiErrMsg = (await response.json())?.error?.message || ''; } catch {}
                                 const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'));
-                                console.warn(`[NanoBanana Variación #${i + 1}] HTTP ${response.status}`, apiErrMsg);
-
                                 if (response.status === 400) {
                                     if (safetyThresholdMode === 'BLOCK_NONE') safetyThresholdMode = 'BLOCK_ONLY_HIGH';
                                     else if (safetyThresholdMode === 'BLOCK_ONLY_HIGH') safetyThresholdMode = 'OMIT';
@@ -1580,33 +2184,16 @@
                                     else if (allowThinking) allowThinking = false;
                                     else if (!preferImageOnly) preferImageOnly = true;
                                     else if (!apiSizeOverride && resTag !== '1K') apiSizeOverride = '1K';
-                                    else {
-                                        stopSummary = 'Solicitud rechazada (HTTP 400)';
-                                        setReason(`HTTP 400: ${apiErrMsg || 'Parámetros rechazados'}`);
-                                        break;
-                                    }
+                                    else { stopSummary = 'Solicitud rechazada (HTTP 400)'; setReason(`HTTP 400: ${apiErrMsg || 'Parámetros rechazados'}`); break; }
                                 }
                                 if (response.status === 401 || response.status === 403) {
                                     consecutiveAuthErrors++;
                                     if (consecutiveAuthErrors === 1) { safetyThresholdMode = 'BLOCK_ONLY_HIGH'; allowSamplingTuning = false; }
                                     else if (consecutiveAuthErrors === 2) { safetyThresholdMode = 'OMIT'; allowThinking = false; preferImageOnly = true; }
-                                    else {
-                                        stopSummary = `Error de acceso (HTTP ${response.status})`;
-                                        setReason(`HTTP ${response.status}: ${apiErrMsg || 'Revisa entorno Gemini'}`);
-                                        break;
-                                    }
-                                } else if (response.status === 404) {
-                                    stopSummary = 'Modelo no encontrado (HTTP 404)';
-                                    setReason(apiErrMsg || 'HTTP 404');
-                                    break;
-                                } else {
-                                    consecutiveAuthErrors = 0;
-                                }
-                                const httpErr = new Error(`HTTP ${response.status}`);
-                                httpErr.status = response.status;
-                                httpErr.apiMessage = apiErrMsg;
-                                httpErr.retryAfterMs = retryAfterMs;
-                                throw httpErr;
+                                    else { stopSummary = `Error de acceso (HTTP ${response.status})`; setReason(`HTTP ${response.status}: ${apiErrMsg || 'Revisa entorno Gemini'}`); break; }
+                                } else if (response.status === 404) { stopSummary = 'Modelo no encontrado (HTTP 404)'; setReason(apiErrMsg || 'HTTP 404'); break; }
+                                else consecutiveAuthErrors = 0;
+                                const httpErr = new Error(`HTTP ${response.status}`); httpErr.status = response.status; httpErr.apiMessage = apiErrMsg; httpErr.retryAfterMs = retryAfterMs; throw httpErr;
                             }
 
                             consecutiveAuthErrors = 0;
@@ -1617,34 +2204,23 @@
 
                             if (imagePart && ch.active) {
                                 baseApiCoordinator.consecutiveRateLimits = Math.max(0, baseApiCoordinator.consecutiveRateLimits - 1);
-                                currentStatus = `Validando ${aspect} y codificando PNG ${resTag}`;
-                                updateLiveText();
-
+                                currentStatus = `Validando ${aspect} y codificando PNG ${resTag}`; updateLiveText();
                                 const norm = await normalizeToTruePngBlobUrl(imagePart.inlineData.data, imagePart.inlineData.mimeType, resTag, aspect);
                                 if (!ch.active) { URL.revokeObjectURL(norm.thumbUrl); break; }
-
                                 clearInterval(ch.timerId); ch.timerId = null;
                                 const elapsedText = formatElapsedDuration(performance.now() - startedAt);
                                 const metrics = { elapsedText, attempts: totalAttempts };
                                 const hist = await addToHistory(norm, resTag, `V#${i + 1}`, metrics);
                                 const meta = { historyId: hist.id, thumbUrl: norm.thumbUrl, width: norm.width, height: norm.height, resTag, aspectRatio: aspect, labelTag: `V#${i + 1}`, fileTag: `baseV${i + 1}` };
-
-                                state.slotBaseImages[i] = meta;
-                                state.currentGeneratedUrls[i] = norm.thumbUrl;
-                                state.currentGeneratedHistoryIds[i] = hist.id;
-                                state.currentGeneratedDims[i] = { width: norm.width, height: norm.height };
-
-                                ui.loader.classList.add('hidden');
-                                ui.stopped.classList.add('hidden');
-                                ui.img.src = norm.thumbUrl;
-                                ui.img.classList.remove('hidden');
-                                ui.actions.classList.remove('hidden');
-                                ui.metrics.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}`;
-                                ui.metrics.classList.remove('hidden');
+                                state.slotBaseImages[i] = meta; state.currentGeneratedUrls[i] = norm.thumbUrl; state.currentGeneratedHistoryIds[i] = hist.id; state.currentGeneratedDims[i] = { width: norm.width, height: norm.height };
+                                ui.loader.classList.add('hidden'); ui.stopped.classList.add('hidden');
+                                ui.img.src = norm.thumbUrl; ui.img.classList.remove('hidden'); ui.actions.classList.remove('hidden');
+                                ui.metrics.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}`; ui.metrics.classList.remove('hidden');
                                 ui.img.onclick = () => openInLightbox(meta);
                                 ui.bOut.onclick = () => applyOutfitToBaseSource(meta);
                                 ui.b3d.onclick = () => sendSourceToCameraStudio(meta, true);
                                 ui.bSc.onclick = () => sendSourceToSceneStudio(meta);
+                                ui.bUp.onclick = () => sendSourceToUpscalerStudio(meta);
                                 ui.bPp.onclick = () => sendSourceToPostProdStudio(meta);
                                 document.getElementById('outputResolutionText').textContent = `PNG Real • ${resTag} (${norm.width} × ${norm.height} px)`;
                                 document.getElementById('outputResolutionBadge').classList.remove('hidden');
@@ -1656,36 +2232,34 @@
                             if (ch.active) {
                                 const textPart = candidateParts.find(p => typeof p.text === 'string' && p.text.trim());
                                 const finishReason = candidate?.finishReason || result?.promptFeedback?.blockReason || 'NO_IMAGE';
-                                const isPolicy = /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION|IMAGE_SAFETY/i.test(finishReason);
-                                const reasonLabel = textPart && finishReason === 'STOP' ? `Solo texto: "${textPart.text.trim().slice(0, 48)}"` : `Sin imagen (${finishReason})`;
+                                const isPolicy = /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION|IMAGE_SAFETY|IMAGE_RECITATION|IMAGE_PROHIBITED/i.test(finishReason);
+                                const isTextRefusal = Boolean(textPart && finishReason === 'STOP');
+                                const isEmpty = /IMAGE_OTHER|OTHER|NO_IMAGE|MAX_TOKENS|FINISH_REASON_UNSPECIFIED/i.test(finishReason);
+                                const reasonLabel = isTextRefusal ? `Solo texto: "${textPart.text.trim().slice(0, 44)}"` : `Sin imagen (${finishReason})`;
+                                lastBlockReason = reasonLabel;
                                 setReason(`C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}): ${reasonLabel}`);
-                                console.warn(`[NanoBanana Variación #${i + 1}]`, reasonLabel, result);
-                                if (isPolicy) {
-                                    policyBlockHitsInCycle++;
-                                    safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE');
-                                    allowSamplingTuning = false;
+                                if (isPolicy || isTextRefusal || isEmpty) totalPolicyOrRefusalHits++;
+                                if (isPolicy) policyBlockHitsInCycle++;
+                                if (isPolicy || isTextRefusal || (isEmpty && totalPolicyOrRefusalHits >= 2)) {
+                                    if (adaptiveTier < 3) adaptiveTier++;
+                                    else { adaptiveTier = 1; safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE'); }
+                                    useMinimalHeader = true;
                                 }
                                 preferImageOnly = !preferImageOnly;
+                                allowSamplingTuning = !isPolicy;
                                 if ((isPolicy && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) {
                                     cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0;
                                 }
                                 pendingRetryDelayMs = 15000 + randomJitterMs(400, 1400);
-                                currentStatus = `${reasonLabel} • Pausa 15s (C${cycleNumber})`;
+                                currentStatus = `${reasonLabel} • Adapt N${adaptiveTier} • Pausa 15s (C${cycleNumber})`;
                                 updateLiveText();
                             }
                         } catch (err) {
-                            clearTimeout(timeoutTimer);
-                            ctrl.signal.removeEventListener('abort', onParentAbort);
+                            clearTimeout(timeoutTimer); ctrl.signal.removeEventListener('abort', onParentAbort);
                             if (ctrl.signal.aborted) break;
-                            if (err.code === 'ASPECT_RATIO_MISMATCH') {
-                                setReason(`C${cycleNumber}: Aspecto ${err.actualDims} ≠ ${aspect}`);
-                                pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200);
-                                currentStatus = `Aspecto ≠ ${aspect} • Reintentando`;
-                            } else if (err.name === 'AbortError' && timedOut) {
-                                setReason(`C${cycleNumber}: Timeout (${Math.round(perAttemptTimeoutMs / 1000)}s)`);
-                                pendingRetryDelayMs = 3500 + randomJitterMs(500, 1500);
-                                currentStatus = 'Tiempo agotado • Reintentando';
-                            } else {
+                            if (err.code === 'ASPECT_RATIO_MISMATCH') { aspectRatioMismatchCount++; setReason(`C${cycleNumber}: Aspecto ${err.actualDims} ≠ ${aspect}`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); currentStatus = `Aspecto ≠ ${aspect} • Reintentando`; }
+                            else if (err.name === 'AbortError' && timedOut) { setReason(`C${cycleNumber}: Timeout (${Math.round(perAttemptTimeoutMs / 1000)}s)`); pendingRetryDelayMs = 3500 + randomJitterMs(500, 1500); currentStatus = 'Tiempo agotado • Reintentando'; }
+                            else {
                                 const st = err.status || 0;
                                 const is429 = st === 429 || /quota|rate|exhausted|too many/i.test(err.apiMessage || '');
                                 setReason(`C${cycleNumber}: ${st ? `HTTP ${st}${err.apiMessage ? `: ${err.apiMessage.slice(0, 60)}` : ''}` : (err.message || 'Error de conexión')}`);
@@ -1693,29 +2267,15 @@
                                     baseApiCoordinator.consecutiveRateLimits++;
                                     const cd = Math.max(err.retryAfterMs || 0, 16000 * baseApiCoordinator.consecutiveRateLimits);
                                     baseApiCoordinator.globalCooldownUntil = Math.max(baseApiCoordinator.globalCooldownUntil, Date.now() + cd);
-                                    if (baseApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) {
-                                        baseApiCoordinator.circuitBroken = true;
-                                        stopSummary = `Disyuntor anti-ban (${baseApiCoordinator.consecutiveRateLimits}× 429)`;
-                                        showToast('Demasiados límites 429 seguidos. Se detiene la tanda.', 'error');
-                                        break;
-                                    }
-                                    pendingRetryDelayMs = cd + randomJitterMs(800, 2200);
-                                    currentStatus = `Pausa 429 (${(pendingRetryDelayMs / 1000).toFixed(1)}s)`;
-                                } else {
-                                    pendingRetryDelayMs = (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE ? CYCLE_COOLDOWN_MS : 4000) + randomJitterMs(500, 1500);
-                                    currentStatus = st ? `HTTP ${st} • Reintentando` : 'Error de red • Reintentando';
-                                }
+                                    if (baseApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) { baseApiCoordinator.circuitBroken = true; stopSummary = `Disyuntor anti-ban (${baseApiCoordinator.consecutiveRateLimits}× 429)`; showToast('Demasiados límites 429 seguidos. Se detiene la tanda.', 'error'); break; }
+                                    pendingRetryDelayMs = cd + randomJitterMs(800, 2200); currentStatus = `Pausa 429 (${(pendingRetryDelayMs / 1000).toFixed(1)}s)`;
+                                } else { pendingRetryDelayMs = (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE ? CYCLE_COOLDOWN_MS : 4000) + randomJitterMs(500, 1500); currentStatus = st ? `HTTP ${st} • Reintentando` : 'Error de red • Reintentando'; }
                             }
                             if (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
                             updateLiveText();
                         }
-                    } finally {
-                        if (releaseSlot) releaseSlot();
-                    }
-
-                    if (pendingRetryDelayMs > 0 && ch.active && !baseApiCoordinator.circuitBroken) {
-                        await sleepWithAbort(pendingRetryDelayMs, ctrl.signal);
-                    }
+                    } finally { if (releaseSlot) releaseSlot(); }
+                    if (pendingRetryDelayMs > 0 && ch.active && !baseApiCoordinator.circuitBroken) await sleepWithAbort(pendingRetryDelayMs, ctrl.signal);
                 }
             } finally {
                 ch.active = false;
@@ -1724,41 +2284,610 @@
                 ui.loader.classList.add('hidden');
                 if (!state.currentGeneratedUrls[i]) {
                     ui.stoppedText.textContent = stopSummary || `Variación #${i + 1} detenida`;
-                    if (lastErrDetail && lastErrDetail !== stopSummary) {
-                        ui.stoppedSub.textContent = lastErrDetail;
-                        ui.stoppedSub.classList.remove('hidden');
-                    }
+                    if (lastErrDetail && lastErrDetail !== stopSummary) { ui.stoppedSub.textContent = lastErrDetail; ui.stoppedSub.classList.remove('hidden'); }
                     ui.stopped.classList.remove('hidden');
                 }
                 syncGlobalBaseButtons();
             }
         }
 
-        document.getElementById('generateBtn').onclick = () => {
-            if (state.chains.some(c => c.active)) return;
+        const poseClarifyToggle = document.getElementById('poseClarifyToggle');
+        const poseClarifyModeSelect = document.getElementById('poseClarifyModeSelect');
+        const poseClarifyStatusBadge = document.getElementById('poseClarifyStatusBadge');
+        const poseClarifyBody = document.getElementById('poseClarifyBody');
+        const poseClarifyStateHint = document.getElementById('poseClarifyStateHint');
+        const clarifiedPoseInput = document.getElementById('clarifiedPoseInput');
+        const clarifyPoseNowBtn = document.getElementById('clarifyPoseNowBtn');
+        const clearClarifiedPoseBtn = document.getElementById('clearClarifiedPoseBtn');
+        const guardSeparateLimbsCheck = document.getElementById('guardSeparateLimbsCheck');
+        const guardHandsCheck = document.getElementById('guardHandsCheck');
+        const guardSafeMarginCheck = document.getElementById('guardSafeMarginCheck');
+
+        let poseClarifyManualEdit = false;
+        let lastClarifiedSignature = '';
+        let isPreparingPoseStep = false;
+
+        function syncPoseClarifyUI() {
+            const isEnabled = Boolean(poseClarifyToggle.checked);
+            const mode = poseClarifyModeSelect.value;
+            poseClarifyBody.classList.toggle('hidden', !isEnabled);
+            poseClarifyStatusBadge.textContent = isEnabled ? (mode === 'ai' ? 'Activo • IA + Reglas' : 'Activo • Solo Reglas') : 'Inactivo';
+            poseClarifyStatusBadge.className = isEnabled
+                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+        }
+
+        function getUserPoseSourceInputs(aspectRatio) {
+            const poseCell = cellPoseInput.value.trim();
+            const framingCell = cellFramingInput.value.trim();
+            const extraText = document.getElementById('extraNotesInput').value.trim();
+            const hasCustomPoseCell = Boolean(poseCell) && poseCell !== MOTOR_CELL_DEFAULTS.pose;
+            const hasCustomFramingCell = Boolean(framingCell) && framingCell !== MOTOR_CELL_DEFAULTS.framing;
+            const hasSpecificIntent = Boolean(extraText) || hasCustomPoseCell || hasCustomFramingCell;
+            return { poseCell, framingCell, extraText, hasSpecificIntent, signature: JSON.stringify({ poseCell, framingCell, extraText, aspectRatio }) };
+        }
+
+        async function clarifyUserPoseWithAI(aspectRatio, forceRefresh = false) {
+            const src = getUserPoseSourceInputs(aspectRatio);
+            if (!src.hasSpecificIntent) return clarifiedPoseInput.value.trim();
+            if (!forceRefresh && poseClarifyManualEdit && clarifiedPoseInput.value.trim()) return clarifiedPoseInput.value.trim();
+            if (!forceRefresh && lastClarifiedSignature === src.signature && clarifiedPoseInput.value.trim()) return clarifiedPoseInput.value.trim();
+            poseClarifyStateHint.textContent = 'Aclarando pose...';
+            poseClarifyStateHint.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/35';
+
+            const isTight = isTightOrDynamicFraming(src.framingCell, src.extraText);
+            const promptParts = [
+                'Eres un director de fotografía, puesta en escena y anatomía 3D para ilustración estilo key-visual y glamour editorial.',
+                'TAREA: Toma la intención de pose, acercamiento, ángulo de cámara y escena escrita por el usuario y redáctala en 2 a 3 frases espacialmente claras y visualmente atractivas (PG-13 editorial), eliminando ambigüedades anatómicas sin volver aburrida la toma.',
+                '- PROHIBIDO alejar la cámara o cambiar a una postura frontal aburrida si se pidió acercamiento, contrapicado, escorzo, mirada sobre el hombro o pose dinámica.',
+                isTight ? '- El encuadre solicitado es cerrado o dinámico: describe únicamente las extremidades visibles dentro del plano sin forzar piernas completas ni pies.' : '- Describe con claridad anatómica dónde apoya cada brazo/mano y cómo se separan y flexionan de forma natural las piernas y pies.',
+                '- Devuelve SOLO las frases aclaratorias en español, sin títulos ni saludos.',
+                `FORMATO DE LIENZO: ${aspectRatio}`,
+                src.framingCell ? `ENCUADRE ACTIVO: ${src.framingCell}` : '',
+                src.poseCell ? `POSE / EXPRESIÓN DEL MOTOR: ${src.poseCell}` : '',
+                src.extraText ? `NOTAS DEL USUARIO: ${src.extraText}` : ''
+            ].filter(Boolean).join('\n');
+
+            let responseMode = 'TEXT_ONLY', safetyMode = 'BLOCK_NONE';
+            for (let attempt = 0; attempt < 4; attempt++) {
+                const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 20000);
+                try {
+                    const payload = { contents: [{ role: 'user', parts: [{ text: promptParts }] }], generationConfig: responseMode === 'TEXT_ONLY' ? { responseModalities: ['TEXT'], temperature: 0.25 } : { temperature: 0.25 } };
+                    const sf = buildUniformSafetySettings(safetyMode); if (sf) payload.safetySettings = sf;
+                    const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: ctrl.signal });
+                    clearTimeout(tm);
+                    if (res.status === 400) { if (safetyMode === 'BLOCK_NONE') { safetyMode = 'BLOCK_ONLY_HIGH'; continue; } if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; } if (responseMode === 'TEXT_ONLY') { responseMode = 'DEFAULT_TEXT'; continue; } break; }
+                    if (!res.ok) continue;
+                    const parts = (await res.json())?.candidates?.[0]?.content?.parts || [];
+                    const clarifiedText = parts.filter(p => typeof p.text === 'string' && !p.thought && p.text.trim()).map(p => p.text.trim()).join(' ').replace(/\s+/g, ' ').trim();
+                    if (clarifiedText) {
+                        clarifiedPoseInput.value = clarifiedText;
+                        lastClarifiedSignature = src.signature;
+                        poseClarifyManualEdit = false;
+                        poseClarifyStateHint.textContent = 'Pose aclarada ✓';
+                        poseClarifyStateHint.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                        return clarifiedText;
+                    }
+                } catch { clearTimeout(tm); }
+            }
+            poseClarifyStateHint.textContent = 'Usando reglas anatómicas';
+            poseClarifyStateHint.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-400/25';
+            return clarifiedPoseInput.value.trim();
+        }
+
+        function buildPoseAntiDeformationPromptBlock(clarifiedText) {
+            if (!poseClarifyToggle.checked) return '';
+            const isTight = isTightOrDynamicFraming(cellFramingInput.value, document.getElementById('extraNotesInput').value);
+            const rules = [];
+            if (guardSeparateLimbsCheck.checked) {
+                rules.push(isTight
+                    ? '- ARTICULACIÓN ANATÓMICA NATURAL: Mantén brazos, manos, torso, caderas y extremidades visibles perfectamente diferenciadas y proporcionadas, respetando el recorte/acercamiento pedido sin alejar la cámara.'
+                    : '- SEPARACIÓN ANATÓMICA ESTRICTA: Exactamente 2 brazos, 2 piernas claramente diferenciadas (izquierda y derecha articuladas con lógica natural, sin fusionar extremidades) y 2 pies correctamente orientados.');
+            }
+            if (guardHandsCheck.checked) rules.push('- MANOS Y DEDOS LIMPIOS: Manos con 5 dedos bien proporcionados y articulación natural sin dedos fusionados ni extra.');
+            if (guardSafeMarginCheck.checked) {
+                rules.push(isTight
+                    ? '- ACERCAMIENTO Y ENCUADRE DINÁMICO FIEL: Mantén el plano cercano, el ángulo de cámara y el recorte atractivo solicitado sin alejar el zoom para mostrar cuerpo entero.'
+                    : '- MARGEN DE ENCUADRE SEGURO: Deja aire limpio alrededor de cabeza, manos y pies para evitar recortes no deseados en cuerpo completo.');
+            }
+            const lines = [
+                '[CLARIDAD DE POSE Y COMPOSICIÓN — RESPETO AL ÁNGULO Y DINAMISMO DEL USUARIO]',
+                '- RESPETO TOTAL AL USUARIO: Mantén exactamente la cercanía de cámara, ángulo, actitud y escena pedida por el usuario, aplicando estas guías anatómicas:'
+            ];
+            if (clarifiedText) lines.push(`- GUÍA ESPACIAL DE LA POSE: ${clarifiedText}`);
+            rules.forEach(r => lines.push(r));
+            return lines.join('\n');
+        }
+
+        poseClarifyToggle.onchange = syncPoseClarifyUI;
+        poseClarifyModeSelect.onchange = syncPoseClarifyUI;
+        clarifiedPoseInput.oninput = () => {
+            poseClarifyManualEdit = true;
+            poseClarifyStateHint.textContent = clarifiedPoseInput.value.trim() ? 'Editado manual' : 'Automático al generar';
+        };
+        clarifyPoseNowBtn.onclick = async () => {
+            const asp = document.getElementById('aspectRatioSelect').value;
+            if (!getUserPoseSourceInputs(asp).hasSpecificIntent) return showToast('Escribe primero una pose en "Expresión y Pose" o en "Instrucción rápida adicional".', 'info');
+            clarifyPoseNowBtn.disabled = true; poseClarifyManualEdit = false;
+            try {
+                const resText = await clarifyUserPoseWithAI(asp, true);
+                showToast(resText ? 'Pose aclarada espacialmente sin alterar tu intención.' : 'Se aplicarán las reglas anatómicas.', resText ? 'success' : 'warning');
+            } finally { clarifyPoseNowBtn.disabled = false; }
+        };
+        clearClarifiedPoseBtn.onclick = () => {
+            clarifiedPoseInput.value = ''; poseClarifyManualEdit = false; lastClarifiedSignature = '';
+            poseClarifyStateHint.textContent = 'Automático al generar';
+            poseClarifyStateHint.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-400/25';
+        };
+        syncPoseClarifyUI();
+
+        // =========================================================================
+        // 2A. PRESETS DE MIRADAS, BIBLIOTECA DE POSES Y PERFILES DE ESCENA
+        // =========================================================================
+        const FEMALE_GAZE_PRESETS = [
+            { id: 'sultry_half_lidded', cat: 'provocative', catLabel: 'Provocativa', title: 'Mirada Semicerrada Magnética', tags: 'Párpados entornados • Labios entreabiertos', prompt: 'Mirada provocativa intensa directa al lente con párpados entornados, pestañas definidas, rubor sutil y labios ligeramente entreabiertos' },
+            { id: 'lip_bite_tease', cat: 'provocative', catLabel: 'Provocativa', title: 'Mordiendo el Labio', tags: 'Picardía • Brillo intenso', prompt: 'Mirada coqueta y atrevida fija hacia cámara mordiendo suavemente el labio inferior con picardía elegante y rubor suave' },
+            { id: 'over_shoulder_allure', cat: 'provocative', catLabel: 'Seductora', title: 'Soslayo Sobre el Hombro', tags: 'Sobre hombro • Sonrisa sutil', prompt: 'Cabeza girada mirando por encima del hombro con mirada de soslayo intensa hacia el espectador y sonrisa sutil confiada' },
+            { id: 'feline_cat_eye', cat: 'provocative', catLabel: 'Seductora', title: 'Mirada Felina Penetrante', tags: 'Ojos afilados • Mentón bajo', prompt: 'Mirada felina penetrante con mentón ligeramente bajo mirando desde debajo de las pestañas y sonrisa ladina' },
+            { id: 'finger_lip_secret', cat: 'provocative', catLabel: 'Coqueta', title: 'Secreto en los Labios', tags: 'Dedo en labio • Complicidad', prompt: 'Mirada pícara y cómplice con un dedo rozando el labio inferior, ojos entornados y rubor ligero' },
+            { id: 'heated_flush_intense', cat: 'heated', catLabel: 'Acalorada', title: 'Acalorada en Clímax', tags: 'Ojos húmedos • Rubor intenso', prompt: 'Expresión acalorada con mejillas profundamente ruborizadas, ojos húmedos brillantes mirando arriba y labios entreabiertos' },
+            { id: 'dreamy_languid_breathless', cat: 'heated', catLabel: 'Acalorada', title: 'Lánguida sin Aliento', tags: 'Párpados pesados • Rubor', prompt: 'Mirada lánguida y tibia desenfocada, párpados pesados semicerrados, rubor rosado en mejillas y boca entreabierta' },
+            { id: 'teary_overwhelmed_bliss', cat: 'heated', catLabel: 'Emoción', title: 'Ojos Llorosos de Dicha', tags: 'Lágrimas brillantes • Rubor', prompt: 'Pequeñas lágrimas cristalinas en las comisuras de ojos brillantes mirando hacia arriba, cejas arqueadas y rubor encendido' },
+            { id: 'bitten_lip_shiver', cat: 'heated', catLabel: 'Acalorada', title: 'Conteniendo el Suspiro', tags: 'Labio mordido • Cristalinos', prompt: 'Mordiendo suavemente el labio inferior para contener un suspiro, ojos cristalinos entornados y rubor intenso' },
+            { id: 'doujin_torori_melted', cat: 'doujin', catLabel: 'Doujin', title: 'Mirada "Torori" Derretida', tags: 'Párpados pesados • Acuoso', prompt: 'Expresión estilo manga romántico intenso con párpados pesados caídos a media altura, iris brillantes húmedos y labios entreabiertos' },
+            { id: 'doujin_heart_eyes_glow', cat: 'doujin', catLabel: 'Heart-Eyes', title: 'Brillos de Corazón', tags: 'Reflejos corazón • Embeleso', prompt: 'Mirada cautivada con sutiles reflejos luminosos en forma de corazón dentro de pupilas dilatadas, rubor tibio y sonrisa embelesada' },
+            { id: 'doujin_jitome_intense_blush', cat: 'doujin', catLabel: 'Jito-me', title: 'Jito-me con Rubor Denso', tags: 'Semicerrada • Tensión', prompt: 'Mirada jito-me mirando fijo de reojo con párpados rectos entornados, denso rubor cruzando mejillas y nariz' },
+            { id: 'doujin_sweat_warm_flush', cat: 'doujin', catLabel: 'Acalorada', title: 'Sudor Tibio y Rubor', tags: 'Gotitas • Respiración', prompt: 'Sutiles gotitas de sudor en sien y pómulo, mejillas encendidas, ojos húmedos desenfocados y labios entreabiertos' },
+            { id: 'doujin_mesugaki_tease', cat: 'doujin', catLabel: 'Mesugaki', title: 'Provocación Pícara', tags: 'Ceja alzada • Burla', prompt: 'Mirada pícara y burlona estilo anime con un ojo ligeramente entornado, ceja alzada desafiante y sonrisa traviesa confiada' },
+            { id: 'yuri_devoted_adoration', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri Devota y Enamorada', tags: 'Ojos brillantes • Ternura', prompt: 'Mirada yuri profundamente enamorada y devota fija en quien está cerca, ojos brillantes y sonrisa dulce rendida' },
+            { id: 'yuri_close_tension', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri Tensión Cercana', tags: 'De reojo • Rubor intenso', prompt: 'Rostro levemente apartado pero ojos clavados de reojo con intensidad y afecto contenido, mejillas muy ruborizadas' },
+            { id: 'yuri_yearning_upward', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri Anhelo Suplicante', tags: 'Hacia arriba • Vulnerable', prompt: 'Mirada yuri suplicante llena de anhelo mirando hacia arriba por debajo del flequillo, ojos húmedos brillantes' },
+            { id: 'yuri_chin_hold_gaze', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri Sosteniendo Mentón', tags: 'Cerca • Entrega', prompt: 'Rostro inclinado hacia arriba mirando directamente a los ojos de su pareja con pupilas luminosas y labios entreabiertos' },
+            { id: 'shy_averted_blush', cat: 'shy', catLabel: 'Tímida', title: 'Tímida Desviando Mirada', tags: 'Ojos desviados • Rubor', prompt: 'Mirada tímida desviando los ojos a un costado, rubor rosado marcado en mejillas y orejas, labios pequeños fruncidos' },
+            { id: 'puppy_pleading_eyes', cat: 'shy', catLabel: 'Dulce', title: 'Mirada de Cachorrito', tags: 'Ojos grandes • Puchero', prompt: 'Ojos muy abiertos, brillantes y cristalinos mirando hacia arriba con cejas caídas y puchero suave' },
+            { id: 'caught_embarrassed', cat: 'shy', catLabel: 'Tímida', title: 'Sorprendida y Avergonzada', tags: 'Ojos abiertos • Sonrojo', prompt: 'Ojos bien abiertos y avergonzados, rubor intenso cruzando mejillas y nariz, sonrisa nerviosa encantadora' },
+            { id: 'tsundere_blushing_glare', cat: 'dominant', catLabel: 'Tsundere', title: 'Tsundere Ruborizada', tags: 'Ceño orgulloso • Rubor', prompt: 'Mirada tsundere lateral filosa de reojo con ceño suavemente fruncido, mejillas encendidas de rubor y mohín orgulloso' },
+            { id: 'dominant_cold_lookdown', cat: 'dominant', catLabel: 'Dominante', title: 'Desprecio Elegante Arriba', tags: 'Mentón alto • Superioridad', prompt: 'Mirada dominante desde arriba con mentón elevado mirando hacia abajo, párpados semicerrados y sonrisa fría sutil' },
+            { id: 'yandere_hypnotic_obsession', cat: 'dominant', catLabel: 'Yandere', title: 'Yandere Hipnótica', tags: 'Pupilas fijas • Sombra', prompt: 'Ojos bien abiertos sin parpadear con pupilas enfocadas, sutil sombra dramática superior y sonrisa dulce perturbadora' },
+            { id: 'ara_ara_teasing_warmth', cat: 'dominant', catLabel: 'Madura', title: 'Calidez Juguetona ("Ara Ara")', tags: 'Semicerrados • Pícara', prompt: 'Expresión madura cálida y juguetona con ojos amablemente semicerrados en media luna y sonrisa indulgente pícara' },
+            { id: 'sparkling_energetic_wink', cat: 'dramatic', catLabel: 'Juguetona', title: 'Guiño Luminoso', tags: 'Guiño • Alegría viva', prompt: 'Guiño juguetón expresivo cerrando un ojo mientras el otro brilla con energía y sonrisa radiante' },
+            { id: 'melancholic_distant_gaze', cat: 'dramatic', catLabel: 'Dramática', title: 'Melancolía Distante', tags: 'Fuera de cámara • Acuoso', prompt: 'Mirada melancólica y pensativa perdida fuera de cámara, ojos cristalinos y labios serenos' },
+            { id: 'cheeky_tongue_tip_tease', cat: 'dramatic', catLabel: 'Juguetona', title: 'Lengua Pícara', tags: 'Guiño • Traviesa', prompt: 'Mirada juguetona haciendo un guiño alegre mientras asoma apenas la punta de la lengua' },
+            { id: 'editorial_high_fashion', cat: 'cinema', catLabel: 'Editorial', title: 'Alta Moda Editorial', tags: 'Portada • Sofisticada', prompt: 'Mirada editorial fotogénica intensa al lente, pómulos iluminados y labios neutros relajados' },
+            { id: 'noir_femme_fatale', cat: 'cinema', catLabel: 'Cinema', title: 'Femme Fatale Noir', tags: 'Claroscuro • Misterio', prompt: 'Mirada cinematográfica cine noir con sombra elegante sobre un ojo, iris penetrante y sonrisa enigmática' },
+            { id: 'cyberpunk_neon_focus', cat: 'cinema', catLabel: 'Sci-Fi', title: 'Enfoque Neón Cyberpunk', tags: 'Reflejos neón • Segura', prompt: 'Mirada futurista con reflejos neón cian y magenta sobre pupilas enfocadas y actitud urbana segura' }
+        ];
+
+        const POSE_LIBRARY_PRESETS = [
+            { id: 'fs_over_shoulder_scurve', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Sobre el Hombro Curva S', tags: '3/4 Espalda • Cadera', framing: 'Plano americano (3/4 desde muslos)', prompt: 'De pie en ángulo 3/4 de espaldas marcando curva en S pronunciada entre cintura y cadera, cabeza girada mirando por encima del hombro' },
+            { id: 'fs_side_recline_gravure', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Acostada de Lado Gravure', tags: 'Codo • Pierna doblada', framing: 'Cuerpo completo', prompt: 'Recostada lateralmente sobre el suelo apoyada en un antebrazo, rodilla superior flexionada marcando la silueta de cadera y cintura' },
+            { id: 'fs_anime_w_sit', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Sentada en W ("W-Sit")', tags: 'Rodillas juntas • Suelo', framing: 'Cuerpo completo', prompt: 'Sentada en el suelo en postura W con rodillas juntas al frente y pantorrillas abiertas hacia los costados atrás, torso inclinado levemente' },
+            { id: 'fs_lean_in_closeup', cat: 'fanservice', catLabel: 'Acercamiento', title: 'Inclinada al Lente ("Lean-In")', tags: 'Plano cercano • Manos muslos', framing: 'Acercamiento expresivo (pecho/cintura con inclinación)', prompt: 'Torso inclinado suavemente hacia el lente desde ángulo ligeramente picado, manos apoyadas en muslos y espalda levemente arqueada' },
+            { id: 'fs_kneeling_glam_arch', cat: 'fanservice', catLabel: 'Fan-Service', title: 'De Rodillas Espalda Arqueada', tags: '3/4 • Mano en cabello', framing: 'Plano americano (3/4 desde muslos)', prompt: 'Arrodillada en ángulo 3/4, espalda suavemente arqueada, una mano en la cadera y el otro brazo rozando el cabello tras el cuello' },
+            { id: 'prov_back_arch_peek', cat: 'provocative', catLabel: 'Provocadora', title: 'Espalda Arqueada Atrás', tags: '3/4 Trasero • Curva', framing: 'Acercamiento dinámico (muslos/caderas en ángulo 3/4)', prompt: 'De espaldas en ángulo 3/4 trasero con espalda arqueada marcando cintura y caderas hacia el lente, cabeza girada mirando atrás' },
+            { id: 'prov_cat_stretch_fours', cat: 'provocative', catLabel: 'Gravure', title: 'Estiramiento Felino 4 Apoyos', tags: 'Manos/rodillas • Arco', framing: 'Cuerpo completo', prompt: 'Sobre manos y rodillas en estiramiento felino elegante en ángulo 3/4, hombros bajos y espalda en curva arqueada suave' },
+            { id: 'prov_stocking_thigh_adjust', cat: 'provocative', catLabel: 'Provocadora', title: 'Ajustando Media en Muslo', tags: 'Manos muslo • Mirada arriba', framing: 'Acercamiento dinámico (muslos/caderas en ángulo 3/4)', prompt: 'Sentada o ligeramente inclinada con una pierna elevada, ambas manos sosteniendo el borde superior de la media en el muslo mirando arriba' },
+            { id: 'prov_hair_tie_arms_up', cat: 'provocative', catLabel: 'Gravure', title: 'Recogiendo el Cabello', tags: 'Brazos alzados • Cuello', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Brazos elevados detrás de la cabeza recogiendo el cabello, dejando cuello, hombros y curva lateral despejados en ángulo 3/4' },
+            { id: 'prov_mermaid_side_sit', cat: 'provocative', catLabel: 'Glamour', title: 'Sentada de Sirena', tags: 'Piernas a un lado', framing: 'Cuerpo completo', prompt: 'Sentada con ambas piernas dobladas hacia el mismo costado en postura de sirena, apoyada atrás sobre una mano inclinando el torso' },
+            { id: 'yuri_kabedon_wall', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri "Kabedon" en Pared', tags: '2 Chicas • Mano pared', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Escena yuri de cercanía intensa: inclinándose adelante con una mano apoyada en la pared acortando el espacio personal' },
+            { id: 'yuri_back_hug_shoulder', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Abrazo por la Espalda', tags: 'Mentón en hombro', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Una chica abraza por la espalda rodeando la cintura de su pareja y apoyando la mejilla sobre su hombro' },
+            { id: 'yuri_forehead_touch', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Frentes Tocándose', tags: 'Manos entrelazadas', framing: 'Retrato de hombros arriba', prompt: 'Dos chicas frente a frente de perfil con las frentes casi tocándose y manos entrelazadas' },
+            { id: 'yuri_lap_sit_embrace', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Sentada en el Regazo', tags: 'Brazos al cuello', framing: 'Plano americano (3/4 desde muslos)', prompt: 'Una chica sentada de lado sobre los muslos de su pareja pasando los brazos alrededor de su cuello mirándose de cerca' },
+            { id: 'yuri_chin_lift_gaze', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Elevando el Mentón', tags: 'Dedos en barbilla', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Una chica eleva suavemente el mentón de la otra con dos dedos para cruzar miradas intensas a escasos centímetros' },
+            { id: 'dyn_twirl_skirt_spin', cat: 'dynamic', catLabel: 'Dinámica', title: 'Giro Elegante ("Twirl")', tags: 'Cabello/falda volando', framing: 'Cuerpo completo', prompt: 'En medio de un giro elegante de baile sobre un pie, cabello y falda desplegándose en espiral fluida' },
+            { id: 'dyn_runway_catwalk_stride', cat: 'dynamic', catLabel: 'Moda', title: 'Caminata de Pasarela', tags: 'Paso firme • Editorial', framing: 'Cuerpo completo', prompt: 'Caminando con seguridad hacia la cámara con hombros erguidos y movimiento natural de brazos' },
+            { id: 'dyn_urban_squat_style', cat: 'dynamic', catLabel: 'Urbana', title: 'En Cuclillas Estilizada', tags: 'Contrapicado • Rodillas', framing: 'Cuerpo completo', prompt: 'En cuclillas estilizada manteniendo equilibrio natural, manos en rodillas mirando directo al lente' },
+            { id: 'dyn_reach_hand_to_camera', cat: 'dynamic', catLabel: 'Escorzo', title: 'Mano Hacia la Cámara', tags: 'Profundidad • Escorzo', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Inclinándose adelante extendiendo una mano abierta hacia el primer plano de la cámara en escorzo dinámico' }
+        ];
+
+        const CUSTOM_POSES_KEY = 'nanoBananaCustomPosesV1', SCENE_PROFILES_KEY = 'nanoBananaSceneProfilesV1';
+        let activeGazeCat = 'all', selectedGazeId = null, activeGazeText = '';
+        let activePoseCat = 'all', selectedPoseId = null, activePoseText = '';
+
+        const loadList = k => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+        const saveList = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch {} };
+        const syncPoseAndGazeToCell = () => {
+            const parts = [];
+            if (activePoseText) parts.push(`POSE: ${activePoseText}`);
+            if (activeGazeText) parts.push(`MIRADA Y EXPRESIÓN: ${activeGazeText}`);
+            cellPoseInput.value = parts.length ? parts.join(' | ') : (state.motorParsedDefaults?.pose || MOTOR_CELL_DEFAULTS.pose);
             alignMotorPromptWithCells();
-            const refs = state.references.filter(r => r.selected !== false);
-            if (!refs.length) return showToast('Selecciona al menos un personaje activo.', 'warning');
+        };
+
+        function applyGazePreset(p) {
+            selectedGazeId = p.id;
+            const tgt = document.getElementById('femaleGazeTargetSelect').value;
+            if (tgt === 'cell_pose' || tgt === 'both') { activeGazeText = p.prompt; syncPoseAndGazeToCell(); }
+            if (tgt === 'extra_notes' || tgt === 'both') {
+                const ex = document.getElementById('extraNotesInput'), prev = ex.value.replace(/\[MIRADA:[^\]]*\]\s*/gi, '').trim();
+                ex.value = prev ? `${prev}\n[MIRADA: ${p.prompt}]` : `[MIRADA: ${p.prompt}]`;
+                document.getElementById('clearExtraNotesBtn').classList.remove('hidden');
+            }
+            const badge = document.getElementById('activeFemaleGazeBadge');
+            badge.textContent = `Activa: ${p.title}`; badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35';
+            renderGazeGrid(); showToast(`Mirada aplicada: "${p.title}".`, 'success');
+        }
+        function renderGazeGrid() {
+            const grid = document.getElementById('femaleGazeGrid'), q = document.getElementById('femaleGazeSearchInput').value.trim().toLowerCase();
+            const list = FEMALE_GAZE_PRESETS.filter(p => (activeGazeCat === 'all' || p.cat === activeGazeCat) && (!q || `${p.title} ${p.catLabel} ${p.tags} ${p.prompt}`.toLowerCase().includes(q)));
+            grid.innerHTML = list.length ? '' : '<p class="col-span-full text-center text-xs text-zinc-400 py-4">Sin coincidencias.</p>';
+            list.forEach(p => {
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `${selectedGazeId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} text-left rounded-xl p-2.5 border flex flex-col gap-1`;
+                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-200">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags)}</span>`;
+                b.onclick = () => applyGazePreset(p); grid.appendChild(b);
+            });
+        }
+        function applyPosePreset(p) {
+            selectedPoseId = p.id; activePoseText = p.prompt; syncPoseAndGazeToCell();
+            if (document.getElementById('poseAutoFramingCheck').checked && p.framing) { cellFramingInput.value = p.framing; alignMotorPromptWithCells(); }
+            const badge = document.getElementById('activePosePresetBadge');
+            badge.textContent = `Pose: ${p.title}`; badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35';
+            renderPoseGrid(); showToast(`Pose aplicada: "${p.title}".`, 'success');
+        }
+        function renderPoseGrid() {
+            const custom = loadList(CUSTOM_POSES_KEY); document.getElementById('customPosesCountSpan').textContent = String(custom.length);
+            const grid = document.getElementById('posePresetsGrid'), q = document.getElementById('poseSearchInput').value.trim().toLowerCase();
+            const list = [...POSE_LIBRARY_PRESETS, ...custom].filter(p => (activePoseCat === 'all' || p.cat === activePoseCat) && (!q || `${p.title} ${p.catLabel} ${p.tags || ''} ${p.prompt}`.toLowerCase().includes(q)));
+            grid.innerHTML = list.length ? '' : '<p class="col-span-full text-center text-xs text-zinc-400 py-4">Sin poses en esta categoría.</p>';
+            list.forEach(p => {
+                const w = document.createElement('div'); w.className = 'relative';
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `${selectedPoseId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} w-full text-left rounded-xl p-2.5 border flex flex-col gap-1`;
+                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-200">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
+                b.onclick = () => applyPosePreset(p); w.appendChild(b);
+                if (p.isCustom) {
+                    const del = document.createElement('button'); del.type = 'button'; del.textContent = '×';
+                    del.className = 'absolute top-2 right-2 w-5 h-5 rounded bg-black/60 hover:bg-red-600 text-white text-[10px]';
+                    del.onclick = e => { e.stopPropagation(); saveList(CUSTOM_POSES_KEY, loadList(CUSTOM_POSES_KEY).filter(x => x.id !== p.id)); renderPoseGrid(); };
+                    w.appendChild(del);
+                }
+                grid.appendChild(w);
+            });
+        }
+        function renderProfilesBar() {
+            const bar = document.getElementById('savedSceneProfilesBar'), list = loadList(SCENE_PROFILES_KEY);
+            bar.innerHTML = list.length ? '' : '<span class="text-[11px] text-zinc-500">Aún no has guardado perfiles de escena.</span>';
+            list.forEach(pr => {
+                const chip = document.createElement('div'); chip.className = 'aero-subpanel-f1 rounded-lg px-2.5 py-1 flex items-center gap-2 text-[11px]';
+                const ld = document.createElement('button'); ld.type = 'button'; ld.className = 'text-zinc-100 hover:text-emerald-300 font-medium'; ld.textContent = pr.name;
+                ld.onclick = () => {
+                    if (pr.femaleBody) { Object.assign(state.femaleBody, pr.femaleBody); syncBodyUI(); }
+                    if (pr.cells) applyCellsToInputs(pr.cells);
+                    if (typeof pr.extraNotes === 'string') document.getElementById('extraNotesInput').value = pr.extraNotes;
+                    if (pr.aspectRatio) document.getElementById('aspectRatioSelect').value = pr.aspectRatio;
+                    alignMotorPromptWithCells(); showToast(`Perfil "${pr.name}" cargado.`, 'success');
+                };
+                const del = document.createElement('button'); del.type = 'button'; del.className = 'text-zinc-400 hover:text-red-400 font-bold'; del.textContent = '×';
+                del.onclick = () => { saveList(SCENE_PROFILES_KEY, loadList(SCENE_PROFILES_KEY).filter(x => x.id !== pr.id)); renderProfilesBar(); };
+                chip.appendChild(ld); chip.appendChild(del); bar.appendChild(chip);
+            });
+        }
+
+        document.getElementById('toggleFemaleGazeBtn').onclick = e => { e.stopPropagation(); const open = document.getElementById('femaleGazeBody').classList.toggle('hidden'); e.currentTarget.textContent = open ? 'Explorar miradas' : 'Ocultar miradas'; };
+        document.getElementById('femaleGazeHeader').onclick = e => { if (!e.target.closest('button')) document.getElementById('toggleFemaleGazeBtn').click(); };
+        document.querySelectorAll('.gaze-cat-btn').forEach(b => b.onclick = () => { activeGazeCat = b.dataset.gazeCat; document.querySelectorAll('.gaze-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); }); renderGazeGrid(); });
+        document.getElementById('femaleGazeSearchInput').oninput = renderGazeGrid;
+        document.getElementById('randomFemaleGazeBtn').onclick = e => { e.stopPropagation(); const pool = activeGazeCat === 'all' ? FEMALE_GAZE_PRESETS : FEMALE_GAZE_PRESETS.filter(p => p.cat === activeGazeCat); applyGazePreset(pool[Math.floor(Math.random() * pool.length)]); };
+        document.getElementById('clearFemaleGazeBtn').onclick = e => { e.stopPropagation(); selectedGazeId = null; activeGazeText = ''; syncPoseAndGazeToCell(); document.getElementById('activeFemaleGazeBadge').textContent = 'Sin preset activo'; document.getElementById('activeFemaleGazeBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10'; renderGazeGrid(); };
+
+        document.getElementById('togglePoseLibraryBtn').onclick = e => { e.stopPropagation(); const open = document.getElementById('poseLibraryBody').classList.toggle('hidden'); e.currentTarget.textContent = open ? 'Explorar poses' : 'Ocultar poses'; };
+        document.getElementById('poseLibraryHeader').onclick = e => { if (!e.target.closest('button')) document.getElementById('togglePoseLibraryBtn').click(); };
+        document.querySelectorAll('.pose-cat-btn').forEach(b => b.onclick = () => { activePoseCat = b.dataset.poseCat; document.querySelectorAll('.pose-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); }); renderPoseGrid(); });
+        document.getElementById('poseSearchInput').oninput = renderPoseGrid;
+        document.getElementById('randomPosePresetBtn').onclick = e => { e.stopPropagation(); const all = [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)]; const pool = activePoseCat === 'all' ? all : all.filter(p => p.cat === activePoseCat); if (pool.length) applyPosePreset(pool[Math.floor(Math.random() * pool.length)]); };
+        document.getElementById('clearPosePresetBtn').onclick = e => { e.stopPropagation(); selectedPoseId = null; activePoseText = ''; syncPoseAndGazeToCell(); document.getElementById('activePosePresetBadge').textContent = 'Sin pose fija'; document.getElementById('activePosePresetBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10'; renderPoseGrid(); };
+        document.getElementById('saveCurrentPoseBtn').onclick = () => {
+            const raw = activePoseText || cellPoseInput.value.trim(); if (!raw || raw === MOTOR_CELL_DEFAULTS.pose) return showToast('Escribe o elige una pose primero.', 'warning');
+            const list = loadList(CUSTOM_POSES_KEY); list.unshift({ id: `custom_pose_${Date.now()}`, cat: 'custom', catLabel: 'Guardada', isCustom: true, title: `Mi Pose #${list.length + 1}`, tags: cellFramingInput.value.slice(0, 32), framing: cellFramingInput.value.trim(), prompt: raw });
+            saveList(CUSTOM_POSES_KEY, list); renderPoseGrid(); showToast('Pose guardada en "Mis Poses".', 'success');
+        };
+        document.getElementById('saveSceneProfileBtn').onclick = () => {
+            const inp = document.getElementById('sceneProfileNameInput'), name = inp.value.trim() || `Perfil #${loadList(SCENE_PROFILES_KEY).length + 1}`;
+            const list = loadList(SCENE_PROFILES_KEY); list.unshift({ id: `prof_${Date.now()}`, name, femaleBody: { ...state.femaleBody }, cells: getCurrentCellValues(), extraNotes: document.getElementById('extraNotesInput').value.trim(), aspectRatio: document.getElementById('aspectRatioSelect').value });
+            saveList(SCENE_PROFILES_KEY, list.slice(0, 20)); inp.value = ''; renderProfilesBar(); showToast(`Perfil "${name}" guardado.`, 'success');
+        };
+        renderGazeGrid(); renderPoseGrid(); renderProfilesBar();
+
+        // =========================================================================
+        // 2B. COPIA EXACTA DE CÁMARA, POSE Y EXPRESIÓN (BLUEPRINT + CONTROLNET 1:1)
+        // =========================================================================
+        const poseRefDropZone = document.getElementById('poseRefDropZone');
+        const poseRefImageInput = document.getElementById('poseRefImageInput');
+        const poseRefWorkspace = document.getElementById('poseRefWorkspace');
+        const poseRefPreviewImg = document.getElementById('poseRefPreviewImg');
+        const poseRefFileName = document.getElementById('poseRefFileName');
+        const poseRefReplaceBtn = document.getElementById('poseRefReplaceBtn');
+        const poseRefMannequinCard = document.getElementById('poseRefMannequinCard');
+        const poseRefMannequinImg = document.getElementById('poseRefMannequinImg');
+        const poseRefMannequinBadge = document.getElementById('poseRefMannequinBadge');
+        const poseRefGenMannequinBtn = document.getElementById('poseRefGenMannequinBtn');
+        const poseRefGenLocalControlNetBtn = document.getElementById('poseRefGenLocalControlNetBtn');
+        const poseRefApplyRatioBtn = document.getElementById('poseRefApplyRatioBtn');
+        const poseRefAnalyzeBtn = document.getElementById('poseRefAnalyzeBtn');
+        const poseRefCopyBtn = document.getElementById('poseRefCopyBtn');
+        const poseRefClearBtn = document.getElementById('poseRefClearBtn');
+        const poseRefSyncCellsBtn = document.getElementById('poseRefSyncCellsBtn');
+        const poseRefActiveToggle = document.getElementById('poseRefActiveToggle');
+        const poseRefWhiteBgCheck = document.getElementById('poseRefWhiteBgCheck');
+        const poseRefKeepPropCheck = document.getElementById('poseRefKeepPropCheck');
+        const poseRefMannequinToggle = document.getElementById('poseRefMannequinToggle');
+        const poseRefAutoAnalyzeCheck = document.getElementById('poseRefAutoAnalyzeCheck');
+        const poseRefStatusBadge = document.getElementById('poseRefStatusBadge');
+        const poseRefLoadingBar = document.getElementById('poseRefLoadingBar');
+        const poseRefLoadingText = document.getElementById('poseRefLoadingText');
+        const poseRefCameraInput = document.getElementById('poseRefCameraInput');
+        const poseRefExpressionInput = document.getElementById('poseRefExpressionInput');
+        const poseRefPoseInput = document.getElementById('poseRefPoseInput');
+        const poseRefAntiDriftInput = document.getElementById('poseRefAntiDriftInput');
+        const poseRefPromptInput = document.getElementById('poseRefPromptInput');
+
+        const poseRefState = { base64: '', mimeType: 'image/jpeg', previewUrl: '', mannequinBase64: '', mannequinMimeType: 'image/jpeg', mannequinUrl: '', mannequinKind: '', fileName: '', width: 0, height: 0, suggestedAspectRatio: '', framingShort: '', isTightShot: false, analyzing: false, generatingMannequin: false, savedCellsSnapshot: null };
+
+        function prClamp(v, mn, mx) { return Math.min(mx, Math.max(mn, v)); }
+        function prInferAspect(w, h) {
+            if (!w || !h) return '3:4';
+            const r = w / h, list = [['1:1', 1], ['16:9', 16 / 9], ['9:16', 9 / 16], ['4:3', 4 / 3], ['3:4', 3 / 4]];
+            return list.reduce((b, c) => Math.abs(Math.log(r / c[1])) < Math.abs(Math.log(r / b[1])) ? c : b)[0];
+        }
+        function prBlobToDataUrl(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target?.result || ''); r.onerror = () => rej(new Error('No se pudo leer blob')); r.readAsDataURL(blob); }); }
+        function prBase64ToBlob(b64, mime) { const bc = atob(b64), arr = new Uint8Array(bc.length); for (let i = 0; i < bc.length; i++) arr[i] = bc.charCodeAt(i); return new Blob([arr], { type: mime || 'image/jpeg' }); }
+        function prDecodeImg(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Decode error')); i.src = url; }); }
+        function getPoseMannequinGuideSpec(kind) {
+            if (kind === 'controlnet_contour') return { shortName: 'ControlNet 1:1', badgeText: 'CONTROLNET 1:1 (LOCAL)', promptLine: '- PLANTILLA CONTROLNET 1:1 ADJUNTA (MAPA DE CONTORNOS LINEART): Trata esta imagen de trazos oscuros sobre blanco EXACTAMENTE como un mapa ControlNet Lineart. Alinea silueta, inclinación de cabeza, hombros, curva del torso, brazos, manos, piernas y cortes en los 4 bordes con fidelidad 1:1. IGNORA trazos de peinado, ropa o fondo del boceto y renderiza únicamente a MI PERSONAJE.', attachmentTag: '[PLANTILLA CONTROLNET LINEART 1:1 (NO ES EL PERSONAJE): Sigue milimétricamente silueta, inclinación, brazos, manos y bordes cortados; usa exclusivamente identidad, cabello, ropa y estilo de MI PERSONAJE]:' };
+            return { shortName: 'Maniquí 3D IA', badgeText: 'MANIQUÍ 3D IA (1:1)', promptLine: '- PLANTILLA GEOMÉTRICA ADJUNTA (MANIQUÍ GRIS MATE): Copia EXACTAMENTE la perspectiva de lente, recorte, inclinación, curva de cintura/cadera y posición exacta de brazos/manos/piernas. PROHIBIDO copiar su material gris o cabeza sin rostro.', attachmentTag: '[PLANTILLA GEOMÉTRICA ANÓNIMA (MANIQUÍ GRIS MATE — NO ES EL PERSONAJE): Copia EXACTAMENTE su perspectiva, encuadre y postura]:' };
+        }
+        function isPoseRefPromptActive() {
+            return Boolean(poseRefActiveToggle.checked && (poseRefPromptInput.value.trim() || poseRefCameraInput.value.trim() || poseRefPoseInput.value.trim() || poseRefExpressionInput.value.trim() || (poseRefMannequinToggle.checked && poseRefState.mannequinBase64)));
+        }
+        function getActivePoseMannequinPayload() {
+            return (isPoseRefPromptActive() && poseRefMannequinToggle.checked && poseRefState.mannequinBase64)
+                ? { mimeType: poseRefState.mannequinMimeType, data: poseRefState.mannequinBase64, kind: poseRefState.mannequinKind }
+                : null;
+        }
+        function syncPoseRefStatusBadge() {
+            if (poseRefState.analyzing) { poseRefStatusBadge.textContent = 'Analizando geometría...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'; return; }
+            if (poseRefState.generatingMannequin) { poseRefStatusBadge.textContent = 'Creando ControlNet 1:1...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'; return; }
+            if (isPoseRefPromptActive()) { const mg = getActivePoseMannequinPayload(); poseRefStatusBadge.textContent = `Activo • ${mg ? getPoseMannequinGuideSpec(mg.kind).shortName + ' + ' : ''}Blueprint${poseRefWhiteBgCheck.checked ? ' • Fondo Blanco' : ''}`; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'; return; }
+            poseRefStatusBadge.textContent = poseRefState.base64 ? 'Imagen lista (sin aplicar)' : 'Inactivo • Opcional';
+            poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+        }
+        function buildPoseReferencePromptBlock() {
+            if (!isPoseRefPromptActive()) return '';
+            const cam = poseRefCameraInput.value.trim(), pose = poseRefPoseInput.value.trim(), expr = poseRefExpressionInput.value.trim(), anti = poseRefAntiDriftInput.value.trim(), comb = poseRefPromptInput.value.trim(), mg = getActivePoseMannequinPayload();
+            return [
+                '[PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL — COPIA GEOMÉTRICA 1:1]',
+                '- ANULACIÓN DE POSE DE LA REFERENCIA: Ignora la postura frontal/rígida de las referencias de mi personaje; úsalas SOLO para rostro, cabello, proporciones, ropa y estilo.',
+                mg ? getPoseMannequinGuideSpec(mg.kind).promptLine : '',
+                cam ? `- CÁMARA, ÁNGULO Y BORDES EXACTOS: ${cam}` : '',
+                pose ? `- POSE EXACTA EN COORDENADAS DE PANTALLA (IZQ/DER): ${pose}` : '',
+                expr ? `- EXPRESIÓN FACIAL EXACTA: ${expr}` : '',
+                anti ? `- BLOQUEOS ANTI-DERIVA: ${anti}` : '',
+                (!cam && !pose && !expr && comb) ? `- GUÍA COMPLETA: ${comb}` : '',
+                !poseRefKeepPropCheck.checked ? '- SIN OBJETOS AJENOS: NO copies latas, vasos ni objetos de otra referencia.' : '',
+                poseRefWhiteBgCheck.checked ? '- FONDO BLANCO PURO OBLIGATORIO (#FFFFFF), limpio sin escenario.' : ''
+            ].filter(Boolean).join('\n');
+        }
+        function getPoseRefCompactNotes() {
+            return isPoseRefPromptActive() ? [poseRefCameraInput.value.trim(), poseRefPoseInput.value.trim(), poseRefExpressionInput.value.trim(), poseRefAntiDriftInput.value.trim()].filter(Boolean).join(' ') : '';
+        }
+        function rebuildPoseRefCombinedPrompt() {
+            const parts = [poseRefCameraInput.value.trim() ? `Cámara: ${poseRefCameraInput.value.trim()}` : '', poseRefPoseInput.value.trim() ? `Pose: ${poseRefPoseInput.value.trim()}` : '', poseRefExpressionInput.value.trim() ? `Expresión: ${poseRefExpressionInput.value.trim()}` : '', poseRefAntiDriftInput.value.trim() ? `Restricciones: ${poseRefAntiDriftInput.value.trim()}` : '', poseRefWhiteBgCheck.checked ? 'Fondo blanco puro liso (#FFFFFF).' : ''].filter(Boolean);
+            if (parts.length) poseRefPromptInput.value = parts.join(' ');
+            syncPoseRefStatusBadge();
+        }
+        function syncPoseRefToMotorCells(notify = true) {
+            if (!poseRefState.savedCellsSnapshot) poseRefState.savedCellsSnapshot = { framing: cellFramingInput.value, pose: cellPoseInput.value, background: cellBackgroundInput.value, clarified: clarifiedPoseInput.value };
+            const fl = (poseRefState.framingShort || poseRefCameraInput.value).trim();
+            if (fl) cellFramingInput.value = fl.slice(0, 220);
+            const pe = [poseRefPoseInput.value.trim(), poseRefExpressionInput.value.trim() ? `Expresión: ${poseRefExpressionInput.value.trim()}` : '', poseRefAntiDriftInput.value.trim() ? `Bloqueos: ${poseRefAntiDriftInput.value.trim()}` : ''].filter(Boolean).join(' ');
+            if (pe) cellPoseInput.value = pe;
+            if (poseRefWhiteBgCheck.checked) cellBackgroundInput.value = 'Fondo blanco puro liso de estudio (#FFFFFF), completamente limpio sin objetos ni escenario';
+            alignMotorPromptWithCells(); poseRefActiveToggle.checked = true; syncPoseRefStatusBadge();
+            if (notify) showToast('Blueprint geométrico sincronizado con el Motor.', 'success');
+        }
+        function revokePoseMannequin() {
+            if (poseRefState.mannequinUrl?.startsWith('blob:')) URL.revokeObjectURL(poseRefState.mannequinUrl);
+            poseRefState.mannequinUrl = ''; poseRefState.mannequinBase64 = ''; poseRefState.mannequinKind = '';
+            poseRefMannequinImg.src = ''; poseRefMannequinCard.classList.add('hidden');
+        }
+        function applyPoseGuide(data, mime, kind) {
+            revokePoseMannequin();
+            const url = URL.createObjectURL(prBase64ToBlob(data, mime)), spec = getPoseMannequinGuideSpec(kind);
+            poseRefState.mannequinBase64 = data; poseRefState.mannequinMimeType = mime; poseRefState.mannequinUrl = url; poseRefState.mannequinKind = kind;
+            poseRefMannequinImg.src = url; poseRefMannequinCard.classList.remove('hidden'); poseRefMannequinToggle.checked = true; poseRefActiveToggle.checked = true; poseRefMannequinBadge.textContent = spec.badgeText;
+            syncPoseRefStatusBadge();
+        }
+        async function buildLocalControlNetContourGuide(b64, mime, maxSide = 1024) {
+            const img = await prDecodeImg(`data:${mime || 'image/jpeg'};base64,${b64}`);
+            const sc = Math.max(img.naturalWidth, img.naturalHeight) > maxSide ? maxSide / Math.max(img.naturalWidth, img.naturalHeight) : 1;
+            const w = Math.max(64, Math.round(img.naturalWidth * sc)), h = Math.max(64, Math.round(img.naturalHeight * sc));
+            const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+            const id = ctx.getImageData(0, 0, w, h), d = id.data, n = w * h, luma = new Float32Array(n), sm = new Float32Array(n), grad = new Float32Array(n);
+            for (let i = 0, p = 0; i < n; i++, p += 4) luma[i] = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = prClamp(y + dy, 0, h - 1), xx = prClamp(x + dx, 0, w - 1); s += luma[yy * w + xx]; k++; } sm[y * w + x] = s / k; }
+            for (let y = 1; y < h - 1; y++) { const r = y * w; for (let x = 1; x < w - 1; x++) { const gx = -sm[r - w + x - 1] - 2 * sm[r + x - 1] - sm[r + w + x - 1] + sm[r - w + x + 1] + 2 * sm[r + x + 1] + sm[r + w + x + 1]; const gy = -sm[r - w + x - 1] - 2 * sm[r - w + x] - sm[r - w + x + 1] + sm[r + w + x - 1] + 2 * sm[r + w + x] + sm[r + w + x + 1]; grad[r + x] = Math.hypot(gx, gy) * 0.25; } }
+            for (let i = 0, p = 0; i < n; i++, p += 4) { const e = prClamp((grad[i] - 12) / 36, 0, 1); d[p] = Math.round(255 - e * 231); d[p + 1] = Math.round(255 - e * 223); d[p + 2] = Math.round(255 - e * 211); d[p + 3] = 255; }
+            ctx.putImageData(id, 0, 0);
+            const blob = await new Promise(rs => c.toBlob(rs, 'image/jpeg', 0.93)); c.width = 0; c.height = 0;
+            const dUrl = await prBlobToDataUrl(blob);
+            return { mimeType: 'image/jpeg', data: dUrl.split(',')[1] };
+        }
+        async function generateLocalControlNetFromPoseRef() {
+            if (!poseRefState.base64 || poseRefState.generatingMannequin) return;
+            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo ControlNet Contorno 1:1 en tu navegador...'; syncPoseRefStatusBadge();
+            try { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('ControlNet Contorno 1:1 generado localmente.', 'success'); }
+            catch (e) { showToast(e?.message || 'Error generando ControlNet.', 'error'); }
+            finally { poseRefState.generatingMannequin = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
+        }
+        async function generateAnonymousPoseMannequin() {
+            if (!poseRefState.base64 || poseRefState.generatingMannequin) return;
+            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Generando Maniquí 3D gris anónimo (1:1)...'; syncPoseRefStatusBadge();
+            try {
+                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '3D ANIMATION LAYOUT — GRAY STUDIO ARTICULATED MANNEQUIN: Redraw the exact pose, framing, edge crops and camera angle of the input image as an anonymous matte gray artist lay figure with blank oval head on solid white #FFFFFF background. Zero face, zero hair, zero clothing details.' }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: poseRefState.suggestedAspectRatio || '3:4', imageSize: '1K' } } }) });
+                const ip = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
+                if (ip) { applyPoseGuide(ip.inlineData.data, ip.inlineData.mimeType || 'image/jpeg', 'mannequin_3d'); showToast('Maniquí 3D (1:1) generado.', 'success'); }
+                else { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: ControlNet Contorno 1:1 local aplicado.', 'warning'); }
+            } catch { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: ControlNet Contorno 1:1 local aplicado.', 'warning'); }
+            finally { poseRefState.generatingMannequin = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
+        }
+        async function analyzePoseReferenceWithAI() {
+            if (!poseRefState.base64 || poseRefState.analyzing) return;
+            poseRefState.analyzing = true; poseRefAnalyzeBtn.disabled = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo blueprint exacto (cámara, X%/Y%, curva S y expresión)...'; syncPoseRefStatusBadge();
+            const pr = 'Eres director de fotografía 3D. Describe la geometría EXACTA en pantalla usando "LADO IZQUIERDO DE LA PANTALLA" y "LADO DERECHO DE LA PANTALLA". NO menciones personaje, ropa, cabello ni fondo. SOLO JSON válido: {"framingShort":"","cameraDetail":"","poseDetail":"","expressionDetail":"","antiDrift":"","isTightShot":true,"combinedPrompt":""}';
+            try {
+                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }], generationConfig: { responseModalities: ['TEXT'], temperature: 0.1 } }) });
+                const txt = ((await res.json())?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
+                const m = txt.match(/\{[\s\S]*\}/);
+                if (!m) { showToast('No se pudo analizar la pose automáticamente. Edita los campos o usa ControlNet local.', 'warning'); return; }
+                const p = JSON.parse(m[0]);
+                poseRefState.framingShort = p.framingShort || ''; poseRefState.isTightShot = Boolean(p.isTightShot);
+                poseRefCameraInput.value = p.cameraDetail || ''; poseRefPoseInput.value = p.poseDetail || ''; poseRefExpressionInput.value = p.expressionDetail || ''; poseRefAntiDriftInput.value = p.antiDrift || '';
+                if (p.combinedPrompt) poseRefPromptInput.value = p.combinedPrompt; else rebuildPoseRefCombinedPrompt();
+                syncPoseRefToMotorCells(true);
+            } catch { showToast('Error analizando la pose.', 'error'); }
+            finally { poseRefState.analyzing = false; poseRefAnalyzeBtn.disabled = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
+            if (poseRefMannequinToggle.checked && !poseRefState.mannequinBase64) await generateAnonymousPoseMannequin();
+        }
+        async function handlePoseRefFile(file) {
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            try {
+                const img = await prDecodeImg(url), sc = Math.max(img.naturalWidth, img.naturalHeight) > 1024 ? 1024 / Math.max(img.naturalWidth, img.naturalHeight) : 1;
+                const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+                const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+                const dUrl = c.toDataURL('image/jpeg', 0.90); c.width = 0; c.height = 0;
+                if (poseRefState.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(poseRefState.previewUrl);
+                revokePoseMannequin();
+                Object.assign(poseRefState, { base64: dUrl.split(',')[1], mimeType: 'image/jpeg', previewUrl: dUrl, fileName: file.name, width: img.naturalWidth, height: img.naturalHeight, suggestedAspectRatio: prInferAspect(img.naturalWidth, img.naturalHeight) });
+                poseRefPreviewImg.src = dUrl; poseRefFileName.textContent = `${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+                poseRefApplyRatioBtn.textContent = `Usar formato sugerido (${poseRefState.suggestedAspectRatio})`; poseRefApplyRatioBtn.classList.remove('hidden');
+                poseRefDropZone.classList.add('hidden'); poseRefWorkspace.classList.remove('hidden'); syncPoseRefStatusBadge();
+                if (poseRefAutoAnalyzeCheck.checked) await analyzePoseReferenceWithAI();
+            } finally { URL.revokeObjectURL(url); }
+        }
+        poseRefDropZone.onclick = () => poseRefImageInput.click();
+        poseRefReplaceBtn.onclick = () => poseRefImageInput.click();
+        poseRefDropZone.ondragover = e => { e.preventDefault(); poseRefDropZone.classList.add('border-blue-400/70'); };
+        poseRefDropZone.ondragleave = () => poseRefDropZone.classList.remove('border-blue-400/70');
+        poseRefDropZone.ondrop = e => { e.preventDefault(); poseRefDropZone.classList.remove('border-blue-400/70'); if (e.dataTransfer.files?.[0]) handlePoseRefFile(e.dataTransfer.files[0]); };
+        poseRefImageInput.onchange = e => { if (e.target.files?.[0]) handlePoseRefFile(e.target.files[0]); poseRefImageInput.value = ''; };
+        poseRefApplyRatioBtn.onclick = () => { if (poseRefState.suggestedAspectRatio) { document.getElementById('aspectRatioSelect').value = poseRefState.suggestedAspectRatio; showToast(`Formato ajustado a ${poseRefState.suggestedAspectRatio}.`, 'info'); } };
+        poseRefAnalyzeBtn.onclick = analyzePoseReferenceWithAI;
+        poseRefGenMannequinBtn.onclick = generateAnonymousPoseMannequin;
+        poseRefGenLocalControlNetBtn.onclick = generateLocalControlNetFromPoseRef;
+        poseRefSyncCellsBtn.onclick = () => syncPoseRefToMotorCells(true);
+        poseRefCopyBtn.onclick = () => navigator.clipboard?.writeText(poseRefPromptInput.value.trim()).then(() => showToast('Blueprint copiado.', 'success'));
+        poseRefClearBtn.onclick = () => {
+            revokePoseMannequin();
+            Object.assign(poseRefState, { base64: '', previewUrl: '', fileName: '', framingShort: '', isTightShot: false });
+            [poseRefCameraInput, poseRefExpressionInput, poseRefPoseInput, poseRefAntiDriftInput, poseRefPromptInput].forEach(el => { el.value = ''; });
+            poseRefActiveToggle.checked = false; poseRefWorkspace.classList.add('hidden'); poseRefDropZone.classList.remove('hidden'); poseRefApplyRatioBtn.classList.add('hidden');
+            if (poseRefState.savedCellsSnapshot) { cellFramingInput.value = poseRefState.savedCellsSnapshot.framing; cellPoseInput.value = poseRefState.savedCellsSnapshot.pose; cellBackgroundInput.value = poseRefState.savedCellsSnapshot.background; clarifiedPoseInput.value = poseRefState.savedCellsSnapshot.clarified; poseRefState.savedCellsSnapshot = null; alignMotorPromptWithCells(); }
+            syncPoseRefStatusBadge(); showToast('Referencia 2B quitada y celdas restauradas.', 'info');
+        };
+        [poseRefCameraInput, poseRefPoseInput, poseRefExpressionInput, poseRefAntiDriftInput].forEach(el => el.addEventListener('input', rebuildPoseRefCombinedPrompt));
+        [poseRefActiveToggle, poseRefMannequinToggle, poseRefWhiteBgCheck, poseRefPromptInput].forEach(el => el.addEventListener('change', syncPoseRefStatusBadge));
+
+        document.getElementById('generateBtn').onclick = async () => {
+            if (isPreparingPoseStep || state.chains.some(c => c.active)) return;
+            const nowTs = Date.now();
+            if (baseApiCoordinator.globalCooldownUntil > nowTs) {
+                const waitSec = Math.ceil((baseApiCoordinator.globalCooldownUntil - nowTs) / 1000);
+                return showToast(`Protección anti-ban activa tras límite de la API. Espera ${waitSec}s antes de generar de nuevo.`, 'warning');
+            }
+            alignMotorPromptWithCells();
+            const masterPrompt = (state.motorContent || '').trim();
+            const extraNotes = document.getElementById('extraNotesInput').value.trim();
             const aspect = document.getElementById('aspectRatioSelect').value;
             const resTag = state.selectedResolution;
             const thinkingLevel = state.selectedThinkingLevel;
-            const extra = document.getElementById('extraNotesInput').value.trim();
-            const bodyTxt = state.femaleBody.enabled ? `[PRIORIDAD MÁXIMA #1 — CONFIGURACIÓN CORPORAL FEMENINA]: estatura ${state.femaleBody.height}%, pechos ${state.femaleBody.bust}%, cintura ${state.femaleBody.waist}%, caderas ${state.femaleBody.hips}%, muslos ${state.femaleBody.thighs}%, glúteos ${state.femaleBody.glutes}%.` : '';
-            const promptBody = [bodyTxt, `RELACIÓN DE ASPECTO OBLIGATORIA: ${aspect}`, state.motorContent, extra].filter(Boolean).join('\n\n');
+            const currentCells = getCurrentCellValues();
+            const isDual = Boolean(dualModeToggle.checked);
+            const poseRefActive = isPoseRefPromptActive();
+            const poseRefBlock = poseRefActive ? buildPoseReferencePromptBlock() : '';
+            const poseRefNotes = poseRefActive ? getPoseRefCompactNotes() : '';
+            const activePoseMannequin = getActivePoseMannequinPayload();
+            const effectiveExtraNotes = [extraNotes, poseRefNotes].filter(Boolean).join('\n');
+            let activeRefs = state.references.filter(r => r.selected !== false);
+            let dualBlock = '', dualCatalog = '';
 
-            baseApiCoordinator.consecutiveRateLimits = 0;
-            baseApiCoordinator.circuitBroken = false;
-            state.currentGeneratedUrls.fill(null);
-            state.currentGeneratedHistoryIds.fill(null);
-            state.currentGeneratedDims.fill(null);
-            state.slotBaseImages.fill(null);
+            if (isDual) {
+                const refA = state.references.find(r => r.id === dualCharASelect.value);
+                if (!refA) return showToast('Selecciona la referencia del Personaje A para el modo Dúo.', 'warning');
+                const refB = dualCharBSelect.value !== '__TEXT__' ? state.references.find(r => r.id === dualCharBSelect.value) : null;
+                const pair = document.getElementById('dualPairTypeSelect').value;
+                const nameA = (document.getElementById('dualNameAInput').value || refA.name || 'Personaje_A').trim();
+                const nameB = (document.getElementById('dualNameBInput').value || refB?.name || 'Personaje_B').trim();
+                const outfitA = document.getElementById('dualOutfitAInput').value.trim();
+                const outfitB = document.getElementById('dualOutfitBInput').value.trim();
+                const interDesc = DUAL_INTERACTION_MAP[document.getElementById('dualInteractionSelect').value] || '';
+                activeRefs = [{ ...refA, dualRoleTag: `PERSONAJE A (IZQUIERDA): "${nameA}"` }, ...(refB ? [{ ...refB, dualRoleTag: `PERSONAJE B (DERECHA): "${nameB}"` }] : [])];
+                dualBlock = [
+                    `[ESCENA DUAL OBLIGATORIA — EXACTAMENTE 2 PERSONAJES DISTINTOS (${pair === 'yuri_girls' ? '2 CHICAS / YURI' : '1 CHICA Y 1 CHICO'})]`,
+                    'SEPARACIÓN ESTRICTA DE IDENTIDADES (CERO CLONES NI MEZCLA DE RASGOS): Dibuja exactamente DOS personas distintas interactuando juntas en la misma escena.',
+                    `- PERSONAJE A (IZQUIERDA — "${nameA}"): rostro/ojos/cabello de REFERENCIA A.${outfitA ? ` Ropa: ${outfitA}.` : ''}`,
+                    refB ? `- PERSONAJE B (DERECHA — "${nameB}"): rostro/ojos/cabello de REFERENCIA B.${outfitB ? ` Ropa: ${outfitB}.` : ''}` : `- PERSONAJE B (DERECHA — "${nameB}"): persona distinta creada por texto.${outfitB ? ` Apariencia/ropa: ${outfitB}.` : ''}`,
+                    interDesc ? `- INTERACCIÓN Y POSE: ${interDesc}` : ''
+                ].filter(Boolean).join('\n');
+                dualCatalog = `- REFERENCIA A -> "${nameA}" (lado izquierdo)\n` + (refB ? `- REFERENCIA B -> "${nameB}" (lado derecho)` : `- PERSONAJE B (texto) -> "${nameB}" (lado derecho)`);
+            } else {
+                if (!activeRefs.length) return showToast('Selecciona al menos un personaje activo.', 'warning');
+                if (!masterPrompt && !effectiveExtraNotes) return showToast('Carga un motor.txt o escribe instrucciones antes de generar.', 'warning');
+            }
 
+            let clarifiedPoseText = clarifiedPoseInput.value.trim();
+            if (!poseRefActive && poseClarifyToggle.checked && poseClarifyModeSelect.value === 'ai') {
+                const src = getUserPoseSourceInputs(aspect);
+                if (src.hasSpecificIntent && (!poseClarifyManualEdit || !clarifiedPoseText) && lastClarifiedSignature !== src.signature) {
+                    isPreparingPoseStep = true;
+                    document.getElementById('generateBtn').disabled = true;
+                    try { clarifiedPoseText = await clarifyUserPoseWithAI(aspect, false); }
+                    finally { isPreparingPoseStep = false; document.getElementById('generateBtn').disabled = false; }
+                }
+            }
+
+            const isTight = (poseRefActive && poseRefState.isTightShot) || isTightOrDynamicFraming(currentCells.framing, effectiveExtraNotes);
+            const ASPECT_GUIDES = isTight
+                ? { '1:1': 'Lienzo cuadrado 1:1. Respeta exactamente el acercamiento y ángulo dinámico pedido.', '16:9': 'Lienzo panorámico 16:9. Encuadre cinematográfico de acercamiento respetando la cercanía pedida.', '9:16': 'Lienzo vertical 9:16. Composición vertical respetando el acercamiento y ángulo solicitado.', '4:3': 'Lienzo horizontal 4:3. Encuadre estilizado respetando el acercamiento pedido.', '3:4': 'Lienzo vertical 3:4. Encuadre dinámico de retrato/key-visual respetando la cercanía pedida.' }
+                : { '1:1': 'Lienzo cuadrado 1:1. Encuadre balanceado con margen limpio alrededor del personaje.', '16:9': 'Lienzo panorámico 16:9. Encuadre abierto cinematográfico con espacio lateral natural.', '9:16': 'Lienzo vertical 9:16. Composición vertical estilizada aprovechando el alto del plano.', '4:3': 'Lienzo horizontal 4:3. Encuadre equilibrado con aire alrededor del personaje.', '3:4': 'Lienzo vertical 3:4. Encuadre clásico de póster o personaje completo.' };
+
+            const femaleBodyPriorityPrompt = isDual ? '' : buildFemaleBodyPriorityPrompt();
+            const poseAntiDeformationBlock = poseRefActive ? '' : buildPoseAntiDeformationPromptBlock(clarifiedPoseText);
+            const referenceCatalog = dualCatalog || activeRefs.map((ref, idx) => `- PERSONAJE #${idx + 1}: "${(ref.name || `Ref_${idx + 1}`).trim()}" (identidad facial y rasgos base)`).join('\n');
+
+            let fullPromptText = '';
+            if (dualBlock) fullPromptText += `${dualBlock}\n\n`;
+            if (femaleBodyPriorityPrompt) fullPromptText += `${femaleBodyPriorityPrompt}\n\n`;
+            fullPromptText += `[RELACIÓN DE ASPECTO OBLIGATORIA: ${aspect}]\n${ASPECT_GUIDES[aspect] || ''} Respeta estrictamente la proporción ${aspect} aunque las referencias tengan otra orientación.\n\n`;
+            if (poseRefBlock) fullPromptText += `${poseRefBlock}\n\n`;
+            if (poseAntiDeformationBlock) fullPromptText += `${poseAntiDeformationBlock}\n\n`;
+            if (masterPrompt) fullPromptText += `INSTRUCCIONES DEL MOTOR (${state.motorFileName || 'motor.txt'}):\n${masterPrompt}\n\n`;
+            fullPromptText += `IMÁGENES DE REFERENCIA DE PERSONAJE (Personajes adultos ficticios; úsalas como guía de identidad facial. Si el motor, las celdas o las notas indican otro peinado, ropa, accesorios, estilo artístico, pose, iluminación o fondo, prevalecen siempre las instrucciones de texto y NO agregues accesorios ni peinados no solicitados):\n${referenceCatalog}\n`;
+            if (extraNotes) fullPromptText += `\nNOTAS ADICIONALES (MÁXIMA PRIORIDAD DE ESCENA — RESPETAR ÍNTEGRAMENTE PEINADO, ACCESORIOS, ACERCAMIENTO, ÁNGULO DINÁMICO, ROPA, POSE Y ESCENA):\n${extraNotes}\n`;
+            if (poseRefActive) fullPromptText += `\n[RECORDATORIO FINAL DE CÁMARA Y POSE: Respeta al 100% la cámara, bordes de recorte, inclinación, curva S, brazos y expresión facial de [PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL].]`;
+            if (femaleBodyPriorityPrompt) fullPromptText += `\n[RECORDATORIO DE PRIORIDAD MÁXIMA #1: Si existe conflicto entre la silueta de las referencias o el motor y la CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA del inicio, obedece estrictamente [PRIORIDAD MÁXIMA #1].]`;
+
+            const basePayload = {
+                aspect, resTag, thinkingLevel, fullPromptText,
+                promptContext: {
+                    masterPrompt, extraNotes: effectiveExtraNotes, clarifiedPoseText, poseRefBlock, activePoseMannequin,
+                    chosenAspectRatio: aspect, cells: currentCells,
+                    motorFileName: state.motorFileName || 'motor.txt',
+                    femaleBodySummary: (!isDual && state.femaleBody.enabled) ? buildFemaleBodySummary() : '',
+                    refDescriptors: activeRefs.map((r, idx) => ({ label: r.dualRoleTag || (r.name || `Ref_${idx + 1}`).trim(), dualRoleTag: r.dualRoleTag || '', mimeType: r.mimeType || 'image/png', base64: r.base64 }))
+                },
+                sharedAdaptationCache: { rewritePromise: null, rewrittenText: '', paddedRefsPromise: null, paddedRefs: null }
+            };
+
+            baseApiCoordinator.consecutiveRateLimits = 0; baseApiCoordinator.circuitBroken = false;
+            state.currentGeneratedUrls.fill(null); state.currentGeneratedHistoryIds.fill(null); state.currentGeneratedDims.fill(null); state.slotBaseImages.fill(null);
             document.getElementById('viewerPlaceholder').classList.add('hidden');
-            dualResultsGrid.classList.remove('hidden');
-            dualResultsGrid.innerHTML = '';
+            dualResultsGrid.classList.remove('hidden'); dualResultsGrid.innerHTML = '';
 
             for (let i = 0; i < state.selectedVariationCount; i++) {
-                runIndependentApiChain(i, promptBody, refs, aspect, resTag, thinkingLevel);
+                runIndependentApiChain(i, basePayload);
             }
         };
 
@@ -1771,21 +2900,122 @@
         document.getElementById('extraNotesInput').oninput = e => document.getElementById('clearExtraNotesBtn').classList.toggle('hidden', !e.target.value.length);
         document.getElementById('clearExtraNotesBtn').onclick = () => { document.getElementById('extraNotesInput').value = ''; document.getElementById('clearExtraNotesBtn').classList.add('hidden'); };
 
-        // Lightbox
-        const lbModal = document.getElementById('liteLightboxModal'), lbImg = document.getElementById('lightboxFullImg');
-        function openInLightbox(meta) {
-            state.activeLightboxHistoryId = meta.historyId; state.activeLightboxOutfitBase = meta;
-            lbImg.src = meta.thumbUrl; document.getElementById('lightboxDimensions').textContent = `${meta.labelTag} • ${meta.width}×${meta.height} px • ${meta.resTag}`;
-            ['lightboxApplyOutfitBtn', 'lightboxSendCameraBtn', 'lightboxSendSceneBtn', 'lightboxSendPostProdBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
-            lbModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+        // Lightbox (Zoom/Pan + Split Antes/Después + Acabado Final en Canvas HD)
+        const lbModal = document.getElementById('liteLightboxModal'), lbImg = document.getElementById('lightboxFullImg'), lbBeforeImg = document.getElementById('lightboxBeforeImg');
+        const lbWrapper = document.getElementById('lightboxCanvasWrapper'), lbCompareBar = document.getElementById('lightboxCompareBar'), lbBeforeSelect = document.getElementById('lightboxBeforeSelect');
+        const lbSplitDivider = document.getElementById('lightboxSplitDivider'), lbSplitPctLabel = document.getElementById('lightboxSplitPctLabel'), lbFinishPanel = document.getElementById('lightboxFinishPanel');
+        const FINISHING_PRESETS = { original: { s: 0, w: 0, c: 0, sat: 0, b: 0, bl: 0, v: 0 }, crisp4k: { s: 45, w: 0, c: 8, sat: 6, b: 2, bl: 0, v: 0 }, warm_cine: { s: 25, w: 18, c: 12, sat: 10, b: 2, bl: 20, v: 35 }, anime_pop: { s: 35, w: 6, c: 14, sat: 24, b: 4, bl: 25, v: 10 }, dreamy: { s: 10, w: 10, c: -4, sat: 8, b: 6, bl: 55, v: 20 }, cool_neon: { s: 35, w: -22, c: 18, sat: 18, b: 0, bl: 30, v: 40 } };
+        let lbCmpActive = false, lbSplitPct = 50, lbOrigUrl = '', lbBeforeUrl = '', lbPrevFinUrl = '', finTimer = null;
+
+        const lbPv = (() => {
+            let s = 1, px = 0, py = 0; const pts = new Map();
+            const ap = () => { const t = `translate3d(${px}px,${py}px,0) scale(${s})`; lbImg.style.transform = t; lbBeforeImg.style.transform = t; document.getElementById('zoomLabel').textContent = s <= 1.01 ? 'Ajuste' : `${Math.round(s * 100)}%`; syncLbSplit(); };
+            const reset = () => { s = 1; px = 0; py = 0; pts.clear(); ap(); };
+            lbWrapper.addEventListener('pointerdown', e => { if (!e.target.closest('#lightboxSplitDivider') && !e.target.closest('#lightboxFinishPanel')) pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+            lbWrapper.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (s > 1.01) { px += e.clientX - p.x; py += e.clientY - p.y; ap(); } });
+            lbWrapper.addEventListener('pointerup', e => pts.delete(e.pointerId));
+            lbWrapper.addEventListener('wheel', e => { e.preventDefault(); s = Math.min(8, Math.max(1, s * (e.deltaY < 0 ? 1.18 : 0.85))); if (s <= 1.01) { px = 0; py = 0; } ap(); }, { passive: false });
+            document.getElementById('lightboxZoomInBtn').onclick = () => { s = Math.min(8, s * 1.4); ap(); };
+            document.getElementById('lightboxZoomOutBtn').onclick = () => { s = Math.max(1, s / 1.4); if (s <= 1.01) { px = 0; py = 0; } ap(); };
+            document.getElementById('lightboxZoomToggleBtn').onclick = () => { s = s > 1.05 ? 1 : 2.5; px = 0; py = 0; ap(); };
+            return { reset, refresh: ap };
+        })();
+
+        const getFinVals = () => ({ s: Number(document.getElementById('finSliderSharpen').value), w: Number(document.getElementById('finSliderWarmth').value), c: Number(document.getElementById('finSliderContrast').value), sat: Number(document.getElementById('finSliderSaturation').value), b: Number(document.getElementById('finSliderBrightness').value), bl: Number(document.getElementById('finSliderBloom').value), v: Number(document.getElementById('finSliderVignette').value) });
+        const hasFin = () => Object.values(getFinVals()).some(x => x !== 0);
+        const syncFinLabels = () => { const f = getFinVals(); document.getElementById('finValSharpen').textContent = `${f.s}%`; document.getElementById('finValWarmth').textContent = `${f.w}`; document.getElementById('finValContrast').textContent = `${f.c}`; document.getElementById('finValSaturation').textContent = `${f.sat}`; document.getElementById('finValBrightness').textContent = `${f.b}`; document.getElementById('finValBloom').textContent = `${f.bl}%`; document.getElementById('finValVignette').textContent = `${f.v}%`; };
+        function renderFinishedCanvas(imgEl, outW, outH, f) {
+            const c = document.createElement('canvas'); c.width = outW; c.height = outH; const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.filter = `brightness(${100 + f.b}%) contrast(${100 + f.c}%) saturate(${100 + f.sat}%)`; ctx.drawImage(imgEl, 0, 0, outW, outH); ctx.filter = 'none';
+            if (f.bl > 0) { const bc = document.createElement('canvas'); bc.width = Math.max(64, Math.round(outW * 0.25)); bc.height = Math.max(64, Math.round(outH * 0.25)); const bCtx = bc.getContext('2d'); bCtx.filter = 'blur(8px) brightness(112%)'; bCtx.drawImage(c, 0, 0, bc.width, bc.height); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = (f.bl / 100) * 0.42; ctx.drawImage(bc, 0, 0, outW, outH); ctx.restore(); bc.width = 0; }
+            if (f.s > 0 || f.w !== 0 || f.v > 0) {
+                const id = ctx.getImageData(0, 0, outW, outH), d = id.data, src = f.s > 0 ? new Uint8ClampedArray(d) : null, sh = (f.s / 100) * 1.3, gr = (f.v / 100) * 14;
+                for (let y = 0; y < outH; y++) for (let x = 0; x < outW; x++) {
+                    const p = (y * outW + x) * 4; let r = d[p], g = d[p + 1], b = d[p + 2];
+                    if (src && x > 0 && y > 0 && x < outW - 1 && y < outH - 1) {
+                        const blR = (src[p] * 4 + src[p - 4] + src[p + 4] + src[p - outW * 4] + src[p + outW * 4]) >> 3;
+                        const blG = (src[p + 1] * 4 + src[p - 3] + src[p + 5] + src[p - outW * 4 + 1] + src[p + outW * 4 + 1]) >> 3;
+                        const blB = (src[p + 2] * 4 + src[p - 2] + src[p + 6] + src[p - outW * 4 + 2] + src[p + outW * 4 + 2]) >> 3;
+                        r += (r - blR) * sh; g += (g - blG) * sh; b += (b - blB) * sh;
+                    }
+                    if (f.w !== 0) { r += f.w * 0.85; b -= f.w * 0.85; }
+                    if (gr > 0) { const n = (Math.random() - 0.5) * gr; r += n; g += n; b += n; }
+                    d[p] = Math.min(255, Math.max(0, Math.round(r))); d[p + 1] = Math.min(255, Math.max(0, Math.round(g))); d[p + 2] = Math.min(255, Math.max(0, Math.round(b)));
+                }
+                ctx.putImageData(id, 0, 0);
+            }
+            if (f.v > 0) { const grad = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.3, outW / 2, outH / 2, Math.hypot(outW, outH) * 0.55); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, `rgba(0,0,0,${((f.v / 100) * 0.55).toFixed(2)})`); ctx.fillStyle = grad; ctx.fillRect(0, 0, outW, outH); }
+            return c;
         }
-        const closeLb = () => { lbModal.classList.add('hidden'); document.body.style.overflow = ''; };
+        async function updateFinPreview() {
+            if (!lbOrigUrl || lbModal.classList.contains('hidden')) return;
+            if (!hasFin()) { if (lbPrevFinUrl) { URL.revokeObjectURL(lbPrevFinUrl); lbPrevFinUrl = ''; } lbImg.src = lbOrigUrl; return; }
+            const im = await prDecodeImg(lbOrigUrl), sc = Math.max(im.naturalWidth, im.naturalHeight) > 1200 ? 1200 / Math.max(im.naturalWidth, im.naturalHeight) : 1;
+            const cv = renderFinishedCanvas(im, Math.max(32, Math.round(im.naturalWidth * sc)), Math.max(32, Math.round(im.naturalHeight * sc)), getFinVals());
+            const blob = await new Promise(rs => cv.toBlob(rs, 'image/jpeg', 0.92)); cv.width = 0; cv.height = 0;
+            if (lbPrevFinUrl) URL.revokeObjectURL(lbPrevFinUrl); lbPrevFinUrl = URL.createObjectURL(blob); lbImg.src = lbPrevFinUrl;
+        }
+        function applyFinPreset(p) {
+            document.getElementById('finSliderSharpen').value = p.s; document.getElementById('finSliderWarmth').value = p.w;
+            document.getElementById('finSliderContrast').value = p.c; document.getElementById('finSliderSaturation').value = p.sat;
+            document.getElementById('finSliderBrightness').value = p.b; document.getElementById('finSliderBloom').value = p.bl; document.getElementById('finSliderVignette').value = p.v;
+            syncFinLabels(); clearTimeout(finTimer); finTimer = setTimeout(updateFinPreview, 60);
+        }
+        function syncLbSplit() {
+            if (!lbCmpActive) return;
+            const wr = lbWrapper.getBoundingClientRect(), ir = lbImg.getBoundingClientRect(); if (ir.width < 10) return;
+            lbBeforeImg.style.clipPath = `inset(0 ${Math.min(100, Math.max(0, (1 - (wr.left + wr.width * (lbSplitPct / 100) - ir.left) / ir.width) * 100)).toFixed(2)}% 0 0)`;
+            lbSplitDivider.style.left = `${lbSplitPct}%`; lbSplitPctLabel.textContent = `${Math.round(lbSplitPct)}%`;
+        }
+        async function loadLbBefore(id) { if (lbBeforeUrl) { URL.revokeObjectURL(lbBeforeUrl); lbBeforeUrl = ''; } const b = await loadFullImageBlobByHistoryId(id); if (b && lbCmpActive) { lbBeforeUrl = URL.createObjectURL(b); lbBeforeImg.onload = () => { lbPv.refresh(); syncLbSplit(); }; lbBeforeImg.src = lbBeforeUrl; } }
+        function setLbCompare(on) {
+            lbCmpActive = Boolean(on); lbCompareBar.classList.toggle('hidden', !lbCmpActive); lbBeforeImg.classList.toggle('hidden', !lbCmpActive); lbSplitDivider.classList.toggle('hidden', !lbCmpActive);
+            if (lbCmpActive) {
+                lbSplitPct = 50; lbBeforeSelect.innerHTML = state.history.filter(h => h.id !== state.activeLightboxHistoryId).map(h => `<option value="${h.id}" class="bg-zinc-900">#${h.orderNumber} • ${escapeHtml(h.chainNumber)} (${h.width}×${h.height})</option>`).join('');
+                if (lbBeforeSelect.value) loadLbBefore(lbBeforeSelect.value);
+            } else if (lbBeforeUrl) { URL.revokeObjectURL(lbBeforeUrl); lbBeforeUrl = ''; lbBeforeImg.src = ''; }
+        }
+        document.getElementById('lightboxCompareToggleBtn').onclick = () => setLbCompare(!lbCmpActive);
+        document.getElementById('lightboxFinishToggleBtn').onclick = () => lbFinishPanel.classList.toggle('hidden');
+        document.getElementById('closeFinishPanelBtn').onclick = () => lbFinishPanel.classList.add('hidden');
+        lbBeforeSelect.onchange = e => loadLbBefore(e.target.value);
+        document.getElementById('lightboxResetSplitBtn').onclick = () => { lbSplitPct = 50; syncLbSplit(); };
+        document.querySelectorAll('.finish-preset-btn').forEach(b => b.onclick = () => applyFinPreset(FINISHING_PRESETS[b.dataset.finishPreset]));
+        document.getElementById('finResetBtn').onclick = () => applyFinPreset(FINISHING_PRESETS.original);
+        ['finSliderSharpen', 'finSliderWarmth', 'finSliderContrast', 'finSliderSaturation', 'finSliderBrightness', 'finSliderBloom', 'finSliderVignette'].forEach(id => document.getElementById(id).oninput = () => { syncFinLabels(); clearTimeout(finTimer); finTimer = setTimeout(updateFinPreview, 80); });
+        document.getElementById('finSaveHistoryBtn').onclick = async () => {
+            if (!hasFin() || !lbOrigUrl) return showToast('Ajusta algún parámetro antes de guardar.', 'info');
+            const im = await prDecodeImg(lbOrigUrl), cv = renderFinishedCanvas(im, im.naturalWidth, im.naturalHeight, getFinVals());
+            const tb = await create500pxThumbBlob(cv, im.naturalWidth, im.naturalHeight);
+            const pngBlob = await new Promise(rs => cv.toBlob(rs, 'image/png')); cv.width = 0; cv.height = 0;
+            const thumbUrl = URL.createObjectURL(tb || pngBlob); activeBlobRegistry.add(thumbUrl);
+            await addToHistory({ thumbUrl, pngBlob, width: im.naturalWidth, height: im.naturalHeight }, Math.max(im.naturalWidth, im.naturalHeight) >= 3072 ? '4K' : Math.max(im.naturalWidth, im.naturalHeight) >= 1600 ? '2K' : '1K', 'Acabado HD');
+            showToast('Copia con Acabado HD guardada en Historial.', 'success');
+        };
+        { let dr = false; lbSplitDivider.onpointerdown = e => { e.stopPropagation(); dr = true; lbSplitDivider.setPointerCapture?.(e.pointerId); }; lbSplitDivider.onpointermove = e => { if (!dr) return; const r = lbWrapper.getBoundingClientRect(); lbSplitPct = Math.min(98, Math.max(2, ((e.clientX - r.left) / r.width) * 100)); syncLbSplit(); }; lbSplitDivider.onpointerup = () => dr = false; }
+
+        async function openInLightbox(meta) {
+            state.activeLightboxHistoryId = meta.historyId; state.activeLightboxOutfitBase = meta;
+            if (lbOrigUrl) { URL.revokeObjectURL(lbOrigUrl); lbOrigUrl = ''; } if (lbPrevFinUrl) { URL.revokeObjectURL(lbPrevFinUrl); lbPrevFinUrl = ''; }
+            applyFinPreset(FINISHING_PRESETS.original); lbFinishPanel.classList.add('hidden'); setLbCompare(false); lbPv.reset();
+            lbImg.src = meta.thumbUrl; document.getElementById('lightboxDimensions').textContent = `${meta.labelTag} • ${meta.width}×${meta.height} px • ${meta.resTag}`;
+            ['lightboxApplyOutfitBtn', 'lightboxSendCameraBtn', 'lightboxSendSceneBtn', 'lightboxSendPostProdBtn', 'lightboxSendUpscalerBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+            lbModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+            const fb = await loadFullImageBlobByHistoryId(meta.historyId); if (fb && state.activeLightboxHistoryId === meta.historyId) { lbOrigUrl = URL.createObjectURL(fb); lbImg.src = lbOrigUrl; }
+        }
+        const closeLb = () => { setLbCompare(false); lbFinishPanel.classList.add('hidden'); lbModal.classList.add('hidden'); document.body.style.overflow = ''; };
         document.getElementById('closeLightboxBtn').onclick = closeLb;
         document.getElementById('lightboxApplyOutfitBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) applyOutfitToBaseSource(m); };
         document.getElementById('lightboxSendCameraBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToCameraStudio(m, true); };
         document.getElementById('lightboxSendSceneBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToSceneStudio(m); };
         document.getElementById('lightboxSendPostProdBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToPostProdStudio(m); };
+        document.getElementById('lightboxSendUpscalerBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToUpscalerStudio(m); };
         document.getElementById('lightboxDownloadBtn').onclick = async () => {
+            if (hasFin() && lbOrigUrl) {
+                const im = await prDecodeImg(lbOrigUrl), cv = renderFinishedCanvas(im, im.naturalWidth, im.naturalHeight, getFinVals());
+                const pb = await new Promise(rs => cv.toBlob(rs, 'image/png')); cv.width = 0; cv.height = 0;
+                const u = URL.createObjectURL(pb), a = document.createElement('a'); a.href = u; a.download = `nano-banana-acabado-${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); return;
+            }
             const b = await loadFullImageBlobByHistoryId(state.activeLightboxHistoryId); if (!b) return;
             const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = `nano-banana-${Date.now()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
         };
