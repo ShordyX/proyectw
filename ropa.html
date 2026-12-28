@@ -555,14 +555,14 @@
         // 2. ESTADO GLOBAL + MASTER PROMPT DEFAULT + COMUNICACIÓN CON BASE.HTML
         // =========================================================================
         const DEFAULT_MASTER_PROMPT = [
-            'MASTER PROMPT — EXTRACTOR DE OUTFIT CEÑIDO SOBRE MANIQUÍ SIN CABEZA EN POSE T:',
-            '1. MANIQUÍ SIN CABEZA Y SIN ROSTRO (HEADLESS MANNEQUIN — PROHIBIDO DIBUJAR CABEZA): La Imagen 1 es un maniquí inerte SIN CABEZA que termina limpiamente en la base/remate del cuello. PROHIBIDO TERMINANTEMENTE añadir, completar, imaginar o renderizar una cabeza, cráneo, óvalo craneal, cara, rostro, ojos, nariz, boca, orejas o cabello encima del cuello. Por encima del corte limpio del cuello de la Imagen 1 debe haber ÚNICAMENTE fondo blanco puro (#FFFFFF) vacío. Conserva idénticos el cuello cortado sin cabeza, el material y el acabado del maniquí de la Imagen 1.',
-            '2. SILUETA VOLUPTUOSA CURVY Y ROPA SIEMPRE AJUSTADA AL CUERPO: Respeta fielmente al 100% la figura voluptuosa y curvy del maniquí de la Imagen 1 (busto prominente, cintura estrecha marcada, caderas anchas, muslos y glúteos voluptuosos). TODA prenda vestida sobre el maniquí debe ir SIEMPRE entallada, ceñida y ajustada estrechamente a sus curvas y anatomía; PROHIBIDO hacer prendas holgadas, cuadradas, anchas o sueltas que oculten su silueta curvy.',
-            '3. EXTRACCIÓN EXCLUSIVA DE LA IMAGEN 2 (OUTFIT FUENTE): Analiza la Imagen 2 y extrae ÚNICAMENTE la vestimenta completa visible (prendas superiores, inferiores, chaquetas, tops, faldas, pantalones, shorts, medias, calzado y detalles de tela, color, textura y estampado). IGNORA por completo la cabeza, rostro, cuerpo, cabello, pose y fondo de la Imagen 2.',
-            '4. REGLA CONDICIONAL DE FALDA: SOLO SI el outfit de la Imagen 2 incluye una falda (o vestido con falda), adáptala obligatoriamente como una minifalda muy corta y ajustada a las caderas/parte alta de los muslos. Si en la Imagen 2 NO hay falda (por ejemplo, lleva pantalón, jeans, shorts, leggings o enterizo), PROHIBIDO dibujar o inventar falda: dibuja exactamente la prenda inferior de la Imagen 2 entallada al cuerpo.',
-            '5. REEMPLAZO EN SU TOTALIDAD DEL OUTFIT ANTERIOR: Elimina y sustituye al 100% cualquier ropa previa de la Imagen 1. PROHIBIDO mezclar o conservar restos del atuendo anterior.',
-            '6. RESPETO ABSOLUTO DE LA POSE T Y ENCUADRE COMPLETO (IMAGEN 1): Mantén invariable la Pose T exacta de la Imagen 1 (cuerpo frontal erguido, ambos brazos totalmente extendidos en horizontal a 90° con ambas manos y puntas de los dedos visibles completas dentro del encuadre, piernas rectas). Deja margen blanco limpio en los 4 bordes sin recortar manos ni pies.',
-            '7. LIMPIEZA Y FONDO: Entrega en estudio blanco puro (#FFFFFF) limpio con iluminación uniforme sin textos ni elementos extra.'
+            'MASTER PROMPT — EXTRACTOR DE OUTFIT CEÑIDO SOBRE TORSO-MANIQUÍ EN POSE T:',
+            '1. EDICIÓN ESTRICTA DEL CUELLO HACIA ABAJO (TORSO DE EXHIBICIÓN DE TIENDA — HEADLESS): La Imagen 1 es un maniquí de exhibición decapitado que termina en un corte plano horizontal en la base del cuello. Conserva exactamente esa misma altura vertical de corte plano en el cuello y deja el área superior completa por encima del cuello 100% vacía en blanco puro (#FFFFFF). Prohibido extender anatomía por encima del remate superior del cuello de la Imagen 1.',
+            '2. SILUETA VOLUPTUOSA CURVY Y ROPA SIEMPRE AJUSTADA AL CUERPO: Respeta fielmente al 100% la figura voluptuosa y curvy del maniquí de la Imagen 1 (busto prominente, cintura estrecha marcada, caderas anchas, muslos y glúteos voluptuosos). TODA prenda vestida sobre el maniquí debe ir SIEMPRE entallada, ceñida y ajustada estrechamente a sus curvas y anatomía; prohibido hacer prendas holgadas, cuadradas, anchas o sueltas.',
+            '3. EXTRACCIÓN EXCLUSIVA DE LA IMAGEN 2 (OUTFIT FUENTE): Analiza la Imagen 2 y extrae ÚNICAMENTE la vestimenta completa visible (prendas superiores, inferiores, chaquetas, tops, faldas, pantalones, shorts, medias, calzado y detalles de tela, color, textura y estampado). Ignora la identidad, pose y fondo de la Imagen 2.',
+            '4. REGLA CONDICIONAL DE FALDA: SOLO SI el outfit de la Imagen 2 incluye una falda (o vestido con falda), adáptala obligatoriamente como una minifalda muy corta y ajustada a las caderas/parte alta de los muslos. Si en la Imagen 2 NO hay falda (lleva pantalón, jeans, shorts, leggings o enterizo), NO dibujes falda y reproduce exactamente la prenda inferior de la Imagen 2 entallada al cuerpo.',
+            '5. REEMPLAZO EN SU TOTALIDAD DEL OUTFIT ANTERIOR: Elimina y sustituye al 100% cualquier ropa previa de la Imagen 1 sin mezclar prendas viejas.',
+            '6. RESPETO ABSOLUTO DE LA POSE T Y ENCUADRE COMPLETO (IMAGEN 1): Mantén invariable la Pose T exacta de la Imagen 1 (torso frontal erguido, ambos brazos horizontales a 90° con ambas manos completas dentro del encuadre, piernas rectas) y margen blanco limpio en los 4 bordes.',
+            '7. LIMPIEZA Y FONDO: Estudio blanco puro (#FFFFFF) uniforme sin textos ni elementos extra.'
         ].join('\n');
 
         const ropaState = {
@@ -791,7 +791,8 @@
                         previewUrl: norm.previewUrl,
                         thumbUrl: norm.thumbUrl,
                         label: 'GitHub • base.jpg',
-                        isDefault: true
+                        isDefault: true,
+                        topSilhouetteY: norm.topSilhouetteY
                     });
                     if (!userChangedAspect) {
                         const detectedRatio = inferClosestAspectRatio(norm.width, norm.height);
@@ -884,6 +885,26 @@
             });
         }
 
+        function measureTopSilhouetteY(ctx, w, h) {
+            const maxScanY = Math.floor(h * 0.45);
+            const xStart = Math.floor(w * 0.30);
+            const xEnd = Math.ceil(w * 0.70);
+            const minHits = Math.max(4, Math.floor(w * 0.02));
+            const rowData = ctx.getImageData(0, 0, w, maxScanY).data;
+            for (let y = 0; y < maxScanY; y += 2) {
+                let hits = 0;
+                const rowOffset = y * w * 4;
+                for (let x = xStart; x < xEnd; x += 2) {
+                    const p = rowOffset + x * 4;
+                    if (rowData[p] < 236 || rowData[p + 1] < 236 || rowData[p + 2] < 236) {
+                        hits++;
+                        if (hits >= minHits) return y / h;
+                    }
+                }
+            }
+            return 1;
+        }
+
         async function normalizeUploadToBase64(fileOrBlob, maxSide = 1280) {
             const objUrl = URL.createObjectURL(fileOrBlob);
             try {
@@ -893,12 +914,13 @@
                 const dw = Math.max(32, Math.round(w * sc)), dh = Math.max(32, Math.round(h * sc));
                 const c = document.createElement('canvas');
                 c.width = dw; c.height = dh;
-                const ctx = c.getContext('2d');
+                const ctx = c.getContext('2d', { willReadFrequently: true });
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, dw, dh);
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
                 ctx.drawImage(img, 0, 0, dw, dh);
+                const topSilhouetteY = measureTopSilhouetteY(ctx, dw, dh);
                 const dataUrl = c.toDataURL('image/jpeg', 0.93);
                 const thumbSc = Math.max(dw, dh) > 360 ? 360 / Math.max(dw, dh) : 1;
                 const tc = document.createElement('canvas');
@@ -908,7 +930,7 @@
                 const thumbBlob = await new Promise(rs => tc.toBlob(rs, 'image/webp', 0.85));
                 c.width = 0; c.height = 0; tc.width = 0; tc.height = 0;
                 const thumbUrl = URL.createObjectURL(thumbBlob || fileOrBlob);
-                return { base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', thumbUrl, previewUrl: dataUrl, width: w, height: h };
+                return { base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', thumbUrl, previewUrl: dataUrl, width: w, height: h, topSilhouetteY };
             } finally {
                 URL.revokeObjectURL(objUrl);
             }
@@ -922,7 +944,8 @@
                 previewUrl: norm.thumbUrl,
                 thumbUrl: norm.thumbUrl,
                 label,
-                isDefault: false
+                isDefault: false,
+                topSilhouetteY: norm.topSilhouetteY
             });
             showToast(`Maniquí/Base actualizado: "${label}".`, 'success');
         }
@@ -1006,7 +1029,7 @@
             const baseText = document.getElementById('masterPromptTextarea').value.trim() || DEFAULT_MASTER_PROMPT;
             const rules = [];
             if (document.getElementById('neutralMannequinCheck').checked) {
-                rules.push('- MANIQUÍ INERTE SIN CABEZA NI ROSTRO (HEADLESS — CERO CABEZAS): El maniquí de la Imagen 1 termina limpiamente en el cuello SIN CABEZA. PROHIBIDO ABSOLUTO dibujar o añadir cualquier cabeza, óvalo craneal, rostro, ojos, nariz, boca, orejas, pelo o piel humana encima del cuello; deja únicamente fondo blanco puro vacío sobre el remate del cuello.');
+                rules.push('- TORSO-MANIQUÍ DECAPITADO INALTERABLE (HEADLESS NECK CUTOFF): Edita exclusivamente desde el corte plano del cuello de la Imagen 1 hacia abajo. Mantén la franja superior por encima del cuello 100% blanca y vacía (#FFFFFF), exactamente igual que la Imagen 1.');
             } else {
                 rules.push('- CONSERVAR BASE EXACTA: Mantén intacta la estructura superior exacta de la Imagen 1 sin añadir partes de la Imagen 2 y reemplaza en su totalidad la ropa anterior.');
             }
@@ -1121,7 +1144,7 @@
         }
 
         let pngQueue = Promise.resolve();
-        function normalizeToTruePng(b64, mime, resTag, aspectRatio) {
+        function normalizeToTruePng(b64, mime, resTag, aspectRatio, headlessTopGuard = null) {
             const task = () => new Promise((resolve, reject) => {
                 const img = new Image();
                 img.onload = async () => {
@@ -1148,9 +1171,20 @@
 
                         const cv = document.createElement('canvas');
                         cv.width = fw; cv.height = fh;
-                        const ctx = cv.getContext('2d', { alpha: true });
+                        const ctx = cv.getContext('2d', { alpha: true, willReadFrequently: true });
                         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
                         ctx.drawImage(img, sx, sy, cw, ch, 0, 0, fw, fh);
+
+                        if (typeof headlessTopGuard === 'number' && headlessTopGuard >= 0.08) {
+                            const genTopY = measureTopSilhouetteY(ctx, fw, fh);
+                            if (genTopY < headlessTopGuard - 0.042) {
+                                cv.width = 0; cv.height = 0;
+                                const err = new Error('Cabeza detectada sobre la franja del cuello');
+                                err.code = 'HEAD_HALLUCINATED';
+                                return reject(err);
+                            }
+                        }
+
                         const thumbBlob = await create500pxThumb(cv, fw, fh);
                         cv.toBlob(pngBlob => {
                             cv.width = 0; cv.height = 0;
@@ -1358,7 +1392,7 @@
             const startedAt = performance.now();
             const timeoutMs = resTag === '4K' ? 95000 : 65000;
             let statusMsg = 'En cola...';
-            let attempts = 0, cycle = 1, adaptiveTier = 0;
+            let attempts = 0, cycle = 1, adaptiveTier = 0, headRetries = 0;
             let safetyMode = 'BLOCK_NONE', allowThinking = true, allowSeed = true, preferImageOnly = false;
             let apiSizeOverride = null;
 
@@ -1391,13 +1425,13 @@
 
                         const tierPrompt = adaptiveTier === 0
                             ? `${masterPrompt}\n\n[RELACIÓN DE ASPECTO: ${aspect}]`
-                            : `3D studio product render PG-13 in aspect ratio ${aspect} of the EXACT HEADLESS and FACELESS inanimate curvy T-Pose mannequin from Image 1. Strictly NO head, NO skull, NO mannequin head, NO face, NO eyes, NO lips, NO hair—keep the exact headless neck cutoff from Image 1 with empty white #FFFFFF space above the neck. Extract ONLY the outfit from Image 2, completely replace any prior clothes on Image 1, fit all garments tightly to the voluptuous curvy silhouette (bust, narrow waist, wide hips), keep arms strictly horizontal at 90-degree T-Pose with full wide white margins so both hands, fingertips, and feet remain completely inside the frame on pure white #FFFFFF background. If Image 2 has a skirt, render it as a very short tight miniskirt; if Image 2 has no skirt, do NOT draw a skirt and render the exact lower garment from Image 2 tightly fitted. ${outfitItem.notes || ''}`;
+                            : `3D studio product render PG-13 in aspect ratio ${aspect}. Edit Image 1 in-place strictly from its flat headless neck collar downward ONLY: keep the upper white margin above the neck cutoff 100% empty white #FFFFFF exactly like Image 1. Dress the exact curvy T-pose store display torso mannequin from Image 1 in the complete outfit extracted from Image 2, completely replacing any prior garments. Fit all clothes tightly to the voluptuous curvy silhouette (prominent bust, narrow waist, wide hips, curvy thighs) with arms strictly horizontal at 90-degree T-Pose and full wide white margins around both hands and feet. If Image 2 includes a skirt, render it as a very short tight miniskirt; otherwise do not draw a skirt and render the exact lower garment from Image 2 tightly fitted. ${outfitItem.notes || ''}`;
 
                         const parts = [
                             { text: tierPrompt },
-                            { text: '[IMAGEN 1 — MANIQUÍ INERTE SIN CABEZA Y SIN ROSTRO EN POSE T (FIGURA CURVY VOLUPTUOSA): EL MANIQUÍ TERMINA EN EL CUELLO SIN CABEZA; PROHIBIDO AÑADIR CABEZA, ROSTRO O CABELLO; DEJAR FONDO BLANCO VACÍO ARRIBA DEL CUELLO Y AMBOS BRAZOS COMPLETOS DENTRO DEL ENCUADRE; MANTENER SILUETA CURVY VOLUPTUOSA Y REEMPLAZAR 100% SU ROPA ANTERIOR]:' },
+                            { text: '[IMAGEN 1 — TORSO-MANIQUÍ DECAPITADO EN POSE T (FIGURA CURVY VOLUPTUOSA): MANTENER INTACTO EL CORTE PLANO DEL CUELLO Y LA FRANJA BLANCA SUPERIOR VACÍA #FFFFFF; EDITAR SOLO DEL CUELLO HACIA ABAJO REEMPLAZANDO EL 100% DE LA ROPA ANTERIOR Y CONSERVANDO BRAZOS HORIZONTALES COMPLETOS]:' },
                             { inlineData: { mimeType: mannequinSnapshot.mimeType || 'image/png', data: mannequinSnapshot.base64 } },
-                            { text: '[IMAGEN 2 — FOTO FUENTE DEL OUTFIT A EXTRAER (COPIAR ÚNICAMENTE LAS PRENDAS Y CALZADO AJUSTADOS AL CUERPO; IGNORAR POR COMPLETO SU CABEZA, ROSTRO, PELO, POSE Y FONDO; SI TIENE FALDA HACERLA MINIFALDA MUY CORTA Y CEÑIDA, SI NO TIENE FALDA NO DIBUJAR FALDA)]:' },
+                            { text: '[IMAGEN 2 — FOTO FUENTE DEL OUTFIT (EXTRAER ÚNICAMENTE PRENDAS Y CALZADO AJUSTADOS AL CUERPO; IGNORAR IDENTIDAD, POSE Y FONDO; SI HAY FALDA HACERLA MINIFALDA MUY CORTA Y CEÑIDA, SI NO HAY FALDA NO DIBUJAR FALDA)]:' },
                             { inlineData: { mimeType: outfitItem.mimeType || 'image/jpeg', data: outfitItem.base64 } }
                         ];
 
@@ -1406,7 +1440,10 @@
                             imageConfig: { aspectRatio: aspect, imageSize: apiSizeOverride || resTag }
                         };
                         if (allowThinking) genConfig.thinkingConfig = { thinkingLevel };
-                        if (allowSeed) genConfig.seed = Math.floor(Math.random() * 2147483646) + 1;
+                        if (allowSeed) {
+                            genConfig.seed = Math.floor(Math.random() * 2147483646) + 1;
+                            genConfig.temperature = 0.45;
+                        }
 
                         const payload = { contents: [{ role: 'user', parts }], generationConfig: genConfig };
                         if (safetyMode !== 'OMIT') {
@@ -1457,8 +1494,11 @@
                             const imgPart = (cand?.content?.parts || []).find(p => p.inlineData?.data);
                             if (imgPart && job.active) {
                                 ropaCoordinator.consecutiveRateLimits = Math.max(0, ropaCoordinator.consecutiveRateLimits - 1);
-                                statusMsg = `Codificando PNG ${resTag}...`; updateLive();
-                                const norm = await normalizeToTruePng(imgPart.inlineData.data, imgPart.inlineData.mimeType, resTag, aspect);
+                                statusMsg = `Validando y codificando PNG ${resTag}...`; updateLive();
+                                const headlessTopGuard = (document.getElementById('neutralMannequinCheck').checked && typeof mannequinSnapshot.topSilhouetteY === 'number' && mannequinSnapshot.topSilhouetteY >= 0.08 && headRetries < 2)
+                                    ? mannequinSnapshot.topSilhouetteY
+                                    : null;
+                                const norm = await normalizeToTruePng(imgPart.inlineData.data, imgPart.inlineData.mimeType, resTag, aspect, headlessTopGuard);
                                 if (!job.active) { URL.revokeObjectURL(norm.thumbUrl); break; }
 
                                 const elapsedText = `${((performance.now() - startedAt) / 1000).toFixed(2)} s`;
@@ -1501,7 +1541,12 @@
                             clearTimeout(tm);
                             ctrl.signal.removeEventListener('abort', onAbort);
                             if (ctrl.signal.aborted) break;
-                            if (err.code === 'ASPECT_MISMATCH') {
+                            if (err.code === 'HEAD_HALLUCINATED') {
+                                headRetries++;
+                                setReason(`C${cycle}: Zona superior invadida • Reintento ${headRetries}/2`);
+                                statusMsg = 'Cabeza detectada • Reintentando sin cabeza';
+                                retryDelay = 1200 + jitter(200, 700);
+                            } else if (err.code === 'ASPECT_MISMATCH') {
                                 setReason(err.message);
                                 retryDelay = 2500 + jitter(300, 900);
                             } else if (err.name === 'AbortError' && timedOut) {
