@@ -190,6 +190,11 @@
                 <span id="outfitsTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-400/30">0</span>
                 <span id="outfitsTabActivityDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             </button>
+            <button id="tabBtnRopa" type="button" role="tab" aria-selected="false" data-studio-tab="ropa" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span>Ropa</span>
+                <span id="ropaTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">0</span>
+                <span id="ropaTabActivityDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            </button>
             <button id="tabBtnCamera" type="button" role="tab" aria-selected="false" data-studio-tab="camera" class="studio-tab-btn aero-pill-idle-f1 px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 whitespace-nowrap shrink-0">
                 <span>Cámara / Plano 3D</span>
                 <span id="cameraTabCountBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-200 border border-violet-400/30">0</span>
@@ -886,6 +891,7 @@
                 <button id="lightboxZoomInBtn" type="button" class="aero-btn-f1 w-9 h-9 rounded-xl text-zinc-100">+</button>
                 <div class="w-px h-6 bg-white/10 mx-0.5"></div>
                 <button id="lightboxApplyOutfitBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white text-xs font-semibold">Aplicar Outfit</button>
+                <button id="lightboxSendRopaBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-emerald-700/85 hover:bg-emerald-600 text-white text-xs font-semibold">Base en Ropa</button>
                 <button id="lightboxSendCameraBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-violet-600/85 hover:bg-violet-500 text-white text-xs font-semibold">Perspectiva 3D</button>
                 <button id="lightboxSendSceneBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-amber-600/85 hover:bg-amber-500 text-white text-xs font-semibold">Escenario HD</button>
                 <button id="lightboxSendUpscalerBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-cyan-600/85 hover:bg-cyan-500 text-white text-xs font-semibold">Upscale 4K</button>
@@ -995,6 +1001,7 @@
         // =========================================================================
         const EXTERNAL_TAB_DEFS = [
             { key: 'outfits', label: 'Variaciones Ropa', file: 'vestidor.html', storageKey: 'nbUrl_vestidor_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/vestidor.html', badgeEl: 'outfitsTabCountBadge', dotEl: 'outfitsTabActivityDot' },
+            { key: 'ropa', label: 'Ropa', file: 'Ropa.html', storageKey: 'nbUrl_ropa_v1', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/Ropa.html', badgeEl: 'ropaTabCountBadge', dotEl: 'ropaTabActivityDot' },
             { key: 'camera', label: 'Cámara / Plano 3D', file: 'camara.html', storageKey: 'nbUrl_camara_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/camara.html', badgeEl: 'cameraTabCountBadge', dotEl: 'cameraTabActivityDot' },
             { key: 'scene', label: 'Escenarios & Luz', file: 'escenarios.html', storageKey: 'nbUrl_escenarios_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/escenarios.html', badgeEl: 'sceneTabCountBadge', dotEl: 'sceneTabActivityDot' },
             { key: 'postprod', label: 'Post-Prod', file: 'postproduccion.html', storageKey: 'nbUrl_postprod_v2', defaultUrl: 'https://raw.githubusercontent.com/ShordyX/proyectw/main/postproduccion.html', badgeEl: 'postProdTabCountBadge', dotEl: 'postProdTabActivityDot' },
@@ -1132,7 +1139,10 @@
             }
             const primary = normalizeGhUrl(tab.currentUrl);
             const fallback = buildRawFallbackUrl(tab.currentUrl);
-            const candidates = [primary, ...(fallback && fallback !== primary ? [fallback] : [])];
+            const lowerAlt = /\/Ropa\.html$/i.test(primary) && primary !== primary.replace(/\/Ropa\.html$/, '/ropa.html')
+                ? primary.replace(/\/Ropa\.html$/, '/ropa.html')
+                : '';
+            const candidates = [primary, ...(lowerAlt ? [lowerAlt] : []), ...(fallback && fallback !== primary ? [fallback] : [])];
 
             for (const url of candidates) {
                 try {
@@ -1245,6 +1255,9 @@
                 else if (target === 'postprod' && postProdSyncDirty && t.ready) {
                     sendMsgToTab('postprod', { type: 'POSTPROD_SYNC_REFS' });
                     postProdSyncDirty = false;
+                } else if (target === 'ropa' && ropaSyncDirty && t.ready) {
+                    sendMsgToTab('ropa', { type: 'ROPA_SYNC_REFS' });
+                    ropaSyncDirty = false;
                 }
             }
         }
@@ -1276,6 +1289,7 @@
         };
 
         function applyOutfitToBaseSource(baseData) { switchStudioTab('outfits'); sendMsgToTab('outfits', { type: 'VESTIDOR_APPLY_OUTFIT', baseData }); return true; }
+        function sendSourceToRopaStudio(sourceData) { switchStudioTab('ropa'); sendMsgToTab('ropa', { type: 'ROPA_SET_SOURCE', sourceData }); }
         function sendSourceToCameraStudio(sourceData, autoAnalyze = true) { switchStudioTab('camera'); sendMsgToTab('camera', { type: 'CAMARA_SET_SOURCE', sourceData, autoAnalyze }); }
         function sendSourceToSceneStudio(sourceData) { switchStudioTab('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SET_SOURCE', sourceData }); }
         function sendSourceToPostProdStudio(sourceData) { switchStudioTab('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SET_SOURCE', sourceData }); }
@@ -1331,6 +1345,7 @@
         }
 
         window.applyOutfitToBaseSource = applyOutfitToBaseSource;
+        window.sendSourceToRopaStudio = sendSourceToRopaStudio;
         window.sendSourceToCameraStudio = sendSourceToCameraStudio;
         window.sendSourceToSceneStudio = sendSourceToSceneStudio;
         window.sendSourceToPostProdStudio = sendSourceToPostProdStudio;
@@ -1340,23 +1355,26 @@
         window.addEventListener('message', e => {
             const m = e.data; if (!m || typeof m !== 'object') return;
             if (m.type === 'VESTIDOR_READY') { flushTabQueue('outfits'); sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel }); }
+            else if (m.type === 'ROPA_READY') { flushTabQueue('ropa'); sendMsgToTab('ropa', { type: 'ROPA_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel }); sendMsgToTab('ropa', { type: 'ROPA_SYNC_REFS' }); }
             else if (m.type === 'CAMARA_READY') { flushTabQueue('camera'); sendMsgToTab('camera', { type: 'CAMARA_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'ESCENARIOS_READY') { flushTabQueue('scene'); sendMsgToTab('scene', { type: 'ESCENARIOS_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'POSTPROD_READY') { flushTabQueue('postprod'); sendMsgToTab('postprod', { type: 'POSTPROD_SYNC_REFS', references: state.references }); }
             else if (m.type === 'UPSCALER_READY') { flushTabQueue('upscaler'); sendMsgToTab('upscaler', { type: 'UPSCALER_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel }); }
             else if (m.type === 'GENERADOR_READY') { flushTabQueue('generador'); }
-            else if (m.type === 'VESTIDOR_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS' || m.type === 'UPSCALER_STATS' || m.type === 'GENERADOR_STATS') {
-                const map = { VESTIDOR_STATS: 'outfits', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod', UPSCALER_STATS: 'upscaler', GENERADOR_STATS: 'generador' };
+            else if (m.type === 'VESTIDOR_STATS' || m.type === 'ROPA_STATS' || m.type === 'CAMARA_STATS' || m.type === 'ESCENARIOS_STATS' || m.type === 'POSTPROD_STATS' || m.type === 'UPSCALER_STATS' || m.type === 'GENERADOR_STATS') {
+                const map = { VESTIDOR_STATS: 'outfits', ROPA_STATS: 'ropa', CAMARA_STATS: 'camera', ESCENARIOS_STATS: 'scene', POSTPROD_STATS: 'postprod', UPSCALER_STATS: 'upscaler', GENERADOR_STATS: 'generador' };
                 const t = externalTabs[map[m.type]];
                 if (t?.badgeEl) { t.badgeEl.textContent = String(m.total || 0); t.badgeEl.classList.toggle('hidden', !m.total); }
                 if (t?.dotEl) t.dotEl.classList.toggle('hidden', !m.activeCount);
             }
             else if (m.type?.endsWith('_NAVIGATE') && m.tab) switchStudioTab(m.tab);
             else if (m.type === 'GENERADOR_SEND_POSE' && m.posePayload) receiveGeneratedPoseFromGenerator(m.posePayload);
-            else if (m.type === 'VESTIDOR_SEND_TO_CAMERA' || m.type === 'ESCENARIOS_SEND_TO_CAMERA') sendSourceToCameraStudio(m.sourceData, true);
-            else if (m.type === 'VESTIDOR_SEND_TO_SCENE' || m.type === 'POSTPROD_SEND_TO_SCENE') sendSourceToSceneStudio(m.sourceData);
+            else if (m.type === 'ROPA_SEND_TO_CAMERA' || m.type === 'VESTIDOR_SEND_TO_CAMERA' || m.type === 'ESCENARIOS_SEND_TO_CAMERA') sendSourceToCameraStudio(m.sourceData, true);
+            else if (m.type === 'ROPA_SEND_TO_SCENE' || m.type === 'VESTIDOR_SEND_TO_SCENE' || m.type === 'POSTPROD_SEND_TO_SCENE') sendSourceToSceneStudio(m.sourceData);
+            else if (m.type === 'ROPA_SEND_TO_POSTPROD') sendSourceToPostProdStudio(m.sourceData);
+            else if (m.type === 'ROPA_SEND_TO_UPSCALER') sendSourceToUpscalerStudio(m.sourceData);
             else if (m.type === 'CAMARA_SEND_TO_OUTFIT') applyOutfitToBaseSource(m.sourceData);
-            else if (m.type === 'VESTIDOR_JOB_COMPLETE' || m.type === 'CAMARA_JOB_COMPLETE' || m.type === 'ESCENARIOS_JOB_COMPLETE' || m.type === 'POSTPROD_JOB_COMPLETE' || m.type === 'UPSCALER_JOB_COMPLETE') {
+            else if (m.type === 'ROPA_JOB_COMPLETE' || m.type === 'VESTIDOR_JOB_COMPLETE' || m.type === 'CAMARA_JOB_COMPLETE' || m.type === 'ESCENARIOS_JOB_COMPLETE' || m.type === 'POSTPROD_JOB_COMPLETE' || m.type === 'UPSCALER_JOB_COMPLETE') {
                 sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_BATCH' });
             }
         });
@@ -1370,6 +1388,7 @@
         const activeRefsSummary = document.getElementById('activeRefsSummary'), activeEngineSummary = document.getElementById('activeEngineSummary');
 
         let postProdSyncDirty = false;
+        let ropaSyncDirty = false;
         function updateSummaries() {
             const act = state.references.filter(r => r.selected !== false).length;
             activeRefsSummary.textContent = `${act} ${act === 1 ? 'imagen activa' : 'imágenes activas'}`;
@@ -1381,6 +1400,14 @@
                     postProdSyncDirty = false;
                 } else {
                     postProdSyncDirty = true;
+                }
+            }
+            if (externalTabs.ropa?.ready) {
+                if (activeStudioTab === 'ropa') {
+                    sendMsgToTab('ropa', { type: 'ROPA_SYNC_REFS' });
+                    ropaSyncDirty = false;
+                } else {
+                    ropaSyncDirty = true;
                 }
             }
         }
@@ -2012,6 +2039,7 @@
             document.getElementById('nativeResHint').textContent = { '1K': '1024px', '2K': '2048px', '4K': '4096px' }[state.selectedResolution];
             document.querySelectorAll('.res-option-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); });
             sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel });
+            if (externalTabs.ropa?.ready) sendMsgToTab('ropa', { type: 'ROPA_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel });
         });
         document.querySelectorAll('.thinking-option-btn').forEach(b => b.onclick = () => {
             state.selectedThinkingLevel = b.dataset.thinking;
@@ -2020,6 +2048,7 @@
             sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel });
             sendMsgToTab('camera', { type: 'CAMARA_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel });
             sendMsgToTab('scene', { type: 'ESCENARIOS_SYNC_SETTINGS', thinkingLevel: state.selectedThinkingLevel });
+            if (externalTabs.ropa?.ready) sendMsgToTab('ropa', { type: 'ROPA_SYNC_SETTINGS', resolution: state.selectedResolution, thinkingLevel: state.selectedThinkingLevel });
         });
 
         async function addToHistory(norm, resTag, label, metrics = null) {
@@ -2035,6 +2064,14 @@
             btn.onclick = () => openInLightbox({ historyId: id, thumbUrl: norm.thumbUrl, width: norm.width, height: norm.height, resTag, labelTag: `HIST #${item.orderNumber}` });
             historyThumbnails.prepend(btn);
             sendMsgToTab('outfits', { type: 'VESTIDOR_SYNC_BATCH' });
+            if (externalTabs.ropa?.ready) {
+                if (activeStudioTab === 'ropa') {
+                    sendMsgToTab('ropa', { type: 'ROPA_SYNC_REFS' });
+                    ropaSyncDirty = false;
+                } else {
+                    ropaSyncDirty = true;
+                }
+            }
             return item;
         }
 
@@ -2102,6 +2139,7 @@
                     <button type="button" class="b-pp aero-btn-f1 px-2 py-1 rounded text-[10px] text-rose-200 font-semibold">Objetos/Pelo</button>
                     <button type="button" class="b-sc aero-btn-f1 px-2 py-1 rounded text-[10px] text-amber-200 font-semibold">Escenario</button>
                     <button type="button" class="b-3d aero-btn-f1 px-2 py-1 rounded text-[10px] text-violet-200 font-semibold">3D / Plano</button>
+                    <button type="button" class="b-ropa aero-btn-f1 px-2 py-1 rounded text-[10px] text-emerald-200 font-semibold">Ropa T</button>
                     <button type="button" class="b-out aero-btn-primary-f1 px-2 py-1 rounded text-[10px] text-white font-semibold">Aplicar Outfit</button>
                 </div>`;
             dualResultsGrid.appendChild(card);
@@ -2121,6 +2159,7 @@
                 bPp: card.querySelector('.b-pp'),
                 bSc: card.querySelector('.b-sc'),
                 b3d: card.querySelector('.b-3d'),
+                bRopa: card.querySelector('.b-ropa'),
                 bOut: card.querySelector('.b-out')
             };
             ui.bStop.onclick = () => stopSingleChain(i, true);
@@ -2410,6 +2449,7 @@
                                 ui.metrics.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}`; ui.metrics.classList.remove('hidden');
                                 ui.img.onclick = () => openInLightbox(meta);
                                 ui.bOut.onclick = () => applyOutfitToBaseSource(meta);
+                                ui.bRopa.onclick = () => sendSourceToRopaStudio(meta);
                                 ui.b3d.onclick = () => sendSourceToCameraStudio(meta, true);
                                 ui.bSc.onclick = () => sendSourceToSceneStudio(meta);
                                 ui.bUp.onclick = () => sendSourceToUpscalerStudio(meta);
@@ -3329,13 +3369,14 @@
             if (lbOrigUrl) { URL.revokeObjectURL(lbOrigUrl); lbOrigUrl = ''; } if (lbPrevFinUrl) { URL.revokeObjectURL(lbPrevFinUrl); lbPrevFinUrl = ''; }
             applyFinPreset(FINISHING_PRESETS.original); lbFinishPanel.classList.add('hidden'); setLbCompare(false); lbPv.reset();
             lbImg.src = meta.thumbUrl; document.getElementById('lightboxDimensions').textContent = `${meta.labelTag} • ${meta.width}×${meta.height} px • ${meta.resTag}`;
-            ['lightboxApplyOutfitBtn', 'lightboxSendCameraBtn', 'lightboxSendSceneBtn', 'lightboxSendPostProdBtn', 'lightboxSendUpscalerBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+            ['lightboxApplyOutfitBtn', 'lightboxSendRopaBtn', 'lightboxSendCameraBtn', 'lightboxSendSceneBtn', 'lightboxSendPostProdBtn', 'lightboxSendUpscalerBtn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
             lbModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
             const fb = await loadFullImageBlobByHistoryId(meta.historyId); if (fb && state.activeLightboxHistoryId === meta.historyId) { lbOrigUrl = URL.createObjectURL(fb); lbImg.src = lbOrigUrl; }
         }
         const closeLb = () => { setLbCompare(false); lbFinishPanel.classList.add('hidden'); lbModal.classList.add('hidden'); document.body.style.overflow = ''; };
         document.getElementById('closeLightboxBtn').onclick = closeLb;
         document.getElementById('lightboxApplyOutfitBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) applyOutfitToBaseSource(m); };
+        document.getElementById('lightboxSendRopaBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToRopaStudio(m); };
         document.getElementById('lightboxSendCameraBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToCameraStudio(m, true); };
         document.getElementById('lightboxSendSceneBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToSceneStudio(m); };
         document.getElementById('lightboxSendPostProdBtn').onclick = () => { const m = state.activeLightboxOutfitBase; closeLb(); if (m) sendSourceToPostProdStudio(m); };
