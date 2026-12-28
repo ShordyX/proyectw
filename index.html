@@ -121,6 +121,49 @@
       border-radius: 6px;
       cursor: pointer;
     }
+    .chars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-radius: 8px;
+      transition: background 0.15s, outline 0.15s;
+    }
+    .chars-list.drag-over {
+      background: rgba(99, 102, 241, 0.12);
+      outline: 2px dashed var(--accent);
+      outline-offset: 4px;
+    }
+    .char-empty-drop {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--muted);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .char-empty-drop:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(99, 102, 241, 0.06);
+    }
+    .char-empty-drop svg {
+      width: 28px;
+      height: 28px;
+      color: #818cf8;
+    }
+    .char-header-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
     .char-card {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -131,13 +174,73 @@
       gap: 8px;
       align-items: start;
     }
+    .char-thumb-wrap {
+      position: relative;
+      width: 68px;
+      height: 80px;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      display: block;
+    }
     .char-thumb {
       width: 68px;
       height: 80px;
       object-fit: cover;
       border-radius: 6px;
       background: #14171f;
+      border: 1px solid var(--border);
+      display: block;
+      transition: border-color 0.15s;
+    }
+    .char-thumb-empty {
+      width: 68px;
+      height: 80px;
+      border-radius: 6px;
+      background: #14171f;
       border: 1px dashed var(--border);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 9.5px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .char-thumb-empty svg {
+      width: 24px;
+      height: 24px;
+      opacity: 0.85;
+    }
+    .char-thumb-wrap:hover .char-thumb,
+    .char-thumb-wrap:hover .char-thumb-empty {
+      border-color: var(--accent);
+      color: #c7d2fe;
+    }
+    .char-analyzing {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 16, 21, 0.78);
+      color: #e0e7ff;
+      font-size: 9px;
+      font-weight: 600;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-align: center;
+      padding: 4px;
+    }
+    .char-analyzing.active { display: flex; }
+    .char-analyzing .mini-spin {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #818cf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
     }
     .char-fields { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .mini-upload {
@@ -354,13 +457,19 @@
 
     <!-- 1. Personajes / Design Sheets -->
     <div class="section">
-      <div class="section-title">
-        <span>1. Design Sheets (Personajes)</span>
-        <button id="addCharBtn" class="btn-ghost" type="button">+ Añadir</button>
+      <div class="section-title" style="flex-wrap:wrap;gap:6px;">
+        <span>1. Design Sheets</span>
+        <div class="char-header-actions">
+          <label class="btn-ghost" style="padding:5px 8px;font-size:11px;margin:0;flex-direction:row;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            + Lote
+            <input id="batchCharInput" type="file" accept="image/*" multiple style="display:none;" />
+          </label>
+          <button id="addCharBtn" class="btn-ghost" type="button" style="padding:5px 8px;font-size:11px;">+ Añadir</button>
+        </div>
       </div>
-      <div id="charsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="charsList" class="chars-list"></div>
       <div style="font-size:11px;color:var(--muted);">
-        Pon el <strong>mismo nombre</strong> que usas en tu guion (ej: <em>Elsa</em>). Al subir la hoja, la IA auto-detectará su pelo, ojos y ropa.
+        Usa <strong>+ Lote</strong> o arrastra varias imágenes aquí. Se tomará el nombre del archivo (editable). Pon el <strong>mismo nombre</strong> que en tu guion (ej: <em>Elsa</em>).
       </div>
     </div>
 
@@ -561,112 +670,386 @@
       reader.readAsDataURL(file);
     });
 
-    const callGemini = async (model, body, retries = 3) => {
+    const waitWithSignal = (ms, signal) => new Promise((resolve, reject) => {
+      if (signal?.aborted) return reject(new DOMException('Abortado', 'AbortError'));
+      const timer = setTimeout(() => {
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(new DOMException('Abortado', 'AbortError'));
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    });
+
+    const callGemini = async (model, body, retries = 3, signal = null) => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       let lastErr = null;
       for (let attempt = 0; attempt < retries; attempt++) {
+        if (signal?.aborted) throw new DOMException('Abortado', 'AbortError');
         try {
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: signal || undefined
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok) return data;
           const msg = data.error?.message || `HTTP ${res.status}`;
           if ((res.status === 429 || res.status >= 500) && attempt < retries - 1) {
-            await new Promise((r) => setTimeout(r, 1200 * Math.pow(2, attempt)));
+            await waitWithSignal(1200 * Math.pow(2, attempt), signal);
             continue;
           }
           throw new Error(msg);
         } catch (err) {
+          if (err?.name === 'AbortError' || signal?.aborted) throw err;
           lastErr = err;
-          if (attempt < retries - 1) await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+          if (attempt < retries - 1) await waitWithSignal(1000 * Math.pow(2, attempt), signal);
         }
       }
       throw lastErr || new Error('Error llamando a Gemini API');
     };
 
-    // AUTO-DESCRIPCIÓN VISUAL: lee el design sheet con Gemini Vision para congelar pelo, ojos y ropa exacta
-    const autoDescribeSheet = async (charObj) => {
-      if (!charObj.base64) return;
-      try {
-        setStatus(`Analizando hoja de diseño de ${charObj.name || 'personaje'}...`);
-        const data = await callGemini($('textModel').value, {
-          contents: [{
-            role: 'user',
-            parts: [
-              { inlineData: { mimeType: charObj.mimeType, data: charObj.base64 } },
-              { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este personaje para mantener consistencia en un cómic: género/edad aproximada, color exacto y largo/peinado del cabello, color de ojos, tono de piel, ropa exacta (colores, mangas, pantalón/falda, calzado) y accesorios. NO menciones el fondo ni múltiples poses; solo la ficha física.' }
-            ]
-          }],
-          generationConfig: { temperature: 0.2 }
-        }, 2);
-        const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
-        if (text) {
-          charObj.desc = text;
-          renderCharsList();
-          setStatus(`Identidad congelada automáticamente para ${charObj.name || 'tu personaje'}.`);
-        }
-      } catch (_) {
-        setStatus('Hoja cargada (puedes escribir la descripción física manualmente si lo deseas).');
+    let charIdSeq = 0;
+    const createCharObj = (overrides = {}) => ({
+      id: `ch_${Date.now()}_${++charIdSeq}`,
+      name: '',
+      desc: '',
+      mimeType: null,
+      base64: null,
+      dataUrl: '',
+      _reqToken: 0,
+      _abort: null,
+      _describing: false,
+      _describePromise: null,
+      _manualDesc: false,
+      ...overrides
+    });
+
+    const isCharAlive = (id) => state.characters.some((c) => c.id === id);
+    const findCharById = (id) => state.characters.find((c) => c.id === id) || null;
+    const isImageFile = (file) => Boolean(file && ((file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name || '')));
+    const filenameToCharName = (filename) => {
+      const cleaned = String(filename || '')
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[_\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || 'Personaje';
+    };
+
+    const cancelCharDescribe = (ch) => {
+      if (!ch) return;
+      ch._reqToken = (ch._reqToken || 0) + 1;
+      if (ch._abort) {
+        ch._abort.abort();
+        ch._abort = null;
       }
+      ch._describing = false;
+      ch._describePromise = null;
+    };
+
+    const updateCharCardDOM = (ch) => {
+      const card = $('charsList').querySelector(`.char-card[data-id="${ch.id}"]`);
+      if (!card) return;
+      const overlay = card.querySelector('.char-analyzing');
+      if (overlay) overlay.classList.toggle('active', Boolean(ch._describing));
+      const descEl = card.querySelector('.char-desc');
+      if (descEl && !ch._manualDesc && document.activeElement !== descEl) {
+        descEl.value = ch.desc || '';
+      }
+    };
+
+    // AUTO-DESCRIPCIÓN VISUAL: cancelable, protegida contra caché fantasma y sin perder foco
+    const autoDescribeSheet = (charObj) => {
+      if (!charObj || !charObj.base64 || !isCharAlive(charObj.id)) return Promise.resolve();
+      cancelCharDescribe(charObj);
+
+      const token = charObj._reqToken;
+      const controller = new AbortController();
+      charObj._abort = controller;
+      charObj._describing = true;
+      updateCharCardDOM(charObj);
+
+      const promise = (async () => {
+        try {
+          setStatus(`Analizando hoja de diseño de ${charObj.name || 'personaje'}...`);
+          const data = await callGemini($('textModel').value, {
+            contents: [{
+              role: 'user',
+              parts: [
+                { inlineData: { mimeType: charObj.mimeType, data: charObj.base64 } },
+                { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este personaje para mantener consistencia en un cómic: género/edad aproximada, color exacto y largo/peinado del cabello, color de ojos, tono de piel, ropa exacta (colores, mangas, pantalón/falda, calzado) y accesorios. NO menciones el fondo ni múltiples poses; solo la ficha física.' }
+              ]
+            }],
+            generationConfig: { temperature: 0.2 }
+          }, 2, controller.signal);
+
+          if (!isCharAlive(charObj.id) || charObj._reqToken !== token || charObj._manualDesc) return;
+          const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+          if (text) {
+            charObj.desc = text;
+            updateCharCardDOM(charObj);
+            setStatus(`Identidad congelada automáticamente para ${charObj.name || 'tu personaje'}.`);
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError' || controller.signal.aborted || !isCharAlive(charObj.id) || charObj._reqToken !== token) return;
+          setStatus(`Hoja de ${charObj.name || 'personaje'} cargada (puedes escribir la descripción física manualmente).`);
+        } finally {
+          if (charObj._reqToken === token) {
+            charObj._describing = false;
+            charObj._abort = null;
+            charObj._describePromise = null;
+            if (isCharAlive(charObj.id)) updateCharCardDOM(charObj);
+          }
+        }
+      })();
+
+      charObj._describePromise = promise;
+      return promise;
+    };
+
+    const describeCharsSequentially = async (chars) => {
+      for (const ch of chars) {
+        if (!isCharAlive(ch.id) || !ch.base64 || ch._manualDesc || ch.desc.trim()) continue;
+        await autoDescribeSheet(ch);
+      }
+    };
+
+    const deleteCharacter = (charId) => {
+      const idx = state.characters.findIndex((c) => c.id === charId);
+      if (idx < 0) return;
+      const ch = state.characters[idx];
+      const wasDescribing = ch._describing;
+      const deletedName = ch.name.trim() || 'personaje';
+
+      cancelCharDescribe(ch);
+      ch.name = '';
+      ch.desc = '';
+      ch.mimeType = null;
+      ch.base64 = null;
+      ch.dataUrl = '';
+      ch._manualDesc = false;
+
+      state.characters.splice(idx, 1);
+
+      if (state.chapter?.panels) {
+        let stripDirty = false;
+        state.chapter.panels.forEach((p) => {
+          if (Array.isArray(p.usedRefs) && p.usedRefs.some((r) => r.id === charId)) {
+            p.usedRefs = p.usedRefs.filter((r) => r.id !== charId);
+            stripDirty = true;
+          }
+        });
+        if (stripDirty) renderStrip();
+      }
+
+      renderCharsList();
+      if (wasDescribing) {
+        setStatus(`Personaje "${deletedName}" eliminado y su análisis fue cancelado.`);
+      }
+    };
+
+    const applyFileToChar = async (ch, file, { autoDescribe = true } = {}) => {
+      if (!ch || !isImageFile(file) || !isCharAlive(ch.id)) return false;
+      cancelCharDescribe(ch);
+      const token = ch._reqToken;
+      try {
+        const img = await processImageFile(file);
+        if (!isCharAlive(ch.id) || ch._reqToken !== token) return false;
+        ch.mimeType = img.mimeType;
+        ch.base64 = img.base64;
+        ch.dataUrl = img.dataUrl;
+        ch.desc = '';
+        ch._manualDesc = false;
+        if (!ch.name.trim()) ch.name = filenameToCharName(file.name);
+        renderCharsList();
+        if (autoDescribe) await autoDescribeSheet(ch);
+        return true;
+      } catch (err) {
+        if (isCharAlive(ch.id) && ch._reqToken === token) {
+          setStatus('Error al cargar hoja: ' + err.message);
+        }
+        return false;
+      }
+    };
+
+    const handleBatchFiles = async (fileList, { removeBlank = true, prependDescribe = [] } = {}) => {
+      const files = Array.from(fileList || []).filter(isImageFile);
+      if (!files.length) {
+        if (prependDescribe.length) await describeCharsSequentially(prependDescribe);
+        else setStatus('No se detectaron imágenes válidas en la selección.');
+        return;
+      }
+
+      if (removeBlank) {
+        state.characters = state.characters.filter((c) => {
+          const isBlank = !c.name.trim() && !c.desc.trim() && !c.base64;
+          if (isBlank) cancelCharDescribe(c);
+          return !isBlank;
+        });
+      }
+
+      const added = [];
+      for (const file of files) {
+        try {
+          const img = await processImageFile(file);
+          const ch = createCharObj({
+            name: filenameToCharName(file.name),
+            mimeType: img.mimeType,
+            base64: img.base64,
+            dataUrl: img.dataUrl
+          });
+          state.characters.push(ch);
+          added.push(ch);
+          renderCharsList();
+        } catch (err) {
+          setStatus(`Error cargando "${file.name}": ${err.message}`);
+        }
+      }
+
+      if (added.length) {
+        setStatus(`${added.length} hoja(s) cargada(s). Analizando apariencias...`);
+      }
+      await describeCharsSequentially([...prependDescribe, ...added]);
     };
 
     // =========================================================================
     // DESIGN SHEETS CRUD
     // =========================================================================
+    const EMPTY_THUMB_SVG = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+        <path d="M21 15l-5-5L5 21"></path>
+      </svg>
+      <span>Subir</span>
+    `;
+
+    const EMPTY_BATCH_SVG = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+    `;
+
     const renderCharsList = () => {
       const container = $('charsList');
       container.innerHTML = '';
-      state.characters.forEach((ch, idx) => {
+
+      if (!state.characters.length) {
+        const empty = document.createElement('label');
+        empty.className = 'char-empty-drop';
+        empty.htmlFor = 'batchCharInput';
+        empty.innerHTML = `${EMPTY_BATCH_SVG}<strong>Sube tus Design Sheets</strong><span>Haz clic o arrastra una o varias imágenes aquí</span>`;
+        container.appendChild(empty);
+        return;
+      }
+
+      state.characters.forEach((ch) => {
+        const inputId = `char-file-${ch.id}`;
         const card = document.createElement('div');
         card.className = 'char-card';
+        card.dataset.id = ch.id;
         card.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
-            <img class="char-thumb" src="${ch.dataUrl || ''}" alt="${escapeHtml(ch.name)}" />
-            <label class="file-btn" style="padding:3px 6px;font-size:10px;">
-              ${ch.dataUrl ? 'Cambiar' : 'Subir hoja'}
-              <input type="file" accept="image/*" data-idx="${idx}" class="char-file" />
+            <label class="char-thumb-wrap" for="${inputId}" title="${ch.dataUrl ? 'Clic para cambiar hoja' : 'Clic para subir hoja'}">
+              ${ch.dataUrl
+                ? `<img class="char-thumb" src="${ch.dataUrl}" alt="${escapeHtml(ch.name || 'Hoja de personaje')}" />`
+                : `<div class="char-thumb-empty">${EMPTY_THUMB_SVG}</div>`}
+              <div class="char-analyzing ${ch._describing ? 'active' : ''}">
+                <div class="mini-spin"></div>
+                <span>Leyendo...</span>
+              </div>
             </label>
+            <label class="file-btn" for="${inputId}" style="padding:3px 6px;font-size:10px;text-align:center;">
+              ${ch.dataUrl ? 'Cambiar' : 'Subir hoja'}
+            </label>
+            <input id="${inputId}" type="file" accept="image/*" multiple data-id="${ch.id}" class="char-file" style="display:none;" />
           </div>
           <div class="char-fields">
             <div style="display:flex;gap:6px;align-items:center;">
-              <input type="text" value="${escapeHtml(ch.name)}" placeholder="Nombre exacto (ej: Elsa)" data-idx="${idx}" class="char-name" />
-              <button type="button" class="btn-danger char-del" data-idx="${idx}">✕</button>
+              <input type="text" value="${escapeHtml(ch.name)}" placeholder="Nombre exacto (ej: Elsa)" data-id="${ch.id}" class="char-name" />
+              <button type="button" class="btn-danger char-del" data-id="${ch.id}" title="Eliminar personaje">✕</button>
             </div>
-            <textarea rows="3" placeholder="Se auto-rellena al subir la hoja (pelo, ojos, ropa...)" data-idx="${idx}" class="char-desc">${escapeHtml(ch.desc)}</textarea>
+            <textarea rows="3" placeholder="Se auto-rellena al subir la hoja (pelo, ojos, ropa...)" data-id="${ch.id}" class="char-desc">${escapeHtml(ch.desc)}</textarea>
           </div>
         `;
         container.appendChild(card);
       });
 
       container.querySelectorAll('.char-name').forEach((el) => {
-        el.oninput = (e) => { state.characters[+e.target.dataset.idx].name = e.target.value; };
+        el.oninput = (e) => {
+          const ch = findCharById(e.target.dataset.id);
+          if (ch) ch.name = e.target.value;
+        };
       });
       container.querySelectorAll('.char-desc').forEach((el) => {
-        el.oninput = (e) => { state.characters[+e.target.dataset.idx].desc = e.target.value; };
+        el.oninput = (e) => {
+          const ch = findCharById(e.target.dataset.id);
+          if (!ch) return;
+          ch.desc = e.target.value;
+          ch._manualDesc = true;
+          if (ch._describing) {
+            cancelCharDescribe(ch);
+            updateCharCardDOM(ch);
+          }
+        };
       });
       container.querySelectorAll('.char-del').forEach((el) => {
-        el.onclick = (e) => { state.characters.splice(+e.target.dataset.idx, 1); renderCharsList(); };
+        el.onclick = (e) => {
+          deleteCharacter(e.currentTarget.dataset.id);
+        };
       });
       container.querySelectorAll('.char-file').forEach((el) => {
         el.onchange = async (e) => {
-          const f = e.target.files[0]; if (!f) return;
-          try {
-            const idx = +e.target.dataset.idx;
-            const ch = state.characters[idx];
-            const img = await processImageFile(f);
-            Object.assign(ch, img);
-            renderCharsList();
-            if (!ch.desc.trim()) await autoDescribeSheet(ch);
-          } catch (err) { setStatus('Error al cargar hoja: ' + err.message); }
+          const files = Array.from(e.target.files || []).filter(isImageFile);
+          const charId = e.target.dataset.id;
+          e.target.value = '';
+          if (!files.length) return;
+          const ch = findCharById(charId);
+          if (!ch) return;
+
+          if (files.length === 1) {
+            await applyFileToChar(ch, files[0], { autoDescribe: true });
+          } else {
+            const ok = await applyFileToChar(ch, files[0], { autoDescribe: false });
+            await handleBatchFiles(files.slice(1), {
+              removeBlank: false,
+              prependDescribe: ok ? [ch] : []
+            });
+          }
         };
       });
     };
 
+    const charsDropZone = $('charsList');
+    charsDropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      charsDropZone.classList.add('drag-over');
+    });
+    charsDropZone.addEventListener('dragleave', (e) => {
+      if (!charsDropZone.contains(e.relatedTarget)) charsDropZone.classList.remove('drag-over');
+    });
+    charsDropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      charsDropZone.classList.remove('drag-over');
+      if (e.dataTransfer?.files?.length) {
+        await handleBatchFiles(e.dataTransfer.files, { removeBlank: true });
+      }
+    });
+
+    $('batchCharInput').onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length) await handleBatchFiles(files, { removeBlank: true });
+    };
+
     $('addCharBtn').onclick = () => {
-      state.characters.push({ id: Date.now() + Math.random(), name: '', desc: '', mimeType: null, base64: null, dataUrl: '' });
+      state.characters.push(createCharObj());
       renderCharsList();
     };
 
@@ -698,9 +1081,14 @@
       const story = $('storyInput').value.trim();
       if (!story) throw new Error('Escribe primero la idea o guion del capítulo.');
 
-      // Si algún personaje tiene imagen pero aún no tiene descripción, la analizamos primero
-      for (const c of state.characters) {
-        if (c.base64 && !c.desc.trim()) await autoDescribeSheet(c);
+      // Si algún personaje vivo tiene análisis en curso o imagen sin descripción, se procesa con seguridad
+      const charSnapshot = [...state.characters];
+      for (const c of charSnapshot) {
+        if (!isCharAlive(c.id)) continue;
+        if (c._describePromise) await c._describePromise;
+        if (isCharAlive(c.id) && c.base64 && !c.desc.trim() && !c._manualDesc) {
+          await autoDescribeSheet(c);
+        }
       }
 
       const count = Math.max(2, Math.min(10, parseInt($('panelCount').value, 10) || 5));
@@ -838,7 +1226,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
         let refIdx = 1;
 
         const { chars: activeChars, usedFallback } = matchCharacters(panel.characters_present);
-        panel.usedRefs = activeChars.map((c) => ({ name: c.name || 'Hoja subida', dataUrl: c.dataUrl, usedFallback }));
+        panel.usedRefs = activeChars.map((c) => ({ id: c.id, name: c.name || 'Hoja subida', dataUrl: c.dataUrl, usedFallback }));
 
         for (let i = 0; i < activeChars.length; i++) {
           const c = activeChars[i];
