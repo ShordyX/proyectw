@@ -223,7 +223,7 @@
 
                 <div class="flex flex-col gap-1.5 text-[11px] text-zinc-300">
                     <label class="aero-subpanel-f1 px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer">
-                        <span>Modo maniquí neutro (sin rostro/cabello de la foto)</span>
+                        <span>Bloquear maniquí sin rostro (cero caras/pelo/piel humana)</span>
                         <input type="checkbox" id="neutralMannequinCheck" checked class="accent-emerald-400 rounded">
                     </label>
                 </div>
@@ -275,6 +275,14 @@
                                     <label class="flex items-center gap-2 cursor-pointer">
                                         <input type="checkbox" id="ruleStrictTPoseCheck" checked class="accent-emerald-400 rounded">
                                         <span>Respetar estrictamente Pose T (brazos horizontales 90°)</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="ruleTightCurvyFitCheck" checked class="accent-emerald-400 rounded">
+                                        <span>Ropa siempre ceñida al cuerpo + respetar figura curvy voluptuosa</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" id="ruleConditionalMiniSkirtCheck" checked class="accent-emerald-400 rounded">
+                                        <span>Si hay falda → minifalda muy corta (si no hay, no dibujar falda)</span>
                                     </label>
                                     <label class="flex items-center gap-2 cursor-pointer">
                                         <input type="checkbox" id="ruleIncludeShoesAccCheck" checked class="accent-emerald-400 rounded">
@@ -547,12 +555,14 @@
         // 2. ESTADO GLOBAL + MASTER PROMPT DEFAULT + COMUNICACIÓN CON BASE.HTML
         // =========================================================================
         const DEFAULT_MASTER_PROMPT = [
-            'MASTER PROMPT — EXTRACTOR DE OUTFIT Y REEMPLAZO TOTAL SOBRE MANIQUÍ EN POSE T:',
-            '1. EXTRACCIÓN EXCLUSIVA DE LA IMAGEN 2 (OUTFIT FUENTE): Analiza la Imagen 2 y extrae ÚNICAMENTE la vestimenta completa que lleva puesta (prendas superiores, inferiores, vestidos, chaquetas, abrigos, faldas, pantalones, medias, calzado, cinturones y detalles de tela, color, textura, estampado y corte). IGNORA por completo el rostro, cuerpo, peinado, pose y fondo de la Imagen 2.',
-            '2. REEMPLAZO EN SU TOTALIDAD DEL OUTFIT ANTERIOR: Elimina, desnuda y sustituye al 100% cualquier ropa o prenda previa que tuviera el sujeto/maniquí de la Imagen 1. PROHIBIDO mezclar, superponer o conservar restos de la vestimenta anterior de la Imagen 1.',
-            '3. RESPETO ABSOLUTO DE LA POSE T (IMAGEN 1): Mantén invariable la geometría corporal en Pose T de la Imagen 1: figura erguida vista de frente, cabeza centrada mirando al frente, hombros nivelados, AMBOS BRAZOS completamente extendidos en horizontal a 90° respecto al torso formando una "T" perfecta, manos abiertas extendidas y piernas rectas ligeramente separadas con pies firmes. PROHIBIDO bajar o doblar los brazos o imitar la pose de la Imagen 2.',
-            '4. AJUSTE NATURAL AL MANIQUÍ: Adapta de forma realista las mangas, pliegues, costuras y caída del outfit extraído de la Imagen 2 sobre los brazos horizontales y el torso/piernas en Pose T del maniquí de la Imagen 1.',
-            '5. LIMPIEZA Y FONDO: Entrega en estudio limpio con iluminación uniforme para apreciar claramente toda la prenda sin textos ni elementos extra.'
+            'MASTER PROMPT — EXTRACTOR DE OUTFIT CEÑIDO SOBRE MANIQUÍ INERTE EN POSE T:',
+            '1. PROHIBICIÓN ABSOLUTA DE ROSTRO, CABELLO Y PIEL HUMANA (IMAGEN 1 INTACTA): La Imagen 1 es un MANIQUÍ inerte sin rostro. JAMÁS renderices, dibujes ni inventes un rostro humano, ojos, cejas, nariz, boca, cabello ni textura de piel humana real. Mantén 100% idénticos e inalterables la cabeza lisa sin rostro, el material, tono y superficie del maniquí de la Imagen 1.',
+            '2. SILUETA VOLUPTUOSA CURVY Y ROPA SIEMPRE AJUSTADA AL CUERPO: Respeta fielmente al 100% la figura voluptuosa y curvy del maniquí de la Imagen 1 (busto prominente, cintura estrecha marcada, caderas anchas, muslos y glúteos voluptuosos). TODA prenda vestida sobre el maniquí debe ir SIEMPRE entallada, ceñida y ajustada estrechamente a sus curvas y anatomía; PROHIBIDO hacer prendas holgadas, cuadradas, anchas o sueltas que oculten su silueta curvy.',
+            '3. EXTRACCIÓN EXCLUSIVA DE LA IMAGEN 2 (OUTFIT FUENTE): Analiza la Imagen 2 y extrae ÚNICAMENTE la vestimenta completa visible (prendas superiores, inferiores, chaquetas, tops, faldas, pantalones, shorts, medias, calzado y detalles de tela, color, textura y estampado). IGNORA por completo la cara, cuerpo, cabello, pose y fondo de la Imagen 2.',
+            '4. REGLA CONDICIONAL DE FALDA: SOLO SI el outfit de la Imagen 2 incluye una falda (o vestido con falda), adáptala obligatoriamente como una minifalda muy corta y ajustada a las caderas/parte alta de los muslos. Si en la Imagen 2 NO hay falda (por ejemplo, lleva pantalón, jeans, shorts, leggings o enterizo), PROHIBIDO dibujar o inventar falda: dibuja exactamente la prenda inferior de la Imagen 2 entallada al cuerpo.',
+            '5. REEMPLAZO EN SU TOTALIDAD DEL OUTFIT ANTERIOR: Elimina y sustituye al 100% cualquier ropa previa de la Imagen 1. PROHIBIDO mezclar o conservar restos del atuendo anterior.',
+            '6. RESPETO ABSOLUTO DE LA POSE T (IMAGEN 1): Mantén invariable la Pose T exacta de la Imagen 1 (cuerpo frontal erguido, ambos brazos totalmente extendidos en horizontal a 90°, manos abiertas extendidas y piernas rectas). PROHIBIDO doblar o bajar los brazos o imitar la pose de la Imagen 2.',
+            '7. LIMPIEZA Y FONDO: Entrega en estudio blanco limpio con iluminación uniforme sin textos ni elementos extra.'
         ].join('\n');
 
         const ropaState = {
@@ -982,9 +992,15 @@
             const baseText = document.getElementById('masterPromptTextarea').value.trim() || DEFAULT_MASTER_PROMPT;
             const rules = [];
             if (document.getElementById('neutralMannequinCheck').checked) {
-                rules.push('- MANIQUÍ BASE DE REFERENCIA: Conserva intacta la anatomía, cabeza, proporciones y acabado del maniquí de la Imagen 1 sin copiar rostro, cuerpo ni cabello de la Imagen 2.');
+                rules.push('- MANIQUÍ INERTE SIN ROSTRO (PROHIBIDO RENDERIZAR CARAS): Conserva exactamente la cabeza lisa sin rostro, el material, tono y superficie del maniquí de la Imagen 1. PROHIBIDO dibujar ojos, nariz, labios, cejas, pelo o piel humana real.');
             } else {
-                rules.push('- MODELO BASE: Conserva exactamente el rostro, identidad y peinado de la Imagen 1 reemplazando en su totalidad su vestimenta anterior.');
+                rules.push('- BASE PERSONALIZADA: Conserva intacta la cabeza y apariencia de la Imagen 1 sin copiar el rostro ni cabello de la Imagen 2, reemplazando en su totalidad la ropa anterior.');
+            }
+            if (document.getElementById('ruleTightCurvyFitCheck').checked) {
+                rules.push('- FIGURA CURVY VOLUPTUOSA + ROPA SIEMPRE CEÑIDA: Respeta al 100% las curvas voluptuosas del maniquí de la Imagen 1 (busto prominente, cintura estrecha, caderas anchas, muslos y glúteos voluptuosos). Ajusta TODA prenda estrechamente pegada al cuerpo marcando sus curvas; prohibido hacer ropa ancha o holgada.');
+            }
+            if (document.getElementById('ruleConditionalMiniSkirtCheck').checked) {
+                rules.push('- REGLA CONDICIONAL DE MINIFALDA: ÚNICAMENTE si la Imagen 2 contiene una falda (o vestido con falda), hazla obligatoriamente minifalda muy corta y ceñida. Si la Imagen 2 NO lleva falda, PROHIBIDO dibujar falda: reproduce fielmente la prenda inferior que tenga la Imagen 2 (pantalón, jeans, shorts, leggings, etc.) bien ajustada al cuerpo.');
             }
             if (document.getElementById('ruleFullReplaceCheck').checked) {
                 rules.push('- REEMPLAZO TOTAL 100%: Descarta completamente la ropa previa de la Imagen 1; cero capas residuales ni mezcla con el outfit viejo.');
@@ -1361,13 +1377,13 @@
 
                         const tierPrompt = adaptiveTier === 0
                             ? `${masterPrompt}\n\n[RELACIÓN DE ASPECTO: ${aspect}]`
-                            : `Fashion editorial illustration PG-13 in aspect ratio ${aspect}. Take the complete outfit from Image 2 and dress it onto the exact T-Pose studio mannequin from Image 1, completely replacing any previous outfit while keeping arms strictly horizontal in T-Pose on clean white #FFFFFF background. ${outfitItem.notes || ''}`;
+                            : `3D studio product render PG-13 in aspect ratio ${aspect} of the EXACT featureless inanimate curvy T-Pose mannequin from Image 1. Strictly NO human face, NO eyes, NO lips, NO hair, NO human skin—preserve the blank mannequin head and surface from Image 1 unchanged. Extract ONLY the outfit from Image 2, completely replace any prior clothes on Image 1, fit all garments tightly to the voluptuous curvy silhouette (bust, narrow waist, wide hips), keep arms strictly horizontal at 90-degree T-Pose on pure white #FFFFFF background. If Image 2 has a skirt, render it as a very short tight miniskirt; if Image 2 has no skirt, do NOT draw a skirt and render the exact lower garment from Image 2 tightly fitted. ${outfitItem.notes || ''}`;
 
                         const parts = [
                             { text: tierPrompt },
-                            { text: '[IMAGEN 1 — MANIQUÍ / MODELO BASE EN POSE T (MANTENER POSE T EXACTA Y REEMPLAZAR SU ROPA ANTERIOR)]:' },
+                            { text: '[IMAGEN 1 — MANIQUÍ INERTE SIN ROSTRO EN POSE T (FIGURA CURVY VOLUPTUOSA): MANTENER INTACTO SU MATERIAL DE MANIQUÍ, CABEZA SIN ROSTRO, EXTREMIDADES SIN PIEL HUMANA Y SILUETA CURVY VOLUPTUOSA; REEMPLAZAR 100% SU ROPA ANTERIOR Y JAMÁS DIBUJAR ROSTRO NI CABELLO]:' },
                             { inlineData: { mimeType: mannequinSnapshot.mimeType || 'image/png', data: mannequinSnapshot.base64 } },
-                            { text: '[IMAGEN 2 — FOTO FUENTE DEL OUTFIT A EXTRAER (EXTRAER SOLO LA ROPA Y ACCESORIOS; IGNORAR SU POSE, CARA Y FONDO)]:' },
+                            { text: '[IMAGEN 2 — FOTO FUENTE DEL OUTFIT A EXTRAER (COPIAR ÚNICAMENTE LAS PRENDAS Y CALZADO AJUSTADOS AL CUERPO; IGNORAR POR COMPLETO SU ROSTRO, PELO, POSE Y FONDO; SI TIENE FALDA HACERLA MINIFALDA MUY CORTA Y CEÑIDA, SI NO TIENE FALDA NO DIBUJAR FALDA)]:' },
                             { inlineData: { mimeType: outfitItem.mimeType || 'image/jpeg', data: outfitItem.base64 } }
                         ];
 
