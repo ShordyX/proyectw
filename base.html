@@ -1344,7 +1344,7 @@
                 poseRefCameraInput.value = payload.framing || '';
                 poseRefPoseInput.value = payload.poseText || 'Seguir exactamente la pose, inclinación y extremidades del maniquí 3D adjunto.';
                 poseRefExpressionInput.value = '';
-                poseRefAntiDriftInput.value = 'PROHIBIDO copiar el material gris o cabeza sin rostro del maniquí; renderizar identidad, rostro, cabello y ropa de mis personajes de referencia.';
+                poseRefAntiDriftInput.value = 'No copiar material gris, sombreado, iluminación, forma del cráneo ni cabeza sin rostro del maniquí; mantener exactamente el rostro, proporciones estilizadas, piel suave, luz nativa, cabello y ropa de mis personajes de referencia sin deformarlos ni estirarlos.';
                 rebuildPoseRefCombinedPrompt();
                 syncPoseRefToMotorCells(false);
 
@@ -2440,11 +2440,14 @@
                 guideParts.push({ text: spec.attachmentTag });
                 guideParts.push({ inlineData: { mimeType: activeGuide.mimeType || 'image/jpeg', data: activeGuide.data } });
             }
+            const guideOrderNote = guideParts.length
+                ? '\n[ORDEN DE PRIORIDAD VISUAL: Las PRIMERAS imágenes son TU PERSONAJE (prioridad absoluta para rostro, forma/tamaño de cabeza, proporciones estilizadas, piel, cabello, acabado e iluminación). La ÚLTIMA imagen es únicamente una guía geométrica secundaria de postura/articulaciones: copia solo la pose y ángulo, jamás su cráneo, sombreado gris, trazos ni proporciones rígidas.]'
+                : '';
             if (adaptiveTier === 0 || !ctx) {
                 const text = useMinimalHeader
-                    ? `${basePayload.fullPromptText}${aspectReminder}`
-                    : `[SESIÓN AISLADA DESDE CERO ${chatSessionId} | SIN MEMORIA PREVIA | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${requestedAspectRatio}]\nDIRECTIVA: Esta es una solicitud completamente nueva e independiente sin historial previo. Genera directamente la imagen solicitada respetando estrictamente la relación de aspecto ${requestedAspectRatio}. ${creativeApproach}${aspectReminder}\n\n${basePayload.fullPromptText}`;
-                return [{ text }, ...guideParts, ...ctx.refDescriptors.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+                    ? `${basePayload.fullPromptText}${guideOrderNote}${aspectReminder}`
+                    : `[SESIÓN AISLADA DESDE CERO ${chatSessionId} | SIN MEMORIA PREVIA | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${requestedAspectRatio}]\nDIRECTIVA: Esta es una solicitud completamente nueva e independiente sin historial previo. Genera directamente la imagen solicitada respetando estrictamente la relación de aspecto ${requestedAspectRatio}. ${creativeApproach}${guideOrderNote}${aspectReminder}\n\n${basePayload.fullPromptText}`;
+                return [{ text }, ...ctx.refDescriptors.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }]), ...guideParts];
             }
             const aiText = await getOrCreateAdaptedPromptText(ctx, cache, lastBlockReason);
             const visualCore = aiText || buildDeterministicSoftPrompt(ctx, adaptiveTier);
@@ -2456,11 +2459,11 @@
             const lockedFramingBlock = ctx.lockedFramingBlock ? `\n\n${ctx.lockedFramingBlock}` : '';
             const refList = adaptiveTier >= 3 ? await getOrCreateSafePaddedRefs(ctx, cache) : ctx.refDescriptors;
             const header = adaptiveTier === 1
-                ? `[COMPOSICIÓN FIEL A LA REFERENCIA | ASPECTO ${requestedAspectRatio}]\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
+                ? `[COMPOSICIÓN FIEL A LA REFERENCIA | ASPECTO ${requestedAspectRatio}]\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`
                 : adaptiveTier === 2
-                    ? `Genera una nueva toma del mismo personaje exacto en relación de aspecto ${requestedAspectRatio}:\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
-                    : `Nueva toma del personaje de referencia en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`;
-            return [{ text: header }, ...guideParts, ...refList.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+                    ? `Genera una nueva toma del mismo personaje exacto en relación de aspecto ${requestedAspectRatio}:\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`
+                    : `Nueva toma del personaje de referencia en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`;
+            return [{ text: header }, ...refList.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }]), ...guideParts];
         }
 
         async function runIndependentApiChain(i, basePayload) {
@@ -3116,9 +3119,27 @@
         function prBlobToDataUrl(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target?.result || ''); r.onerror = () => rej(new Error('No se pudo leer blob')); r.readAsDataURL(blob); }); }
         function prBase64ToBlob(b64, mime) { const bc = atob(b64), arr = new Uint8Array(bc.length); for (let i = 0; i < bc.length; i++) arr[i] = bc.charCodeAt(i); return new Blob([arr], { type: mime || 'image/jpeg' }); }
         function prDecodeImg(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Decode error')); i.src = url; }); }
+        function sanitizePoseBlueprintField(text) {
+            return String(text || '')
+                .replace(/\b(?:fotorrealista|hiperrealista|realista|cinematogr[áa]fic[ao]s?|editorial|glamour|key[-\s]*visual|adult[oa]s?|madur[oa]s?|poros|microtexturas?|subsurface|sss|rim\s*light|luz\s+dram[áa]tica|iluminaci[óo]n\s+dram[áa]tica|sombras?\s+profundas?|sombras?\s+marcadas?|brillos?\s+especulares?|piel\s+detallada)\b/gi, '')
+                .replace(/\s*,\s*,+/g, ', ')
+                .replace(/\s{2,}/g, ' ')
+                .replace(/^[,.\s;:-]+|[,.\s;:-]+$/g, '')
+                .trim();
+        }
         function getPoseMannequinGuideSpec(kind) {
-            if (kind === 'controlnet_contour') return { shortName: 'ControlNet 1:1', badgeText: 'CONTROLNET 1:1 (LOCAL)', promptLine: '- PLANTILLA CONTROLNET 1:1 ADJUNTA (MAPA DE CONTORNOS LINEART): Trata esta imagen de trazos oscuros sobre blanco EXACTAMENTE como un mapa ControlNet Lineart. Alinea silueta, inclinación de cabeza, hombros, curva del torso, brazos, manos, piernas y cortes en los 4 bordes con fidelidad 1:1. IGNORA trazos de peinado, ropa o fondo del boceto y renderiza únicamente a MI PERSONAJE.', attachmentTag: '[PLANTILLA CONTROLNET LINEART 1:1 (NO ES EL PERSONAJE): Sigue milimétricamente silueta, inclinación, brazos, manos y bordes cortados; usa exclusivamente identidad, cabello, ropa y estilo de MI PERSONAJE]:' };
-            return { shortName: 'Maniquí 3D IA', badgeText: 'MANIQUÍ 3D IA (1:1)', promptLine: '- PLANTILLA GEOMÉTRICA ADJUNTA (MANIQUÍ GRIS MATE): Copia EXACTAMENTE la perspectiva de lente, recorte, inclinación, curva de cintura/cadera y posición exacta de brazos/manos/piernas. PROHIBIDO copiar su material gris o cabeza sin rostro.', attachmentTag: '[PLANTILLA GEOMÉTRICA ANÓNIMA (MANIQUÍ GRIS MATE — NO ES EL PERSONAJE): Copia EXACTAMENTE su perspectiva, encuadre y postura]:' };
+            if (kind === 'controlnet_contour') return {
+                shortName: 'Guía Contorno Suave',
+                badgeText: 'GUÍA CONTORNO SUAVE',
+                promptLine: '- GUÍA SECUNDARIA DE CONTORNO SUAVE ADJUNTA: Úsala ÚNICAMENTE para alinear ángulo de cámara, inclinación del torso, curva de cadera, posición de brazos, manos, piernas y encuadre. NO calques trazos internos de rostro, ojos, nariz, boca, mandíbula, peinado ni arrugas de la guía; adapta toda la pose a las proporciones de cabeza y cuerpo de MI PERSONAJE sin estirarlo ni achatarlo.',
+                attachmentTag: '[GUÍA SECUNDARIA DE POSTURA (SOLO CONTORNO — NO ES EL PERSONAJE): Toma únicamente el ángulo, postura y posición de extremidades. NO copies rostro, forma de cráneo, cabello, ropa, trazos de tinta, iluminación ni edad; mantén 100% la apariencia de MI PERSONAJE de las imágenes anteriores]:'
+            };
+            return {
+                shortName: 'Maniquí Postura',
+                badgeText: 'MANIQUÍ POSTURA (SOLO POSE)',
+                promptLine: '- GUÍA SECUNDARIA DE ARTICULACIONES ADJUNTA (MANIQUÍ MINIMALISTA): Copia ÚNICAMENTE la inclinación, giro de hombros, curva de cintura/cadera, ángulo de cámara y posición exacta de brazos, manos y piernas. PROHIBIDO copiar su material gris/blanco, sombreado, forma ovalada de cabeza o proporciones de cráneo; reescala la pose de forma natural al tamaño de cabeza, rostro estilizado y complexión de MI PERSONAJE sin deformarlo ni estirarlo.',
+                attachmentTag: '[GUÍA SECUNDARIA DE POSTURA (MANIQUÍ SIN IDENTIDAD — NO ES EL PERSONAJE): Copia únicamente las articulaciones, orientación y pose. NO copies su cabeza, sombreado gris, iluminación, material ni anatomía facial; usa 100% el rostro, proporciones estilizadas, piel, cabello, ropa y luz de MI PERSONAJE de las imágenes anteriores]:'
+            };
         }
         function isPoseRefPromptActive() {
             return Boolean(poseRefActiveToggle.checked && (poseRefPromptInput.value.trim() || poseRefCameraInput.value.trim() || poseRefPoseInput.value.trim() || poseRefExpressionInput.value.trim() || (poseRefMannequinToggle.checked && poseRefState.mannequinBase64)));
@@ -3129,23 +3150,34 @@
                 : null;
         }
         function syncPoseRefStatusBadge() {
-            if (poseRefState.analyzing) { poseRefStatusBadge.textContent = 'Analizando geometría...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'; return; }
-            if (poseRefState.generatingMannequin) { poseRefStatusBadge.textContent = 'Creando ControlNet 1:1...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'; return; }
+            if (poseRefState.analyzing) { poseRefStatusBadge.textContent = 'Analizando postura...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'; return; }
+            if (poseRefState.generatingMannequin) { poseRefStatusBadge.textContent = 'Creando guía postura...'; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'; return; }
             if (isPoseRefPromptActive()) { const mg = getActivePoseMannequinPayload(); poseRefStatusBadge.textContent = `Activo • ${mg ? getPoseMannequinGuideSpec(mg.kind).shortName + ' + ' : ''}Blueprint${poseRefWhiteBgCheck.checked ? ' • Fondo Blanco' : ''}`; poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'; return; }
             poseRefStatusBadge.textContent = poseRefState.base64 ? 'Imagen lista (sin aplicar)' : 'Inactivo • Opcional';
             poseRefStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
         }
         function buildPoseReferencePromptBlock() {
             if (!isPoseRefPromptActive()) return '';
-            const cam = poseRefCameraInput.value.trim(), pose = poseRefPoseInput.value.trim(), expr = poseRefExpressionInput.value.trim(), anti = poseRefAntiDriftInput.value.trim(), comb = poseRefPromptInput.value.trim(), mg = getActivePoseMannequinPayload();
+            const cam = sanitizePoseBlueprintField(poseRefCameraInput.value);
+            const pose = sanitizePoseBlueprintField(poseRefPoseInput.value);
+            const expr = sanitizePoseBlueprintField(poseRefExpressionInput.value);
+            const anti = sanitizePoseBlueprintField(poseRefAntiDriftInput.value);
+            const comb = sanitizePoseBlueprintField(poseRefPromptInput.value);
+            const mg = getActivePoseMannequinPayload();
+            const targetRatio = document.getElementById('aspectRatioSelect')?.value || '';
+            const ratioDiffNote = (poseRefState.suggestedAspectRatio && targetRatio && poseRefState.suggestedAspectRatio !== targetRatio)
+                ? `- ADAPTACIÓN DE FORMATO (${poseRefState.suggestedAspectRatio} → ${targetRatio}): Ajusta el espacio del fondo al formato ${targetRatio} manteniendo naturales las proporciones de cabeza y cuerpo de MI PERSONAJE, sin estirar ni achatar.`
+                : '';
             return [
-                '[PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL — COPIA GEOMÉTRICA 1:1]',
-                '- ANULACIÓN DE POSE DE LA REFERENCIA: Ignora la postura frontal/rígida de las referencias de mi personaje; úsalas como fuente EXCLUSIVA de rostro, proporciones faciales estilizadas, acabado/shader, iluminación suave nativa, cabello, ropa y estilo.',
-                '- CERO FUGA DESDE LA GUÍA DE POSE: No copies jamás iluminación, contraste, textura de piel, realismo ni forma/edad de rostro desde la referencia de pose o maniquí.',
+                '[GUÍA DE CÁMARA, POSE Y EXPRESIÓN — ADAPTADA A MI PERSONAJE SIN DEFORMARLO]',
+                '- SEPARACIÓN ESTRICTA: Ignora la postura frontal/rígida de las referencias de mi personaje, pero conserva intactos su rostro, relación cabeza/cuerpo, proporciones faciales estilizadas, acabado/shader, iluminación suave nativa, cabello y ropa.',
+                '- CERO FUGA DESDE LA GUÍA DE POSE: No copies jamás iluminación, contraste, sombras grises, textura de piel, realismo, forma de cráneo, mandíbula ni edad desde la referencia de pose o maniquí.',
+                '- ADAPTACIÓN SIN DEFORMACIÓN: Si la pose proviene de un cuerpo con distintas proporciones, adáptala naturalmente a la anatomía y cabeza de MI PERSONAJE (o a las curvas configuradas) manteniendo extremidades coherentes y manos limpias de 5 dedos.',
+                ratioDiffNote,
                 mg ? getPoseMannequinGuideSpec(mg.kind).promptLine : '',
-                cam ? `- CÁMARA, ÁNGULO Y BORDES EXACTOS: ${cam}` : '',
-                pose ? `- POSE EXACTA EN COORDENADAS DE PANTALLA (IZQ/DER): ${pose}` : '',
-                expr ? `- EXPRESIÓN FACIAL EXACTA: ${expr}` : '',
+                cam ? `- CÁMARA, ÁNGULO Y ENCUADRE: ${cam}` : '',
+                pose ? `- POSE EN COORDENADAS DE PANTALLA (IZQ/DER): ${pose}` : '',
+                expr ? `- INTENCIÓN DE EXPRESIÓN (solo gesto y dirección de mirada, sin cambiar la forma de ojos/nariz/boca de MI PERSONAJE): ${expr}` : '',
                 anti ? `- BLOQUEOS ANTI-DERIVA: ${anti}` : '',
                 (!cam && !pose && !expr && comb) ? `- GUÍA COMPLETA: ${comb}` : '',
                 !poseRefKeepPropCheck.checked ? '- SIN OBJETOS AJENOS: NO copies latas, vasos ni objetos de otra referencia.' : '',
@@ -3153,22 +3185,28 @@
             ].filter(Boolean).join('\n');
         }
         function getPoseRefCompactNotes() {
-            return isPoseRefPromptActive() ? [poseRefCameraInput.value.trim(), poseRefPoseInput.value.trim(), poseRefExpressionInput.value.trim(), poseRefAntiDriftInput.value.trim()].filter(Boolean).join(' ') : '';
+            return isPoseRefPromptActive() ? [sanitizePoseBlueprintField(poseRefCameraInput.value), sanitizePoseBlueprintField(poseRefPoseInput.value), sanitizePoseBlueprintField(poseRefExpressionInput.value)].filter(Boolean).join(' ') : '';
         }
         function rebuildPoseRefCombinedPrompt() {
-            const parts = [poseRefCameraInput.value.trim() ? `Cámara: ${poseRefCameraInput.value.trim()}` : '', poseRefPoseInput.value.trim() ? `Pose: ${poseRefPoseInput.value.trim()}` : '', poseRefExpressionInput.value.trim() ? `Expresión: ${poseRefExpressionInput.value.trim()}` : '', poseRefAntiDriftInput.value.trim() ? `Restricciones: ${poseRefAntiDriftInput.value.trim()}` : '', poseRefWhiteBgCheck.checked ? 'Fondo blanco puro liso (#FFFFFF).' : ''].filter(Boolean);
+            const cam = sanitizePoseBlueprintField(poseRefCameraInput.value);
+            const pose = sanitizePoseBlueprintField(poseRefPoseInput.value);
+            const expr = sanitizePoseBlueprintField(poseRefExpressionInput.value);
+            const anti = sanitizePoseBlueprintField(poseRefAntiDriftInput.value);
+            const parts = [cam ? `Cámara: ${cam}` : '', pose ? `Pose: ${pose}` : '', expr ? `Gesto/mirada: ${expr}` : '', anti ? `Restricciones: ${anti}` : '', poseRefWhiteBgCheck.checked ? 'Fondo blanco puro liso (#FFFFFF).' : ''].filter(Boolean);
             if (parts.length) poseRefPromptInput.value = parts.join(' ');
             syncPoseRefStatusBadge();
         }
         function syncPoseRefToMotorCells(notify = true) {
             if (!poseRefState.savedCellsSnapshot) poseRefState.savedCellsSnapshot = { framing: cellFramingInput.value, pose: cellPoseInput.value, background: cellBackgroundInput.value, clarified: clarifiedPoseInput.value };
-            const fl = (poseRefState.framingShort || poseRefCameraInput.value).trim();
+            const fl = sanitizePoseBlueprintField(poseRefState.framingShort || poseRefCameraInput.value);
             if (fl) cellFramingInput.value = fl.slice(0, 220);
-            const pe = [poseRefPoseInput.value.trim(), poseRefExpressionInput.value.trim() ? `Expresión: ${poseRefExpressionInput.value.trim()}` : '', poseRefAntiDriftInput.value.trim() ? `Bloqueos: ${poseRefAntiDriftInput.value.trim()}` : ''].filter(Boolean).join(' ');
+            const poseClean = sanitizePoseBlueprintField(poseRefPoseInput.value);
+            const exprClean = sanitizePoseBlueprintField(poseRefExpressionInput.value);
+            const pe = [poseClean, exprClean ? `Gesto/mirada (conservando exactamente los rasgos faciales de la referencia): ${exprClean}` : ''].filter(Boolean).join(' ');
             if (pe) cellPoseInput.value = pe;
             if (poseRefWhiteBgCheck.checked) cellBackgroundInput.value = 'Fondo blanco puro liso de estudio (#FFFFFF), completamente limpio sin objetos ni escenario';
             alignMotorPromptWithCells(); poseRefActiveToggle.checked = true; syncPoseRefStatusBadge();
-            if (notify) showToast('Blueprint geométrico sincronizado con el Motor.', 'success');
+            if (notify) showToast('Blueprint limpio sincronizado con el Motor.', 'success');
         }
         function revokePoseMannequin() {
             if (poseRefState.mannequinUrl?.startsWith('blob:')) URL.revokeObjectURL(poseRefState.mannequinUrl);
@@ -3188,47 +3226,93 @@
             const w = Math.max(64, Math.round(img.naturalWidth * sc)), h = Math.max(64, Math.round(img.naturalHeight * sc));
             const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d', { willReadFrequently: true });
             ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
-            const id = ctx.getImageData(0, 0, w, h), d = id.data, n = w * h, luma = new Float32Array(n), sm = new Float32Array(n), grad = new Float32Array(n);
+            const id = ctx.getImageData(0, 0, w, h), d = id.data, n = w * h;
+            const luma = new Float32Array(n), blurA = new Float32Array(n), sm = new Float32Array(n), grad = new Float32Array(n);
             for (let i = 0, p = 0; i < n; i++, p += 4) luma[i] = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
-            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = prClamp(y + dy, 0, h - 1), xx = prClamp(x + dx, 0, w - 1); s += luma[yy * w + xx]; k++; } sm[y * w + x] = s / k; }
-            for (let y = 1; y < h - 1; y++) { const r = y * w; for (let x = 1; x < w - 1; x++) { const gx = -sm[r - w + x - 1] - 2 * sm[r + x - 1] - sm[r + w + x - 1] + sm[r - w + x + 1] + 2 * sm[r + x + 1] + sm[r + w + x + 1]; const gy = -sm[r - w + x - 1] - 2 * sm[r - w + x] - sm[r - w + x + 1] + sm[r + w + x - 1] + 2 * sm[r + w + x] + sm[r + w + x + 1]; grad[r + x] = Math.hypot(gx, gy) * 0.25; } }
-            for (let i = 0, p = 0; i < n; i++, p += 4) { const e = prClamp((grad[i] - 12) / 36, 0, 1); d[p] = Math.round(255 - e * 231); d[p + 1] = Math.round(255 - e * 223); d[p + 2] = Math.round(255 - e * 211); d[p + 3] = 255; }
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = prClamp(y + dy, 0, h - 1), xx = prClamp(x + dx, 0, w - 1); s += luma[yy * w + xx]; k++; } blurA[y * w + x] = s / k; }
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = prClamp(y + dy, 0, h - 1), xx = prClamp(x + dx, 0, w - 1); s += blurA[yy * w + xx]; k++; } sm[y * w + x] = s / k; }
+            const hist = new Uint32Array(256);
+            for (let y = 1; y < h - 1; y++) {
+                const r = y * w;
+                for (let x = 1; x < w - 1; x++) {
+                    const gx = -sm[r - w + x - 1] - 2 * sm[r + x - 1] - sm[r + w + x - 1] + sm[r - w + x + 1] + 2 * sm[r + x + 1] + sm[r + w + x + 1];
+                    const gy = -sm[r - w + x - 1] - 2 * sm[r - w + x] - sm[r - w + x + 1] + sm[r + w + x - 1] + 2 * sm[r + w + x] + sm[r + w + x + 1];
+                    const gVal = Math.hypot(gx, gy) * 0.25;
+                    grad[r + x] = gVal;
+                    hist[Math.min(255, Math.floor(gVal))]++;
+                }
+            }
+            const target = Math.floor(n * 0.88);
+            let acc = 0, p88 = 18;
+            for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= target) { p88 = i; break; } }
+            const lowThr = Math.max(16, p88 * 0.9);
+            const span = Math.max(22, p88 * 1.6);
+            for (let i = 0, p = 0; i < n; i++, p += 4) {
+                const e = prClamp((grad[i] - lowThr) / span, 0, 1);
+                const s = e * e * (3 - 2 * e);
+                d[p] = Math.round(255 - s * 145);
+                d[p + 1] = Math.round(255 - s * 137);
+                d[p + 2] = Math.round(255 - s * 127);
+                d[p + 3] = 255;
+            }
             ctx.putImageData(id, 0, 0);
-            const blob = await new Promise(rs => c.toBlob(rs, 'image/jpeg', 0.93)); c.width = 0; c.height = 0;
+            const blob = await new Promise(rs => c.toBlob(rs, 'image/jpeg', 0.94)); c.width = 0; c.height = 0;
             const dUrl = await prBlobToDataUrl(blob);
             return { mimeType: 'image/jpeg', data: dUrl.split(',')[1] };
         }
         async function generateLocalControlNetFromPoseRef() {
             if (!poseRefState.base64 || poseRefState.generatingMannequin) return;
-            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo ControlNet Contorno 1:1 en tu navegador...'; syncPoseRefStatusBadge();
-            try { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('ControlNet Contorno 1:1 generado localmente.', 'success'); }
-            catch (e) { showToast(e?.message || 'Error generando ControlNet.', 'error'); }
+            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo guía de contorno suave en tu navegador...'; syncPoseRefStatusBadge();
+            try { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Guía de contorno suave generada localmente.', 'success'); }
+            catch (e) { showToast(e?.message || 'Error generando guía de contorno.', 'error'); }
             finally { poseRefState.generatingMannequin = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
         }
         async function generateAnonymousPoseMannequin() {
             if (!poseRefState.base64 || poseRefState.generatingMannequin) return;
-            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Generando Maniquí 3D gris anónimo (1:1)...'; syncPoseRefStatusBadge();
+            poseRefState.generatingMannequin = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Generando maniquí de postura plano (sin luz ni rostro)...'; syncPoseRefStatusBadge();
+            const dummyPrompt = 'FLAT MINIMALIST POSE LAYOUT DUMMY: Convert ONLY the body pose, limb angles, torso tilt, hip orientation, hand placement, framing, and edge crops of the input image into a clean, flat-lit minimalist articulated wooden/white capsule mannequin on a pure solid white #FFFFFF background. Use a smooth blank sphere head with only a thin faint vertical and horizontal crosshair showing where the head faces. Flat even shadowless ambient light, very low contrast, simple smooth cylinders and joints. Zero face, zero eyes, zero nose, zero mouth, zero hair, zero clothing folds, zero muscles, zero realistic shadows, zero background.';
             try {
-                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '3D ANIMATION LAYOUT — GRAY STUDIO ARTICULATED MANNEQUIN: Redraw the exact pose, framing, edge crops and camera angle of the input image as an anonymous matte gray artist lay figure with blank oval head on solid white #FFFFFF background. Zero face, zero hair, zero clothing details.' }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: poseRefState.suggestedAspectRatio || '3:4', imageSize: '1K' } } }) });
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: dummyPrompt }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }],
+                    generationConfig: { responseModalities: ['IMAGE'], temperature: 0.15, imageConfig: { aspectRatio: poseRefState.suggestedAspectRatio || document.getElementById('aspectRatioSelect')?.value || '3:4', imageSize: '1K' } },
+                    safetySettings: buildUniformSafetySettings('BLOCK_NONE')
+                };
+                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload) });
                 const ip = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data);
-                if (ip) { applyPoseGuide(ip.inlineData.data, ip.inlineData.mimeType || 'image/jpeg', 'mannequin_3d'); showToast('Maniquí 3D (1:1) generado.', 'success'); }
-                else { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: ControlNet Contorno 1:1 local aplicado.', 'warning'); }
-            } catch { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: ControlNet Contorno 1:1 local aplicado.', 'warning'); }
+                if (ip) { applyPoseGuide(ip.inlineData.data, ip.inlineData.mimeType || 'image/jpeg', 'mannequin_3d'); showToast('Maniquí plano de postura generado.', 'success'); }
+                else { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: guía de contorno suave local aplicada.', 'warning'); }
+            } catch { const g = await buildLocalControlNetContourGuide(poseRefState.base64, poseRefState.mimeType); applyPoseGuide(g.data, g.mimeType, 'controlnet_contour'); showToast('Respaldo automático: guía de contorno suave local aplicada.', 'warning'); }
             finally { poseRefState.generatingMannequin = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
         }
         async function analyzePoseReferenceWithAI() {
             if (!poseRefState.base64 || poseRefState.analyzing) return;
-            poseRefState.analyzing = true; poseRefAnalyzeBtn.disabled = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo blueprint exacto (cámara, X%/Y%, curva S y expresión)...'; syncPoseRefStatusBadge();
-            const pr = 'Eres director de fotografía 3D. Describe la geometría EXACTA en pantalla usando "LADO IZQUIERDO DE LA PANTALLA" y "LADO DERECHO DE LA PANTALLA". NO menciones personaje, ropa, cabello ni fondo. SOLO JSON válido: {"framingShort":"","cameraDetail":"","poseDetail":"","expressionDetail":"","antiDrift":"","isTightShot":true,"combinedPrompt":""}';
+            poseRefState.analyzing = true; poseRefAnalyzeBtn.disabled = true; poseRefLoadingBar.classList.remove('hidden'); poseRefLoadingText.textContent = 'Extrayendo geometría de pose (sin copiar luz ni rasgos)...'; syncPoseRefStatusBadge();
+            const pr = [
+                'Eres un asistente técnico de pose y articulaciones. Analiza ÚNICAMENTE la geometría corporal y el encuadre usando "LADO IZQUIERDO DE LA PANTALLA" y "LADO DERECHO DE LA PANTALLA".',
+                'REGLAS ESTRICTAS:',
+                '- NO menciones personaje, género aparente, edad, cabello, ropa, accesorios, objetos (salvo si se indica), fondo ni estilo artístico.',
+                '- PROHIBIDO mencionar iluminación, sombras, contraste, textura de piel, brillo, realismo, fotografía, editorial, cinematográfico, forma de ojos, tamaño de ojos, nariz, volumen de labios, pómulos, mandíbula o forma del rostro.',
+                '- En "expressionDetail" describe SOLO la intención simple de gesto y dirección de mirada (ej. "mirada hacia cámara, sonrisa suave y boca cerrada, cabeza ligeramente inclinada").',
+                '- Devuelve SOLO JSON válido sin texto extra: {"framingShort":"","cameraDetail":"","poseDetail":"","expressionDetail":"","antiDrift":"","isTightShot":true,"combinedPrompt":""}'
+            ].join('\n');
             try {
-                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }], generationConfig: { responseModalities: ['TEXT'], temperature: 0.1 } }) });
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: pr }, { inlineData: { mimeType: poseRefState.mimeType, data: poseRefState.base64 } }] }],
+                    generationConfig: { responseModalities: ['TEXT'], temperature: 0.05 },
+                    safetySettings: buildUniformSafetySettings('BLOCK_NONE')
+                };
+                const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload) });
                 const txt = ((await res.json())?.candidates?.[0]?.content?.parts || []).filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join(' ');
                 const m = txt.match(/\{[\s\S]*\}/);
-                if (!m) { showToast('No se pudo analizar la pose automáticamente. Edita los campos o usa ControlNet local.', 'warning'); return; }
+                if (!m) { showToast('No se pudo analizar la pose automáticamente. Edita los campos o usa la guía de contorno local.', 'warning'); return; }
                 const p = JSON.parse(m[0]);
-                poseRefState.framingShort = p.framingShort || ''; poseRefState.isTightShot = Boolean(p.isTightShot);
-                poseRefCameraInput.value = p.cameraDetail || ''; poseRefPoseInput.value = p.poseDetail || ''; poseRefExpressionInput.value = p.expressionDetail || ''; poseRefAntiDriftInput.value = p.antiDrift || '';
-                if (p.combinedPrompt) poseRefPromptInput.value = p.combinedPrompt; else rebuildPoseRefCombinedPrompt();
+                poseRefState.framingShort = sanitizePoseBlueprintField(p.framingShort || '');
+                poseRefState.isTightShot = Boolean(p.isTightShot);
+                poseRefCameraInput.value = sanitizePoseBlueprintField(p.cameraDetail || '');
+                poseRefPoseInput.value = sanitizePoseBlueprintField(p.poseDetail || '');
+                poseRefExpressionInput.value = sanitizePoseBlueprintField(p.expressionDetail || '');
+                poseRefAntiDriftInput.value = sanitizePoseBlueprintField(p.antiDrift || '');
+                rebuildPoseRefCombinedPrompt();
                 syncPoseRefToMotorCells(true);
             } catch { showToast('Error analizando la pose.', 'error'); }
             finally { poseRefState.analyzing = false; poseRefAnalyzeBtn.disabled = false; poseRefLoadingBar.classList.add('hidden'); syncPoseRefStatusBadge(); }
@@ -3349,7 +3433,7 @@
             const compactFidelityLock = buildCompactFidelityLockForTier({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual });
 
             const femaleBodyPriorityPrompt = isDual ? '' : buildFemaleBodyPriorityPrompt();
-            const poseAntiDeformationBlock = poseRefActive ? '' : buildPoseAntiDeformationPromptBlock(clarifiedPoseText);
+            const poseAntiDeformationBlock = buildPoseAntiDeformationPromptBlock(poseRefActive ? '' : clarifiedPoseText);
             const referenceCatalog = dualCatalog || activeRefs.map((ref, idx) => `- PERSONAJE #${idx + 1}: "${(ref.name || `Ref_${idx + 1}`).trim()}" (fuente exacta de rostro, proporciones estilizadas${lockArtStyle ? ', acabado/shader' : ''}${lockLighting ? ' e iluminación suave' : ''})`).join('\n');
 
             let fullPromptText = '';
