@@ -857,65 +857,7 @@
 
         // Clave API vacía (inyectada en tiempo de ejecución por Gemini / base.html)
         const apiKey = "";
-        const IMAGE_MODEL_STORAGE_KEY = 'nanoBananaImageModelV1';
-        const DEFAULT_IMAGE_MODEL = 'gemini-3.1-flash-image';
-        const TEXT_MODEL_CANDIDATES = [
-            'gemini-3.5-flash-lite',
-            'gemini-3.1-flash-lite',
-            'gemini-2.5-flash'
-        ];
-        const buildGeminiModelUrl = modelId => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${apiKey}`;
-        function readActiveImageModelId() {
-            try {
-                const stored = localStorage.getItem(IMAGE_MODEL_STORAGE_KEY) || '';
-                if (stored) return stored;
-            } catch {}
-            return DEFAULT_IMAGE_MODEL;
-        }
-        let selectedImageModel = readActiveImageModelId();
-        let API_URL = buildGeminiModelUrl(selectedImageModel);
-        function refreshActiveImageModel() {
-            selectedImageModel = readActiveImageModelId();
-            API_URL = buildGeminiModelUrl(selectedImageModel);
-            return selectedImageModel;
-        }
-        const unavailableTextModels = new Set();
-        async function fetchTextModelWithFallback(payload, signal = null) {
-            refreshActiveImageModel();
-            const cleanPayload = {
-                ...payload,
-                generationConfig: { ...(payload?.generationConfig || {}) }
-            };
-            delete cleanPayload.generationConfig.responseModalities;
-            for (const modelId of TEXT_MODEL_CANDIDATES) {
-                if (unavailableTextModels.has(modelId)) continue;
-                try {
-                    const opts = {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        cache: 'no-store',
-                        body: JSON.stringify(cleanPayload)
-                    };
-                    if (signal) opts.signal = signal;
-                    const res = await fetch(buildGeminiModelUrl(modelId), opts);
-                    if (res.status === 404 || res.status === 403) {
-                        unavailableTextModels.add(modelId);
-                        continue;
-                    }
-                    return res;
-                } catch (err) {
-                    if (signal?.aborted || err?.name === 'AbortError') throw err;
-                }
-            }
-            const fbOpts = {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                cache: 'no-store',
-                body: JSON.stringify(payload)
-            };
-            if (signal) fbOpts.signal = signal;
-            return fetch(API_URL, fbOpts);
-        }
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
 
         // =========================================================================
         // 1. UTILIDADES, TOAST, INDEXEDDB Y ESTADO LOCAL
@@ -1333,7 +1275,13 @@
             if (signal) signal.addEventListener('abort', onAbort, { once: true });
             const timer = setTimeout(() => ctrl.abort(), timeoutMs);
             try {
-                const res = await fetchTextModelWithFallback(payload, ctrl.signal);
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify(payload),
+                    signal: ctrl.signal
+                });
                 if (!res.ok) {
                     let apiMessage = '';
                     try { apiMessage = (await res.json())?.error?.message || ''; } catch {}
@@ -4163,7 +4111,6 @@
             const isolateEnabled = outfitIsolateGarmentToggle ? Boolean(outfitIsolateGarmentToggle.checked) : true;
             const styleLockEnabled = outfitStyleLockToggle ? Boolean(outfitStyleLockToggle.checked) : true;
             const faceRestoreMode = outfitFaceRestoreSelect?.value || 'face_and_details';
-            refreshActiveImageModel();
             const chosenResolution = baseSnapshot.resTag || state.selectedResolution || '1K';
             const requestedAspectRatio = baseSnapshot.aspectRatio || inferAspectRatioFromDims(baseSnapshot.width, baseSnapshot.height);
             let activeThinkingLevel = 'LOW';
@@ -4439,7 +4386,7 @@
                                 inpaintParts.push({ inlineData: { mimeType: faceAnchorPayload.mimeType, data: faceAnchorPayload.data } });
                             }
 
-                            activeAttemptRes = selectedImageModel === 'gemini-3.1-flash-lite-image' ? '1K' : (apiSizeOverride || chosenResolution);
+                            activeAttemptRes = apiSizeOverride || chosenResolution;
                             const sessionGenConfig = {
                                 responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
                                 imageConfig: { aspectRatio: requestedAspectRatio, imageSize: activeAttemptRes }
@@ -4483,23 +4430,15 @@
                                         else { stopReasonSummary = 'Solicitud rechazada (HTTP 400)'; setLastReasonBanner(`Error 400: ${apiErrMsg || 'Parámetros rechazados'}`); break; }
                                     }
 
-                                    if (response.status === 401) {
-                                        consecutiveAuthErrors++;
-                                        outfitApiCoordinator.globalCooldownUntil = Math.max(outfitApiCoordinator.globalCooldownUntil, Date.now() + 10000);
-                                        if (consecutiveAuthErrors >= 2) {
-                                            outfitApiCoordinator.circuitBroken = true;
-                                            stopReasonSummary = 'Sesión/token rechazado (HTTP 401)';
-                                            setLastReasonBanner(`HTTP 401: ${apiErrMsg || 'Recarga la vista o espera unos minutos.'}`);
-                                            showToast('HTTP 401 en Vestidor: se detuvo para proteger tu cuota. Recarga la vista.', 'error');
-                                            break;
-                                        }
-                                        const err = new Error('HTTP 401'); err.status = 401; err.apiMessage = apiErrMsg; err.retryAfterMs = 10000 + randomJitterMs(400, 1200); err.isAuthFallback = true; throw err;
-                                    } else if (response.status === 403) {
+                                    if (response.status === 401 || response.status === 403) {
                                         consecutiveAuthErrors++;
                                         const authDetail = apiErrMsg ? ` (${apiErrMsg.slice(0, 90)})` : '';
-                                        if (consecutiveAuthErrors === 1) { allowSamplingTuning = false; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; }
-                                        else if (consecutiveAuthErrors > 2 || consecutiveAuthErrors > MAX_INPAINT_AUTH_FALLBACKS) { stopReasonSummary = `Error de acceso/modelo (HTTP 403)${authDetail}`; break; }
-                                        const err = new Error('HTTP 403'); err.status = 403; err.apiMessage = apiErrMsg; err.retryAfterMs = Math.max(retryAfterMs || 0, 5000) + randomJitterMs(400, 1200); err.isAuthFallback = true; throw err;
+                                        if (consecutiveAuthErrors === 1) { forceSkipFaceAnchor = true; allowSamplingTuning = false; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; preferImageOnly = false; }
+                                        else if (consecutiveAuthErrors === 2) { forceSkipFaceAnchor = true; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; inpaintAdaptiveTier = Math.max(1, inpaintAdaptiveTier); preferImageOnly = false; }
+                                        else if (consecutiveAuthErrors === 3) { forceSkipFaceAnchor = true; allowSamplingTuning = false; activeThinkingLevel = 'MINIMAL'; safetyThresholdMode = 'OMIT'; inpaintAdaptiveTier = 2; useOriginalOutfitFallback = true; preferImageOnly = true; }
+                                        else if (consecutiveAuthErrors === 4) { forceSkipFaceAnchor = true; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; inpaintAdaptiveTier = 3; useOriginalOutfitFallback = true; preferImageOnly = false; }
+                                        else if (consecutiveAuthErrors > MAX_INPAINT_AUTH_FALLBACKS) { stopReasonSummary = `Error de acceso/modelo (HTTP ${response.status})${authDetail}`; break; }
+                                        const err = new Error(`HTTP ${response.status}`); err.status = response.status; err.apiMessage = apiErrMsg; err.retryAfterMs = Math.max(retryAfterMs || 0, 5000 + consecutiveAuthErrors * 1500) + randomJitterMs(400, 1200); err.isAuthFallback = true; throw err;
                                     } else if (response.status === 404) {
                                         stopReasonSummary = 'Error fatal HTTP 404'; break;
                                     } else { consecutiveAuthErrors = 0; }
