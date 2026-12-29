@@ -1381,17 +1381,20 @@
       const palette = Array.isArray(env.color_palette_hex) ? env.color_palette_hex.join(', ') : '';
       return [
         `Locación principal: ${env.primary_location_name || ''} (${env.location_type || 'mixto'})`,
-        `Momento y clima: ${env.time_and_weather || ''}`,
-        `Arquitectura: ${env.architectural_layout || ''}`,
-        `Mapa espacial: izq=[${sm.left || ''}] | centro=[${sm.center || ''}] | der=[${sm.right || ''}] | primer plano=[${sm.foreground || ''}] | fondo=[${sm.background_depth || ''}]`,
+        `Dinámica espacial: ${env.scene_mode || 'mixto'}`,
+        `Momento inicial y clima: ${env.time_and_weather || ''}`,
+        `Arco temporal de luz del capítulo: ${env.time_progression_arc || 'Mismo momento lumínico.'}`,
+        `Progresión de hitos del recorrido: ${env.world_landmarks_progression || 'Sin desplazamiento significativo.'}`,
+        `Arquitectura / bioma: ${env.architectural_layout || ''}`,
+        `Mapa espacial inicial (solo para toma de partida o interior estático): izq=[${sm.left || ''}] | centro=[${sm.center || ''}] | der=[${sm.right || ''}] | primer plano=[${sm.foreground || ''}] | fondo=[${sm.background_depth || ''}]`,
         `Contraplano 180°: ${env.reverse_view_guidance || ''}`,
-        `Objetos fijos: ${env.fixed_props_detailed || ''}`,
-        `Materiales y texturas: ${env.materials_and_textures || ''}`,
-        `Luz clave: ${l.key_light_source || ''} desde ${l.key_light_direction || ''} (${l.key_light_color_hex || ''})`,
-        `Luz de relleno/sombras: ${l.fill_light_color_hex || ''} | Sombras: ${l.shadow_style_and_direction || ''}`,
+        `Elementos característicos / objetos fijos: ${env.fixed_props_detailed || ''}`,
+        `Materiales, flora y texturas: ${env.materials_and_textures || ''}`,
+        `Luz clave inicial: ${l.key_light_source || ''} desde ${l.key_light_direction || ''} (${l.key_light_color_hex || ''})`,
+        `Luz de relleno/sombras inicial: ${l.fill_light_color_hex || ''} | Sombras: ${l.shadow_style_and_direction || ''}`,
         `Luz de borde (rim): ${l.rim_light_description || ''}`,
         `Temperatura/contraste/atmósfera: ${l.color_temperature_summary || ''} | ${l.contrast_level || ''} | ${l.atmosphere_effects || ''}`,
-        `Paleta HEX: ${palette}`,
+        `Paleta HEX base: ${palette}`,
         `Eje 180° base: ${env.axis_180_rule_default || ''}`
       ].join('\n');
     };
@@ -1408,8 +1411,13 @@
 
       const l = env?.lighting || {};
       const sm = env?.spatial_map || {};
+      const modeLabelMap = {
+        estatico_interior: 'Interior / Espacio fijo (re-encuadrar cámara)',
+        recorrido_progresivo: 'Recorrido progresivo (avanza el mundo y no repite frame)',
+        mixto: 'Mixto (fijo + avance según viñeta)'
+      };
       const paletteHtml = Array.isArray(env?.color_palette_hex) && env.color_palette_hex.length
-        ? `<div class="palette-row"><strong style="font-size:10.5px;">Paleta:</strong>${env.color_palette_hex.map((hex) => {
+        ? `<div class="palette-row"><strong style="font-size:10.5px;">Paleta base:</strong>${env.color_palette_hex.map((hex) => {
             const safe = safeHex(hex);
             return `<span class="swatch" style="background:${safe};" title="${escapeHtml(safe)}"></span>`;
           }).join('')}<span style="font-size:10px;color:var(--muted);">${env.color_palette_hex.map((h) => escapeHtml(safeHex(h))).join(' ')}</span></div>`
@@ -1418,19 +1426,20 @@
       const plateHtml = state.bgRef?.dataUrl
         ? `<div class="env-plate-wrap">
             <img class="env-plate-img" src="${state.bgRef.dataUrl}" alt="Escenario Maestro" />
-            <span class="env-plate-tag">${state.bgSource === 'user' ? 'Escenario manual' : 'Escenario Maestro 16:9'}</span>
+            <span class="env-plate-tag">${state.bgSource === 'user' ? 'Escenario manual' : 'Escenario Maestro 16:9 (punto de partida)'}</span>
           </div>`
         : '';
 
       const detailsHtml = env
         ? `
           • <strong>Escenario:</strong> ${escapeHtml(env.primary_location_name)} (${escapeHtml(env.time_and_weather)})<br/>
-          • <strong>Luz clave:</strong> <span class="swatch" style="width:10px;height:10px;background:${safeHex(l.key_light_color_hex)};"></span> ${escapeHtml(l.key_light_source)} (${escapeHtml(l.key_light_direction)})<br/>
+          • <strong>Modo espacial:</strong> ${escapeHtml(modeLabelMap[env.scene_mode] || env.scene_mode || 'mixto')}<br/>
+          • <strong>Arco temporal:</strong> ${escapeHtml(env.time_progression_arc || 'Estático')}<br/>
+          • <strong>Hitos del recorrido:</strong> ${escapeHtml(env.world_landmarks_progression || 'Sin desplazamiento')}<br/>
+          • <strong>Luz clave inicial:</strong> <span class="swatch" style="width:10px;height:10px;background:${safeHex(l.key_light_color_hex)};"></span> ${escapeHtml(l.key_light_source)} (${escapeHtml(l.key_light_direction)})<br/>
           • <strong>Relleno / Sombras:</strong> <span class="swatch" style="width:10px;height:10px;background:${safeHex(l.fill_light_color_hex)};"></span> ${escapeHtml(l.shadow_style_and_direction)}<br/>
-          • <strong>Rim light:</strong> ${escapeHtml(l.rim_light_description)}<br/>
-          • <strong>Mapa:</strong> Izq: ${escapeHtml(sm.left)} · Centro: ${escapeHtml(sm.center)} · Der: ${escapeHtml(sm.right)}<br/>
-          • <strong>Eje 180°:</strong> ${escapeHtml(ch?.axis_180_rule || env.axis_180_rule_default)}<br/>
-          • <strong>Objetos fijos:</strong> ${escapeHtml(ch?.fixed_props || env.fixed_props_detailed)}
+          • <strong>Mapa inicial:</strong> Izq: ${escapeHtml(sm.left)} · Centro: ${escapeHtml(sm.center)} · Der: ${escapeHtml(sm.right)}<br/>
+          • <strong>Eje 180°:</strong> ${escapeHtml(ch?.axis_180_rule || env.axis_180_rule_default)}
         `
         : (ch
           ? `
@@ -1443,7 +1452,7 @@
       banner.style.display = 'block';
       banner.innerHTML = `
         <div class="env-banner-head">
-          <strong>Biblia de Entorno, Luz y Continuidad</strong>
+          <strong>Biblia de Entorno, Luz y Línea de Tiempo</strong>
           <div class="env-banner-actions">
             <button id="reanalyzeEnvBtn" type="button" class="env-banner-btn" ${state.isRunning ? 'disabled' : ''}>↻ Re-analizar</button>
             <button id="regenEnvBtn" type="button" class="env-banner-btn" ${state.isRunning ? 'disabled' : ''}>🎨 Regenerar fondo</button>
@@ -1461,7 +1470,7 @@
           state.isRunning = true; toggleBusy(true);
           try {
             await buildEnvironmentPipeline({ forceAnalyze: true, forceRegenerateBg: state.bgSource !== 'user' });
-            setStatus('Biblia de luz y entorno actualizados.', 100);
+            setStatus('Biblia de luz y progresión espacial actualizadas.', 100);
           } catch (err) {
             setStatus('Error re-analizando entorno: ' + err.message, 0);
           } finally {
@@ -1477,7 +1486,7 @@
           state.isRunning = true; toggleBusy(true);
           try {
             await buildEnvironmentPipeline({ forceAnalyze: !state.envBible, forceRegenerateBg: true });
-            setStatus('Nuevo Escenario Maestro generado. Si ya tienes storyboard, puedes regenerar viñetas.', 100);
+            setStatus('Nuevo Escenario Maestro generado. Vuelve a generar el storyboard para re-anclar la línea de tiempo.', 100);
           } catch (err) {
             setStatus('Error regenerando escenario: ' + err.message, 0);
           } finally {
@@ -1487,7 +1496,7 @@
       }
     };
 
-    // FASE 1: ANÁLISIS EXHAUSTIVO DE ENTORNO, ARQUITECTURA E ILUMINACIÓN
+    // FASE 1: ANÁLISIS EXHAUSTIVO DE ENTORNO, ARQUITECTURA, ILUMINACIÓN Y PROGRESIÓN
     const analyzeEnvironmentAndLighting = async ({ useUploadedBg = false } = {}) => {
       const story = $('storyInput').value.trim();
       const bgDesc = $('bgDesc').value.trim();
@@ -1497,12 +1506,21 @@
         throw new Error('Escribe una idea/guion, describe el escenario o sube una imagen de fondo.');
       }
 
-      const systemPrompt = `Eres un director de arte, color script y supervisor de iluminación profesional para webtoon/manhwa coreano.
-Tu objetivo es producir una BIBLIA DE ENTORNO E ILUMINACIÓN exhaustiva, concreta y visualmente consistente para todo el capítulo, en español.
-Si recibes una imagen de escenario existente, analízala con máxima precisión y extrae sus colores HEX reales, dirección de luz, fuentes lumínicas, arquitectura y ubicación exacta de cada mueble/objeto (sin inventar elementos contradictorios).
-Si recibes una imagen de estilo, toma solo su estética/paleta/contraste como inspiración atmosférica.
-Además, define "reverse_view_guidance" describiendo cómo se ve la pared o lado opuesto (contraplano 180°) para que la continuidad espacial nunca se rompa.
-En "background_generation_prompt", redacta un prompt detallado y cinematográfico para dibujar un plano general vacío (SIN personajes, SIN siluetas, SIN texto, SIN globos) que muestre claramente la arquitectura, muebles clave, profundidad de campo, fuentes de luz, sombras proyectadas y atmósfera exacta.`;
+      const systemPrompt = `Eres un director de arte, color script y supervisor de iluminación/continuidad profesional para webtoon/manhwa coreano.
+Tu objetivo es producir una BIBLIA DE ENTORNO, ILUMINACIÓN Y LÍNEA DE TIEMPO exhaustiva, concreta y visualmente consistente para todo el capítulo, en español.
+
+REGLA CRÍTICA DE DINÁMICA ESPACIAL ("scene_mode"):
+- Usa "recorrido_progresivo" cuando el protagonista camina, viaja, corre, explora un exterior, avanza por un sendero/calle/pasillo o atraviesa un paisaje. En ese modo, la consistencia es de BIOMA/MATERIALES/ARQUITECTURA GENERAL/LUZ, NO de repetir las mismas rocas o flores en cada viñeta.
+- Usa "estatico_interior" cuando toda la escena transcurre dentro de una misma habitación o punto fijo (ej. diálogo sentado en una mesa).
+- Usa "mixto" si combina tramos quietos y desplazamientos.
+
+REGLA CRÍTICA DE LÍNEA DE TIEMPO ("time_progression_arc" y "world_landmarks_progression"):
+- Si el guion implica paso del tiempo (ej. "sigo caminando hasta que caiga la noche", "horas después", "cae la lluvia"), describe explícitamente el arco lumínico desde el inicio hasta el cierre (ej. atardecer dorado -> sol ocultándose/sombras largas -> crepúsculo violeta-índigo). Si todo ocurre en el mismo minuto, indica que la luz permanece constante.
+- En "world_landmarks_progression", lista 3 a 5 hitos espaciales sucesivos por los que avanza el personaje (ej. inicio del sendero -> tramo junto al arroyo -> curva rocosa elevada -> loma con vista al valle oscuro).
+
+Si recibes una imagen de escenario existente, extrae sus colores HEX reales, dirección de luz, fuentes lumínicas y materiales exactos.
+Además, define "reverse_view_guidance" describiendo cómo se ve el lado opuesto (contraplano 180°).
+En "background_generation_prompt", redacta un prompt para dibujar un plano general vacío de establecimiento (SIN personajes, SIN siluetas, SIN texto, SIN globos) del PUNTO DE PARTIDA del capítulo.`;
 
       const parts = [];
       if (useUploadedBg && state.bgRef?.base64) {
@@ -1523,7 +1541,10 @@ En "background_generation_prompt", redacta un prompt detallado y cinematográfic
         properties: {
           primary_location_name: { type: 'STRING' },
           location_type: { type: 'STRING', enum: ['interior', 'exterior', 'mixto'] },
+          scene_mode: { type: 'STRING', enum: ['estatico_interior', 'recorrido_progresivo', 'mixto'] },
           time_and_weather: { type: 'STRING' },
+          time_progression_arc: { type: 'STRING' },
+          world_landmarks_progression: { type: 'STRING' },
           architectural_layout: { type: 'STRING' },
           spatial_map: {
             type: 'OBJECT',
@@ -1563,10 +1584,11 @@ En "background_generation_prompt", redacta un prompt detallado y cinematográfic
           background_generation_prompt: { type: 'STRING' }
         },
         required: [
-          'primary_location_name', 'location_type', 'time_and_weather',
-          'architectural_layout', 'spatial_map', 'reverse_view_guidance',
-          'fixed_props_detailed', 'materials_and_textures', 'lighting',
-          'color_palette_hex', 'axis_180_rule_default', 'background_generation_prompt'
+          'primary_location_name', 'location_type', 'scene_mode', 'time_and_weather',
+          'time_progression_arc', 'world_landmarks_progression', 'architectural_layout',
+          'spatial_map', 'reverse_view_guidance', 'fixed_props_detailed',
+          'materials_and_textures', 'lighting', 'color_palette_hex',
+          'axis_180_rule_default', 'background_generation_prompt'
         ]
       };
 
@@ -1701,7 +1723,7 @@ En "background_generation_prompt", redacta un prompt detallado y cinematográfic
     });
 
     // =========================================================================
-    // FASE 3: DIRECTOR LLM (ANCLADO A PÍXELES DEL ESCENARIO MAESTRO Y ENV BIBLE)
+    // FASE 3: DIRECTOR LLM (PROGRESIÓN DE LÍNEA DE TIEMPO, CÁMARA Y ESCENARIO)
     // =========================================================================
     const generateStoryboard = async () => {
       const story = $('storyInput').value.trim();
@@ -1721,40 +1743,54 @@ En "background_generation_prompt", redacta un prompt detallado y cinematográfic
       const bgDesc = $('bgDesc').value.trim();
       const styleText = $('styleText').value.trim();
       const envBibleText = formatEnvBibleText(state.envBible);
+      const sceneMode = state.envBible?.scene_mode || 'mixto';
 
       const roster = state.characters.length
         ? state.characters.map((c, i) => `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}`).join('\n')
         : '- Sin personajes fijos declarados.';
 
-      const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en continuidad visual, cinematografía dinámica y ritmo vertical.
+      const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en continuidad espacial, progresión de línea de tiempo, cinematografía dinámica y ritmo vertical.
 Debes convertir la historia en exactamente ${count} viñetas secuenciales en español.
 
+REGLAS CRÍTICAS DE PROGRESIÓN ESPACIAL Y TEMPORAL (PROHIBIDO CONGELAR EL MISMO FRAME):
+1. Si la acción implica caminar, avanzar, viajar, correr o pasar tiempo ("scene_mode": "recorrido_progresivo" o "mixto"):
+   - CADA viñeta siguiente DEBE reflejar avance FÍSICO REAL en el mundo: el personaje deja atrás los elementos del primer plano de la viñeta anterior y llega a una nueva sección del entorno (cambia la curva del camino, la cercanía del río/montañas, la vegetación cercana, la altura del terreno o la perspectiva).
+   - En "world_progression" describe con precisión cuánto avanzó y qué dejó atrás respecto a la viñeta anterior.
+   - En "foreground_elements" inventa SIEMPRE elementos cercanos NUEVOS coherentes con el bioma (ramas distintas, rocas húmedas, pastos altos al borde, sombra alargada, charco, etc.) para obligar al dibujante a mover la cámara y NO calcar el frame previo.
+   - En "time_of_day_shift" refleja la evolución real de la luz según el guion (ej. "Mismo momento (+0 min)", "Avanza la tarde (+20 min): sol más bajo, sombras más largas", "Crepúsculo (+45 min): sol escondiéndose tras las cimas, cielo violeta-ámbar, luz más tenue"). Si el diálogo dice "hasta que caiga la noche", el cielo y la luz DEBEN oscurecerse claramente hacia el ocaso/crepúsculo en las viñetas finales.
+2. En "bg_anchor_strength" elige estrictamente uno por viñeta:
+   - "arquitectura_fija": SOLO para la viñeta 1 de establecimiento o interiores cerrados donde paredes/muebles exactos deben mantenerse iguales (siempre cambiando ángulo de cámara).
+   - "bioma_y_luz": para exteriores de recorrido, caminata, acción o planos donde el personaje ya avanzó respecto al Escenario Maestro (mismo bioma/materiales/estilo, NUEVA composición, NUEVA posición de cámara, NUEVO primer plano).
+   - "solo_luz_y_paleta": para primeros planos cerrados, planos detalle, gradientes emocionales o locaciones secundarias.
+3. En "camera_movement_from_prev" describe cómo se movió o cortó la cámara respecto a la viñeta anterior (ej. "Corte a perfil lateral acompañando el paso", "A ras de suelo siguiendo las botas", "Contrapicado desde atrás en diagonal", "Plano general elevado revelando el camino recorrido").
+
 REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
-1. Si recibes una IMAGEN DEL ESCENARIO MAESTRO y/o una BIBLIA DE ENTORNO E ILUMINACIÓN, úsalas como VERDAD ABSOLUTA: coloca muebles, ventanas, fuentes de luz, sombras y paredes exactamente donde aparecen en la imagen real. Nunca inventes objetos que contradigan el fondo.
-2. Fija "lighting_lock", "axis_180_rule" y "fixed_props" alineados con la Biblia de Entorno.
-3. Máximo 1 o 2 planos de cuerpo entero por capítulo (solo al abrir escena).
-4. Al menos el 70% deben ser planos medios, planos medios cortos, primeros planos (busto/rostro), planos sobre el hombro (con el hombro desenfocado del interlocutor en primer plano), contrapicados/picados y planos detalle (manos, objetos).
-5. Prohibido repetir el mismo tipo de plano o ángulo en dos viñetas consecutivas.
-6. En "visual_action", describe SIEMPRE una pose específica, asimétrica y activa para CADA personaje presente (tanto en primer plano como al fondo): orientación exacta del torso (perfil, 3/4, girado), hacia dónde mira, qué hacen sus manos/brazos, inclinación de cabeza, expresión emocional viva y QUÉ ZONA EXACTA del Escenario Maestro tiene detrás (o el contraplano opuesto si mira hacia la cámara).
-7. En "location_name" indica el lugar exacto de esa viñeta. Si la escena ocurre en un lugar diferente al escenario principal, pon "is_secondary_location": true; si ocurre dentro del mismo espacio o su contraplano 180°, pon false.
-8. En "light_cue" indica concretamente cómo golpea la luz clave, luz de borde y sombras sobre los rostros/cuerpos en ese ángulo específico.
-9. En "background_mode" usa: "escenario_completo", "fondo_desenfocado_zoom" o "gradiente_emocional".
-10. En "dialogues" pon frases CORTAS en español (máx 12 palabras por nube).
-11. En "gutter_after_px" usa 24-36 para réplicas rápidas, 56-76 para pausa, 96-120 para silencio dramático.
-12. MUY IMPORTANTE: En "characters_present", copia EXACTAMENTE el nombre que figura en REPARTO FIJO.
-13. Nunca describas un color de pelo, ojos o ropa distinto al indicado en REPARTO FIJO.`;
+4. Fija "lighting_lock", "axis_180_rule" y "fixed_props" alineados con la Biblia de Entorno.
+5. Máximo 1 o 2 planos de cuerpo entero ("plano entero") en TODO el capítulo. NUNCA pongas 3 planos enteros seguidos ni repitas la misma distancia focal.
+6. Al menos el 70% deben ser planos medios, planos medios cortos, primeros planos (busto/rostro), planos detalle (botas pisando piedras, manos, mirada, brisa en el cabello), planos de perfil lateral, planos sobre el hombro y planos generales lejanos donde el personaje es pequeño ante el paisaje.
+7. Prohibido repetir el mismo "shot_type" o "camera_angle" en dos viñetas consecutivas.
+8. En "visual_action", describe SIEMPRE una pose específica, asimétrica y activa para CADA personaje presente (torso en 3/4, perfil o diagonal, dirección de mirada, acción concreta de manos/brazos, inclinación de cabeza y expresión emocional viva).
+9. En "location_name" indica el lugar exacto de esa viñeta. Si la escena ocurre en un lugar diferente al escenario principal, pon "is_secondary_location": true.
+10. En "light_cue" indica concretamente cómo golpea la luz clave, luz de borde y sombras en ese momento exacto del arco temporal y ese ángulo.
+11. En "background_mode" usa: "escenario_completo", "fondo_desenfocado_zoom" o "gradiente_emocional".
+12. En "dialogues" pon frases CORTAS en español (máx 12 palabras por nube).
+13. En "gutter_after_px" usa 24-36 para réplicas rápidas, 56-76 para pausa, 96-120 para silencio dramático.
+14. MUY IMPORTANTE: En "characters_present", copia EXACTAMENTE el nombre que figura en REPARTO FIJO.
+15. Nunca describas un color de pelo, ojos o ropa distinto al indicado en REPARTO FIJO.`;
 
       const userParts = [];
       if (state.bgRef?.base64) {
         userParts.push({
-          text: '[IMAGEN REAL DEL ESCENARIO MAESTRO — UBICA CÁMARAS, PERSONAJES, VENTANAS Y LUCES SOBRE ESTOS PÍXELES EXACTOS]'
+          text: sceneMode === 'recorrido_progresivo'
+            ? '[ESCANARIO MAESTRO — PUNTO DE PARTIDA Y REFERENCIA DE BIOMA/ESTILO. Úsalo como inicio en la viñeta 1 y haz avanzar el terreno, la cámara y la hora del día en las viñetas siguientes SIN repetir el mismo encuadre.]'
+            : '[IMAGEN REAL DEL ESCENARIO MAESTRO — úsala como referencia de arquitectura, materiales e iluminación, variando ángulos de cámara en cada viñeta.]'
         });
         userParts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
       }
 
       const userText = [
         `REPARTO FIJO:\n${roster}`,
-        envBibleText ? `BIBLIA DE ENTORNO E ILUMINACIÓN BLOQUEADA:\n${envBibleText}` : `ESCENARIO BASE: ${bgDesc || '(dedúcelo y mantenlo fijo)'}`,
+        envBibleText ? `BIBLIA DE ENTORNO, LUZ Y LÍNEA DE TIEMPO:\n${envBibleText}` : `ESCENARIO BASE: ${bgDesc || '(dedúcelo y mantenlo coherente)'}`,
         `ESTILO VISUAL: ${styleText}`,
         `HISTORIA:\n${story}`
       ].join('\n\n');
@@ -1778,8 +1814,13 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
                 shot_type: { type: 'STRING' },
                 camera_angle: { type: 'STRING' },
                 background_mode: { type: 'STRING', enum: ['escenario_completo', 'fondo_desenfocado_zoom', 'gradiente_emocional'] },
+                bg_anchor_strength: { type: 'STRING', enum: ['arquitectura_fija', 'bioma_y_luz', 'solo_luz_y_paleta'] },
                 location_name: { type: 'STRING' },
                 is_secondary_location: { type: 'BOOLEAN' },
+                world_progression: { type: 'STRING' },
+                foreground_elements: { type: 'STRING' },
+                time_of_day_shift: { type: 'STRING' },
+                camera_movement_from_prev: { type: 'STRING' },
                 light_cue: { type: 'STRING' },
                 visual_action: { type: 'STRING' },
                 gutter_after_px: { type: 'INTEGER' },
@@ -1799,8 +1840,9 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
               },
               required: [
                 'panel_number', 'characters_present', 'shot_type', 'camera_angle',
-                'background_mode', 'location_name', 'is_secondary_location', 'light_cue',
-                'visual_action', 'gutter_after_px', 'dialogues'
+                'background_mode', 'bg_anchor_strength', 'location_name', 'is_secondary_location',
+                'world_progression', 'foreground_elements', 'time_of_day_shift',
+                'camera_movement_from_prev', 'light_cue', 'visual_action', 'gutter_after_px', 'dialogues'
               ]
             }
           }
@@ -1811,7 +1853,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       const data = await callGemini($('textModel').value, {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: userParts }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.55 }
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.6 }
       });
 
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
@@ -1825,7 +1867,8 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
         error: null,
         usedRefs: [],
         usedBgModeLabel: '',
-        usedPrevLight: false
+        usedPrevLight: false,
+        usedTimeTag: ''
       }));
       state.chapter = parsed;
       renderStrip();
@@ -1864,7 +1907,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
     };
 
     // =========================================================================
-    // FASE 4: ILUSTRADOR (ANTI-BIAS + FULL BLEED + DESIGN SHEETS + ENV LOCK)
+    // FASE 4: ILUSTRADOR (ANTI-BIAS + ANTI-COPIA DE FONDO + PROGRESIÓN TEMPORAL)
     // =========================================================================
     const generatePanelImage = async (index) => {
       const ch = state.chapter;
@@ -1873,6 +1916,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       panel.error = null;
       panel.usedBgModeLabel = '';
       panel.usedPrevLight = false;
+      panel.usedTimeTag = '';
       renderStrip();
 
       const bubbleMode = $('bubbleMode').value;
@@ -1905,27 +1949,55 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           }
         }
 
+        const env = state.envBible;
         const isCloseShot = /primer plano|busto|rostro|sobre el hombro|detalle/i.test(`${panel.shot_type || ''} ${panel.camera_angle || ''}`);
         const reduceBgPriority = isCloseShot && panel.background_mode !== 'escenario_completo';
         const isSecondaryLoc = Boolean(panel.is_secondary_location);
+        const isProgressiveScene = env?.scene_mode === 'recorrido_progresivo';
 
-        // ESCENARIO MAESTRO: nunca se descarta en primeros planos ni gradientes, cambia su rol para sostener la luz y paleta
+        // Fuerza de anclaje inteligente: en escenas de recorrido nunca estampamos el mismo fondo después del panel 1
+        let effectiveBgStrength = panel.bg_anchor_strength || (isProgressiveScene && index > 0 ? 'bioma_y_luz' : 'arquitectura_fija');
+        if (isProgressiveScene && index > 0 && effectiveBgStrength === 'arquitectura_fija') {
+          effectiveBgStrength = 'bioma_y_luz';
+        }
+
+        const hasTimeShift = Boolean(panel.time_of_day_shift && !/mismo momento|\+0\s*min/i.test(panel.time_of_day_shift));
+        if (panel.time_of_day_shift) {
+          panel.usedTimeTag = panel.time_of_day_shift.split(':')[0].trim().slice(0, 32);
+        }
+
+        // ESCENARIO MAESTRO: rol adaptativo (bioma/estilo en recorrido, arquitectura en interior, luz en close-up)
         if (state.bgRef?.base64) {
+          let bgRoleHeader = 'REFERENCIA DE ENTORNO';
           let bgInstructionRole = '';
+
           if (isSecondaryLoc) {
             panel.usedBgModeLabel = 'Luz/atmósfera (loc. secundaria)';
-            bgInstructionRole = `SOLO referencia de hora del día, temperatura cromática, color de luz clave, sombras e iluminación ambiental. Esta viñeta ocurre en una locación distinta ("${panel.location_name || 'secundaria'}"), así que NO copies muebles ni paredes de este escenario.`;
+            bgRoleHeader = 'REFERENCIA DE ATMÓSFERA Y ESTILO (LOCACIÓN SECUNDARIA)';
+            bgInstructionRole = `SOLO referencia de estilo pictórico, temperatura cromática y acabado visual. Esta viñeta ocurre en otra locación ("${panel.location_name || 'secundaria'}"), así que PROHIBIDO copiar el terreno, muebles o composición de esta imagen.`;
           } else if (panel.background_mode === 'gradiente_emocional') {
             panel.usedBgModeLabel = 'Paleta/luz (gradiente)';
-            bgInstructionRole = 'SOLO referencia de paleta cromática, color de luz clave y color de sombras para teñir el degradado emocional. NO dibujes muebles literales.';
+            bgRoleHeader = 'REFERENCIA DE PALETA Y LUZ (GRADIENTE)';
+            bgInstructionRole = 'SOLO referencia de paleta cromática, color de luz y sombras para teñir el degradado emocional. NO dibujes objetos ni paisajes literales.';
+          } else if (effectiveBgStrength === 'solo_luz_y_paleta') {
+            panel.usedBgModeLabel = 'Solo luz y paleta';
+            bgRoleHeader = 'REFERENCIA DE PALETA Y LUZ (NO PLANTILLA)';
+            bgInstructionRole = 'SOLO referencia de tipo de luz, materiales, paleta y estética de entintado/sombreado. Compón un encuadre completamente nuevo y cercano.';
           } else if (reduceBgPriority || panel.background_mode === 'fondo_desenfocado_zoom') {
-            panel.usedBgModeLabel = 'Bokeh/luz de Escenario Maestro';
-            bgInstructionRole = 'encuadre cercano suavemente desenfocado (bokeh) manteniendo EXACTAMENTE los colores de pared/ventana, temperatura de luz, luz de borde y dirección lumínica de este Escenario Maestro.';
+            panel.usedBgModeLabel = 'Bokeh/luz (nuevo ángulo)';
+            bgRoleHeader = 'REFERENCIA DE BIOMA Y BOKEH (NO PLANTILLA)';
+            bgInstructionRole = 'referencia de colores del entorno, materiales y atmósfera suavemente desenfocada (bokeh) desde un ángulo nuevo. NO copies la composición exacta de esta imagen.';
+          } else if (effectiveBgStrength === 'bioma_y_luz') {
+            panel.usedBgModeLabel = 'Bioma y luz (progresivo)';
+            bgRoleHeader = 'REFERENCIA DE BIOMA Y ESTILO — NO ES UNA PLANTILLA DE FONDO';
+            bgInstructionRole = `referencia ÚNICAMENTE del tipo de entorno (flora, suelo, estilo de montañas, materiales, trazo y acabado pictórico). PROHIBIDO calcar o reutilizar la misma composición, la misma curva de sendero, las mismas rocas o plantas en primer plano, ni la misma altura de cámara de esta imagen: dibuja una sección NUEVA más adelante en el recorrido.`;
           } else {
-            panel.usedBgModeLabel = 'Escenario Maestro completo';
-            bgInstructionRole = 'fuente arquitectónica y lumínica OBLIGATORIA: respeta sus materiales, muebles, paleta, dirección de luz y ubicación espacial exacta, re-encuadrando la perspectiva al plano y ángulo de cámara pedidos (sin copiar literalmente el encuadre frontal 16:9).';
+            panel.usedBgModeLabel = 'Arquitectura fija (nuevo ángulo)';
+            bgRoleHeader = 'ESCENARIO MAESTRO — REFERENCIA ESPACIAL';
+            bgInstructionRole = 'referencia de arquitectura, muebles, materiales y paleta del lugar. Cambia el ángulo de cámara, la perspectiva y la profundidad de campo al plano solicitado (PROHIBIDO copiar literalmente el mismo encuadre 16:9).';
           }
-          parts.push({ text: `[REFERENCIA VISUAL #${refIdx++} — ESCENARIO MAESTRO Y LUZ]\nUsa esta imagen como ${bgInstructionRole}` });
+
+          parts.push({ text: `[REFERENCIA VISUAL #${refIdx++} — ${bgRoleHeader}]\nUsa esta imagen como ${bgInstructionRole}` });
           parts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
         }
 
@@ -1941,7 +2013,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           if (prevPanel) {
             panel.usedPrevLight = true;
             parts.push({
-              text: `[REFERENCIA VISUAL #${refIdx++} — CONTINUIDAD DE COLOR GRADING (VIÑETA #${prevPanel.panel_number})]\nToma ÚNICAMENTE la exposición, temperatura de color, contraste de sombras y grosor de trazo de esta viñeta anterior. PROHIBIDO copiar su pose, su ángulo de cámara o su composición.`
+              text: `[REFERENCIA VISUAL #${refIdx++} — CONTINUIDAD DE ESTILO (VIÑETA #${prevPanel.panel_number})]\nToma ÚNICAMENTE el grosor de trazo, estilo de sombreado y coherencia de exposición. PROHIBIDO copiar la pose, el fondo, la curva del camino, las plantas en primer plano o el ángulo de cámara de esta viñeta anterior.`
             });
             parts.push({ inlineData: { mimeType: prevPanel.imageMime || 'image/png', data: prevPanel.imageBase64 } });
           }
@@ -1954,35 +2026,46 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
         }
 
-        const env = state.envBible;
         const l = env?.lighting || {};
         const sm = env?.spatial_map || {};
+        const useFixedSpatialMap = effectiveBgStrength === 'arquitectura_fija' && !isSecondaryLoc && !isProgressiveScene;
         const envLockBlock = env
           ? [
-              `[BIBLIA DE ENTORNO E ILUMINACIÓN BLOQUEADA]`,
-              `- Locación de esta viñeta: ${panel.location_name || env.primary_location_name}${isSecondaryLoc ? ' (locación secundaria — conservar atmósfera y luz del capítulo)' : ' (mismo espacio del Escenario Maestro)'}`,
-              `- Hora y clima: ${env.time_and_weather}`,
-              `- Luz clave: ${l.key_light_source} desde ${l.key_light_direction}, color ${l.key_light_color_hex}`,
-              `- Luz de relleno / sombras: ${l.fill_light_color_hex} | Sombras: ${l.shadow_style_and_direction}`,
+              `[BIBLIA DE ENTORNO, BIOMA Y LUZ]`,
+              `- Locación de esta viñeta: ${panel.location_name || env.primary_location_name}${isSecondaryLoc ? ' (locación secundaria)' : ''}`,
+              `- Materiales, flora y texturas coherentes del mundo: ${env.materials_and_textures}`,
+              hasTimeShift
+                ? `- EVOLUCIÓN TEMPORAL (MANDA SOBRE LA LUZ INICIAL): ${panel.time_of_day_shift}. Ajusta realmente la altura del sol, el color del cielo, el largo de las sombras y la exposición acorde a este avance del tiempo (NO repitas exactamente el cielo del Escenario Maestro).`
+                : `- Hora y clima: ${env.time_and_weather}\n- Luz clave: ${l.key_light_source} desde ${l.key_light_direction}, color ${l.key_light_color_hex}\n- Luz de relleno/sombras: ${l.fill_light_color_hex} | Sombras: ${l.shadow_style_and_direction}\n- Paleta HEX base: ${(env.color_palette_hex || []).join(', ')}`,
               `- Luz de borde (rim light): ${l.rim_light_description}`,
-              `- Temperatura / contraste / atmósfera: ${l.color_temperature_summary}, ${l.contrast_level}, ${l.atmosphere_effects}`,
-              `- Paleta HEX dominante: ${(env.color_palette_hex || []).join(', ')}`,
-              isSecondaryLoc ? '' : `- Mapa espacial: Izq [${sm.left}] | Centro [${sm.center}] | Der [${sm.right}] | Frente [${sm.foreground}] | Fondo [${sm.background_depth}]`,
-              isSecondaryLoc ? '' : `- Si la cámara gira 180° (contraplano): ${env.reverse_view_guidance}`,
-              isSecondaryLoc ? '' : `- Materiales y texturas fijas: ${env.materials_and_textures}`,
-              panel.light_cue ? `- Incidencia lumínica específica en esta viñeta: ${panel.light_cue}` : ''
+              useFixedSpatialMap ? `- Referencia espacial de la sala: Izq [${sm.left}] | Centro [${sm.center}] | Der [${sm.right}] | Fondo [${sm.background_depth}]` : '',
+              useFixedSpatialMap ? `- Si la cámara gira 180° (contraplano): ${env.reverse_view_guidance}` : '',
+              panel.light_cue ? `- Incidencia lumínica en esta viñeta: ${panel.light_cue}` : ''
             ].filter(Boolean).join('\n')
-          : `[ESTILO Y CONTINUIDAD ESPACIAL]\n- Bloqueo de luz: ${ch.lighting_lock}${panel.light_cue ? `\n- Incidencia lumínica: ${panel.light_cue}` : ''}`;
+          : `[ESTILO Y CONTINUIDAD]\n- Luz base: ${ch.lighting_lock}${panel.time_of_day_shift ? `\n- Evolución temporal: ${panel.time_of_day_shift}` : ''}${panel.light_cue ? `\n- Incidencia lumínica: ${panel.light_cue}` : ''}`;
+
+        const progressionBlock = [
+          `[PROGRESIÓN ESPACIAL, NUEVO ENCUADRE Y TIEMPO — ANTI-COPIA OBLIGATORIA]`,
+          panel.world_progression ? `- Desplazamiento en el mundo: ${panel.world_progression}` : '',
+          panel.foreground_elements ? `- NUEVO primer plano obligatorio en esta viñeta: ${panel.foreground_elements}` : '',
+          panel.camera_movement_from_prev ? `- Movimiento de cámara respecto a la viñeta anterior: ${panel.camera_movement_from_prev}` : '',
+          panel.time_of_day_shift ? `- Momento lumínico exacto: ${panel.time_of_day_shift}` : '',
+          effectiveBgStrength === 'bioma_y_luz'
+            ? '- REGLA DURA: NO reutilices la misma curva del camino, las mismas plantas/rocas en las esquinas ni la misma vista frontal del Escenario Maestro. El personaje ya caminó/avanzó a un punto físico distinto del mismo mundo.'
+            : '- REGLA DURA: Cambia la posición de la cámara, la distancia focal y los objetos en primer plano respecto a cualquier viñeta anterior.'
+        ].filter(Boolean).join('\n');
 
         const bgInstruction = isSecondaryLoc
-          ? `Escenario secundario "${panel.location_name}", manteniendo exactamente la hora del día, temperatura de color y dirección de luz del capítulo.`
+          ? `Escenario secundario "${panel.location_name}", manteniendo la estética visual del capítulo.`
           : reduceBgPriority
-            ? `Plano cercano con fondo suavemente desenfocado (bokeh) coherente en colores y luz con el Escenario Maestro: ${env?.primary_location_name || $('bgDesc').value || ch.lighting_lock}.`
+            ? `Plano cercano con fondo desenfocado (bokeh) en una zona nueva del entorno coherente con el bioma/materiales.`
             : panel.background_mode === 'gradiente_emocional'
-              ? 'Fondo simplificado estilo webtoon: degradado emocional teñido con la paleta lumínica del Escenario Maestro y líneas sutiles de énfasis.'
+              ? 'Fondo simplificado estilo webtoon: degradado emocional teñido con la luz de este instante temporal y líneas sutiles de énfasis.'
               : panel.background_mode === 'fondo_desenfocado_zoom'
-                ? `Fondo cercano suavemente desenfocado (bokeh) coherente en colores, materiales y luz con el Escenario Maestro.`
-                : `Escenario Maestro integrado en perspectiva con profundidad de campo natural, respetando muebles, arquitectura, ventanas y dirección exacta de luz.`;
+                ? 'Fondo cercano suavemente desenfocado (bokeh) coherente en materiales, flora y luz actual.'
+                : effectiveBgStrength === 'bioma_y_luz'
+                  ? 'Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y una nueva altura/ángulo de cámara.'
+                  : 'Mismo espacio arquitectónico integrado en perspectiva desde un ángulo de cámara distinto al del Escenario Maestro.';
 
         const bubbleTypeMap = {
           speech: 'nube blanca clásica de diálogo con cola apuntando al personaje',
@@ -2012,14 +2095,15 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
         const actingBlock = `[REPOSADO E INTEGRACIÓN IMG2IMG OBLIGATORIA]
 - Redibuja por completo desde cero a CADA personaje (primer plano, plano medio y fondo) usando su apariencia exacta tomada de los píxeles de su referencia visual directa.
 - Cada personaje adopta una postura viva y asimétrica: peso apoyado en una pierna, codos doblados con manos activas o apoyadas, torso orientado en 3/4 o perfil respecto a la cámara, leve inclinación de cabeza y movimiento natural en cabello y pliegues de ropa.
-- Integración lumínica física total: aplica exactamente el color de la luz clave, el color de las sombras/relleno y la luz de borde del Escenario Maestro sobre piel, cabello y ropa, más oclusión y sombras proyectadas coherentes con la perspectiva.
+- Integración lumínica física total acorde al momento temporal exacto de esta viñeta (luz clave, sombras/relleno, luz de borde y sombras proyectadas coherentes con la perspectiva).
 ${multiCharDirective}`;
 
         const prompt = [
           charChecklist.length ? `[REPARTO EN ESTA VIÑETA — IMAGEN MANDA SOBRE TEXTO]\n${charChecklist.join('\n')}` : '',
           actingBlock,
           envLockBlock,
-          `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n- Objetos persistentes: ${ch.fixed_props}`,
+          progressionBlock,
+          `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n- Elementos recurrentes: ${ch.fixed_props}`,
           `[CÁMARA Y ACCIÓN — VIÑETA ${panel.panel_number}]\n- Plano: ${panel.shot_type}, ángulo: ${panel.camera_angle}.\n- Fondo: ${bgInstruction}\n- Acción y composición: ${panel.visual_action}`,
           textBlock,
           '[ENCUADRE FULL BLEED]\nLa ilustración llena el 100% del rectángulo de borde a borde, de esquina a esquina, sin márgenes, bordes blancos ni marcas de agua.'
@@ -2038,7 +2122,7 @@ ${multiCharDirective}`;
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: 'Eres un ilustrador profesional de webtoon/manhwa experto en síntesis img2img multi-referencia e iluminación cinematográfica consistente. Tu prioridad absoluta es conservar la identidad visual exacta de cada hoja de personaje adjunta Y la consistencia exacta de luz, paleta cromática y entorno del Escenario Maestro adjunto, redibujando a los personajes integrados en nuevas poses dinámicas y perspectiva unificada, llenando el 100% del lienzo de borde a borde.' }]
+            parts: [{ text: 'Eres un ilustrador profesional de webtoon/manhwa experto en síntesis img2img multi-referencia, cinematografía secuencial y progresión temporal de luz. Tu prioridad absoluta es conservar la identidad visual exacta de cada hoja de personaje adjunta y la coherencia del mundo/bioma/estilo SIN calcar ni repetir el mismo encuadre o el mismo primer plano de viñetas anteriores, respetando la evolución de la luz y llenando el 100% del lienzo de borde a borde.' }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -2158,9 +2242,11 @@ ${multiCharDirective}`;
         const refPart = p.usedRefs && p.usedRefs.length
           ? `${p.usedRefs.map((r) => `<img src="${r.dataUrl}" title="${escapeHtml(r.name)}" />`).join('')}<span>${p.usedRefs.map((r) => escapeHtml(r.name)).join(', ')}${p.usedRefs.some((r) => r.usedFallback) ? ' <span style="color:#d97706;">(respaldo)</span>' : ''}</span>`
           : '<span>Sin hoja de personaje</span>';
-        const bgPart = p.usedBgModeLabel ? ` · <span style="color:#4338ca;font-weight:600;">${escapeHtml(p.usedBgModeLabel)}</span>` : '';
+        const progTitle = escapeHtml(p.world_progression || '');
+        const bgPart = p.usedBgModeLabel ? ` · <span style="color:#4338ca;font-weight:600;" title="${progTitle}">${escapeHtml(p.usedBgModeLabel)}</span>` : '';
+        const timePart = p.usedTimeTag ? ` · <span style="color:#b45309;" title="${escapeHtml(p.time_of_day_shift || '')}">${escapeHtml(p.usedTimeTag)}</span>` : '';
         const prevPart = p.usedPrevLight ? ' · <span style="color:#0f766e;">+Luz previa</span>' : '';
-        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${bgPart}${prevPart}`;
+        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${bgPart}${timePart}${prevPart}`;
         wrap.appendChild(meta);
 
         strip.appendChild(wrap);
