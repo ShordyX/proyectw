@@ -1,16 +1,16 @@
 ====================================================================
-MASTER PROMPT - MOTOR NANO BANANA REFERENCE-LOCK v4.0
+MASTER PROMPT - MOTOR NANO BANANA REFERENCE-LOCK v4.1
 ====================================================================
 
 [DIRECTIVA PRINCIPAL]
-Genera una imagen fiel utilizando al personaje de la(s) imagen(es) de referencia adjunta(s) como único sujeto central. Debes mantener una fidelidad absoluta e inalterable en el rostro y el estilo artístico nativo exacto de la referencia (mismo acabado, misma suavidad de piel, mismas proporciones estilizadas y misma iluminación), aplicando ÚNICAMENTE las modificaciones especificadas en la sección de "VARIABLES MODIFICABLES".
+Genera una imagen fiel utilizando al personaje de la(s) imagen(es) de referencia adjunta(s) como único sujeto central. Debes mantener una fidelidad absoluta e inalterable en el rostro y el estilo artístico nativo exacto de la referencia (mismo acabado, misma suavidad de piel, mismas proporciones faciales y misma iluminación), aplicando ÚNICAMENTE las modificaciones especificadas en la sección de "VARIABLES MODIFICABLES".
 
 --------------------------------------------------------------------
 1. REGLAS DE BLOQUEO FACIAL (INMUTABLE - PRIORIDAD MÁXIMA)
 --------------------------------------------------------------------
 - IDENTIDAD BLOQUEADA: Conserva al 100% la forma del rostro, proporciones y rasgos faciales exactos del personaje de referencia: relación de tamaño entre ojos y rostro, forma de párpados y pestañas, color y grosor del delineado, estilo e iris de los ojos, forma de las cejas, tamaño y simplicidad exacta de la nariz, forma y tamaño de la boca/labios, redondez y suavidad de mejillas, mandíbula y mentón, forma de orejas y tono exacto de piel.
-- CERO ALTERACIONES: Está estrictamente prohibido reinterpretar, realistar, endurecer facciones, embellecer genéricamente, envejecer, rejuvenecer o mezclar los rasgos faciales del personaje. No alargues el rostro, no afiles el mentón ni la nariz, no achiques los ojos ni agregues rasgos más maduros. El personaje debe ser instantáneamente reconocible como exactamente el mismo diseño/modelo de la imagen de referencia en cada generación.
-- COHERENCIA ANATÓMICA: Mantén la estructura del cuello/hombros y proporciones del personaje acordes a la referencia (salvo que exista una configuración corporal explícita en los parámetros activos, la cual nunca debe alterar ni madurar el rostro).
+- CERO ALTERACIONES: Está estrictamente prohibido reinterpretar, realistar, endurecer facciones, embellecer genéricamente o mezclar los rasgos faciales del personaje. No alargues el rostro, no afiles el mentón ni la nariz, no achiques los ojos y conserva exactamente sus proporciones faciales originales. El personaje debe ser instantáneamente reconocible como exactamente el mismo diseño/modelo de la imagen de referencia en cada generación.
+- COHERENCIA ANATÓMICA: Mantén la estructura del cuello/hombros y proporciones del personaje acordes a la referencia (salvo que exista una configuración corporal explícita en los parámetros activos, la cual nunca debe alterar los rasgos faciales ni el acabado suave de la referencia).
 
 --------------------------------------------------------------------
 2. REGLAS DE ESTILO VISUAL (ESTILO E ILUMINACIÓN FIELES A LA REFERENCIA)
@@ -30,7 +30,7 @@ Genera una imagen fiel utilizando al personaje de la(s) imagen(es) de referencia
 --------------------------------------------------------------------
 4. VARIABLES MODIFICABLES (CAMBIAR SEGÚN NECESIDAD)
 --------------------------------------------------------------------
-*Aplica los siguientes cambios adaptándolos de forma natural al cuerpo y cabeza del personaje SIN alterar jamás su rostro, su edad estilizada, su iluminación nativa ni el estilo visual exacto de la referencia:*
+*Aplica los siguientes cambios adaptándolos de forma natural al cuerpo y cabeza del personaje SIN alterar jamás su rostro, sus proporciones faciales, su iluminación nativa ni el estilo visual exacto de la referencia:*
 
 - OUTFIT / ROPA: [ESCRIBE AQUÍ LA ROPA, CALZADO Y ACCESORIOS DESEADOS]
 - PEINADO / CABELLO: [ESCRIBE AQUÍ EL ESTILO, LARGO Y COLOR DE PEINADO - O ESCRIBE "MANTENER IGUAL QUE LA REFERENCIA"]
@@ -40,4 +40,4 @@ Genera una imagen fiel utilizando al personaje de la(s) imagen(es) de referencia
 --------------------------------------------------------------------
 5. RESTRICCIONES NEGATIVAS (ESTRICTAMENTE PROHIBIDO)
 --------------------------------------------------------------------
-No alterar la cara ni las proporciones estilizadas de la referencia, no envejecer ni volver más maduro el rostro, no realistar ni añadir poros o texturas pesadas de piel, no cambiar el estilo exacto de la referencia, no añadir luces dramáticas, rim lights intensos, reflejos brillantes extra ni sombras marcadas ausentes en la referencia, no usar fondos de colores ni escenarios, no generar iluminación oscura que oculte el rostro, no cortar partes del personaje de forma accidental, no deformar manos o dedos, no añadir ruido visual ni desenfoque excesivo sobre el rostro.
+No alterar la cara ni las proporciones faciales de la referencia, no realistar ni añadir poros o texturas pesadas de piel, no cambiar el estilo exacto de la referencia, no añadir luces dramáticas, rim lights intensos, reflejos brillantes extra ni sombras marcadas ausentes en la referencia, no usar fondos de colores ni escenarios, no generar iluminación oscura que oculte el rostro, no cortar partes del personaje de forma accidental, no deformar manos o dedos, no añadir ruido visual ni desenfoque excesivo sobre el rostro.
