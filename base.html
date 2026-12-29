@@ -262,6 +262,20 @@
                         <input type="file" id="imageInput" accept="image/*" multiple class="hidden">
                     </div>
                 </div>
+                <div id="identityLockBar" class="aero-subpanel-f1 mb-4 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-semibold text-white">Fidelidad de Identidad, Estilo y Luz</span>
+                            <span id="identityLockStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Estricta • Temp 0.35</span>
+                        </div>
+                        <p id="identityLockDesc" class="text-[11px] text-zinc-400 mt-0.5">Copia exacta del rostro, proporciones estilizadas, shader/acabado y suavidad de luz de cada referencia (sin envejecer ni volver realista).</p>
+                    </div>
+                    <select id="identityLockModeSelect" title="Nivel de fidelidad a las imágenes de referencia" class="aero-input-f1 text-emerald-200 text-xs rounded-xl px-2.5 py-1.5 outline-none cursor-pointer font-medium shrink-0">
+                        <option value="strict" class="bg-zinc-900">Estricta: Rostro + Estilo + Luz</option>
+                        <option value="face_style" class="bg-zinc-900">Rostro + Estilo (Luz libre)</option>
+                        <option value="off" class="bg-zinc-900">Modo Libre (sin bloqueo extra)</option>
+                    </select>
+                </div>
                 <div id="dropZone" class="aero-subpanel-f1 border border-dashed border-white/15 hover:border-blue-400/50 rounded-xl px-6 py-5 text-center cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-4">
                     <div class="aero-icon-box-f1 w-11 h-11 rounded-xl flex items-center justify-center text-zinc-300 text-xl">+</div>
                     <div class="text-center sm:text-left">
@@ -972,6 +986,7 @@
             slotBaseImages: Array(MAX_VARIATIONS_CAP).fill(null),
             history: [], activeLightboxHistoryId: null, activeLightboxOutfitBase: null, tempLightboxBlobUrl: null,
             femaleBody: { enabled: false, bust: 50, height: 50, waist: 50, hips: 50, thighs: 50, glutes: 50 },
+            identityLockMode: 'strict',
             chains: Array.from({ length: MAX_VARIATIONS_CAP }, () => ({ active: false, controller: null, timerId: null }))
         };
         window.state = state;
@@ -2199,12 +2214,110 @@
             ].join('\n');
         };
         const isTightOrDynamicFraming = (framing = '', extra = '') => /\b(?:acercamiento|primer\s*plano|plano\s*medio|plano\s*americano|medio\s*cuerpo|cintura|muslos|rodillas|hombros|busto|pecho|rostro|cara|retrato|close[-\s]*up|tight|zoom|contrapicado|picado|escorzo|low[-\s]*angle|high[-\s]*angle|3\/4|espalda|sobre\s*el\s*hombro|fan\s*service|fanservice)\b/i.test(`${framing} ${extra}`);
-        const stripTriggerAndNegativeNoise = raw => String(raw || '').replace(/RESTRICCIONES NEGATIVAS[\s\S]*$/i, '').replace(/\b(?:PROHIBIDO|TERMINANTEMENTE|OBLIGATORIO|BLOQUEO FACIAL|REGLA SUPREMA ANATÓMICA|PRIORIDAD MÁXIMA #1|NSFW|DESNUDEZ|DESNUDO)\b/gi, '').replace(/\s+/g, ' ').trim();
+        const identityLockModeSelect = document.getElementById('identityLockModeSelect');
+        const identityLockStatusBadge = document.getElementById('identityLockStatusBadge');
+        const identityLockDesc = document.getElementById('identityLockDesc');
+
+        function getGenerationTemperature(lockMode = state.identityLockMode) {
+            if (lockMode === 'strict') return 0.35;
+            if (lockMode === 'face_style') return 0.55;
+            return 1.0;
+        }
+
+        function syncIdentityLockUI() {
+            const mode = state.identityLockMode || 'strict';
+            const temp = getGenerationTemperature(mode);
+            if (identityLockModeSelect && identityLockModeSelect.value !== mode) identityLockModeSelect.value = mode;
+            if (identityLockStatusBadge) {
+                if (mode === 'strict') {
+                    identityLockStatusBadge.textContent = `Estricta • Temp ${temp}`;
+                    identityLockStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                } else if (mode === 'face_style') {
+                    identityLockStatusBadge.textContent = `Rostro+Estilo • Temp ${temp}`;
+                    identityLockStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/35';
+                } else {
+                    identityLockStatusBadge.textContent = `Libre • Temp ${temp}`;
+                    identityLockStatusBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+                }
+            }
+            if (identityLockDesc) {
+                identityLockDesc.textContent = mode === 'strict'
+                    ? 'Copia exacta del rostro, proporciones estilizadas, shader/acabado y suavidad de luz de cada referencia (sin envejecer ni volver realista).'
+                    : mode === 'face_style'
+                        ? 'Bloquea rostro, proporciones estilizadas y acabado visual de cada referencia, permitiendo cambiar la iluminación del escenario.'
+                        : 'Sin bloqueo adicional de estilo ni iluminación (usa solo el motor y las notas del usuario).';
+            }
+        }
+        if (identityLockModeSelect) {
+            identityLockModeSelect.onchange = e => {
+                state.identityLockMode = e.target.value || 'strict';
+                syncIdentityLockUI();
+            };
+        }
+        syncIdentityLockUI();
+
+        function isLightingCellUserEdited(currentCells) {
+            const cur = (currentCells?.lighting || '').trim();
+            const def = (state.motorParsedDefaults?.lighting || '').trim();
+            return Boolean(cur && def && cur !== def);
+        }
+
+        function isArtStyleCellUserEdited(currentCells) {
+            const cur = (currentCells?.artStyle || '').trim();
+            const def = (state.motorParsedDefaults?.artStyle || '').trim();
+            return Boolean(cur && def && cur !== def);
+        }
+
+        function buildReferenceFidelityLockBlock({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false, hasFemaleBodyOverride = false } = {}) {
+            if (lockMode === 'off') return '';
+            const scope = isDual ? 'cada personaje respecto a su propia imagen de referencia (sin mezclar rasgos entre A y B)' : 'el personaje respecto a su imagen de referencia';
+            const lines = [
+                '[CLONACIÓN VISUAL FIEL DE LA IMAGEN DE REFERENCIA — SIN DERIVA DE REALISMO NI DE EDAD]',
+                `- FIDELIDAD FACIAL Y PROPORCIONES EXACTAS: Reproduce exactamente el diseño facial de ${scope}: misma relación tamaño-de-ojos/rostro, misma forma de párpados y pestañas, mismo color y grosor de delineado, mismo estilo de iris, misma simplicidad/tamaño de nariz, misma boca/labios, misma redondez de mejillas, mandíbula y mentón, y la misma apariencia estilizada de la referencia. No alargues el rostro, no afiles el mentón ni la nariz, no achiques los ojos, no agregues pómulos marcados, ojeras, pliegues ni rasgos más maduros.`,
+                lockArtStyle
+                    ? '- MISMO ACABADO, TEXTURA Y SHADER DE RENDERIZADO: Iguala exactamente el medio visual y la textura superficial de la referencia (misma suavidad de piel, mismo nivel de simplificación/estilización en cabello, ropa y rasgos, mismo acabado mate/satinado y transiciones de color limpias). No lo hagas más realista, no agregues poros, brillo aceitoso, microtexturas excesivas, sombreado hiperdetallado ni mayor dureza en los trazos.'
+                    : '- RESPETO AL ESTILO ELEGIDO SIN PERDER EL ROSTRO: Aplica el estilo artístico solicitado manualmente, pero conserva intactas la geometría facial, proporción de ojos, simplicidad de nariz/boca y apariencia estilizada de la referencia sin volver el rostro más maduro.',
+                lockLighting
+                    ? '- MISMA ILUMINACIÓN, BRILLO Y CONTRASTE QUE LA REFERENCIA: Iguala exactamente la intensidad lumínica, suavidad de sombras, luz ambiental difusa, bajo/medio contraste y nivel de reflejos especulares presentes en la imagen de referencia. No agregues luces dramáticas extra, rim lights intensos, brillos especulares fuertes en piel/cabello, oclusión ambiental oscura ni iluminación de estudio adicional que no exista en la referencia.'
+                    : '- ILUMINACIÓN ADAPTADA SIN ALTERAR EL ROSTRO: Aplica únicamente la iluminación indicada para el escenario manteniendo la suavidad superficial de piel y la fidelidad geométrica del rostro de la referencia.',
+                '- INDEPENDENCIA TOTAL RESPECTO A LA POSE: Usa las referencias de personaje como fuente exclusiva de identidad facial, acabado visual, cabello (salvo cambio explícito) e iluminación base; nunca copies realismo, textura, iluminación ni rostro desde una guía de pose o maniquí.'
+            ];
+            if (hasFemaleBodyOverride) {
+                lines.push('- DESACOPLAMIENTO CUERPO/ROSTRO: Aunque el cuerpo tenga proporciones modificadas o curvilíneas, mantén el rostro, ojos, nariz, suavidad de piel y apariencia estilizada exactamente idénticos a la imagen de referencia, sin madurar ni endurecer la cara.');
+            }
+            return lines.join('\n');
+        }
+
+        function buildCompactFidelityLockForTier({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false } = {}) {
+            if (lockMode === 'off') return '';
+            const who = isDual ? 'cada personaje con su propia referencia sin mezclar rasgos' : 'el personaje con su imagen de referencia';
+            const styleClause = lockArtStyle
+                ? 'conservando exactamente el mismo acabado de renderizado, suavidad de piel, estilización de cabello y nivel de detalle limpio'
+                : 'conservando intactas las proporciones faciales estilizadas aunque se adapte el estilo';
+            const lightClause = lockLighting
+                ? 'y exactamente la misma iluminación suave, brillo, contraste y sombras limpias de la referencia (sin luces dramáticas extra, sin reflejos intensos ni sombreado más realista)'
+                : 'manteniendo la suavidad de piel y fidelidad facial';
+            return `Fidelidad visual exacta de ${who}: conserva idénticas la forma del rostro, proporción de ojos, párpados, delineado, iris, nariz pequeña/sencilla, boca, mejillas suaves, mandíbula redondeada y apariencia estilizada de la referencia, ${styleClause}, ${lightClause}. No envejezcas ni hagas más realista el rostro.`;
+        }
+
+        function buildReferenceAttachmentTag(ref, idx, { lockMode = 'strict', lockLighting = true, lockArtStyle = true } = {}) {
+            if (ref.dualRoleTag) {
+                return lockMode === 'off'
+                    ? `[${ref.dualRoleTag} — IDENTIDAD EXCLUSIVA DE ESE ROL (NO MEZCLAR)]:`
+                    : `[${ref.dualRoleTag} — FUENTE EXACTA DE ROSTRO, PROPORCIONES ESTILIZADAS${lockArtStyle ? ', ACABADO/SHADER' : ''}${lockLighting ? ' E ILUMINACIÓN SUAVE' : ''} DE ESTE ROL (NO MEZCLAR, NO ENVEJECER NI REALISTIZAR)]:`;
+            }
+            if (lockMode === 'off') {
+                return `[REFERENCIA VISUAL DE PERSONAJE #${idx + 1} "${ref.label}" — guía de identidad facial; ignora su postura si hay guía de pose o bloque 2B]:`;
+            }
+            return `[REFERENCIA VISUAL #${idx + 1} "${ref.label}" — COPIA EXACTA DE ROSTRO, PROPORCIONES ESTILIZADAS${lockArtStyle ? ', TEXTURA/SHADER DE PIEL Y CABELLO' : ''}${lockLighting ? ' E ILUMINACIÓN/CONTRASTE NATIVOS' : ''} (sin envejecer, sin añadir realismo ni luces extra; ignora la postura si hay guía de pose o bloque 2B)]:`;
+        }
+
+        const stripTriggerAndNegativeNoise = raw => String(raw || '').replace(/RESTRICCIONES NEGATIVAS[\s\S]*$/i, '').replace(/\b(?:PROHIBIDO|TERMINANTEMENTE|OBLIGATORIO|BLOQUEO FACIAL|REGLA SUPREMA ANATÓMICA|PRIORIDAD MÁXIMA #1|NSFW|DESNUDEZ|DESNUDO|personajes?\s+adultos?\s+ficticios?)\b/gi, '').replace(/\s+/g, ' ').trim();
 
         function buildMotorOverrideSummary(ctx, includeMaster = true) {
             if (!ctx) return '';
             const c = ctx.cells || {}, lines = [];
-            if (c.artStyle) lines.push(`- Estilo visual del motor: ${c.artStyle}`);
+            if (c.artStyle) lines.push(`- Estilo visual: ${c.artStyle}`);
             if (c.framing) lines.push(`- Encuadre y plano: ${c.framing}`);
             if (c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair) lines.push(`- Peinado/cabello solicitado: ${c.hair}`);
             if (c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit) lines.push(`- Vestimenta solicitada: ${c.outfit}`);
@@ -2212,7 +2325,7 @@
             if (c.background) lines.push(`- Fondo/escenario: ${c.background}`);
             if (c.lighting) lines.push(`- Iluminación: ${c.lighting}`);
             if (c.identity) lines.push(`- Identidad: ${c.identity}`);
-            if (ctx.femaleBodySummary) lines.push(`- Complexión/proporciones: ${ctx.femaleBodySummary}`);
+            if (ctx.femaleBodySummary) lines.push(`- Proporciones corporales (independientes del rostro): ${ctx.femaleBodySummary}`);
             const cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
             if (cleanNotes) lines.push(`- Instrucciones del usuario: ${cleanNotes}`);
             if (includeMaster && ctx.masterPrompt) {
@@ -2225,43 +2338,44 @@
         function buildDeterministicSoftPrompt(ctx, tier = 1) {
             const c = ctx.cells || {};
             const stylePart = c.artStyle ? `Estilo visual: ${c.artStyle}.` : '';
-            const framingPart = c.framing ? `Encuadre y plano obligatorio: ${c.framing}.` : '';
+            const framingPart = c.framing ? `Encuadre y plano: ${c.framing}.` : '';
             const bgPart = c.background ? `Escenario/Fondo: ${c.background}.` : '';
-            const lightPart = c.lighting ? `Iluminación: ${c.lighting}.` : '';
+            const lightPart = (!ctx.lockLighting && c.lighting) ? `Iluminación: ${c.lighting}.` : '';
             const hairPart = c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair ? `Cabello/peinado exacto: ${c.hair}.` : '';
             const outfitPart = c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit ? `Vestimenta exacta: ${c.outfit}.` : '';
             const posePart = c.pose && c.pose !== MOTOR_CELL_DEFAULTS.pose ? `Pose y expresión: ${c.pose}.` : '';
             const cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
-            const bodyPart = ctx.femaleBodySummary ? `Proporciones corporales: ${ctx.femaleBodySummary}.` : '';
+            const bodyPart = ctx.femaleBodySummary ? `Proporciones corporales (sin cambiar rostro): ${ctx.femaleBodySummary}.` : '';
+            const fidelityPart = ctx.compactFidelityLock || '';
             const head = tier >= 3
-                ? 'Ilustración estilo key-visual / editorial (PG-13) de un personaje adulto ficticio, fiel al motor y a las instrucciones del usuario. Usa las imágenes adjuntas únicamente como guía de identidad facial; cualquier peinado, vestimenta, accesorio, estilo o escenario indicado en el texto prevalece sobre la referencia.'
-                : 'Genera una composición dinámica de estética editorial / key-visual (PG-13) protagonizada por un personaje adulto ficticio, respetando con prioridad absoluta las instrucciones del motor y las notas del usuario por encima de la imagen de referencia.';
-            return [head, framingPart, cleanNotes, posePart, outfitPart, hairPart, stylePart, bgPart, lightPart, bodyPart, `Relación de aspecto: ${ctx.chosenAspectRatio || '1:1'}.`].filter(Boolean).join(' ');
+                ? 'Genera una imagen fiel a la apariencia exacta, acabado visual e identidad de la imagen de referencia del personaje, siguiendo únicamente la pose, ropa y encuadre indicados.'
+                : 'Genera una nueva composición respetando fielmente la apariencia facial, estilo de renderizado e iluminación nativa de la imagen de referencia, aplicando la pose, vestimenta y encuadre solicitados.';
+            return [head, fidelityPart, framingPart, cleanNotes, posePart, outfitPart, hairPart, stylePart, bgPart, lightPart, bodyPart, `Relación de aspecto: ${ctx.chosenAspectRatio || '1:1'}.`].filter(Boolean).join(' ');
         }
 
         async function adaptBlockedPromptWithAI(ctx, blockReason) {
             const c = ctx.cells || {}, cleanNotes = stripTriggerAndNegativeNoise(ctx.extraNotes || '');
             const rewritePrompt = [
-                'Eres un director de arte experto en key-visual, ilustración editorial y fotografía cinematográfica PG-13.',
+                'Eres un asistente técnico de dirección visual encargado de simplificar prompts manteniendo fidelidad total al diseño original de la imagen de referencia.',
                 `El prompt anterior fue rechazado o no devolvió imagen (motivo: ${blockReason || 'filtro o complejidad'}).`,
-                'TAREA: Reescribe y condensa la escena del usuario en UN ÚNICO párrafo visual claro, fiel al motor y seguro para filtros automáticos (90 a 160 palabras) conservando cada indicación clave.',
-                'REGLAS: 1) Conserva exactamente estilo visual, encuadre, ángulo, iluminación, fondo, vestimenta, peinado, pose y notas del usuario. 2) Prohibido inventar accesorios o peinados. 3) Conserva el plano cercano/dinámico si se pidió. 4) Traduce términos arriesgados a lenguaje elegante editorial PG-13. 5) Elimina listas negativas. 6) Devuelve SOLO el párrafo final.',
+                'TAREA: Reescribe y condensa la escena del usuario en UN ÚNICO párrafo visual claro y seguro para filtros automáticos (80 a 140 palabras) conservando cada indicación clave.',
+                'REGLAS ESTRICTAS: 1) Conserva encuadre, ángulo, fondo, vestimenta, peinado, pose y notas del usuario. 2) NO inventes accesorios ni peinados. 3) NO uses palabras que alteren el estilo, la iluminación ni la edad facial de la referencia (PROHIBIDO añadir: "realista", "fotorrealista", "cinematográfico", "editorial", "glamour", "key-visual", "adulto", "maduro", "iluminación dramática", "piel detallada", "poros" o "sombras intensas"). 4) Indica siempre que el rostro, acabado visual e iluminación suave deben mantenerse fieles a la imagen de referencia. 5) Elimina listas negativas. 6) Devuelve SOLO el párrafo final.',
                 `FORMATO: ${ctx.chosenAspectRatio || '1:1'}`,
-                c.artStyle ? `ESTILO DEL MOTOR: ${c.artStyle}` : '',
-                c.framing ? `ENCUADRE OBLIGATORIO: ${c.framing}` : '',
+                (!ctx.lockArtStyle && c.artStyle) ? `ESTILO ELEGIDO: ${c.artStyle}` : '',
+                c.framing ? `ENCUADRE: ${c.framing}` : '',
                 c.hair && c.hair !== MOTOR_CELL_DEFAULTS.hair ? `PEINADO: ${c.hair}` : '',
                 c.outfit && c.outfit !== MOTOR_CELL_DEFAULTS.outfit ? `VESTUARIO: ${c.outfit}` : '',
                 c.pose ? `POSE Y ACTITUD: ${stripTriggerAndNegativeNoise(c.pose)}` : '',
                 c.background ? `FONDO: ${c.background}` : '',
-                c.lighting ? `ILUMINACIÓN: ${c.lighting}` : '',
-                ctx.femaleBodySummary ? `COMPLEXIÓN: ${ctx.femaleBodySummary}` : '',
+                (!ctx.lockLighting && c.lighting) ? `ILUMINACIÓN ELEGIDA: ${c.lighting}` : '',
+                ctx.femaleBodySummary ? `COMPLEXIÓN CORPORAL (sin cambiar rostro): ${ctx.femaleBodySummary}` : '',
                 cleanNotes ? `IDEA DEL USUARIO: ${cleanNotes}` : ''
             ].filter(Boolean).join('\n');
             let mode = 'TEXT_ONLY', safetyMode = 'BLOCK_NONE';
             for (let a = 0; a < 3; a++) {
                 const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 18000);
                 try {
-                    const payload = { contents: [{ role: 'user', parts: [{ text: rewritePrompt }] }], generationConfig: mode === 'TEXT_ONLY' ? { responseModalities: ['TEXT'], temperature: 0.3 } : { temperature: 0.3 } };
+                    const payload = { contents: [{ role: 'user', parts: [{ text: rewritePrompt }] }], generationConfig: mode === 'TEXT_ONLY' ? { responseModalities: ['TEXT'], temperature: 0.2 } : { temperature: 0.2 } };
                     const sf = buildUniformSafetySettings(safetyMode); if (sf) payload.safetySettings = sf;
                     const res = await window.fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload), signal: ctrl.signal });
                     clearTimeout(tm);
@@ -2289,14 +2403,14 @@
                 img.onload = () => {
                     try {
                         const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
-                        const s = Math.max(w, h) > 760 ? 760 / Math.max(w, h) : 1;
+                        const s = Math.max(w, h) > 1024 ? 1024 / Math.max(w, h) : 1;
                         const dw = Math.max(1, Math.round(w * s)), dh = Math.max(1, Math.round(h * s));
-                        const pad = Math.round(Math.max(dw, dh) * 0.16);
-                        const c = document.createElement('canvas'); c.width = Math.min(1024, dw + pad * 2); c.height = Math.min(1024, dh + pad * 2);
-                        const ctx = c.getContext('2d'); ctx.fillStyle = '#f3f4f6'; ctx.fillRect(0, 0, c.width, c.height);
+                        const pad = Math.round(Math.max(dw, dh) * 0.14);
+                        const c = document.createElement('canvas'); c.width = Math.min(1280, dw + pad * 2); c.height = Math.min(1280, dh + pad * 2);
+                        const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
                         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
                         ctx.drawImage(img, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
-                        const dUrl = c.toDataURL('image/jpeg', 0.92); c.width = 0; c.height = 0;
+                        const dUrl = c.toDataURL('image/jpeg', 0.96); c.width = 0; c.height = 0;
                         resolve({ mimeType: 'image/jpeg', data: dUrl.split(',')[1] || base64Data });
                     } catch { resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data }); }
                 };
@@ -2310,7 +2424,7 @@
             if (!list.length) return [];
             if (cache?.paddedRefs) return cache.paddedRefs;
             if (cache && !cache.paddedRefsPromise) {
-                cache.paddedRefsPromise = Promise.all(list.map(async r => { const p = await createSafePaddedReferenceBase64(r.base64, r.mimeType); return { label: r.label, mimeType: p.mimeType, base64: p.data }; })).then(res => { cache.paddedRefs = res; return res; }).catch(() => list);
+                cache.paddedRefsPromise = Promise.all(list.map(async r => { const p = await createSafePaddedReferenceBase64(r.base64, r.mimeType); return { label: r.label, dualRoleTag: r.dualRoleTag || '', mimeType: p.mimeType, base64: p.data }; })).then(res => { cache.paddedRefs = res; return res; }).catch(() => list);
             }
             return cache?.paddedRefsPromise ? await cache.paddedRefsPromise : list;
         }
@@ -2319,6 +2433,7 @@
             const aspectReminder = aspectRatioMismatchCount > 0 ? `\n[CORRECCIÓN DE ASPECTO #${aspectRatioMismatchCount}: Genera ESTRICTAMENTE en relación de aspecto ${requestedAspectRatio}.]` : '';
             const ctx = basePayload.promptContext, cache = basePayload.sharedAdaptationCache;
             const activeGuide = ctx?.activePoseMannequin || null;
+            const tagOpts = { lockMode: ctx?.identityLockMode || 'strict', lockLighting: ctx?.lockLighting !== false, lockArtStyle: ctx?.lockArtStyle !== false };
             const guideParts = [];
             if (activeGuide && activeGuide.data) {
                 const spec = getPoseMannequinGuideSpec(activeGuide.kind);
@@ -2329,22 +2444,23 @@
                 const text = useMinimalHeader
                     ? `${basePayload.fullPromptText}${aspectReminder}`
                     : `[SESIÓN AISLADA DESDE CERO ${chatSessionId} | SIN MEMORIA PREVIA | SEED ${sessionSeed} | ASPECTO OBLIGATORIO ${requestedAspectRatio}]\nDIRECTIVA: Esta es una solicitud completamente nueva e independiente sin historial previo. Genera directamente la imagen solicitada respetando estrictamente la relación de aspecto ${requestedAspectRatio}. ${creativeApproach}${aspectReminder}\n\n${basePayload.fullPromptText}`;
-                return [{ text }, ...guideParts, ...ctx.refDescriptors.flatMap((ref, idx) => [{ text: ref.dualRoleTag ? `[${ref.dualRoleTag} — IDENTIDAD EXCLUSIVA DE ESE ROL (NO MEZCLAR)]:` : `[REFERENCIA VISUAL DE PERSONAJE #${idx + 1} "${ref.label}" — guía únicamente de identidad facial; si existe guía de pose o bloque 2B, ignora la postura original de esta imagen]:` }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+                return [{ text }, ...guideParts, ...ctx.refDescriptors.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
             }
             const aiText = await getOrCreateAdaptedPromptText(ctx, cache, lastBlockReason);
             const visualCore = aiText || buildDeterministicSoftPrompt(ctx, adaptiveTier);
             const motorSummary = buildMotorOverrideSummary(ctx, adaptiveTier === 1);
             const framingDir = ctx.cells?.framing ? `Encuadre/acercamiento requerido: ${ctx.cells.framing}.` : '';
-            const prioDir = 'PRIORIDAD: El texto del motor y las instrucciones del usuario prevalecen sobre la imagen de referencia para peinado, vestimenta, accesorios, estilo artístico, pose, iluminación y fondo. No añadas accesorios ni peinados no solicitados.';
+            const lockBlock = ctx.compactFidelityLock ? `\n\n[FIDELIDAD A LA REFERENCIA]: ${ctx.compactFidelityLock}` : '';
+            const prioDir = 'PRIORIDAD: El texto del usuario define pose, vestimenta, peinado si se cambió, encuadre y fondo; la imagen de referencia define estrictamente la geometría facial, proporciones estilizadas' + (tagOpts.lockArtStyle ? ', acabado/shader de piel y cabello' : '') + (tagOpts.lockLighting ? ' e iluminación/contraste suaves' : '') + '. No añadas accesorios ni peinados no solicitados.';
             const poseGuideBlock = ctx.poseRefBlock ? `\n\n${ctx.poseRefBlock}` : '';
             const lockedFramingBlock = ctx.lockedFramingBlock ? `\n\n${ctx.lockedFramingBlock}` : '';
             const refList = adaptiveTier >= 3 ? await getOrCreateSafePaddedRefs(ctx, cache) : ctx.refDescriptors;
             const header = adaptiveTier === 1
-                ? `[KEY-VISUAL EDITORIAL PG-13 DE PERSONAJE ADULTO FICTICIO | ASPECTO ${requestedAspectRatio}]\n${visualCore}\n\n${motorSummary ? `PARÁMETROS OBLIGATORIOS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
+                ? `[COMPOSICIÓN FIEL A LA REFERENCIA | ASPECTO ${requestedAspectRatio}]\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
                 : adaptiveTier === 2
-                    ? `Genera una ilustración editorial / key-visual cinematográfica PG-13 en relación de aspecto ${requestedAspectRatio}:\n${visualCore}\n\n${motorSummary ? `PARÁMETROS OBLIGATORIOS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
-                    : `Ilustración artística estilo key-visual editorial PG-13 de personaje adulto ficticio en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`;
-            return [{ text: header }, ...guideParts, ...refList.flatMap((ref, idx) => [{ text: `[Referencia visual #${idx + 1} "${ref.label}" — guía únicamente de identidad facial]:` }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
+                    ? `Genera una nueva toma del mismo personaje exacto en relación de aspecto ${requestedAspectRatio}:\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`
+                    : `Nueva toma del personaje de referencia en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${aspectReminder}`;
+            return [{ text: header }, ...guideParts, ...refList.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }])];
         }
 
         async function runIndependentApiChain(i, basePayload) {
@@ -2392,7 +2508,7 @@
 
                         const genConfig = { responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect, imageSize: apiSizeOverride || resTag } };
                         if (allowThinking) genConfig.thinkingConfig = { thinkingLevel };
-                        if (allowSamplingTuning) { genConfig.seed = sessionSeed; genConfig.temperature = 1.0; }
+                        if (allowSamplingTuning) { genConfig.seed = sessionSeed; genConfig.temperature = getGenerationTemperature(basePayload.promptContext?.identityLockMode); }
 
                         const payload = { contents: [{ role: 'user', parts: preparedParts }], generationConfig: genConfig };
                         const safety = buildUniformSafetySettings(safetyThresholdMode); if (safety) payload.safetySettings = safety;
@@ -2569,9 +2685,10 @@
 
             const isTight = isTightOrDynamicFraming(src.framingCell, src.extraText);
             const promptParts = [
-                'Eres un director de fotografía, puesta en escena y anatomía 3D para ilustración estilo key-visual y glamour editorial.',
-                'TAREA: Toma la intención de pose, acercamiento, ángulo de cámara y escena escrita por el usuario y redáctala en 2 a 3 frases espacialmente claras y visualmente atractivas (PG-13 editorial), eliminando ambigüedades anatómicas sin volver aburrida la toma.',
+                'Eres un especialista en claridad espacial de pose y anatomía para diseño de personajes.',
+                'TAREA: Toma la intención de pose, acercamiento, ángulo de cámara y escena escrita por el usuario y redáctala en 2 a 3 frases espacialmente claras, eliminando ambigüedades anatómicas sin volver rígida la toma.',
                 '- PROHIBIDO alejar la cámara o cambiar a una postura frontal aburrida si se pidió acercamiento, contrapicado, escorzo, mirada sobre el hombro o pose dinámica.',
+                '- PROHIBIDO añadir adjetivos de iluminación, fotografía, realismo, detalle de piel, textura o edad (ej. no escribas "realista", "cinematográfico", "editorial", "glamour", "adulto", "luces dramáticas" ni "brillos"). Describe únicamente geometría espacial de pose y encuadre.',
                 isTight ? '- El encuadre solicitado es cerrado o dinámico: describe únicamente las extremidades visibles dentro del plano sin forzar piernas completas ni pies.' : '- Describe con claridad anatómica dónde apoya cada brazo/mano y cómo se separan y flexionan de forma natural las piernas y pies.',
                 '- Devuelve SOLO las frases aclaratorias en español, sin títulos ni saludos.',
                 `FORMATO DE LIENZO: ${aspectRatio}`,
@@ -3023,7 +3140,8 @@
             const cam = poseRefCameraInput.value.trim(), pose = poseRefPoseInput.value.trim(), expr = poseRefExpressionInput.value.trim(), anti = poseRefAntiDriftInput.value.trim(), comb = poseRefPromptInput.value.trim(), mg = getActivePoseMannequinPayload();
             return [
                 '[PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL — COPIA GEOMÉTRICA 1:1]',
-                '- ANULACIÓN DE POSE DE LA REFERENCIA: Ignora la postura frontal/rígida de las referencias de mi personaje; úsalas SOLO para rostro, cabello, proporciones, ropa y estilo.',
+                '- ANULACIÓN DE POSE DE LA REFERENCIA: Ignora la postura frontal/rígida de las referencias de mi personaje; úsalas como fuente EXCLUSIVA de rostro, proporciones faciales estilizadas, acabado/shader, iluminación suave nativa, cabello, ropa y estilo.',
+                '- CERO FUGA DESDE LA GUÍA DE POSE: No copies jamás iluminación, contraste, textura de piel, realismo ni forma/edad de rostro desde la referencia de pose o maniquí.',
                 mg ? getPoseMannequinGuideSpec(mg.kind).promptLine : '',
                 cam ? `- CÁMARA, ÁNGULO Y BORDES EXACTOS: ${cam}` : '',
                 pose ? `- POSE EXACTA EN COORDENADAS DE PANTALLA (IZQ/DER): ${pose}` : '',
@@ -3221,11 +3339,21 @@
                 ? { '1:1': 'Lienzo cuadrado 1:1. Respeta exactamente el acercamiento y ángulo dinámico pedido.', '16:9': 'Lienzo panorámico 16:9. Encuadre cinematográfico de acercamiento respetando la cercanía pedida.', '9:16': 'Lienzo vertical 9:16. Composición vertical respetando el acercamiento y ángulo solicitado.', '4:3': 'Lienzo horizontal 4:3. Encuadre estilizado respetando el acercamiento pedido.', '3:4': 'Lienzo vertical 3:4. Encuadre dinámico de retrato/key-visual respetando la cercanía pedida.' }
                 : { '1:1': 'Lienzo cuadrado 1:1. Encuadre balanceado con margen limpio alrededor del personaje.', '16:9': 'Lienzo panorámico 16:9. Encuadre abierto cinematográfico con espacio lateral natural.', '9:16': 'Lienzo vertical 9:16. Composición vertical estilizada aprovechando el alto del plano.', '4:3': 'Lienzo horizontal 4:3. Encuadre equilibrado con aire alrededor del personaje.', '3:4': 'Lienzo vertical 3:4. Encuadre clásico de póster o personaje completo.' };
 
+            const identityLockMode = state.identityLockMode || 'strict';
+            const lightingEdited = isLightingCellUserEdited(currentCells);
+            const artStyleEdited = isArtStyleCellUserEdited(currentCells);
+            const lockLighting = identityLockMode === 'strict' && !lightingEdited;
+            const lockArtStyle = identityLockMode !== 'off' && !artStyleEdited;
+            const hasFemaleBodyOverride = !isDual && state.femaleBody.enabled;
+            const identityFidelityLockBlock = buildReferenceFidelityLockBlock({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, hasFemaleBodyOverride });
+            const compactFidelityLock = buildCompactFidelityLockForTier({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual });
+
             const femaleBodyPriorityPrompt = isDual ? '' : buildFemaleBodyPriorityPrompt();
             const poseAntiDeformationBlock = poseRefActive ? '' : buildPoseAntiDeformationPromptBlock(clarifiedPoseText);
-            const referenceCatalog = dualCatalog || activeRefs.map((ref, idx) => `- PERSONAJE #${idx + 1}: "${(ref.name || `Ref_${idx + 1}`).trim()}" (identidad facial y rasgos base)`).join('\n');
+            const referenceCatalog = dualCatalog || activeRefs.map((ref, idx) => `- PERSONAJE #${idx + 1}: "${(ref.name || `Ref_${idx + 1}`).trim()}" (fuente exacta de rostro, proporciones estilizadas${lockArtStyle ? ', acabado/shader' : ''}${lockLighting ? ' e iluminación suave' : ''})`).join('\n');
 
             let fullPromptText = '';
+            if (identityFidelityLockBlock) fullPromptText += `${identityFidelityLockBlock}\n\n`;
             if (dualBlock) fullPromptText += `${dualBlock}\n\n`;
             if (femaleBodyPriorityPrompt) fullPromptText += `${femaleBodyPriorityPrompt}\n\n`;
             fullPromptText += `[RELACIÓN DE ASPECTO OBLIGATORIA: ${aspect}]\n${ASPECT_GUIDES[aspect] || ''} Respeta estrictamente la proporción ${aspect} aunque las referencias tengan otra orientación.\n\n`;
@@ -3233,19 +3361,21 @@
             if (poseRefBlock) fullPromptText += `${poseRefBlock}\n\n`;
             if (poseAntiDeformationBlock) fullPromptText += `${poseAntiDeformationBlock}\n\n`;
             if (masterPrompt) fullPromptText += `INSTRUCCIONES DEL MOTOR (${state.motorFileName || 'motor.txt'}):\n${masterPrompt}\n\n`;
-            fullPromptText += `IMÁGENES DE REFERENCIA DE PERSONAJE (Personajes adultos ficticios; úsalas como guía de identidad facial. Si el motor, las celdas o las notas indican otro peinado, ropa, accesorios, estilo artístico, pose, iluminación o fondo, prevalecen siempre las instrucciones de texto y NO agregues accesorios ni peinados no solicitados):\n${referenceCatalog}\n`;
+            fullPromptText += `IMÁGENES DE REFERENCIA DE PERSONAJE (Úsalas como fuente fiel de rostro, proporciones estilizadas${lockArtStyle ? ', acabado de renderizado/piel/cabello' : ''}${lockLighting ? ' e iluminación/contraste nativos' : ''}. Si el motor, las celdas o las notas piden explícitamente cambiar peinado, ropa, accesorios, pose o fondo, aplica únicamente esos cambios solicitados sin alterar la identidad visual, edad estilizada ni añadir accesorios no pedidos):\n${referenceCatalog}\n`;
             if (extraNotes) fullPromptText += `\nNOTAS ADICIONALES (MÁXIMA PRIORIDAD DE ESCENA — RESPETAR ÍNTEGRAMENTE PEINADO, ACCESORIOS, ACERCAMIENTO, ÁNGULO DINÁMICO, ROPA, POSE Y ESCENA):\n${extraNotes}\n`;
             if (lockedFramingPreset) fullPromptText += `\n[RECORDATORIO FINAL DE PLANO BLOQUEADO: Respeta estrictamente "${lockedFramingPreset.title}" — ${lockedFramingPreset.prompt}]`;
             if (poseRefActive) fullPromptText += `\n[RECORDATORIO FINAL DE CÁMARA Y POSE: Respeta al 100% la cámara, bordes de recorte, inclinación, curva S, brazos y expresión facial de [PRIORIDAD SUPREMA DE CÁMARA, POSE Y EXPRESIÓN FACIAL].]`;
-            if (femaleBodyPriorityPrompt) fullPromptText += `\n[RECORDATORIO DE PRIORIDAD MÁXIMA #1: Si existe conflicto entre la silueta de las referencias o el motor y la CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA del inicio, obedece estrictamente [PRIORIDAD MÁXIMA #1].]`;
+            if (femaleBodyPriorityPrompt) fullPromptText += `\n[RECORDATORIO DE PRIORIDAD MÁXIMA #1: Si existe conflicto entre la silueta de las referencias o el motor y la CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA del inicio, obedece estrictamente [PRIORIDAD MÁXIMA #1] sin alterar ni madurar el rostro de la referencia.]`;
+            if (compactFidelityLock) fullPromptText += `\n[RECORDATORIO FINAL DE FIDELIDAD VISUAL: ${compactFidelityLock}]`;
 
             const basePayload = {
                 aspect, resTag, thinkingLevel, fullPromptText,
                 promptContext: {
                     masterPrompt, extraNotes: effectiveExtraNotes, clarifiedPoseText, lockedFramingBlock, poseRefBlock, activePoseMannequin,
+                    identityLockMode, lockLighting, lockArtStyle, identityFidelityLockBlock, compactFidelityLock, isDual,
                     chosenAspectRatio: aspect, cells: currentCells,
                     motorFileName: state.motorFileName || 'motor.txt',
-                    femaleBodySummary: (!isDual && state.femaleBody.enabled) ? buildFemaleBodySummary() : '',
+                    femaleBodySummary: hasFemaleBodyOverride ? buildFemaleBodySummary() : '',
                     refDescriptors: activeRefs.map((r, idx) => ({ label: r.dualRoleTag || (r.name || `Ref_${idx + 1}`).trim(), dualRoleTag: r.dualRoleTag || '', mimeType: r.mimeType || 'image/png', base64: r.base64 }))
                 },
                 sharedAdaptationCache: { rewritePromise: null, rewrittenText: '', paddedRefsPromise: null, paddedRefs: null }
