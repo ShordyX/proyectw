@@ -473,6 +473,61 @@
                     </div>
                 </div>
 
+                <!-- Sección Ayuda: Referencias Traseras 1K (Bajo Demanda + Caché) y Seguro 4K -->
+                <div id="helperSectionPanel" class="aero-subpanel-f1 rounded-2xl p-4 mb-5">
+                    <div id="helperSectionHeader" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none">
+                        <div class="min-w-0">
+                            <h3 class="text-xs sm:text-sm font-semibold text-white flex items-center gap-2 flex-wrap">
+                                <span>Ayuda</span>
+                                <span id="helperBackViewsCountBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-200 border border-cyan-400/25">0 vistas traseras en caché</span>
+                                <span id="helperActiveOutfitTag" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-300 border border-white/10">Sin prenda activa</span>
+                            </h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">Genera en 1K la vista trasera del vestuario solo si tu imagen base está de espaldas o perfil, y la guarda en caché persistente para ahorrar tokens.</p>
+                        </div>
+                        <button id="toggleHelperSectionBtn" type="button" aria-expanded="true" class="aero-btn-f1 shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-medium text-cyan-200 hover:text-white flex items-center gap-1.5 transition-all active:scale-95">
+                            <span id="toggleHelperSectionLabel">Ocultar Ayuda</span>
+                            <svg id="helperSectionChevron" class="w-3.5 h-3.5 transition-transform duration-200 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+                        </button>
+                    </div>
+
+                    <div id="helperSectionBody" class="mt-3.5 pt-3.5 border-t border-white/10 flex flex-col gap-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label for="helperAutoBackToggle" title="Solo llama a la IA para crear la vista trasera 1K cuando el render base muestra la espalda o perfil (0 tokens si es frontal)" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-cyan-400/40 transition-all">
+                                    <span class="text-[11px] font-medium text-cyan-200">Auto-trasera 1K (espaldas/perfil)</span>
+                                    <span class="relative inline-flex items-center">
+                                        <input type="checkbox" id="helperAutoBackToggle" checked class="sr-only peer">
+                                        <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-cyan-500/80 peer-checked:border-cyan-300/60 transition-all"></span>
+                                        <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                                    </span>
+                                </label>
+                                <label for="helperStrictResToggle" title="Evita que los reintentos por seguridad o fallos temporales degraden silenciosamente 4K/2K a 1K" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-amber-400/40 transition-all">
+                                    <span class="text-[11px] font-medium text-amber-200">Resolución estricta (no bajar 4K→1K)</span>
+                                    <span class="relative inline-flex items-center">
+                                        <input type="checkbox" id="helperStrictResToggle" checked class="sr-only peer">
+                                        <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-amber-500/80 peer-checked:border-amber-300/60 transition-all"></span>
+                                        <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button id="helperGenerateActiveBackBtn" type="button" class="aero-btn-primary-f1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white transition-all active:scale-95">
+                                    Generar vista trasera (1K)
+                                </button>
+                                <button id="helperClearBackCacheBtn" type="button" class="aero-btn-f1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-zinc-300 hover:text-red-300 transition-all active:scale-95">
+                                    Limpiar caché
+                                </button>
+                            </div>
+                        </div>
+
+                        <p id="helperBackViewsEmptyMsg" class="text-[11px] text-zinc-400 bg-black/25 border border-white/10 rounded-xl px-3.5 py-2.5">
+                            Aún no hay vistas traseras generadas. Cuando apliques un outfit sobre un render de espaldas (o pulses <strong>Generar vista trasera (1K)</strong>), aparecerá aquí y se reutilizará sin volver a gastar tokens.
+                        </p>
+
+                        <div id="helperBackViewsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-64 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
                 <!-- Estado vacío de resultados -->
                 <div id="outfitsEmptyState" class="aero-subpanel-f1 rounded-2xl p-10 text-center flex flex-col items-center gap-3">
                     <div class="aero-icon-box-f1 w-12 h-12 rounded-2xl flex items-center justify-center text-blue-300">
@@ -1267,6 +1322,470 @@
             });
         }
 
+        const HELPER_AUTO_BACK_STORAGE_KEY = 'nanoBananaHelperAutoBackV1';
+        const HELPER_STRICT_RES_STORAGE_KEY = 'nanoBananaHelperStrictResV1';
+        const HELPER_BACK_INDEX_STORAGE_KEY = 'nanoBananaHelperBackIndexV1';
+        const helperSectionHeader = document.getElementById('helperSectionHeader');
+        const helperSectionBody = document.getElementById('helperSectionBody');
+        const toggleHelperSectionBtn = document.getElementById('toggleHelperSectionBtn');
+        const toggleHelperSectionLabel = document.getElementById('toggleHelperSectionLabel');
+        const helperSectionChevron = document.getElementById('helperSectionChevron');
+        const helperBackViewsCountBadge = document.getElementById('helperBackViewsCountBadge');
+        const helperActiveOutfitTag = document.getElementById('helperActiveOutfitTag');
+        const helperAutoBackToggle = document.getElementById('helperAutoBackToggle');
+        const helperStrictResToggle = document.getElementById('helperStrictResToggle');
+        const helperGenerateActiveBackBtn = document.getElementById('helperGenerateActiveBackBtn');
+        const helperClearBackCacheBtn = document.getElementById('helperClearBackCacheBtn');
+        const helperBackViewsEmptyMsg = document.getElementById('helperBackViewsEmptyMsg');
+        const helperBackViewsGrid = document.getElementById('helperBackViewsGrid');
+        const backViewMemoryCache = new Map();
+        let helperBackRegistry = [];
+
+        try {
+            const savedAutoBack = localStorage.getItem(HELPER_AUTO_BACK_STORAGE_KEY);
+            if (helperAutoBackToggle && savedAutoBack !== null) helperAutoBackToggle.checked = savedAutoBack === '1';
+            const savedStrictRes = localStorage.getItem(HELPER_STRICT_RES_STORAGE_KEY);
+            if (helperStrictResToggle && savedStrictRes !== null) helperStrictResToggle.checked = savedStrictRes === '1';
+            const rawIndex = localStorage.getItem(HELPER_BACK_INDEX_STORAGE_KEY);
+            if (rawIndex) {
+                const parsed = JSON.parse(rawIndex);
+                if (Array.isArray(parsed)) helperBackRegistry = parsed.filter(e => e && e.cacheKey);
+            }
+        } catch {}
+
+        if (helperAutoBackToggle) {
+            helperAutoBackToggle.addEventListener('change', () => {
+                try { localStorage.setItem(HELPER_AUTO_BACK_STORAGE_KEY, helperAutoBackToggle.checked ? '1' : '0'); } catch {}
+            });
+        }
+        if (helperStrictResToggle) {
+            helperStrictResToggle.addEventListener('change', () => {
+                try { localStorage.setItem(HELPER_STRICT_RES_STORAGE_KEY, helperStrictResToggle.checked ? '1' : '0'); } catch {}
+            });
+        }
+
+        function isAutoBackHelperEnabled() {
+            return helperAutoBackToggle ? Boolean(helperAutoBackToggle.checked) : true;
+        }
+
+        function isStrictResolutionEnabled() {
+            return helperStrictResToggle ? Boolean(helperStrictResToggle.checked) : true;
+        }
+
+        function saveHelperBackRegistry() {
+            try {
+                const clean = helperBackRegistry.slice(0, 60).map(e => ({
+                    cacheKey: e.cacheKey,
+                    outfitName: e.outfitName || 'Prenda',
+                    scopeKey: e.scopeKey || 'full',
+                    sourceFile: e.sourceFile || '',
+                    updatedAt: e.updatedAt || Date.now()
+                }));
+                localStorage.setItem(HELPER_BACK_INDEX_STORAGE_KEY, JSON.stringify(clean));
+            } catch {}
+        }
+
+        function isBackOrSideBaseProfile(framingProfile) {
+            if (!framingProfile) return false;
+            const tv = String(framingProfile.torsoView || '').toLowerCase();
+            const hv = String(framingProfile.hipsView || '').toLowerCase();
+            return Boolean(
+                framingProfile.backVisible ||
+                framingProfile.glutesBackVisible ||
+                tv === 'back' ||
+                tv === 'three_quarter_back' ||
+                hv === 'back' ||
+                hv === 'three_quarter_back' ||
+                (tv === 'side_profile' && hv === 'side_profile' && !framingProfile.chestVisible)
+            );
+        }
+
+        function getOutfitBackViewCacheKey(outfitItem, outfitPayload, scopeKey) {
+            const cleanId = String(outfitItem?.sourceFile || outfitItem?.name || 'outfit').replace(/[^a-z0-9._-]/gi, '_');
+            const versionPart = outfitItem?.assetVersion
+                ? String(outfitItem.assetVersion).replace(/[^a-z0-9._-]/gi, '_')
+                : `${(outfitPayload?.data || '').length}_${String(outfitPayload?.data || '').slice(0, 24).replace(/[^a-z0-9]/gi, '')}`;
+            return `helper_back_view_v1_${scopeKey}_${cleanId}_${versionPart}`;
+        }
+
+        function syncHelperActiveOutfitBadge(items) {
+            if (!helperActiveOutfitTag) return;
+            const list = items || state.outfitReferences || [];
+            const activeItem = list.find(r => r.selected !== false);
+            if (activeItem) {
+                helperActiveOutfitTag.textContent = `Activa: ${(activeItem.name || 'Prenda').trim()}`;
+                helperActiveOutfitTag.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-200 border border-emerald-400/30';
+            } else {
+                helperActiveOutfitTag.textContent = 'Sin prenda activa';
+                helperActiveOutfitTag.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-300 border border-white/10';
+            }
+        }
+
+        function upsertHelperBackEntry(meta) {
+            if (!meta || !meta.cacheKey) return;
+            const prevIdx = helperBackRegistry.findIndex(e => e.cacheKey === meta.cacheKey);
+            if (prevIdx !== -1) {
+                const prev = helperBackRegistry[prevIdx];
+                if (prev.thumbUrl && prev.thumbUrl !== meta.thumbUrl) {
+                    try { URL.revokeObjectURL(prev.thumbUrl); } catch {}
+                }
+                helperBackRegistry.splice(prevIdx, 1);
+            }
+            helperBackRegistry.unshift({
+                cacheKey: meta.cacheKey,
+                outfitName: meta.outfitName || 'Prenda',
+                scopeKey: meta.scopeKey || 'full',
+                sourceFile: meta.sourceFile || '',
+                thumbUrl: meta.thumbUrl || '',
+                updatedAt: meta.updatedAt || Date.now()
+            });
+            saveHelperBackRegistry();
+            renderHelperBackViewsUI();
+        }
+
+        async function hydrateHelperBackThumbIfMissing(entry) {
+            if (!entry || entry.thumbUrl) return entry?.thumbUrl || '';
+            const rec = await loadFullBlobFromCache(IDB_STORE_OUTFITS, entry.cacheKey);
+            if (!rec || !rec.blob) return '';
+            const srcBlob = rec.thumbBlob || rec.blob;
+            const url = URL.createObjectURL(srcBlob);
+            activeBlobRegistry.add(url);
+            entry.thumbUrl = url;
+            return url;
+        }
+
+        async function openHelperBackEntryInLightbox(cacheKey, label) {
+            const rec = await loadFullBlobFromCache(IDB_STORE_OUTFITS, cacheKey);
+            let blob = rec?.blob || null;
+            if (!blob && backViewMemoryCache.has(cacheKey)) {
+                const mem = backViewMemoryCache.get(cacheKey);
+                blob = base64ToBlob(mem.data, mem.mimeType || 'image/png');
+            }
+            if (!blob) {
+                showToast('No se encontró la vista trasera guardada en caché.', 'warning');
+                return;
+            }
+            revokeTempLightboxUrl();
+            const url = URL.createObjectURL(blob);
+            activeBlobRegistry.add(url);
+            state.tempLightboxBlobUrl = url;
+            lightboxSwitchImgBtn.classList.add('hidden');
+            openLiteLightboxWithUrl(url, 'TRASERA 1K', label || 'Ayuda');
+        }
+
+        async function deleteHelperBackEntry(cacheKey) {
+            const idx = helperBackRegistry.findIndex(e => e.cacheKey === cacheKey);
+            if (idx !== -1) {
+                const old = helperBackRegistry[idx];
+                if (old.thumbUrl) {
+                    try { URL.revokeObjectURL(old.thumbUrl); } catch {}
+                    activeBlobRegistry.delete(old.thumbUrl);
+                }
+                helperBackRegistry.splice(idx, 1);
+            }
+            backViewMemoryCache.delete(cacheKey);
+            try {
+                const db = await openHistoryDb();
+                if (db) {
+                    const tx = db.transaction(IDB_STORE_OUTFITS, 'readwrite');
+                    tx.objectStore(IDB_STORE_OUTFITS).delete(cacheKey);
+                }
+            } catch {}
+            saveHelperBackRegistry();
+            renderHelperBackViewsUI();
+        }
+
+        function renderHelperBackViewsUI() {
+            if (!helperBackViewsGrid || !helperBackViewsCountBadge || !helperBackViewsEmptyMsg) return;
+            const count = helperBackRegistry.length;
+            helperBackViewsCountBadge.textContent = `${count} ${count === 1 ? 'vista trasera en caché' : 'vistas traseras en caché'}`;
+            helperBackViewsEmptyMsg.classList.toggle('hidden', count > 0);
+            helperBackViewsGrid.classList.toggle('hidden', count === 0);
+            helperBackViewsGrid.innerHTML = '';
+
+            helperBackRegistry.forEach((entry) => {
+                const card = document.createElement('div');
+                card.className = 'aero-subpanel-f1 rounded-xl p-2.5 flex items-center gap-3 border border-cyan-400/20';
+                const scopeLabel = { full: 'Completo', top: 'Superior', bottom: 'Inferior', dress: 'Vestido' }[entry.scopeKey] || 'Completo';
+                card.innerHTML = `
+                    <div class="w-16 h-20 rounded-lg overflow-hidden bg-zinc-950/80 border border-white/15 shrink-0 flex items-center justify-center">
+                        <img data-helper-thumb="${escapeHtml(entry.cacheKey)}" src="${entry.thumbUrl || ''}" alt="${escapeHtml(entry.outfitName)}" class="w-full h-full object-contain cursor-zoom-in ${entry.thumbUrl ? '' : 'opacity-30'}">
+                    </div>
+                    <div class="flex-1 min-w-0 flex flex-col gap-1">
+                        <p class="text-xs font-semibold text-white truncate" title="${escapeHtml(entry.outfitName)}">${escapeHtml(entry.outfitName)}</p>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">TRASERA 1K</span>
+                            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/25">${escapeHtml(scopeLabel)} • 0 tokens</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <button type="button" data-helper-view="${escapeHtml(entry.cacheKey)}" class="aero-btn-f1 px-2 py-1 rounded-lg text-[10px] text-cyan-200 hover:text-white">Ver HD</button>
+                            <button type="button" data-helper-del="${escapeHtml(entry.cacheKey)}" class="aero-btn-f1 px-2 py-1 rounded-lg text-[10px] text-zinc-400 hover:text-red-300">Quitar</button>
+                        </div>
+                    </div>
+                `;
+                const imgEl = card.querySelector(`[data-helper-thumb="${entry.cacheKey}"]`);
+                if (imgEl) {
+                    imgEl.addEventListener('click', () => openHelperBackEntryInLightbox(entry.cacheKey, entry.outfitName));
+                    if (!entry.thumbUrl) {
+                        hydrateHelperBackThumbIfMissing(entry).then((u) => {
+                            if (u && imgEl.isConnected) {
+                                imgEl.src = u;
+                                imgEl.classList.remove('opacity-30');
+                            }
+                        });
+                    }
+                }
+                card.querySelector(`[data-helper-view="${entry.cacheKey}"]`)?.addEventListener('click', () => openHelperBackEntryInLightbox(entry.cacheKey, entry.outfitName));
+                card.querySelector(`[data-helper-del="${entry.cacheKey}"]`)?.addEventListener('click', () => deleteHelperBackEntry(entry.cacheKey));
+                helperBackViewsGrid.appendChild(card);
+            });
+        }
+
+        async function generateBackViewOutfitReference(outfitItem, baseOutfitPayload, scopeKey, garmentOnlySpec, signal, onStatus, onAuthError = null, forceRegenerate = false) {
+            const cacheKey = getOutfitBackViewCacheKey(outfitItem, baseOutfitPayload, scopeKey);
+            const label = (outfitItem?.name || 'Outfit').trim();
+
+            if (!forceRegenerate && backViewMemoryCache.has(cacheKey)) {
+                const mem = backViewMemoryCache.get(cacheKey);
+                if (onStatus) onStatus(`Ayuda: Vista trasera "${label}" en caché (0 tokens)`);
+                return { ...mem, cacheKey, fromCache: true };
+            }
+
+            if (!forceRegenerate) {
+                const cached = await loadFullBlobFromCache(IDB_STORE_OUTFITS, cacheKey);
+                if (cached && cached.blob && cached.blob.size > 1024) {
+                    const dataUrl = await blobToDataUrl(cached.blob);
+                    if (typeof dataUrl === 'string' && dataUrl.includes(',')) {
+                        const entry = {
+                            mimeType: cached.mimeType || cached.blob.type || 'image/png',
+                            data: dataUrl.split(',')[1],
+                            isolated: true,
+                            isBackView: true,
+                            garmentOnlySpec: cached.garmentOnlySpec || garmentOnlySpec || '',
+                            hadMannequin: false
+                        };
+                        backViewMemoryCache.set(cacheKey, entry);
+                        const thumbUrl = cached.thumbBlob ? URL.createObjectURL(cached.thumbBlob) : URL.createObjectURL(cached.blob);
+                        activeBlobRegistry.add(thumbUrl);
+                        upsertHelperBackEntry({
+                            cacheKey,
+                            outfitName: label,
+                            scopeKey,
+                            sourceFile: outfitItem?.sourceFile || '',
+                            thumbUrl,
+                            updatedAt: cached.updatedAt || Date.now()
+                        });
+                        if (onStatus) onStatus(`Ayuda: Vista trasera "${label}" recuperada de disco (0 tokens)`);
+                        return { ...entry, cacheKey, fromCache: true };
+                    }
+                }
+            }
+
+            const apiRef = await normalizeImageForInpaintApi(baseOutfitPayload.data, baseOutfitPayload.mimeType, 1280, 0.92);
+            const targetRatio = await pickClosestSupportedAspectRatio(apiRef.data, apiRef.mimeType);
+            const scopeDesc = getIsolationScopeInstruction(scopeKey);
+            const safeSpec = sanitizeFashionSpecForSafety(garmentOnlySpec || '');
+            let safetyMode = 'BLOCK_ONLY_HIGH', preferImageOnly = false, allowSamplingTuning = true, allowThinkingBack = true, lastSeed = null;
+
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+                if (outfitApiCoordinator.circuitBroken) break;
+                let releaseSlot = null;
+                try {
+                    releaseSlot = await acquireApiDispatchTurn(signal, (q) => { if (onStatus) onStatus(q); }, outfitApiCoordinator);
+                } catch (qErr) {
+                    if (qErr?.code === 'CIRCUIT_BROKEN') break;
+                    throw qErr;
+                }
+                try {
+                    if (onStatus) onStatus(`Ayuda: Generando vista trasera 1K "${label}" (${attempt}/2)...`);
+                    const backPrompt = attempt === 1
+                        ? [
+                            `APPAREL CATALOG REAR-VIEW FLAT-LAY (180° BACK SIDE): Generate the exact BACK / REAR VIEW of ONLY ${scopeDesc} from the input image on a solid light-gray studio background (#e6e6e6).`,
+                            '- Show strictly empty clothing and footwear from behind (180° rear angle): back neckline, rear straps/clasps/zippers/laces/ribbons, back panels of sheer robes/lace/skirts/shorts, and the REAR HEEL/BACK-COUNTER view of the shoes/sandals.',
+                            '- NO front chest details, NO front toe-box focus, NO person, NO model, NO mannequin, NO head, NO limbs, NO skin.',
+                            '- Preserve 100% exact fabrics, lace patterns, colors, trims, straps, and short hemline length (keep any skirt strictly short miniskirt).',
+                            safeSpec ? `- Garment inventory: ${safeSpec}` : ''
+                        ].filter(Boolean).join('\n')
+                        : [
+                            `Flat-lay product photo showing the 180-degree BACK / REAR VIEW of ONLY ${scopeDesc} on a solid #e6e6e6 light gray background. Empty garments and heels seen from behind only, no person or mannequin.`,
+                            safeSpec ? `Items: ${safeSpec}` : ''
+                        ].filter(Boolean).join(' ');
+
+                    const seed = createIsolatedRandomSeed(lastSeed);
+                    lastSeed = seed;
+                    const genConfig = {
+                        responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
+                        imageConfig: { aspectRatio: targetRatio, imageSize: '1K' }
+                    };
+                    if (allowThinkingBack) genConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+                    if (allowSamplingTuning) { genConfig.seed = seed; genConfig.temperature = 0.28; }
+                    const payload = {
+                        contents: [{ role: 'user', parts: [{ text: backPrompt }, { inlineData: { mimeType: apiRef.mimeType, data: apiRef.data } }] }],
+                        generationConfig: genConfig
+                    };
+                    const activeSafety = buildUniformSafetySettings(safetyMode);
+                    if (activeSafety) payload.safetySettings = activeSafety;
+
+                    const ctrl = new AbortController();
+                    const onAbort = () => ctrl.abort();
+                    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+                    const timer = setTimeout(() => ctrl.abort(), 50000);
+                    try {
+                        const res = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            cache: 'no-store',
+                            body: JSON.stringify(payload),
+                            signal: ctrl.signal
+                        });
+                        clearTimeout(timer);
+                        if (signal) signal.removeEventListener('abort', onAbort);
+                        if (res.status === 401 || res.status === 403) {
+                            if (onAuthError) onAuthError(res.status, '');
+                            break;
+                        }
+                        if (res.status === 400) {
+                            if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
+                            if (allowThinkingBack) { allowThinkingBack = false; continue; }
+                            if (allowSamplingTuning) { allowSamplingTuning = false; continue; }
+                            preferImageOnly = !preferImageOnly;
+                            continue;
+                        }
+                        if (!res.ok) {
+                            if (res.status === 429) {
+                                outfitApiCoordinator.consecutiveRateLimits++;
+                                const waitMs = Math.max(parseRetryAfterMs(res.headers.get('Retry-After')) || 0, 14000);
+                                outfitApiCoordinator.globalCooldownUntil = Math.max(outfitApiCoordinator.globalCooldownUntil, Date.now() + waitMs);
+                                break;
+                            }
+                            continue;
+                        }
+                        const imgPart = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+                        if (!imgPart || imgPart.inlineData.data.length < 512) {
+                            preferImageOnly = true;
+                            allowSamplingTuning = false;
+                            safetyMode = 'OMIT';
+                            continue;
+                        }
+                        const outMime = imgPart.inlineData.mimeType || 'image/png';
+                        const outData = imgPart.inlineData.data;
+                        const fullBlob = base64ToBlob(outData, outMime);
+                        const thumbBlob = await createOptimizedOutfitThumbBlob(fullBlob, OUTFIT_GUI_THUMB_MAX_SIDE);
+                        const updatedAt = Date.now();
+                        await saveFullBlobToCache(IDB_STORE_OUTFITS, cacheKey, {
+                            blob: fullBlob,
+                            thumbBlob: thumbBlob || fullBlob,
+                            mimeType: outMime,
+                            garmentOnlySpec: safeSpec,
+                            isBackView: true,
+                            updatedAt
+                        });
+                        const thumbUrl = URL.createObjectURL(thumbBlob || fullBlob);
+                        activeBlobRegistry.add(thumbUrl);
+                        const entry = {
+                            mimeType: outMime,
+                            data: outData,
+                            isolated: true,
+                            isBackView: true,
+                            garmentOnlySpec: safeSpec,
+                            hadMannequin: false
+                        };
+                        backViewMemoryCache.set(cacheKey, entry);
+                        upsertHelperBackEntry({
+                            cacheKey,
+                            outfitName: label,
+                            scopeKey,
+                            sourceFile: outfitItem?.sourceFile || '',
+                            thumbUrl,
+                            updatedAt
+                        });
+                        return { ...entry, cacheKey, fromCache: false };
+                    } catch (err) {
+                        clearTimeout(timer);
+                        if (signal) signal.removeEventListener('abort', onAbort);
+                        if (signal?.aborted) throw err;
+                    }
+                } finally {
+                    if (releaseSlot) releaseSlot();
+                }
+            }
+            return null;
+        }
+
+        function setHelperSectionExpanded(expanded) {
+            if (!helperSectionBody || !toggleHelperSectionBtn || !toggleHelperSectionLabel || !helperSectionChevron) return;
+            helperSectionBody.classList.toggle('hidden', !expanded);
+            toggleHelperSectionBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            toggleHelperSectionLabel.textContent = expanded ? 'Ocultar Ayuda' : 'Abrir Ayuda';
+            helperSectionChevron.classList.toggle('rotate-180', expanded);
+        }
+
+        if (toggleHelperSectionBtn) {
+            toggleHelperSectionBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setHelperSectionExpanded(helperSectionBody.classList.contains('hidden'));
+            });
+        }
+        if (helperSectionHeader) {
+            helperSectionHeader.addEventListener('click', (e) => {
+                if (!e.target.closest('button')) setHelperSectionExpanded(helperSectionBody.classList.contains('hidden'));
+            });
+        }
+        if (helperGenerateActiveBackBtn) {
+            helperGenerateActiveBackBtn.addEventListener('click', async () => {
+                const activeOutfit = state.outfitReferences.find(r => r.selected !== false);
+                if (!activeOutfit) {
+                    showToast('Selecciona primero 1 prenda en "Vestimenta / Ropa Opcional".', 'warning');
+                    return;
+                }
+                const origLabel = helperGenerateActiveBackBtn.textContent;
+                helperGenerateActiveBackBtn.disabled = true;
+                try {
+                    const scopeKey = outfitScopeSelect?.value || 'full';
+                    const isolateEnabled = outfitIsolateGarmentToggle ? Boolean(outfitIsolateGarmentToggle.checked) : true;
+                    const rawPayload = await resolveOutfitHdPayload(activeOutfit);
+                    const prepared = await prepareCleanOutfitReference(
+                        activeOutfit,
+                        rawPayload,
+                        scopeKey,
+                        isolateEnabled,
+                        null,
+                        (msg) => { helperGenerateActiveBackBtn.textContent = msg.slice(0, 34); }
+                    );
+                    const generated = await generateBackViewOutfitReference(
+                        activeOutfit,
+                        { mimeType: prepared.mimeType, data: prepared.data },
+                        scopeKey,
+                        prepared.garmentOnlySpec || '',
+                        null,
+                        (msg) => { helperGenerateActiveBackBtn.textContent = msg.slice(0, 34); },
+                        null,
+                        true
+                    );
+                    if (generated) {
+                        showToast(`Vista trasera 1K lista para "${activeOutfit.name}" y guardada en caché.`, 'success');
+                    } else {
+                        showToast('No se pudo generar la vista trasera 1K en este intento.', 'warning');
+                    }
+                } catch (err) {
+                    showToast(err?.message || 'Error generando vista trasera 1K.', 'error');
+                } finally {
+                    helperGenerateActiveBackBtn.disabled = false;
+                    helperGenerateActiveBackBtn.textContent = origLabel;
+                }
+            });
+        }
+        if (helperClearBackCacheBtn) {
+            helperClearBackCacheBtn.addEventListener('click', async () => {
+                const keys = helperBackRegistry.map(e => e.cacheKey);
+                for (const k of keys) await deleteHelperBackEntry(k);
+                showToast('Caché de vistas traseras de Ayuda limpiada.', 'info');
+            });
+        }
+
+        renderHelperBackViewsUI();
+
         const GITHUB_REPO_OWNER = 'ShordyX';
         const GITHUB_REPO_NAME = 'proyectw';
         const GITHUB_REPO_BRANCH = 'main';
@@ -1590,6 +2109,7 @@
                     }
                 }
             }
+            if (typeof syncHelperActiveOutfitBadge === 'function') syncHelperActiveOutfitBadge(list);
             if (typeof renderOutfitBatchGrid === 'function') renderOutfitBatchGrid();
         }
 
@@ -2708,7 +3228,7 @@
             return rules;
         }
 
-        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0) {
+        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0, usedBackViewRef = false) {
             const imgRef = outfitCount === 1 ? 'la Imagen 2' : 'las Imágenes 2 en adelante';
             const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody) : null;
             const hasKnees = framingProfile ? Boolean(framingProfile.hasKnees) : false;
@@ -2717,14 +3237,15 @@
             const universalLocks = [
                 'BLOQUEO ESTRICTO DE SUJETO, PERSPECTIVA, CONTINUIDAD ANATÓMICA Y POSE CONGELADA:',
                 `- SUJETO, PERSPECTIVA Y PROPORCIONES INMUTABLES: Trata al personaje de la Imagen 1 como un modelo 3D congelado en su cámara exacta. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, volumen de caderas/muslos/pantorrillas, longitud exacta de piernas/brazos, perspectiva 3D, encuadre completo y posición exacta de cada extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
-                '- PROHIBIDO DOBLAR RODILLAS O LEVANTAR PIES PARA MOSTRAR CALZADO: Si las piernas de la Imagen 1 están estiradas sobre el suelo o llegan hasta el borde izquierdo/derecho, déjalas exactamente estiradas en ese mismo sitio y ángulo.',
+                '- PROHIBIDO DOBLAR RODILLAS O LEVANTAR PIES PARA MOSTRAR CALZADO: Si el personaje de la Imagen 1 está acostado boca abajo o sus piernas están estiradas horizontalmente sobre el suelo, déjalas exactamente estiradas sobre el suelo en el mismo sitio y ángulo (no levantes los pies ni flexiones rodillas).',
                 '- CONTINUIDAD ARTICULAR Y CERO TORSIÓN DE TORSO: Cada hombro, codo, muñeca, cadera, rodilla y tobillo debe conservar exactamente su conexión anatómica natural sin pellizcar rodillas ni truncar brazos.',
                 '- CONTEO ANATÓMICO ESTRICTO (CERO EXTREMIDADES EXTRA NI ZAPATOS SUELTOS): Estrictamente DOS brazos y DOS piernas correspondientes exclusivamente a las 2 piernas existentes de la Imagen 1.',
-                '- REEMPLAZO LIMPIO DE CALZADO EN SU POSICIÓN EXACTA: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies existentes de la Imagen 1.',
+                '- REEMPLAZO LIMPIO DE CALZADO EN SU POSICIÓN EXACTA: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies existentes de la Imagen 1 respetando su ángulo de talón/suela.',
                 '- CORTE CORTO DE FALDA (NUNCA FALDA LARGA NI MIDI): Siempre que el atuendo o vestido incluya falda, dibújala en corte corto/minifalda estilizada de moda por encima de la rodilla.',
                 '- ADAPTABILIDAD NATURAL DE PRENDAS: Envuelve la nueva ropa con caída física realista y pliegues naturales sobre la anatomía y perspectiva intactas de la Imagen 1.',
                 '- Protege con máxima nitidez los rasgos faciales, cabello, manos y el estilo artístico original de la Imagen 1.'
             ];
+            if (usedBackViewRef) universalLocks.push(`- REFERENCIA TRASERA ACTIVA (${imgRef}): ${imgRef} YA ES LA VISTA TRASERA / DE ESPALDAS (180°) exacta del vestuario. Aplica sus paneles traseros, cierres, tirantes posteriores y talones del calzado directamente sobre la espalda y piernas de la Imagen 1 sin girar el cuerpo.`);
             if (faceAnchorImgIndex > 0) universalLocks.push(`- ANCLA FACIAL (IMAGEN ${faceAnchorImgIndex}): Usa la Imagen ${faceAnchorImgIndex} únicamente como guía de nitidez para ojos, cejas, labios, expresión y trazos del rostro de la Imagen 1, manteniendo sin cambios el encuadre y zoom de la Imagen 1.`);
             if (hasAnyUnisolatedMannequin) universalLocks.push(`- IGNORAR POSE DE REFERENCIA: Si en ${imgRef} aparece una persona o maniquí usando la prenda, extrae únicamente la vestimenta e ignora su postura, complexión, rostro o fondo.`);
             const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
@@ -3259,15 +3780,45 @@
                     }
                     if (!job.active) return;
 
+                    const framingProfile = baseSnapshot.framingProfile;
+                    const faceProfile = baseSnapshot.faceProfile || null;
+                    const needsBackViewRef = Boolean(!auxAuthRejected && isAutoBackHelperEnabled() && isBackOrSideBaseProfile(framingProfile));
+                    let usedBackViewRef = false;
+                    let activeAttemptRes = chosenResolution;
+
                     const outfitSnapshot = [];
                     for (let idx = 0; idx < activeOutfits.length; idx++) {
                         if (!job.active) return;
-                        const prepared = auxAuthRejected
-                            ? { mimeType: rawOutfitSnapshot[idx].mimeType, data: rawOutfitSnapshot[idx].data, rawMimeType: rawOutfitSnapshot[idx].mimeType, rawData: rawOutfitSnapshot[idx].data, isolated: false, garmentOnlySpec: '', hadMannequin: true }
+                        let prepared = auxAuthRejected
+                            ? { mimeType: rawOutfitSnapshot[idx].mimeType, data: rawOutfitSnapshot[idx].data, rawMimeType: rawOutfitSnapshot[idx].mimeType, rawData: rawOutfitSnapshot[idx].data, isolated: false, garmentOnlySpec: '', hadMannequin: true, isBackView: false }
                             : await prepareCleanOutfitReference(
                                 activeOutfits[idx], rawOutfitSnapshot[idx], scopeKey, isolateEnabled,
                                 job.controller.signal, (msg) => { currentStatusLabel = msg; updateLiveProgressText(); }, markAuxAuthError
                             );
+                        if (needsBackViewRef && !auxAuthRejected && job.active) {
+                            const backRef = await generateBackViewOutfitReference(
+                                activeOutfits[idx],
+                                { mimeType: prepared.mimeType, data: prepared.data },
+                                scopeKey,
+                                prepared.garmentOnlySpec || '',
+                                job.controller.signal,
+                                (msg) => { currentStatusLabel = msg; updateLiveProgressText(); },
+                                markAuxAuthError,
+                                false
+                            );
+                            if (backRef && backRef.data) {
+                                prepared = {
+                                    ...prepared,
+                                    mimeType: backRef.mimeType,
+                                    data: backRef.data,
+                                    isolated: true,
+                                    isBackView: true,
+                                    hadMannequin: false,
+                                    garmentOnlySpec: backRef.garmentOnlySpec || prepared.garmentOnlySpec || ''
+                                };
+                                usedBackViewRef = true;
+                            }
+                        }
                         const normalizedPrepared = await normalizeImageForInpaintApi(prepared.data, prepared.mimeType, 1280, 0.92);
                         const normalizedRaw = (prepared.rawData && prepared.rawData !== prepared.data)
                             ? await normalizeImageForInpaintApi(prepared.rawData, prepared.rawMimeType, 1280, 0.92)
@@ -3295,8 +3846,6 @@
 
                     const outfitSpecsList = outfitSnapshot.map(o => o.garmentOnlySpec || '');
                     const hasAnyUnisolatedMannequin = outfitSnapshot.some(o => !o.isolated && o.hadMannequin);
-                    const framingProfile = baseSnapshot.framingProfile;
-                    const faceProfile = baseSnapshot.faceProfile || null;
 
                     while (job.active && !outfitApiCoordinator.circuitBroken) {
                         let releaseInFlightSlot = null;
@@ -3326,7 +3875,7 @@
                             updateLiveProgressText();
 
                             const inpaintPrompt = inpaintAdaptiveTier === 0
-                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex)
+                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex, usedBackViewRef)
                                 : buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, inpaintAdaptiveTier, styleLockEnabled, outfitSpecsList, lastPoseMismatchReason);
 
                             const baseLabelTag = inpaintAdaptiveTier === 0
@@ -3349,11 +3898,16 @@
                                 outfitSnapshot.forEach((outfit, idx) => {
                                     const outfitLabel = (activeOutfits[idx]?.name || `Outfit_${idx + 1}`).trim();
                                     let activeData = outfit.data, activeMime = outfit.mimeType;
-                                    if (inpaintAdaptiveTier === 2 && outfit.safeCropData) { activeData = outfit.safeCropData; activeMime = outfit.safeCropMimeType || outfit.mimeType; }
-                                    else if (inpaintAdaptiveTier >= 3 && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
-                                    else if (useOriginalOutfitFallback && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
-                                    const sourceTag = (inpaintAdaptiveTier < 2 && outfit.isolated) ? 'CATÁLOGO TEXTIL PLANO' : 'REFERENCIA DE ROPA (EXTRAER SOLO VESTUARIO)';
-                                    inpaintParts.push({ text: inpaintAdaptiveTier === 0 ? `[IMAGEN ${idx + 2} — ${sourceTag} "${outfitLabel}"]:` : `[Imagen ${idx + 2} — Referencia de vestuario "${outfitLabel}"]:` });
+                                    const keepBackView = Boolean(outfit.isBackView && !useOriginalOutfitFallback && inpaintAdaptiveTier < 3);
+                                    if (!keepBackView) {
+                                        if (inpaintAdaptiveTier === 2 && outfit.safeCropData) { activeData = outfit.safeCropData; activeMime = outfit.safeCropMimeType || outfit.mimeType; }
+                                        else if (inpaintAdaptiveTier >= 3 && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
+                                        else if (useOriginalOutfitFallback && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
+                                    }
+                                    const sourceTag = (keepBackView)
+                                        ? 'CATÁLOGO TEXTIL PLANO — VISTA TRASERA / ESPALDA 180°'
+                                        : ((inpaintAdaptiveTier < 2 && outfit.isolated) ? 'CATÁLOGO TEXTIL PLANO' : 'REFERENCIA DE ROPA (EXTRAER SOLO VESTUARIO)');
+                                    inpaintParts.push({ text: inpaintAdaptiveTier === 0 ? `[IMAGEN ${idx + 2} — ${sourceTag} "${outfitLabel}"]:` : `[Imagen ${idx + 2} — ${sourceTag} "${outfitLabel}"]:` });
                                     inpaintParts.push({ inlineData: { mimeType: activeMime, data: activeData } });
                                 });
                             }
@@ -3362,9 +3916,10 @@
                                 inpaintParts.push({ inlineData: { mimeType: faceAnchorPayload.mimeType, data: faceAnchorPayload.data } });
                             }
 
+                            activeAttemptRes = apiSizeOverride || chosenResolution;
                             const sessionGenConfig = {
                                 responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
-                                imageConfig: { aspectRatio: requestedAspectRatio, imageSize: apiSizeOverride || chosenResolution }
+                                imageConfig: { aspectRatio: requestedAspectRatio, imageSize: activeAttemptRes }
                             };
                             if (allowThinking) sessionGenConfig.thinkingConfig = { thinkingLevel: activeThinkingLevel };
                             if (allowSamplingTuning) { if (inpaintAdaptiveTier === 0) sessionGenConfig.seed = sessionSeed; sessionGenConfig.temperature = currentTemp; }
@@ -3393,12 +3948,14 @@
                                     const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'));
 
                                     if (response.status === 400) {
+                                        const isSizeRejection = /imageSize|size|resolution|4k|2k|dimension/i.test(apiErrMsg || '');
                                         if (safetyThresholdMode === 'BLOCK_NONE') safetyThresholdMode = 'BLOCK_ONLY_HIGH';
                                         else if (safetyThresholdMode === 'BLOCK_ONLY_HIGH') safetyThresholdMode = 'OMIT';
                                         else if (allowSamplingTuning) allowSamplingTuning = false;
                                         else if (allowThinking) allowThinking = false;
                                         else if (preferImageOnly) preferImageOnly = false;
-                                        else if (!apiSizeOverride && (chosenResolution === '4K' || chosenResolution === '2K')) apiSizeOverride = '1K';
+                                        else if ((isSizeRejection || !isStrictResolutionEnabled()) && chosenResolution === '4K' && !apiSizeOverride) apiSizeOverride = '2K';
+                                        else if ((isSizeRejection || !isStrictResolutionEnabled()) && (chosenResolution === '4K' || chosenResolution === '2K') && apiSizeOverride !== '1K') apiSizeOverride = '1K';
                                         else { stopReasonSummary = 'Solicitud rechazada (HTTP 400)'; setLastReasonBanner(`Error 400: ${apiErrMsg || 'Parámetros rechazados'}`); break; }
                                     }
 
@@ -3487,13 +4044,17 @@
                                     ui.cameraBtn.classList.remove('hidden');
                                     ui.zoomBtn.classList.remove('hidden');
                                     ui.downloadBtn.classList.remove('hidden');
-                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${restoreTag}`;
+                                    const resBadgeTag = activeAttemptRes === chosenResolution
+                                        ? ` • ${chosenResolution} nativo`
+                                        : ` • ${activeAttemptRes}→${chosenResolution}`;
+                                    const backBadgeTag = usedBackViewRef ? ' • Trasera 1K' : '';
+                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${restoreTag}`;
                                     ui.metricsBadge.classList.remove('hidden');
 
                                     postToBase('VESTIDOR_JOB_COMPLETE', {
                                         jobSeq, historyId: job.historyId, width: job.width, height: job.height, resTag: job.resTag, outfitSummary
                                     });
-                                    showToast(`¡Outfit #${jobSeq} listo (${elapsedText}${restoreTag})!`, 'success');
+                                    showToast(`¡Outfit #${jobSeq} listo (${elapsedText}${resBadgeTag}${backBadgeTag}${restoreTag})!`, 'success');
                                     break;
                                 }
 
@@ -3507,7 +4068,9 @@
                                     setLastReasonBanner(`C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}): ${reasonLabel}`);
                                     if (isPolicyBlock) policyBlockHitsInCycle++;
                                     if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
-                                        if (chosenResolution === '4K' || chosenResolution === '2K') apiSizeOverride = '1K';
+                                        if (!isStrictResolutionEnabled() && inpaintAdaptiveTier >= 3 && (chosenResolution === '4K' || chosenResolution === '2K')) {
+                                            apiSizeOverride = chosenResolution === '4K' && !apiSizeOverride ? '2K' : '1K';
+                                        }
                                         if (inpaintAdaptiveTier === 0) { inpaintAdaptiveTier = 1; forceSkipFaceAnchor = true; currentTemp = 0.42; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; preferImageOnly = false; }
                                         else if (inpaintAdaptiveTier === 1) { inpaintAdaptiveTier = 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = true; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; activeThinkingLevel = 'MINIMAL'; preferImageOnly = false; }
                                         else if (inpaintAdaptiveTier === 2) { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = true; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
@@ -3850,8 +4413,13 @@
             if (selected.length === 0) { showToast('Marca al menos una prenda para lanzar el lote.', 'warning'); return; }
 
             let baseMeta = null;
-            if (state.uploadedBaseSource?.historyId === targetHistId) baseMeta = { ...state.uploadedBaseSource };
-            else {
+            if (state.uploadedBaseSource?.historyId === targetHistId) {
+                const selectedOutRes = uploadedBaseResSelect?.value || 'auto';
+                baseMeta = {
+                    ...state.uploadedBaseSource,
+                    resTag: selectedOutRes === 'auto' ? state.uploadedBaseSource.resTag : selectedOutRes
+                };
+            } else {
                 const hist = getCombinedHistoryList().find(h => h.id === targetHistId);
                 if (hist) {
                     baseMeta = {
