@@ -800,6 +800,7 @@
         <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
       </div>
       <button id="renderMissingBtn" class="btn-ghost" style="display:none;" type="button">Dibujar pendientes</button>
+      <button id="exportIndividualBtn" class="btn-ghost" disabled type="button">Descargar PNGs</button>
       <button id="exportBtn" class="btn" disabled type="button">Exportar tira PNG</button>
     </div>
 
@@ -2165,6 +2166,7 @@ ${multiCharDirective}`;
 
       if (!ch) {
         $('exportBtn').disabled = true;
+        $('exportIndividualBtn').disabled = true;
         $('renderMissingBtn').style.display = 'none';
         return;
       }
@@ -2193,6 +2195,7 @@ ${multiCharDirective}`;
         const tools = document.createElement('div');
         tools.className = 'panel-tools';
         tools.innerHTML = `
+          ${p.imageDataUrl ? `<button type="button" class="tool-btn btn-dl" data-idx="${idx}" title="Descargar esta viñeta en PNG">↓ PNG</button>` : ''}
           <button type="button" class="tool-btn btn-edit" data-idx="${idx}">Editar</button>
           <button type="button" class="tool-btn btn-regen" data-idx="${idx}">↻ Regenerar</button>
         `;
@@ -2252,6 +2255,17 @@ ${multiCharDirective}`;
         strip.appendChild(wrap);
       });
 
+      strip.querySelectorAll('.btn-dl').forEach((btn) => {
+        btn.onclick = async () => {
+          try {
+            const idx = +btn.dataset.idx;
+            const fileName = await downloadPanelPng(state.chapter?.panels?.[idx], idx);
+            setStatus(`Viñeta descargada: ${fileName}`);
+          } catch (err) {
+            setStatus('Error al descargar viñeta: ' + err.message);
+          }
+        };
+      });
       strip.querySelectorAll('.btn-edit').forEach((btn) => { btn.onclick = () => openEditModal(+btn.dataset.idx); });
       strip.querySelectorAll('.btn-regen').forEach((btn) => {
         btn.onclick = async () => {
@@ -2265,6 +2279,7 @@ ${multiCharDirective}`;
       });
 
       $('exportBtn').disabled = !hasAnyImage;
+      $('exportIndividualBtn').disabled = !hasAnyImage;
       $('renderMissingBtn').style.display = hasMissing ? 'inline-block' : 'none';
     };
 
@@ -2650,64 +2665,153 @@ ${multiCharDirective}`;
       try { await renderQueue(missing); } finally { state.isRunning = false; toggleBusy(false); }
     };
 
+    const sanitizeFileBase = (name, fallback = 'capitulo_webtoon') => {
+      const normalized = String(name || fallback)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\w\-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return normalized || fallback;
+    };
+
+    const loadImageFromDataUrl = (dataUrl) => new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error('No se pudo decodificar la imagen de la viñeta.'));
+      im.src = dataUrl;
+    });
+
+    const triggerBlobDownload = (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    const dataUrlToPngBlob = async (dataUrl, mimeHint = '') => {
+      if (/^data:image\/png;base64,/i.test(dataUrl) || /^image\/png$/i.test(mimeHint)) {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        if (blob.type === 'image/png') return blob;
+      }
+      const img = await loadImageFromDataUrl(dataUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('No se pudo convertir la imagen a formato PNG.');
+      return blob;
+    };
+
+    const downloadPanelPng = async (panel, idx) => {
+      if (!panel?.imageDataUrl) throw new Error('Esta viñeta aún no tiene imagen generada.');
+      const chapterBase = sanitizeFileBase(state.chapter?.chapter_title || 'capitulo_webtoon');
+      const num = String(panel.panel_number ?? (idx + 1)).padStart(2, '0');
+      const filename = `${chapterBase}_vineta_${num}.png`;
+      const pngBlob = await dataUrlToPngBlob(panel.imageDataUrl, panel.imageMime);
+      triggerBlobDownload(pngBlob, filename);
+      return filename;
+    };
+
+    $('exportIndividualBtn').onclick = async () => {
+      const ch = state.chapter;
+      if (!ch) return;
+      const available = ch.panels.map((p, idx) => ({ p, idx })).filter((it) => Boolean(it.p.imageDataUrl));
+      if (!available.length) return;
+
+      const btn = $('exportIndividualBtn');
+      const prevDisabled = btn.disabled;
+      btn.disabled = true;
+      try {
+        for (let i = 0; i < available.length; i++) {
+          const { p, idx } = available[i];
+          setStatus(`Descargando PNG ${i + 1}/${available.length}...`);
+          await downloadPanelPng(p, idx);
+          if (i < available.length - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 180));
+          }
+        }
+        const suffix = $('bubbleMode').value === 'svg' ? ' (sin globos superpuestos)' : '';
+        setStatus(`${available.length} viñeta(s) descargadas en formato PNG${suffix}.`);
+      } catch (err) {
+        setStatus('Error al descargar viñetas PNG: ' + err.message);
+      } finally {
+        btn.disabled = prevDisabled;
+      }
+    };
+
     $('exportBtn').onclick = async () => {
       const ch = state.chapter;
       if (!ch) return;
-      const width = 900, scaleFactor = width / 480, headerH = 120;
-      const loaded = [];
-      for (let i = 0; i < ch.panels.length; i++) {
-        const p = ch.panels[i];
-        if (!p.imageDataUrl) continue;
-        const img = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = p.imageDataUrl; });
-        loaded.push({ p, img, h: Math.round((img.naturalHeight / img.naturalWidth) * width), gutter: Math.round(computeGutter(p, i === ch.panels.length - 1) * scaleFactor) });
-      }
-      if (!loaded.length) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = headerH + loaded.reduce((acc, it) => acc + it.h + it.gutter, 0);
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, canvas.height);
-      ctx.fillStyle = '#6b7280'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center'; ctx.fillText('CAPÍTULO', width / 2, 46);
-      ctx.fillStyle = '#111827'; ctx.font = 'bold 40px system-ui'; ctx.fillText(ch.chapter_title || 'Webtoon', width / 2, 92);
-
-      const seamless = $('spacingMode').value === 'seamless';
-      let y = headerH;
-      for (const it of loaded) {
-        ctx.drawImage(it.img, 0, y, width, it.h);
-        if (!seamless) {
-          ctx.strokeStyle = '#111827'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(0, y + 2); ctx.lineTo(width, y + 2); ctx.moveTo(0, y + it.h - 2); ctx.lineTo(width, y + it.h - 2); ctx.stroke();
-        }
-        if ($('bubbleMode').value === 'svg' && it.p.dialogues) {
-          it.p.dialogues.forEach((d) => {
-            const xPct = d._x !== undefined ? d._x / 100 : (d.position.includes('right') ? 0.6 : d.position.includes('left') ? 0.05 : 0.25);
-            const yPct = d._y !== undefined ? d._y / 100 : (d.position.includes('bottom') ? 0.78 : 0.06);
-            const bx = xPct * width, by = y + yPct * it.h;
-            const padX = 22, padY = 16, maxW = width * 0.56;
-            ctx.font = 'bold 26px "Comic Sans MS", system-ui';
-            const lines = []; let cur = '';
-            for (const w of d.text.split(' ')) {
-              const t = cur ? cur + ' ' + w : w;
-              if (ctx.measureText(t).width > maxW - padX * 2 && cur) { lines.push(cur); cur = w; } else cur = t;
-            }
-            if (cur) lines.push(cur);
-            const boxW = Math.min(maxW, Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2);
-            const boxH = lines.length * 34 + padY * 2;
-            const drawX = Math.max(16, Math.min(width - boxW - 16, bx));
-            ctx.fillStyle = d.bubble_type === 'shout' ? '#fef08a' : d.bubble_type === 'narration' ? '#111827' : '#fff';
-            ctx.strokeStyle = d.bubble_type === 'narration' ? '#f9fafb' : '#111827';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.roundRect(drawX, by, boxW, boxH, d.bubble_type === 'narration' ? 8 : 34); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = d.bubble_type === 'narration' ? '#f9fafb' : '#111827'; ctx.textAlign = 'center';
-            lines.forEach((l, li) => ctx.fillText(l, drawX + boxW / 2, by + padY + 25 + li * 34));
+      const btn = $('exportBtn');
+      btn.disabled = true;
+      try {
+        const width = 900, scaleFactor = width / 480, headerH = 120;
+        const loaded = [];
+        for (let i = 0; i < ch.panels.length; i++) {
+          const p = ch.panels[i];
+          if (!p.imageDataUrl) continue;
+          const img = await loadImageFromDataUrl(p.imageDataUrl);
+          loaded.push({
+            p,
+            img,
+            h: Math.round((img.naturalHeight / img.naturalWidth) * width),
+            gutter: Math.round(computeGutter(p, i === ch.panels.length - 1) * scaleFactor)
           });
         }
-        y += it.h + it.gutter;
+        if (!loaded.length) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = headerH + loaded.reduce((acc, it) => acc + it.h + it.gutter, 0);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, canvas.height);
+        ctx.fillStyle = '#6b7280';
+        ctx.font = 'bold 20px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('CAPÍTULO', width / 2, 46);
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 40px system-ui';
+        ctx.fillText(ch.chapter_title || 'Webtoon', width / 2, 92);
+
+        const seamless = $('spacingMode').value === 'seamless';
+        let y = headerH;
+        for (const it of loaded) {
+          ctx.drawImage(it.img, 0, y, width, it.h);
+          if (!seamless) {
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, y + 2);
+            ctx.lineTo(width, y + 2);
+            ctx.moveTo(0, y + it.h - 2);
+            ctx.lineTo(width, y + it.h - 2);
+            ctx.stroke();
+          }
+          y += it.h + it.gutter;
+        }
+
+        // Nunca se dibujan globos ni textos superpuestos (modo "Editables encima") sobre la tira exportada
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) {
+          throw new Error('La tira excede el límite de altura de tu navegador; usa "Descargar PNGs" para bajar cada viñeta sin límite.');
+        }
+        const filename = `${sanitizeFileBase(ch.chapter_title || 'capitulo_webtoon')}.png`;
+        triggerBlobDownload(blob, filename);
+        const suffix = $('bubbleMode').value === 'svg' ? ' (sin globos superpuestos)' : '';
+        setStatus(`Tira completa exportada: ${filename}${suffix}.`);
+      } catch (err) {
+        setStatus('Error al exportar tira PNG: ' + err.message);
+      } finally {
+        btn.disabled = !ch.panels.some((p) => Boolean(p.imageDataUrl));
       }
-      const a = document.createElement('a');
-      a.download = `${(ch.chapter_title || 'capitulo_webtoon').replace(/[^\w\-]+/g, '_')}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
     };
 
     $('addCharBtn').click();
