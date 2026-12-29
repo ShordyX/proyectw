@@ -2443,7 +2443,7 @@
             });
         }
 
-        function makeTinyInspectionJpegBase64(base64Data, mimeType, maxSide = 384) {
+        function makeTinyInspectionJpegBase64(base64Data, mimeType, maxSide = 384, quality = 0.72) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.onload = () => {
@@ -2453,8 +2453,11 @@
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round(w * scale));
                         canvas.height = Math.max(1, Math.round(h * scale));
-                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
                         canvas.width = 0; canvas.height = 0;
                         resolve(dataUrl.split(',')[1] || base64Data);
                     } catch { resolve(base64Data); }
@@ -3239,8 +3242,9 @@
                 `- SUJETO, PERSPECTIVA Y PROPORCIONES INMUTABLES: Trata al personaje de la Imagen 1 como un modelo 3D congelado en su cámara exacta. Conserva idénticos su rostro, ojos, expresión, cabello, tono de piel, volumen de caderas/muslos/pantorrillas, longitud exacta de piernas/brazos, perspectiva 3D, encuadre completo y posición exacta de cada extremidad. ${imgRef} aporta únicamente el diseño textil y calzado.`,
                 '- PROHIBIDO DOBLAR RODILLAS O LEVANTAR PIES PARA MOSTRAR CALZADO: Si el personaje de la Imagen 1 está acostado boca abajo o sus piernas están estiradas horizontalmente sobre el suelo, déjalas exactamente estiradas sobre el suelo en el mismo sitio y ángulo (no levantes los pies ni flexiones rodillas).',
                 '- CONTINUIDAD ARTICULAR Y CERO TORSIÓN DE TORSO: Cada hombro, codo, muñeca, cadera, rodilla y tobillo debe conservar exactamente su conexión anatómica natural sin pellizcar rodillas ni truncar brazos.',
-                '- CONTEO ANATÓMICO ESTRICTO (CERO EXTREMIDADES EXTRA NI ZAPATOS SUELTOS): Estrictamente DOS brazos y DOS piernas correspondientes exclusivamente a las 2 piernas existentes de la Imagen 1.',
-                '- REEMPLAZO LIMPIO DE CALZADO EN SU POSICIÓN EXACTA: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies existentes de la Imagen 1 respetando su ángulo de talón/suela.',
+                '- CONTEO ANATÓMICO Y CRUCE DE PIERNAS CONGELADO (CERO PIERNAS EXTRA): Estrictamente DOS brazos, DOS muslos, DOS pantorrillas y DOS pies. Sigue EXACTAMENTE la silueta y el cruce original de las 2 piernas de la Imagen 1; PROHIBIDO bifurcar una pierna en dos ramas, crear un muslo oculto detrás de los glúteos o dibujar 3 pantorrillas/rodillas.',
+                '- CONTORNO DE GLÚTEOS, CADERAS Y PRENDAS TRANSLÚCIDAS: Conserva exactamente el tamaño, curva y ángulo de los glúteos y caderas de la Imagen 1 (no los infles ni los redondees artificialmente). Si el outfit incluye malla, encaje o tela transparente, su dobladillo termina limpiamente sobre la piel sin partir el muslo ni crear una pierna fantasma.',
+                '- REEMPLAZO LIMPIO DE CALZADO EN SU POSICIÓN EXACTA: Coloca los nuevos zapatos/botas/tenis directamente SOBRE los dos pies existentes de la Imagen 1 respetando EXACTAMENTE su ángulo de talón y suela (no levantes ni rotes los tacones).',
                 '- CORTE CORTO DE FALDA (NUNCA FALDA LARGA NI MIDI): Siempre que el atuendo o vestido incluya falda, dibújala en corte corto/minifalda estilizada de moda por encima de la rodilla.',
                 '- ADAPTABILIDAD NATURAL DE PRENDAS: Envuelve la nueva ropa con caída física realista y pliegues naturales sobre la anatomía y perspectiva intactas de la Imagen 1.',
                 '- Protege con máxima nitidez los rasgos faciales, cabello, manos y el estilo artístico original de la Imagen 1.'
@@ -3270,14 +3274,14 @@
             const safeSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).map(sanitizeFashionSpecForSafety).filter(Boolean);
             const scopeDescMap = { full: 'el atuendo completo visible dentro del encuadre actual', top: 'únicamente la prenda superior visible', bottom: 'únicamente la prenda inferior visible', dress: 'el vestido o conjunto principal visible' };
             const scopeDesc = scopeDescMap[scopeKey] || scopeDescMap.full;
-            if (tier >= 4) return [`Virtual fashion styling of the adult woman character (21+) in Image 1: replace her current attire with ${safeSpecs.length > 0 ? safeSpecs.join(', ') : 'a stylish adult boutique short skirt and matching top outfit'}.`, 'Keep the exact pose, strictly 2 arms and 2 legs in the same resting position, face, hair, framing, art style, and background of Image 1.'].join(' ');
-            if (tier >= 3) return [`Fashion virtual try-on for the adult woman character (21+) in Image 1: replace her current attire with the exact boutique fashion outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, 'Keep any skirt in its short pleated miniskirt cut matching Image 2 (never long). Keep the exact frozen pose, strictly 2 arms and 2 legs, exact face, hair, framing, art style, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
-            return [`PRUEBA VIRTUAL DE VESTUARIO DE MODA ADULTA SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente 2 brazos y 2 piernas en la pose idéntica de la Imagen 1.', 'Si incluye falda o vestido, mantenlo con corte corto/minifalda estilizada de moda (por encima de la rodilla).', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo estilo visual y atmósfera de la Imagen 1.' : ''].filter(Boolean).join('\n');
+            if (tier >= 4) return [`Virtual fashion styling of the adult woman character (21+) in Image 1: replace her current attire with ${safeSpecs.length > 0 ? safeSpecs.join(', ') : 'a stylish adult boutique short skirt and matching top outfit'}.`, 'Strictly trace the exact existing silhouette of Image 1: EXACTLY 2 arms, 2 thighs, 2 calves, and 2 feet in the identical crossing and heel angle (zero extra legs, zero duplicated thighs, zero reshaped hips/glutes). Keep the exact face, hair, framing, art style, and background of Image 1.'].join(' ');
+            if (tier >= 3) return [`Fashion virtual try-on for the adult woman character (21+) in Image 1: replace her current attire with the exact boutique fashion outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, 'Keep any skirt in its short cut matching Image 2 (never long). Strictly trace the exact existing 2 arms, 2 thighs, 2 calves, 2 feet, leg crossing, hip/glute contour, and resting heel angles of Image 1 (zero extra legs, zero lifted heels). Keep the exact face, hair, framing, art style, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
+            return [`PRUEBA VIRTUAL DE VESTUARIO DE MODA ADULTA SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente 2 brazos y 2 piernas en la pose idéntica de la Imagen 1.', 'CONTEO Y SILUETA EXACTA: Exactamente 2 muslos, 2 pantorrillas y 2 pies siguiendo el mismo cruce original de la Imagen 1; sin bifurcar piernas, sin inflar/deformar glúteos ni caderas, y sin levantar ni rotar los tacones.', 'Si incluye falda o vestido, mantenlo con corte corto/minifalda estilizada de moda (por encima de la rodilla).', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección obligatoria: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo estilo visual y atmósfera de la Imagen 1.' : ''].filter(Boolean).join('\n');
         }
 
         async function detectStudioPoseSilhouetteShift(baseTinyJpeg, outBase64, outMime) {
             try {
-                const N = 96;
+                const N = 128;
                 const [bImg, oImg] = await Promise.all([decodeImageElementFromDataUrl(`data:image/jpeg;base64,${baseTinyJpeg}`), decodeImageElementFromDataUrl(`data:${outMime || 'image/png'};base64,${outBase64}`)]);
                 const extractMask = (img) => {
                     const c = document.createElement('canvas'); c.width = N; c.height = N;
@@ -3299,51 +3303,91 @@
                     while (head < tail) { const cur = q[head++], x = cur % N, y = (cur - x) / N; if (x > 0) push(cur - 1); if (x < N - 1) push(cur + 1); if (y > 0) push(cur - N); if (y < N - 1) push(cur + N); }
                     return mask;
                 };
+                const computeChamferDist = (mask, targetVal) => {
+                    const dist = new Uint16Array(N * N);
+                    for (let i = 0; i < N * N; i++) dist[i] = mask[i] === targetVal ? 0 : 9999;
+                    for (let y = 0; y < N; y++) {
+                        const row = y * N;
+                        for (let x = 0; x < N; x++) {
+                            const i = row + x; let d = dist[i]; if (d === 0) continue;
+                            if (x > 0 && dist[i - 1] + 10 < d) d = dist[i - 1] + 10;
+                            if (y > 0 && dist[i - N] + 10 < d) d = dist[i - N] + 10;
+                            if (x > 0 && y > 0 && dist[i - N - 1] + 14 < d) d = dist[i - N - 1] + 14;
+                            if (x < N - 1 && y > 0 && dist[i - N + 1] + 14 < d) d = dist[i - N + 1] + 14;
+                            dist[i] = d;
+                        }
+                    }
+                    for (let y = N - 1; y >= 0; y--) {
+                        const row = y * N;
+                        for (let x = N - 1; x >= 0; x--) {
+                            const i = row + x; let d = dist[i]; if (d === 0) continue;
+                            if (x < N - 1 && dist[i + 1] + 10 < d) d = dist[i + 1] + 10;
+                            if (y < N - 1 && dist[i + N] + 10 < d) d = dist[i + N] + 10;
+                            if (x < N - 1 && y < N - 1 && dist[i + N + 1] + 14 < d) d = dist[i + N + 1] + 14;
+                            if (x > 0 && y < N - 1 && dist[i + N - 1] + 14 < d) d = dist[i + N - 1] + 14;
+                            dist[i] = d;
+                        }
+                    }
+                    return dist;
+                };
                 const baseMask = extractMask(bImg), outMask = extractMask(oImg); bImg.src = ''; oImg.src = '';
                 if (!baseMask || !outMask) return { checked: false, shifted: false, reason: '' };
-                const dilated = new Uint8Array(N * N);
-                for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-                    let hit = 0;
-                    for (let dy = -7; dy <= 7 && !hit; dy++) { const yy = y + dy; if (yy < 0 || yy >= N) continue; for (let dx = -7; dx <= 7; dx++) { const xx = x + dx; if (xx < 0 || xx >= N) continue; if (dx * dx + dy * dy <= 49 && baseMask[yy * N + xx]) { hit = 1; break; } } }
-                    dilated[y * N + x] = hit;
+                const outDist = computeChamferDist(baseMask, 1);
+                const inDist = computeChamferDist(baseMask, 0);
+                let baseArea = 0, coreArea = 0, rogueOut = 0, farRogueOut = 0, missingCore = 0;
+                for (let i = 0; i < N * N; i++) {
+                    if (baseMask[i]) baseArea++;
+                    if (outMask[i]) {
+                        if (outDist[i] > 60) rogueOut++;
+                        if (outDist[i] > 105) farRogueOut++;
+                    }
+                    if (inDist[i] >= 28) {
+                        coreArea++;
+                        if (!outMask[i]) missingCore++;
+                    }
                 }
-                let baseArea = 0, coreArea = 0, rogueOut = 0, missingCore = 0;
-                for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-                    const i = y * N + x; if (baseMask[i]) baseArea++; if (outMask[i] && !dilated[i]) rogueOut++;
-                    let core = 1; for (let dy = -2; dy <= 2 && core; dy++) { const yy = y + dy; if (yy < 0 || yy >= N) { core = 0; break; } for (let dx = -2; dx <= 2; dx++) { const xx = x + dx; if (xx < 0 || xx >= N || !baseMask[yy * N + xx]) { core = 0; break; } } }
-                    if (core) { coreArea++; if (!outMask[i]) missingCore++; }
-                }
-                if (rogueOut / Math.max(1, baseArea) > 0.085) return { checked: true, shifted: true, reason: 'Levantó o desplazó extremidades fuera de la silueta original' };
-                if (missingCore / Math.max(1, coreArea) > 0.16) return { checked: true, shifted: true, reason: 'Movió la postura original dejando vacía parte del cuerpo' };
+                const safeBase = Math.max(1, baseArea);
+                if (farRogueOut / safeBase > 0.018) return { checked: true, shifted: true, reason: 'Levantó un pie/tacón o generó una extremidad sobresaliendo fuera de la silueta original' };
+                if (rogueOut / safeBase > 0.062) return { checked: true, shifted: true, reason: 'Desplazó extremidades o deformó la silueta original del cuerpo' };
+                if (missingCore / Math.max(1, coreArea) > 0.14) return { checked: true, shifted: true, reason: 'Movió la postura original dejando vacía parte del cuerpo' };
                 return { checked: true, shifted: false, reason: '' };
             } catch { return { checked: false, shifted: false, reason: '' }; }
         }
 
-        async function inspectInpaintContamination(baseTinyJpeg, outBase64Data, outMimeType, framingProfile, signal = null, onAuthError = null) {
-            const outTinyJpeg = await makeTinyInspectionJpegBase64(outBase64Data, outMimeType, 512);
+        async function inspectInpaintContamination(baseAuditJpeg, outBase64Data, outMimeType, framingProfile, signal = null, onAuthError = null) {
+            const outAuditJpeg = await makeTinyInspectionJpegBase64(outBase64Data, outMimeType, 768, 0.88);
             const expectedCropped = Boolean(framingProfile && framingProfile.isFullBody === false);
             const auditPrompt = [
-                'Compara con lupa anatómica la IMAGEN A (render base limpio) contra la IMAGEN B (vestida con nueva ropa).',
-                '1. "poseAltered": true si cambió su postura respecto a la IMAGEN A.',
-                '2. "anatomyOrLimbDeformed": true si hay extremidades extra, cortadas o zapatos sueltos.',
-                '3. "perspectiveOrScaleAltered": true si desplazó al personaje o cambió la escala/perspectiva.',
-                '4. "framingChangedToFullBody": true SOLO si la IMAGEN A es recortada sin pies y la IMAGEN B alejó la cámara.',
-                '5. "faceOrHairCorrupted": true si cambió la identidad o se alteró el rostro/cabello.',
-                '6. "skirtElongated": true si dibujó una falda larga o midi en lugar de minifalda corta.',
-                '7. "bodyOrStyleContaminated": true SOLO si se perdió el fondo/estilo artístico de la IMAGEN A.',
+                'Eres un inspector anatómico estricto. Compara la IMAGEN A (render base limpio) contra la IMAGEN B (vestida con nueva ropa).',
+                'PRIMERO CUENTA con exactitud cuántas extremidades visibles hay en cada imagen (NO asumas 2; cuenta muslos, pantorrillas, pies/zapatos y brazos reales en los píxeles):',
+                '- "baseLegsCount" / "outLegsCount": número entero de piernas/pantorrillas visibles.',
+                '- "baseFeetCount" / "outFeetCount": número entero de pies o zapatos visibles.',
+                '- "baseArmsCount" / "outArmsCount": número entero de brazos visibles.',
+                'DESPUÉS evalúa estos booleanos:',
+                '1. "legCrossingMismatch": true si cambió la forma en que se cruzan, separan o bifurcan las piernas/muslos (ej. una pierna duplicada o rama extra detrás de los glúteos).',
+                '2. "gluteOrHipDeformed": true si los glúteos/caderas cambiaron notablemente de volumen, curva o inclinación respecto a la IMAGEN A.',
+                '3. "shoeAngleAltered": true si un zapato/tacón se levantó, giró o quedó en un ángulo distinto al pie de la IMAGEN A.',
+                '4. "poseAltered": true si cambió su postura general.',
+                '5. "anatomyOrLimbDeformed": true si hay extremidades extra, fusionadas, cortadas, muslos fantasma o zapatos sueltos.',
+                '6. "perspectiveOrScaleAltered": true si desplazó al personaje o cambió la escala/perspectiva.',
+                '7. "framingChangedToFullBody": true SOLO si la IMAGEN A es recortada sin pies y la IMAGEN B alejó la cámara.',
+                '8. "faceOrHairCorrupted": true si cambió la identidad o se alteró el rostro/cabello.',
+                '9. "skirtElongated": true si dibujó una falda larga o midi en lugar de minifalda corta.',
+                '10. "bodyOrStyleContaminated": true SOLO si se perdió el fondo/estilo artístico de la IMAGEN A.',
                 expectedCropped ? 'NOTA: La IMAGEN A es recortada; verifica framingChangedToFullBody.' : 'NOTA: La IMAGEN A muestra cuerpo completo.',
-                'Responde SOLO JSON válido: {"poseAltered":false,"anatomyOrLimbDeformed":false,"perspectiveOrScaleAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":""}'
+                'Responde SOLO JSON válido:',
+                '{"baseLegsCount":2,"outLegsCount":2,"baseFeetCount":2,"outFeetCount":2,"baseArmsCount":2,"outArmsCount":2,"legCrossingMismatch":false,"gluteOrHipDeformed":false,"shoeAngleAltered":false,"poseAltered":false,"anatomyOrLimbDeformed":false,"perspectiveOrScaleAltered":false,"framingChangedToFullBody":false,"faceOrHairCorrupted":false,"skirtElongated":false,"bodyOrStyleContaminated":false,"reason":""}'
             ].join('\n');
             let responseMode = 'TEXT_ONLY', safetyMode = 'BLOCK_ONLY_HIGH';
             for (let attempt = 0; attempt < 2; attempt++) {
                 if (signal?.aborted) return null;
                 const payload = {
-                    contents: [{ role: 'user', parts: [{ text: auditPrompt }, { text: 'IMAGEN A (ORIGINAL):' }, { inlineData: { mimeType: 'image/jpeg', data: baseTinyJpeg } }, { text: 'IMAGEN B (RESULTADO):' }, { inlineData: { mimeType: 'image/jpeg', data: outTinyJpeg } }] }],
+                    contents: [{ role: 'user', parts: [{ text: auditPrompt }, { text: 'IMAGEN A (ORIGINAL):' }, { inlineData: { mimeType: 'image/jpeg', data: baseAuditJpeg } }, { text: 'IMAGEN B (RESULTADO):' }, { inlineData: { mimeType: 'image/jpeg', data: outAuditJpeg } }] }],
                     generationConfig: responseMode === 'TEXT_ONLY' ? { responseModalities: ['TEXT'], temperature: 0.0 } : { temperature: 0.0 }
                 };
                 const safety = buildUniformSafetySettings(safetyMode);
                 if (safety) payload.safetySettings = safety;
-                const result = await executeGeminiAuxiliaryRequest(payload, signal, 14000);
+                const result = await executeGeminiAuxiliaryRequest(payload, signal, 16000);
                 if (result.isAuthError) { if (onAuthError) onAuthError(result.status, result.apiMessage); break; }
                 if (result.status === 429 || result.apiMessage === 'CIRCUIT_BROKEN') break;
                 if (result.status === 400) {
@@ -3357,15 +3401,32 @@
                     const m = rawText.match(/\{[\s\S]*\}/);
                     if (m) {
                         const p = JSON.parse(m[0]);
+                        const reasons = [];
+                        const isValidCount = (v) => Number.isFinite(v) && v >= 1 && v <= 6;
+                        const bLegs = Number(p.baseLegsCount), oLegs = Number(p.outLegsCount);
+                        const bFeet = Number(p.baseFeetCount), oFeet = Number(p.outFeetCount);
+                        const bArms = Number(p.baseArmsCount), oArms = Number(p.outArmsCount);
+                        let legsMismatch = false;
+                        if (isValidCount(bLegs) && isValidCount(oLegs) && bLegs !== oLegs) { legsMismatch = true; reasons.push(`Conteo de piernas ${oLegs} ≠ ${bLegs}`); }
+                        if (isValidCount(bFeet) && isValidCount(oFeet) && bFeet !== oFeet) { legsMismatch = true; reasons.push(`Conteo de pies/zapatos ${oFeet} ≠ ${bFeet}`); }
+                        if (isValidCount(bArms) && isValidCount(oArms) && bArms !== oArms) { legsMismatch = true; reasons.push(`Conteo de brazos ${oArms} ≠ ${bArms}`); }
+                        const crossingBad = Boolean(p.legCrossingMismatch);
+                        const hipBad = Boolean(p.gluteOrHipDeformed);
+                        const shoeBad = Boolean(p.shoeAngleAltered);
+                        if (crossingBad) reasons.push('Cruce/bifurcación de piernas alterado');
+                        if (hipBad) reasons.push('Curva o volumen de glúteos/caderas deformado');
+                        if (shoeBad) reasons.push('Ángulo de pie/tacón alterado');
+                        const baseReason = String(p.reason || '').trim();
+                        if (baseReason) reasons.push(baseReason);
                         return {
-                            anatomyOrLimbDeformed: Boolean(p.anatomyOrLimbDeformed),
-                            poseAltered: Boolean(p.poseAltered || p.poseFlipped),
+                            anatomyOrLimbDeformed: Boolean(p.anatomyOrLimbDeformed || legsMismatch || crossingBad || hipBad),
+                            poseAltered: Boolean(p.poseAltered || p.poseFlipped || shoeBad),
                             perspectiveOrScaleAltered: Boolean(p.perspectiveOrScaleAltered),
                             framingChangedToFullBody: Boolean(p.framingChangedToFullBody),
                             faceOrHairCorrupted: Boolean(p.faceOrHairCorrupted),
                             skirtElongated: Boolean(p.skirtElongated),
                             bodyOrStyleContaminated: Boolean(p.bodyOrStyleContaminated),
-                            reason: String(p.reason || '').trim()
+                            reason: reasons.slice(0, 3).join(' • ')
                         };
                     }
                 } catch {}
@@ -3747,7 +3808,8 @@
                     const apiBasePayload = await normalizeImageForInpaintApi(rawBaseBase64, rawBaseMimeType, 1536, 0.92);
                     const baseBase64 = apiBasePayload.data;
                     const baseMimeType = apiBasePayload.mimeType;
-                    const baseTinyJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 512);
+                    const baseTinyJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 512, 0.78);
+                    const baseAuditJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 768, 0.88);
                     if (faceRestoreMode !== 'off') {
                         loadedBaseImg = await decodeImageElementFromDataUrl(baseDataUrl);
                     }
@@ -3984,20 +4046,20 @@
                                 if (imagePart && job.active) {
                                     outfitApiCoordinator.consecutiveRateLimits = Math.max(0, outfitApiCoordinator.consecutiveRateLimits - 1);
 
-                                    if (poseMismatchCount < 4 && totalAttempts <= 6) {
+                                    if (poseMismatchCount < 5 && totalAttempts <= 10) {
                                         const silCheck = await detectStudioPoseSilhouetteShift(baseTinyJpeg, imagePart.inlineData.data, imagePart.inlineData.mimeType);
                                         if (silCheck.shifted) { const e = new Error(silCheck.reason); e.code = 'POSE_FLIPPED_MISMATCH'; e.reasonDetail = silCheck.reason; throw e; }
                                     }
 
-                                    const shouldAudit = Boolean(!auxAuthRejected && inpaintAdaptiveTier <= 2 && totalAttempts <= 6 && (anatomyDeformCount < 3 || poseMismatchCount < 4 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
+                                    const shouldAudit = Boolean(!auxAuthRejected && inpaintAdaptiveTier <= 3 && totalAttempts <= 10 && (anatomyDeformCount < 5 || poseMismatchCount < 5 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
                                     if (shouldAudit) {
-                                        currentStatusLabel = 'Auditando pose congelada, anatomía (2 piernas) y sujeto...';
+                                        currentStatusLabel = 'Auditando conteo de piernas, cruce, glúteos y tacones (768px)...';
                                         updateLiveProgressText();
-                                        const audit = await inspectInpaintContamination(baseTinyJpeg, imagePart.inlineData.data, imagePart.inlineData.mimeType, framingProfile, job.controller.signal, markAuxAuthError);
+                                        const audit = await inspectInpaintContamination(baseAuditJpeg, imagePart.inlineData.data, imagePart.inlineData.mimeType, framingProfile, job.controller.signal, markAuxAuthError);
                                         if (!job.active) break;
                                         if (audit) {
-                                            if (poseMismatchCount < 4 && audit.poseAltered) { const e = new Error(audit.reason || 'Alteró la pose original'); e.code = 'POSE_FLIPPED_MISMATCH'; e.reasonDetail = e.message; throw e; }
-                                            if (anatomyDeformCount < 3 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) { const e = new Error(audit.reason || 'Deformación anatómica o perspectiva'); e.code = 'ANATOMY_DEFORMED_MISMATCH'; e.reasonDetail = e.message; throw e; }
+                                            if (anatomyDeformCount < 5 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) { const e = new Error(audit.reason || 'Deformación anatómica o piernas duplicadas'); e.code = 'ANATOMY_DEFORMED_MISMATCH'; e.reasonDetail = e.message; throw e; }
+                                            if (poseMismatchCount < 5 && audit.poseAltered) { const e = new Error(audit.reason || 'Alteró la pose original o ángulo de tacón'); e.code = 'POSE_FLIPPED_MISMATCH'; e.reasonDetail = e.message; throw e; }
                                             if (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2 && audit.framingChangedToFullBody) { const e = new Error(audit.reason || 'Encuadre alterado'); e.code = 'FRAMING_CHANGED_MISMATCH'; throw e; }
                                             if (contaminationMismatchCount < 2 && (audit.skirtElongated || audit.faceOrHairCorrupted || audit.bodyOrStyleContaminated)) { const e = new Error(audit.reason || 'Contaminación detectada'); e.code = 'CONTAMINATION_DETECTED_MISMATCH'; e.reasonDetail = e.message; throw e; }
                                         }
@@ -4087,9 +4149,9 @@
                                 clearTimeout(timeoutTimer);
                                 job.controller.signal.removeEventListener('abort', onParentAbort);
                                 if (job.controller.signal.aborted) break;
-                                if (err.code === 'ANATOMY_DEFORMED_MISMATCH' && job.active) { anatomyDeformCount++; lastPoseMismatchReason = err.reasonDetail || 'Deformación anatómica'; setLastReasonBanner(`Deformación: ${lastPoseMismatchReason}`); currentTemp = Math.min(0.50, currentTemp + 0.08); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
+                                if (err.code === 'ANATOMY_DEFORMED_MISMATCH' && job.active) { anatomyDeformCount++; lastPoseMismatchReason = err.reasonDetail || 'Deformación anatómica'; setLastReasonBanner(`Deformación: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.04).toFixed(2))); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
                                 else if (err.code === 'CONTAMINATION_DETECTED_MISMATCH' && job.active) { contaminationMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Contaminación'; setLastReasonBanner(`C${cycleNumber}: ${lastPoseMismatchReason}`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
-                                else if (err.code === 'POSE_FLIPPED_MISMATCH' && job.active) { poseMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Pose alterada'; setLastReasonBanner(`Pose alterada: ${lastPoseMismatchReason}`); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
+                                else if (err.code === 'POSE_FLIPPED_MISMATCH' && job.active) { poseMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Pose alterada'; setLastReasonBanner(`Pose alterada: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.03).toFixed(2))); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
                                 else if (err.code === 'FRAMING_CHANGED_MISMATCH' && job.active) { framingMismatchCount++; setLastReasonBanner(`C${cycleNumber}: Encuadre alterado`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
                                 else if (err.code === 'ASPECT_RATIO_MISMATCH' && job.active) { aspectRatioMismatchCount++; setLastReasonBanner(`C${cycleNumber}: Aspecto ${err.actualDims || ''} ≠ ${requestedAspectRatio}`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
                                 else if (err.name === 'AbortError' && timedOut) { setLastReasonBanner(`C${cycleNumber}: Timeout`); pendingRetryDelayMs = 3500 + randomJitterMs(500, 1500); }
