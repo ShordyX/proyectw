@@ -1764,18 +1764,22 @@
         // Generador Base Robusto (cola anti-ban, reintentos adaptativos, diagnóstico exacto y PNG real)
         const MAX_ATTEMPTS_PER_CYCLE = 3;
         const MAX_POLICY_BLOCKS_PER_CYCLE = 2;
+        const MAX_ADAPTIVE_TIER = 1;
+        const N0_EXTRA_RETRIES = 1;
+        const MAX_TOTAL_POLICY_STOP = 10;
         const CYCLE_COOLDOWN_MS = 10000;
         const MAX_CONSECUTIVE_429_BEFORE_BREAK = 4;
         const GUI_THUMB_MAX_SIDE = 500;
 
         const baseApiCoordinator = {
             name: 'base',
-            maxConcurrent: 3,
-            minSpacingMs: 1800,
-            jitterMinMs: 200,
-            jitterMaxMs: 600,
+            maxConcurrent: 2,
+            minSpacingMs: 2800,
+            jitterMinMs: 400,
+            jitterMaxMs: 1200,
             globalCooldownUntil: 0,
             consecutiveRateLimits: 0,
+            consecutiveAuthErrors: 0,
             lastRequestDispatchedAt: 0,
             inFlightCount: 0,
             circuitBroken: false,
@@ -2477,7 +2481,7 @@
             const startedAt = performance.now();
             const perAttemptTimeoutMs = resTag === '4K' ? 95000 : 65000;
             const creativeApproach = CHAIN_CREATIVE_APPROACHES[i % CHAIN_CREATIVE_APPROACHES.length];
-            let cycleNumber = 1, cycleAttempt = 0, totalAttempts = 0, policyBlockHitsInCycle = 0, totalPolicyOrRefusalHits = 0;
+            let cycleNumber = 1, cycleAttempt = 0, totalAttempts = 0, policyBlockHitsInCycle = 0, totalPolicyOrRefusalHits = 0, strictPolicyHits = 0;
             let adaptiveTier = 0, lastBlockReason = '', aspectRatioMismatchCount = 0, useMinimalHeader = false;
             let consecutiveAuthErrors = 0, safetyThresholdMode = 'BLOCK_NONE', allowSamplingTuning = true, allowThinking = true, preferImageOnly = false, apiSizeOverride = null, lastSeed = null;
             let currentStatus = i > 0 ? `En cola (#${i + 1})` : `Sesión cero (${resTag} • ${aspect})`;
@@ -2536,13 +2540,24 @@
                                     else if (!apiSizeOverride && resTag !== '1K') apiSizeOverride = '1K';
                                     else { stopSummary = 'Solicitud rechazada (HTTP 400)'; setReason(`HTTP 400: ${apiErrMsg || 'Parámetros rechazados'}`); break; }
                                 }
-                                if (response.status === 401 || response.status === 403) {
+                                if (response.status === 401) {
+                                    baseApiCoordinator.consecutiveAuthErrors++;
+                                    consecutiveAuthErrors++;
+                                    const authCd = 10000;
+                                    baseApiCoordinator.globalCooldownUntil = Math.max(baseApiCoordinator.globalCooldownUntil, Date.now() + authCd);
+                                    if (baseApiCoordinator.consecutiveAuthErrors >= 2 || consecutiveAuthErrors >= 2) {
+                                        baseApiCoordinator.circuitBroken = true;
+                                        stopSummary = 'Sesión/token rechazado (HTTP 401)';
+                                        setReason(`HTTP 401: ${apiErrMsg || 'Token temporal caducado o límite de la plataforma. Recarga la vista o espera unos minutos.'}`);
+                                        showToast('HTTP 401: se detuvo la tanda para no quemar cuota. Recarga la vista o espera unos minutos.', 'error');
+                                        break;
+                                    }
+                                } else if (response.status === 403) {
                                     consecutiveAuthErrors++;
                                     if (consecutiveAuthErrors === 1) { safetyThresholdMode = 'BLOCK_ONLY_HIGH'; allowSamplingTuning = false; }
-                                    else if (consecutiveAuthErrors === 2) { safetyThresholdMode = 'OMIT'; allowThinking = false; preferImageOnly = true; }
-                                    else { stopSummary = `Error de acceso (HTTP ${response.status})`; setReason(`HTTP ${response.status}: ${apiErrMsg || 'Revisa entorno Gemini'}`); break; }
+                                    else { stopSummary = 'Acceso denegado (HTTP 403)'; setReason(`HTTP 403: ${apiErrMsg || 'Límite o permiso rechazado por el entorno'}`); break; }
                                 } else if (response.status === 404) { stopSummary = 'Modelo no encontrado (HTTP 404)'; setReason(apiErrMsg || 'HTTP 404'); break; }
-                                else consecutiveAuthErrors = 0;
+                                else { consecutiveAuthErrors = 0; baseApiCoordinator.consecutiveAuthErrors = 0; }
                                 const httpErr = new Error(`HTTP ${response.status}`); httpErr.status = response.status; httpErr.apiMessage = apiErrMsg; httpErr.retryAfterMs = retryAfterMs; throw httpErr;
                             }
 
@@ -2554,6 +2569,7 @@
 
                             if (imagePart && ch.active) {
                                 baseApiCoordinator.consecutiveRateLimits = Math.max(0, baseApiCoordinator.consecutiveRateLimits - 1);
+                                baseApiCoordinator.consecutiveAuthErrors = 0;
                                 currentStatus = `Validando ${aspect} y codificando PNG ${resTag}`; updateLiveText();
                                 const norm = await normalizeToTruePngBlobUrl(imagePart.inlineData.data, imagePart.inlineData.mimeType, resTag, aspect);
                                 if (!ch.active) { URL.revokeObjectURL(norm.thumbUrl); break; }
@@ -2591,18 +2607,29 @@
                                 setReason(`C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}): ${reasonLabel}`);
                                 if (isPolicy || isTextRefusal || isEmpty) totalPolicyOrRefusalHits++;
                                 if (isPolicy) policyBlockHitsInCycle++;
+                                if (isPolicy) strictPolicyHits++;
+                                if (strictPolicyHits >= MAX_TOTAL_POLICY_STOP) {
+                                    stopSummary = `Detenida tras ${strictPolicyHits} bloqueos IMAGE_SAFETY`;
+                                    setReason(`${reasonLabel} — Tope alcanzado para proteger tu cuota. Ajusta ligeramente la prenda/pose si persiste.`);
+                                    break;
+                                }
                                 if (isPolicy || isTextRefusal || (isEmpty && totalPolicyOrRefusalHits >= 2)) {
-                                    if (adaptiveTier < 3) adaptiveTier++;
-                                    else { adaptiveTier = 1; safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE'); }
-                                    useMinimalHeader = true;
+                                    if (strictPolicyHits > N0_EXTRA_RETRIES || isTextRefusal || (isEmpty && totalPolicyOrRefusalHits >= 2)) {
+                                        if (adaptiveTier < MAX_ADAPTIVE_TIER) adaptiveTier++;
+                                        else { adaptiveTier = MAX_ADAPTIVE_TIER; safetyThresholdMode = safetyThresholdMode === 'BLOCK_NONE' ? 'BLOCK_ONLY_HIGH' : (safetyThresholdMode === 'BLOCK_ONLY_HIGH' ? 'OMIT' : 'BLOCK_NONE'); }
+                                        useMinimalHeader = MAX_ADAPTIVE_TIER > 0;
+                                    }
                                 }
                                 preferImageOnly = !preferImageOnly;
                                 allowSamplingTuning = !isPolicy;
                                 if ((isPolicy && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) {
                                     cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0;
                                 }
-                                pendingRetryDelayMs = (isPolicy ? 2200 : 3000) + randomJitterMs(250, 850);
-                                currentStatus = `${reasonLabel} • Adapt N${adaptiveTier} • Pausa ${(pendingRetryDelayMs / 1000).toFixed(1)}s (C${cycleNumber})`;
+                                const baseRetryMs = isPolicy
+                                    ? (strictPolicyHits <= 3 ? 2800 : (strictPolicyHits <= 6 ? 5800 : 9500))
+                                    : 2800;
+                                pendingRetryDelayMs = baseRetryMs + randomJitterMs(300, 900);
+                                currentStatus = `${reasonLabel} • N${adaptiveTier} (auto ${strictPolicyHits}/${MAX_TOTAL_POLICY_STOP}) • Pausa ${(pendingRetryDelayMs / 1000).toFixed(1)}s`;
                                 updateLiveText();
                             }
                         } catch (err) {
@@ -2613,13 +2640,17 @@
                             else {
                                 const st = err.status || 0;
                                 const is429 = st === 429 || /quota|rate|exhausted|too many/i.test(err.apiMessage || '');
-                                setReason(`C${cycleNumber}: ${st ? `HTTP ${st}${err.apiMessage ? `: ${err.apiMessage.slice(0, 60)}` : ''}` : (err.message || 'Error de conexión')}`);
+                                const isAuth401 = st === 401;
+                                setReason(`C${cycleNumber}: ${st ? `HTTP ${st}${err.apiMessage ? `: ${err.apiMessage.slice(0, 70)}` : (isAuth401 ? ': Token caducado o límite del entorno' : '')}` : (err.message || 'Error de conexión')}`);
                                 if (is429) {
                                     baseApiCoordinator.consecutiveRateLimits++;
                                     const cd = Math.max(err.retryAfterMs || 0, 16000 * baseApiCoordinator.consecutiveRateLimits);
                                     baseApiCoordinator.globalCooldownUntil = Math.max(baseApiCoordinator.globalCooldownUntil, Date.now() + cd);
                                     if (baseApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) { baseApiCoordinator.circuitBroken = true; stopSummary = `Disyuntor anti-ban (${baseApiCoordinator.consecutiveRateLimits}× 429)`; showToast('Demasiados límites 429 seguidos. Se detiene la tanda.', 'error'); break; }
                                     pendingRetryDelayMs = cd + randomJitterMs(800, 2200); currentStatus = `Pausa 429 (${(pendingRetryDelayMs / 1000).toFixed(1)}s)`;
+                                } else if (isAuth401) {
+                                    pendingRetryDelayMs = 10000 + randomJitterMs(500, 1500);
+                                    currentStatus = 'HTTP 401 • Pausa 10s (posible token/límite)';
                                 } else { pendingRetryDelayMs = (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE ? CYCLE_COOLDOWN_MS : 4000) + randomJitterMs(500, 1500); currentStatus = st ? `HTTP ${st} • Reintentando` : 'Error de red • Reintentando'; }
                             }
                             if (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
@@ -3473,7 +3504,7 @@
                 sharedAdaptationCache: { rewritePromise: null, rewrittenText: '', paddedRefsPromise: null, paddedRefs: null }
             };
 
-            baseApiCoordinator.consecutiveRateLimits = 0; baseApiCoordinator.circuitBroken = false;
+            baseApiCoordinator.consecutiveRateLimits = 0; baseApiCoordinator.consecutiveAuthErrors = 0; baseApiCoordinator.circuitBroken = false;
             state.currentGeneratedUrls.fill(null); state.currentGeneratedHistoryIds.fill(null); state.currentGeneratedDims.fill(null); state.slotBaseImages.fill(null);
             document.getElementById('viewerPlaceholder').classList.add('hidden');
             dualResultsGrid.classList.remove('hidden'); dualResultsGrid.innerHTML = '';
