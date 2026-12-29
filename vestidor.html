@@ -509,8 +509,8 @@
                                         <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
                                     </span>
                                 </label>
-                                <label for="helperBodyLockToggle" title="Recalcula en píxeles (0 tokens) la silueta de cuerpo, glúteos, piernas y tacones para ajustarlos a la pose real de la base sin tocar el rostro" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-emerald-400/40 transition-all">
-                                    <span class="text-[11px] font-medium text-emerald-200">Recálculo cuerpo/pose HD</span>
+                                <label for="helperBodyLockToggle" title="Mide la coincidencia real de la pose en 3 zonas (piernas, cadera/torso, cabeza) sin deformar ni recortar píxeles de ropa o cabello" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-emerald-400/40 transition-all">
+                                    <span class="text-[11px] font-medium text-emerald-200">Medidor de pose (sin deformar)</span>
                                     <span class="relative inline-flex items-center">
                                         <input type="checkbox" id="helperBodyLockToggle" checked class="sr-only peer">
                                         <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-emerald-500/80 peer-checked:border-emerald-300/60 transition-all"></span>
@@ -3185,11 +3185,10 @@
             return dist;
         }
 
-        async function recalculateAndLockBodyPoseOnCanvas({ baseImg, genCanvas, finalW, finalH, faceProfile }) {
-            if (!baseImg || !genCanvas) return { applied: false, skinCleaned: false, preIoU: 0, postIoU: 0, reason: 'sin datos' };
+        async function recalculateAndLockBodyPoseOnCanvas({ baseImg, genCanvas, finalW, finalH }) {
+            if (!baseImg || !genCanvas) return { applied: false, skinCleaned: false, preIoU: 0, postIoU: 0, minZoneIoU: 0, reason: 'sin datos' };
             const mW = 160;
             const mH = Math.max(48, Math.round(mW * (finalH / Math.max(1, finalW))));
-            const count = mW * mH;
 
             const bC = document.createElement('canvas'); bC.width = mW; bC.height = mH;
             const bCtx = bC.getContext('2d', { willReadFrequently: true });
@@ -3207,247 +3206,49 @@
             const genRes = extractCompactStudioBodyMask(gRgba, mW, mH);
             bC.width = 0; bC.height = 0; gC.width = 0; gC.height = 0;
 
-            if (!baseRes || !genRes) return { applied: false, skinCleaned: false, preIoU: 0, postIoU: 0, reason: 'fondo no uniforme' };
+            if (!baseRes || !genRes) return { applied: false, skinCleaned: false, preIoU: 0, postIoU: 0, minZoneIoU: 0, reason: 'fondo no uniforme' };
             const bMask = baseRes.mask, gMask = genRes.mask;
             const preIoU = computeMaskIoU(bMask, gMask);
-            if (preIoU < 0.72) return { applied: false, skinCleaned: false, preIoU, postIoU: preIoU, reason: 'pose muy distinta' };
 
-            const protectWeight = new Float32Array(count);
-            protectWeight.fill(1.0);
-            let skinModel = null;
-            if (faceProfile?.faceVisible && faceProfile?.faceBox) {
-                const fb = faceProfile.faceBox;
-                const hx = (fb.x + fb.w * 0.5) * mW;
-                const hy = (fb.y + fb.h * 0.44) * mH;
-                const hrx = Math.max(10, fb.w * mW * 1.18);
-                const hry = Math.max(12, fb.h * mH * 1.38);
-                skinModel = sampleInnerCheekSkinModel(bRgba, mW, mH, (fb.x + fb.w * 0.5) * mW, (fb.y + fb.h * 0.5) * mH, Math.max(6, fb.w * mW * 0.45), Math.max(6, fb.h * mH * 0.55));
-                for (let y = 0; y < mH; y++) {
-                    const row = y * mW;
-                    const dy = (y - hy) / hry;
-                    for (let x = 0; x < mW; x++) {
-                        const r = Math.hypot((x - hx) / hrx, dy);
-                        if (r <= 0.76) protectWeight[row + x] = 0.0;
-                        else if (r < 1.24) protectWeight[row + x] = 0.5 - 0.5 * Math.cos(Math.PI * ((r - 0.76) / 0.48));
-                    }
-                }
-            }
-
-            let warpedApplied = false;
-            let bestIoU = preIoU;
-            const dispX = new Float32Array(count);
-            const dispY = new Float32Array(count);
-
-            if (preIoU < 0.985) {
-                const bTop = new Int16Array(mW).fill(-1), bBot = new Int16Array(mW).fill(-1);
-                const gTop = new Int16Array(mW).fill(-1), gBot = new Int16Array(mW).fill(-1);
-                const colValid = new Uint8Array(mW);
-                const colTopShift = new Float32Array(mW);
-                const colBotShift = new Float32Array(mW);
-                const maxShiftY = mH * 0.13;
-                const maxSpanDiff = mH * 0.16;
-
+            let minX = mW, maxX = 0;
+            for (let y = 0; y < mH; y++) {
+                const row = y * mW;
                 for (let x = 0; x < mW; x++) {
-                    for (let y = 0; y < mH; y++) {
-                        if (bMask[y * mW + x]) { if (bTop[x] === -1) bTop[x] = y; bBot[x] = y; }
-                        if (gMask[y * mW + x]) { if (gTop[x] === -1) gTop[x] = y; gBot[x] = y; }
+                    if (bMask[row + x]) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
                     }
-                    if (bTop[x] !== -1 && gTop[x] !== -1) {
-                        const bH = bBot[x] - bTop[x] + 1;
-                        const gH = gBot[x] - gTop[x] + 1;
-                        const dT = gTop[x] - bTop[x];
-                        const dB = gBot[x] - bBot[x];
-                        if (bH >= 4 && gH >= 4 && Math.abs(dT) <= maxShiftY && Math.abs(dB) <= maxShiftY && Math.abs(gH - bH) <= maxSpanDiff) {
-                            colValid[x] = 1;
-                            colTopShift[x] = dT;
-                            colBotShift[x] = dB;
-                        }
-                    }
-                }
-
-                const sTop = smoothFloat1D(colTopShift, 3, colValid);
-                const sBot = smoothFloat1D(colBotShift, 3, colValid);
-                const sValCol = smoothFloat1D(Float32Array.from(colValid), 3);
-
-                const bLeft = new Int16Array(mH).fill(-1), bRight = new Int16Array(mH).fill(-1);
-                const gLeft = new Int16Array(mH).fill(-1), gRight = new Int16Array(mH).fill(-1);
-                const rowValid = new Uint8Array(mH);
-                const rowLeftShift = new Float32Array(mH);
-                const rowRightShift = new Float32Array(mH);
-                const maxShiftX = mW * 0.085;
-
-                for (let y = 0; y < mH; y++) {
-                    const row = y * mW;
-                    for (let x = 0; x < mW; x++) {
-                        if (bMask[row + x]) { if (bLeft[y] === -1) bLeft[y] = x; bRight[y] = x; }
-                        if (gMask[row + x]) { if (gLeft[y] === -1) gLeft[y] = x; gRight[y] = x; }
-                    }
-                    if (bLeft[y] !== -1 && gLeft[y] !== -1) {
-                        const bSpan = bRight[y] - bLeft[y] + 1;
-                        const gSpan = gRight[y] - gLeft[y] + 1;
-                        const dL = gLeft[y] - bLeft[y];
-                        const dR = gRight[y] - bRight[y];
-                        if (bSpan >= 6 && gSpan >= 6 && Math.abs(dL) <= maxShiftX && Math.abs(dR) <= maxShiftX) {
-                            rowValid[y] = 1;
-                            rowLeftShift[y] = dL;
-                            rowRightShift[y] = dR;
-                        }
-                    }
-                }
-
-                const sLeft = smoothFloat1D(rowLeftShift, 3, rowValid);
-                const sRight = smoothFloat1D(rowRightShift, 3, rowValid);
-                const sValRow = smoothFloat1D(Float32Array.from(rowValid), 3);
-
-                for (let y = 0; y < mH; y++) {
-                    const row = y * mW;
-                    const rowConf = clampNum(sValRow[y], 0, 1);
-                    const bl = bLeft[y], br = bRight[y];
-                    for (let x = 0; x < mW; x++) {
-                        const idx = row + x;
-                        const pw = protectWeight[idx];
-                        if (pw <= 0.001) continue;
-                        let dy = 0, dx = 0;
-                        const colConf = clampNum(sValCol[x], 0, 1);
-                        if (colConf > 0.15 && bTop[x] !== -1) {
-                            const bt = bTop[x], bb = bBot[x];
-                            if (y >= bt && y <= bb) {
-                                const t = (y - bt) / Math.max(1, bb - bt);
-                                dy = sTop[x] * (1 - t) + sBot[x] * t;
-                            } else if (y < bt) {
-                                const dist = bt - y;
-                                if (dist < 14) dy = sTop[x] * Math.exp(-(dist * dist) / 36);
-                            } else {
-                                const dist = y - bb;
-                                if (dist < 14) dy = sBot[x] * Math.exp(-(dist * dist) / 36);
-                            }
-                            dy *= colConf;
-                        }
-                        if (rowConf > 0.15 && bl !== -1) {
-                            if (x >= bl && x <= br) {
-                                const t = (x - bl) / Math.max(1, br - bl);
-                                dx = sLeft[y] * (1 - t) + sRight[y] * t;
-                            } else if (x < bl) {
-                                const dist = bl - x;
-                                if (dist < 12) dx = sLeft[y] * Math.exp(-(dist * dist) / 28);
-                            } else {
-                                const dist = x - br;
-                                if (dist < 12) dx = sRight[y] * Math.exp(-(dist * dist) / 28);
-                            }
-                            dx *= rowConf * 0.85;
-                        }
-                        dispX[idx] = clampNum(dx * pw, -mW * 0.06, mW * 0.06);
-                        dispY[idx] = clampNum(dy * pw, -mH * 0.11, mH * 0.11);
-                    }
-                }
-
-                const simMask = new Uint8Array(count);
-                for (let y = 0; y < mH; y++) {
-                    const row = y * mW;
-                    for (let x = 0; x < mW; x++) {
-                        const idx = row + x;
-                        const sx = clampNum(Math.round(x + dispX[idx]), 0, mW - 1);
-                        const sy = clampNum(Math.round(y + dispY[idx]), 0, mH - 1);
-                        simMask[idx] = gMask[sy * mW + sx];
-                    }
-                }
-                const postIoU = computeMaskIoU(bMask, simMask);
-
-                if (postIoU > preIoU + 0.004) {
-                    const genCtx = genCanvas.getContext('2d', { alpha: true, willReadFrequently: true });
-                    const imgData = genCtx.getImageData(0, 0, finalW, finalH);
-                    const dst = imgData.data;
-                    const src = new Uint8ClampedArray(dst);
-                    const scaleX = (mW - 1) / Math.max(1, finalW - 1);
-                    const scaleY = (mH - 1) / Math.max(1, finalH - 1);
-                    const toFullX = finalW / mW;
-                    const toFullY = finalH / mH;
-                    const maxX = finalW - 1, maxY = finalH - 1;
-
-                    for (let y = 0; y < finalH; y++) {
-                        const gy = y * scaleY;
-                        const y0 = Math.floor(gy), y1 = Math.min(mH - 1, y0 + 1), fy = gy - y0;
-                        const r0 = y0 * mW, r1 = y1 * mW;
-                        const dstRow = y * finalW * 4;
-                        for (let x = 0; x < finalW; x++) {
-                            const gx = x * scaleX;
-                            const x0 = Math.floor(gx), x1 = Math.min(mW - 1, x0 + 1), fx = gx - x0;
-                            const i00 = r0 + x0, i10 = r0 + x1, i01 = r1 + x0, i11 = r1 + x1;
-                            const dxTop = dispX[i00] + (dispX[i10] - dispX[i00]) * fx;
-                            const dxBot = dispX[i01] + (dispX[i11] - dispX[i01]) * fx;
-                            const dyTop = dispY[i00] + (dispY[i10] - dispY[i00]) * fx;
-                            const dyBot = dispY[i01] + (dispY[i11] - dispY[i01]) * fx;
-                            const fxShift = (dxTop + (dxBot - dxTop) * fy) * toFullX;
-                            const fyShift = (dyTop + (dyBot - dyTop) * fy) * toFullY;
-                            if (Math.abs(fxShift) < 0.08 && Math.abs(fyShift) < 0.08) continue;
-
-                            const sx = clampNum(x + fxShift, 0, maxX);
-                            const sy = clampNum(y + fyShift, 0, maxY);
-                            const sx0 = Math.floor(sx), sy0 = Math.floor(sy);
-                            const sx1 = Math.min(maxX, sx0 + 1), sy1 = Math.min(maxY, sy0 + 1);
-                            const sfx = sx - sx0, sfy = sy - sy0;
-                            const invFx = 1 - sfx, invFy = 1 - sfy;
-                            const w00 = invFx * invFy, w10 = sfx * invFy, w01 = invFx * sfy, w11 = sfx * sfy;
-                            const p00 = (sy0 * finalW + sx0) * 4, p10 = (sy0 * finalW + sx1) * 4;
-                            const p01 = (sy1 * finalW + sx0) * 4, p11 = (sy1 * finalW + sx1) * 4;
-                            const dp = dstRow + x * 4;
-                            dst[dp] = Math.round(src[p00] * w00 + src[p10] * w10 + src[p01] * w01 + src[p11] * w11);
-                            dst[dp + 1] = Math.round(src[p00 + 1] * w00 + src[p10 + 1] * w10 + src[p01 + 1] * w01 + src[p11 + 1] * w11);
-                            dst[dp + 2] = Math.round(src[p00 + 2] * w00 + src[p10 + 2] * w10 + src[p01 + 2] * w01 + src[p11 + 2] * w11);
-                            dst[dp + 3] = Math.round(src[p00 + 3] * w00 + src[p10 + 3] * w10 + src[p01 + 3] * w01 + src[p11 + 3] * w11);
-                        }
-                    }
-                    genCtx.putImageData(imgData, 0, 0);
-                    warpedApplied = true;
-                    bestIoU = postIoU;
                 }
             }
-
-            let skinCleaned = false;
-            if (skinModel) {
-                const baseOutDist = computeChamferDistGrid(bMask, mW, mH, 1);
-                const genCtx = genCanvas.getContext('2d', { alpha: true, willReadFrequently: true });
-                const imgData = genCtx.getImageData(0, 0, finalW, finalH);
-                const px = imgData.data;
-                const scaleX = (mW - 1) / Math.max(1, finalW - 1);
-                const scaleY = (mH - 1) / Math.max(1, finalH - 1);
-                const bgR = Math.round(baseRes.bgR), bgG = Math.round(baseRes.bgG), bgB = Math.round(baseRes.bgB);
-                let cleanedCount = 0;
-
-                for (let y = 0; y < finalH; y++) {
-                    const my = Math.round(y * scaleY);
-                    const mRow = my * mW;
-                    const pRow = y * finalW * 4;
-                    for (let x = 0; x < finalW; x++) {
-                        const mx = Math.round(x * scaleX);
-                        const mi = mRow + mx;
-                        if (protectWeight[mi] < 0.9) continue;
-                        const d = baseOutDist[mi];
-                        if (d < 16) continue;
-                        const p = pRow + x * 4;
-                        const yc = rgbToYCbCr(px[p], px[p + 1], px[p + 2]);
-                        const skinDist = Math.hypot(yc.cb - skinModel.cb, yc.cr - skinModel.cr);
-                        const isSkinLike = skinDist <= 14 && yc.y >= Math.max(60, skinModel.y - 68) && yc.y <= Math.min(248, skinModel.y + 42);
-                        if (!isSkinLike) continue;
-                        const alpha = d >= 30 ? 1.0 : (d - 16) / 14;
-                        px[p] = Math.round(px[p] * (1 - alpha) + bgR * alpha);
-                        px[p + 1] = Math.round(px[p + 1] * (1 - alpha) + bgG * alpha);
-                        px[p + 2] = Math.round(px[p + 2] * (1 - alpha) + bgB * alpha);
-                        cleanedCount++;
+            const spanX = Math.max(3, maxX - minX + 1);
+            let minZoneIoU = preIoU;
+            for (let z = 0; z < 3; z++) {
+                const x0 = minX + Math.floor((spanX * z) / 3);
+                const x1 = z === 2 ? maxX + 1 : minX + Math.floor((spanX * (z + 1)) / 3);
+                let inter = 0, union = 0;
+                for (let y = 0; y < mH; y++) {
+                    const row = y * mW;
+                    for (let x = x0; x < x1; x++) {
+                        const a = bMask[row + x], b = gMask[row + x];
+                        if (a || b) {
+                            union++;
+                            if (a && b) inter++;
+                        }
                     }
                 }
-                if (cleanedCount > 0) {
-                    genCtx.putImageData(imgData, 0, 0);
-                    skinCleaned = true;
+                if (union >= 40) {
+                    const zIoU = inter / union;
+                    if (zIoU < minZoneIoU) minZoneIoU = zIoU;
                 }
             }
 
             return {
-                applied: warpedApplied,
-                skinCleaned,
+                applied: false,
+                skinCleaned: false,
                 preIoU,
-                postIoU: bestIoU,
-                reason: warpedApplied ? 'silueta recalibrada' : 'sin cambios necesarios'
+                postIoU: preIoU,
+                minZoneIoU,
+                reason: 'solo medición (sin deformar píxeles)'
             };
         }
 
@@ -4454,7 +4255,7 @@
                                     const runBodyLockNow = Boolean(bodyLockEnabled && loadedBaseImg);
                                     const runFaceRestoreNow = Boolean(faceRestoreMode !== 'off' && loadedBaseImg);
                                     currentStatusLabel = runBodyLockNow
-                                        ? `Recalculando pose/silueta, rostro HD y PNG ${chosenResolution}`
+                                        ? `Midiendo pose por zonas, rostro HD y PNG ${chosenResolution}`
                                         : (runFaceRestoreNow ? `Restaurando rostro/detalles HD y PNG ${chosenResolution}` : `Codificando PNG ${chosenResolution}`);
                                     updateLiveProgressText();
 
@@ -4490,11 +4291,8 @@
                                     const bodyLockInfo = restoreInfo?.bodyLockResult || null;
                                     if (bodyLockInfo && bodyLockInfo.preIoU > 0) {
                                         const prePct = Math.round(bodyLockInfo.preIoU * 100);
-                                        const postPct = Math.round(bodyLockInfo.postIoU * 100);
-                                        const cleanMark = bodyLockInfo.skinCleaned ? '+Piel' : '';
-                                        restoreTag += bodyLockInfo.applied
-                                            ? ` • Pose ${prePct}%→${postPct}%${cleanMark}`
-                                            : (cleanMark ? ` • Pose ${prePct}%${cleanMark}` : '');
+                                        const minZonePct = Math.round((bodyLockInfo.minZoneIoU || bodyLockInfo.preIoU) * 100);
+                                        restoreTag += ` • Pose ${prePct}% (mín ${minZonePct}%)`;
                                     }
 
                                     const elapsedMs = Math.max(0, performance.now() - inpaintStartedAt);
