@@ -402,6 +402,219 @@
       background: rgba(16, 185, 129, 0.12);
       border-color: rgba(16, 185, 129, 0.35);
     }
+    .char-height-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 5px;
+    }
+    .char-height-wrap input {
+      width: 48px;
+      border: none;
+      background: transparent;
+      padding: 5px 2px;
+      font-size: 11.5px;
+      text-align: right;
+    }
+    .char-height-wrap span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .picker-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .picker-live-tag {
+      font-size: 10.5px;
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+    .picker-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .picker-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11.5px;
+      cursor: pointer;
+      opacity: 0.62;
+      transition: all 0.15s ease;
+    }
+    .picker-chip:hover {
+      opacity: 1;
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .picker-chip.active {
+      opacity: 1;
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent);
+      color: #eef2ff;
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+    .picker-chip img,
+    .picker-chip .chip-fallback {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+    .picker-chip small {
+      color: #a5b4fc;
+      font-size: 10px;
+    }
+    .picker-bg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 6px;
+    }
+    .picker-bg-card {
+      position: relative;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+      cursor: pointer;
+      opacity: 0.68;
+      transition: all 0.15s ease;
+      padding: 0;
+      text-align: left;
+      color: var(--text);
+    }
+    .picker-bg-card:hover {
+      opacity: 1;
+      border-color: var(--accent);
+    }
+    .picker-bg-card.active {
+      opacity: 1;
+      border-color: #10b981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+    }
+    .picker-bg-card img {
+      width: 100%;
+      height: 58px;
+      object-fit: cover;
+      display: block;
+    }
+    .picker-bg-card span {
+      display: block;
+      font-size: 10px;
+      padding: 3px 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .picker-bg-card.active span {
+      background: rgba(16, 185, 129, 0.18);
+      color: #a7f3d0;
+      font-weight: 600;
+    }
+    .height-chart {
+      margin-top: 8px;
+      padding: 8px 10px 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .height-chart-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #c7d2fe;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .height-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      height: 82px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 6px;
+    }
+    .height-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex: 1;
+      min-width: 44px;
+      max-width: 84px;
+    }
+    .height-bar-val {
+      font-size: 9.5px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .height-bar {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 5px 5px 0 0;
+      background: linear-gradient(180deg, #818cf8, #4f46e5);
+      border: 1px solid rgba(165, 180, 252, 0.4);
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .height-bar img {
+      width: 100%;
+      height: 28px;
+      object-fit: cover;
+      opacity: 0.88;
+    }
+    .height-bar-name {
+      font-size: 9.5px;
+      color: var(--muted);
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 3px;
+      text-align: center;
+    }
+    .verify-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .verify-pill.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .verify-pill.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .verify-pill.err { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .verify-pill.na { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
 
     .webtoon-strip {
       width: 100%;
@@ -742,6 +955,10 @@
         <input id="usePrevLightAnchor" type="checkbox" />
         <span>Encadenar luz/color de la viñeta previa (opcional)</span>
       </label>
+      <label class="check-row">
+        <input id="autoVerifyHeight" type="checkbox" checked />
+        <span>Auto-verificar altura e identidad con Visión (reintenta 1 vez si falla)</span>
+      </label>
     </div>
 
     <!-- 3. Historia -->
@@ -839,12 +1056,27 @@
   <div id="editModal" class="modal-backdrop">
     <div class="modal">
       <h3 id="modalTitle">Editar viñeta</h3>
-      <label>Personajes presentes (separados por coma)
-        <input id="editChars" type="text" />
-      </label>
-      <label>Objetos / Props presentes (separados por coma)
+      <div class="picker-section">
+        <div class="picker-head">
+          <span>Personajes presentes (clic para activar/desactivar)</span>
+        </div>
+        <div id="editCharsPicker" class="picker-grid"></div>
+        <input id="editChars" type="text" placeholder="También puedes escribir separados por coma" />
+      </div>
+      <div class="picker-section">
+        <div class="picker-head">
+          <span>Objetos / Props presentes (clic para activar/desactivar)</span>
+        </div>
+        <div id="editPropsPicker" class="picker-grid"></div>
         <input id="editProps" type="text" placeholder="Ej: Brújula antigua, Diario sellado" />
-      </label>
+      </div>
+      <div class="picker-section">
+        <div class="picker-head">
+          <span>Fondo de referencia (clic para cambiar en tiempo real)</span>
+          <span id="editBgLiveLabel" class="picker-live-tag"></span>
+        </div>
+        <div id="editBgAssetPicker" class="picker-bg-grid"></div>
+      </div>
       <div class="row shot-row">
         <label>Plano / Cámara
           <div class="shot-input-wrap">
@@ -1013,6 +1245,7 @@
       id: `ch_${Date.now()}_${++charIdSeq}`,
       name: '',
       desc: '',
+      heightCm: '',
       mimeType: null,
       base64: null,
       dataUrl: '',
@@ -1267,8 +1500,12 @@
             <input id="${inputId}" type="file" accept="image/*" multiple data-id="${ch.id}" class="char-file" style="display:none;" />
           </div>
           <div class="char-fields">
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input type="text" value="${escapeHtml(ch.name)}" placeholder="Nombre exacto (ej: Elsa)" data-id="${ch.id}" class="char-name" />
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="text" value="${escapeHtml(ch.name)}" placeholder="Nombre (ej: Elsa)" data-id="${ch.id}" class="char-name" />
+              <div class="char-height-wrap" title="Estatura en cm (o metros ej. 1.68). Se usa para bloquear y verificar proporciones.">
+                <input type="number" step="0.01" min="0.4" max="300" value="${escapeHtml(ch.heightCm)}" placeholder="cm" data-id="${ch.id}" class="char-height" />
+                <span>cm</span>
+              </div>
               <button type="button" class="btn-danger char-del" data-id="${ch.id}" title="Eliminar personaje">✕</button>
             </div>
             <textarea rows="3" placeholder="Se auto-rellena al subir la hoja (pelo, ojos, ropa...)" data-id="${ch.id}" class="char-desc">${escapeHtml(ch.desc)}</textarea>
@@ -1280,7 +1517,19 @@
       container.querySelectorAll('.char-name').forEach((el) => {
         el.oninput = (e) => {
           const ch = findCharById(e.target.dataset.id);
-          if (ch) ch.name = e.target.value;
+          if (ch) {
+            ch.name = e.target.value;
+            renderEnvBanner();
+          }
+        };
+      });
+      container.querySelectorAll('.char-height').forEach((el) => {
+        el.oninput = (e) => {
+          const ch = findCharById(e.target.dataset.id);
+          if (ch) {
+            ch.heightCm = e.target.value;
+            renderEnvBanner();
+          }
         };
       });
       container.querySelectorAll('.char-desc').forEach((el) => {
@@ -1838,6 +2087,7 @@
           </div>
         </div>
         ${plateHtml}
+        ${renderHeightChartHtml()}
         ${paletteHtml}
         <div>${detailsHtml}</div>
       `;
@@ -2404,11 +2654,23 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         return { primary: null, secondary: null, isAutoPlate: false };
       }
 
-      const targetName = String(panel?.selected_bg_asset || '').trim().toLowerCase();
+      if (panel?.selected_bg_asset_id === 'auto_master' && state.bgRef?.base64) {
+        return {
+          primary: { id: 'auto_master', name: state.bgSource === 'user' ? 'Fondo manual' : 'Escenario Maestro 16:9', mimeType: state.bgRef.mimeType, base64: state.bgRef.base64, dataUrl: state.bgRef.dataUrl },
+          secondary: null,
+          isAutoPlate: true
+        };
+      }
+
       let primary = null;
-      if (targetName) {
+      if (panel?.selected_bg_asset_id) {
+        primary = uploaded.find((a) => a.id === panel.selected_bg_asset_id) || null;
+      }
+
+      const targetName = normalizeMatchKey(panel?.selected_bg_asset || '');
+      if (!primary && targetName) {
         primary = uploaded.find((a) => {
-          const an = a.name.trim().toLowerCase();
+          const an = normalizeMatchKey(a.name);
           return an && (an === targetName || targetName.includes(an) || an.includes(targetName));
         }) || null;
       }
@@ -2634,7 +2896,11 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const uploadedBgAssets = getUploadedBgAssets();
 
       const roster = state.characters.length
-        ? state.characters.map((c, i) => `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}`).join('\n')
+        ? state.characters.map((c, i) => {
+            const cm = normalizeHeightCm(c.heightCm);
+            const hNote = cm ? ` | ESTATURA OFICIAL: ${cm} cm` : '';
+            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${hNote}`;
+          }).join('\n')
         : '- Sin personajes fijos declarados.';
 
       const activeProps = state.props.filter((p) => p.name.trim() || p.desc.trim() || p.storyRole.trim() || p.base64);
@@ -2792,21 +3058,31 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = parseJsonSafe(raw);
-      parsed.panels = (parsed.panels || []).map((p) => ({
-        ...p,
-        props_present: Array.isArray(p.props_present) ? p.props_present : [],
-        imageDataUrl: null,
-        imageMime: null,
-        imageBase64: null,
-        loading: false,
-        error: null,
-        usedRefs: [],
-        usedProps: [],
-        usedBgAssets: [],
-        usedBgModeLabel: '',
-        usedPrevLight: false,
-        usedTimeTag: ''
-      }));
+      parsed.panels = (parsed.panels || []).map((p, idx) => {
+        const matchedChars = matchCharacters(p.characters_present).chars;
+        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
+        const matchedBg = matchBgAssets(p, idx).primary;
+        return {
+          ...p,
+          props_present: Array.isArray(p.props_present) ? p.props_present : [],
+          character_ids: matchedChars.map((c) => c.id),
+          prop_ids: matchedProps.map((pr) => pr.id),
+          selected_bg_asset_id: matchedBg?.id || null,
+          imageDataUrl: null,
+          imageMime: null,
+          imageBase64: null,
+          loading: false,
+          error: null,
+          usedRefs: [],
+          usedProps: [],
+          usedBgAssets: [],
+          usedBgModeLabel: '',
+          usedPrevLight: false,
+          usedTimeTag: '',
+          missingRefNames: [],
+          heightAudit: null
+        };
+      });
 
       enforceShotVariety(parsed, activeProps.length > 0);
       state.chapter = parsed;
@@ -2815,34 +3091,233 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
     };
 
     // =========================================================================
-    // EMPAREJAMIENTO SEGURO (CORRIGE EL BUG "Personaje 1" vs "Elsa")
+    // EMPAREJAMIENTO CON CANDADO POR ID + SISTEMA DE ALTURAS Y VERIFICACIÓN
     // =========================================================================
-    const matchCharacters = (names) => {
+    const normalizeMatchKey = (str) => String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const normalizeHeightCm = (raw) => {
+      const val = parseFloat(String(raw ?? '').replace(',', '.'));
+      if (!Number.isFinite(val) || val <= 0) return null;
+      const cm = val < 3.5 ? Math.round(val * 100) : Math.round(val);
+      return cm >= 40 && cm <= 300 ? cm : null;
+    };
+
+    const matchCharacters = (names, charIds = null) => {
       const uploadedWithImages = state.characters.filter((c) => c.base64);
       const result = [];
       let usedFallback = false;
 
+      // 1) Prioridad absoluta: candado por ID interno (inmune a cambios de texto, tildes o regeneraciones)
+      if (Array.isArray(charIds) && charIds.length > 0) {
+        for (const id of charIds) {
+          const found = state.characters.find((c) => c.id === id);
+          if (found && !result.includes(found)) result.push(found);
+        }
+      }
+
+      // 2) Matching normalizado sin tildes ni sensibilidad a mayúsculas
       if (names && names.length) {
         for (const n of names) {
-          const lower = String(n).trim().toLowerCase();
+          const key = normalizeMatchKey(n);
+          if (!key) continue;
           const found = state.characters.find((c) => {
-            const cn = c.name.trim().toLowerCase();
-            return cn && (cn === lower || lower.includes(cn) || cn.includes(lower));
+            const ck = normalizeMatchKey(c.name);
+            return ck && (ck === key || key.includes(ck) || ck.includes(key));
           });
           if (found && !result.includes(found)) result.push(found);
         }
       }
 
-      // RED DE SEGURIDAD: si el guion nombra un personaje pero no coincidió el nombre de la tarjeta:
-      // - si solo hay 1 hoja de diseño subida -> úsala SIEMPRE.
-      // - si hay varias hojas y la viñeta tiene personajes -> adjunta las hojas como respaldo y avisa.
-      if (result.length === 0 && uploadedWithImages.length > 0 && names && names.length > 0) {
+      // 3) Red de seguridad si el nombre no coincidió pero existen hojas subidas
+      if (result.length === 0 && uploadedWithImages.length > 0 && ((names && names.length > 0) || (charIds && charIds.length > 0))) {
         usedFallback = true;
         if (uploadedWithImages.length === 1) result.push(uploadedWithImages[0]);
         else result.push(...uploadedWithImages.slice(0, 4));
       }
 
       return { chars: result, usedFallback };
+    };
+
+    const matchPropsByIdsOrNames = (names, propIds = null) => {
+      const result = [];
+      let usedFallback = false;
+      const validProps = state.props.filter((p) => p.base64 || p.name.trim() || p.desc.trim());
+
+      if (Array.isArray(propIds) && propIds.length > 0) {
+        for (const id of propIds) {
+          const found = validProps.find((p) => p.id === id);
+          if (found && !result.includes(found)) result.push(found);
+        }
+      }
+
+      if (names && names.length) {
+        for (const n of names) {
+          const key = normalizeMatchKey(n);
+          if (!key) continue;
+          const found = validProps.find((p) => {
+            const pk = normalizeMatchKey(p.name);
+            return pk && (pk === key || key.includes(pk) || pk.includes(key));
+          });
+          if (found && !result.includes(found)) result.push(found);
+        }
+      }
+
+      const uploadedProps = state.props.filter((p) => p.base64);
+      if (result.length === 0 && uploadedProps.length === 1 && names && names.length > 0) {
+        usedFallback = true;
+        result.push(uploadedProps[0]);
+      }
+
+      return { props: result, usedFallback };
+    };
+
+    const describeHeightGap = (diffCm, tallName, shortName) => {
+      if (diffCm <= 2) {
+        return `${tallName} y ${shortName} tienen prácticamente la MISMA estatura (diferencia de ${diffCm} cm; sus coronillas van casi niveladas).`;
+      }
+      if (diffCm <= 6) {
+        return `${tallName} es ligeramente más alta/o que ${shortName} (+${diffCm} cm): la coronilla de ${shortName} llega aproximadamente a la frente superior de ${tallName}.`;
+      }
+      if (diffCm <= 12) {
+        return `${tallName} es claramente más alta/o que ${shortName} (+${diffCm} cm): la coronilla de ${shortName} llega aproximadamente a la altura de las cejas/ojos de ${tallName}.`;
+      }
+      if (diffCm <= 18) {
+        return `${tallName} es bastante más alta/o que ${shortName} (+${diffCm} cm): la coronilla de ${shortName} llega aproximadamente a la nariz/labios de ${tallName}.`;
+      }
+      if (diffCm <= 25) {
+        return `${tallName} supera notablemente a ${shortName} (+${diffCm} cm): la coronilla de ${shortName} llega aproximadamente a la barbilla/cuello de ${tallName}.`;
+      }
+      return `${tallName} es MUCHO más alta/o que ${shortName} (+${diffCm} cm): la coronilla de ${shortName} llega aproximadamente a los hombros/pecho superior de ${tallName}.`;
+    };
+
+    const buildHeightLockBlock = (activeChars, shotType = '', heightFixHint = '') => {
+      const sized = activeChars
+        .map((c) => ({ c, name: c.name.trim() || 'Personaje', cm: normalizeHeightCm(c.heightCm) }))
+        .filter((x) => x.cm !== null)
+        .sort((a, b) => b.cm - a.cm);
+
+      if (!sized.length && !heightFixHint) return '';
+
+      const lines = ['[CANDADO DE ESTATURA Y PROPORCIONES REALES — OBLIGATORIO]'];
+      if (sized.length === 1) {
+        lines.push(`- "${sized[0].name}" mide exactamente ${sized[0].cm} cm. Mantén sus proporciones anatómicas realistas respecto a puertas (~205 cm), mesas (~75 cm) y ventanas.`);
+      } else if (sized.length >= 2) {
+        lines.push(`- Alturas oficiales: ${sized.map((x) => `${x.name} = ${x.cm} cm`).join(' | ')}.`);
+        for (let i = 0; i < sized.length - 1; i++) {
+          const tall = sized[i];
+          const short = sized[i + 1];
+          lines.push(`- REFERENCIA ANATÓMICA EXACTA: ${describeHeightGap(tall.cm - short.cm, tall.name, short.name)}`);
+        }
+        const bucket = classifyShotBucket(shotType);
+        if (bucket !== 'ecu' && bucket !== 'detail') {
+          lines.push('- REGLA DE PLANO: En un mismo plano de profundidad, PROHIBIDO igualar las estaturas o invertir quién es más alto/bajo. Solo la perspectiva extrema (primer plano vs fondo muy lejano) puede alterar el tamaño aparente.');
+        }
+      }
+      if (heightFixHint) {
+        lines.push(`- CORRECCIÓN PRIORITARIA TRAS VERIFICACIÓN PREVIA: ${heightFixHint}`);
+      }
+      return lines.join('\n');
+    };
+
+    const renderHeightChartHtml = () => {
+      const sized = state.characters
+        .map((c) => ({ name: c.name.trim() || 'Personaje', cm: normalizeHeightCm(c.heightCm), dataUrl: c.dataUrl }))
+        .filter((x) => x.cm !== null)
+        .sort((a, b) => b.cm - a.cm);
+
+      if (!sized.length) return '';
+      const maxCm = Math.max(...sized.map((x) => x.cm), 180);
+      const bars = sized.map((x) => {
+        const px = Math.max(22, Math.round((x.cm / maxCm) * 62));
+        return `
+          <div class="height-bar-col" title="${escapeHtml(x.name)}: ${x.cm} cm">
+            <span class="height-bar-val">${x.cm} cm</span>
+            <div class="height-bar" style="height:${px}px;">
+              ${x.dataUrl ? `<img src="${x.dataUrl}" alt="${escapeHtml(x.name)}" />` : ''}
+            </div>
+            <span class="height-bar-name">${escapeHtml(x.name)}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="height-chart">
+          <div class="height-chart-title">
+            <span>Escala comparativa de estaturas</span>
+            <span style="color:var(--muted);font-weight:500;">${sized.length} con altura fijada</span>
+          </div>
+          <div class="height-bars">${bars}</div>
+        </div>
+      `;
+    };
+
+    const verifyPanelConsistency = async (index, { silent = false } = {}) => {
+      const ch = state.chapter;
+      const panel = ch?.panels?.[index];
+      if (!panel?.imageDataUrl) return null;
+
+      const { chars: activeChars } = matchCharacters(panel.characters_present, panel.character_ids);
+      const heightBlock = buildHeightLockBlock(activeChars, panel.shot_type);
+      const sizedCount = activeChars.filter((c) => normalizeHeightCm(c.heightCm) !== null).length;
+
+      if (!silent) setStatus(`Verificando altura e identidad de viñeta #${panel.panel_number}...`);
+
+      const parts = [
+        { text: `[VIÑETA GENERADA #${panel.panel_number} — AUDITAR ALTURA E IDENTIDAD]` },
+        { inlineData: { mimeType: panel.imageMime || 'image/png', data: panel.imageBase64 } }
+      ];
+
+      // Enviar hasta 2 hojas de referencia para verificar fidelidad de identidad real
+      activeChars.filter((c) => c.base64).slice(0, 2).forEach((c) => {
+        parts.push({ text: `[REFERENCIA OFICIAL DE "${c.name || 'Personaje'}"]` });
+        parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
+      });
+
+      const prompt = [
+        `Eres supervisor de control de calidad (QA) de continuidad en un estudio de webtoon.`,
+        `Plano pedido: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.`,
+        sizedCount >= 2
+          ? `ALTURAS OFICIALES A VERIFICAR:\n${heightBlock}\nRevisa si la diferencia de altura entre los personajes en la imagen es coherente con las referencias anatómicas (descontando si uno está claramente más cerca de la cámara).`
+          : `Solo hay ${sizedCount} personaje(s) con estatura numérica en este cuadro; marca "height_status": "na" si no se puede comparar estatura entre 2 personajes.`,
+        `Revisa también si los rostros, cabello y vestuario coinciden con las referencias oficiales adjuntas.`,
+        `En "fix_hint", si hay un error, escribe UNA orden corta y concreta para corregir el dibujo en la siguiente regeneración (ej: "Haz a Jade más baja para que su coronilla llegue al nivel de los ojos de Elsa y conserva exactamente el flequillo y vestido blanco de la referencia"). Si todo está bien, deja "".`
+      ].join('\n\n');
+      parts.push({ text: prompt });
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          height_status: { type: 'STRING', enum: ['ok', 'warning', 'error', 'na'] },
+          height_observation: { type: 'STRING' },
+          identity_status: { type: 'STRING', enum: ['ok', 'warning', 'error'] },
+          identity_observation: { type: 'STRING' },
+          fix_hint: { type: 'STRING' }
+        },
+        required: ['height_status', 'height_observation', 'identity_status', 'identity_observation', 'fix_hint']
+      };
+
+      try {
+        const data = await callGemini($('textModel').value, {
+          contents: [{ role: 'user', parts }],
+          generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.1 }
+        });
+        const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        const audit = parseJsonSafe(raw);
+        panel.heightAudit = audit;
+        renderStrip();
+        if (!silent) {
+          setStatus(`Auditoría #${panel.panel_number}: altura=${audit.height_status} · identidad=${audit.identity_status}.`);
+        }
+        return audit;
+      } catch (err) {
+        if (!silent) setStatus('No se pudo verificar la viñeta: ' + err.message);
+        return null;
+      }
     };
 
     // Candado duro de recorte por distancia de cámara (impide que el img2img convierta primeros planos en cuerpo entero)
@@ -2902,9 +3377,9 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
     };
 
     // =========================================================================
-    // FASE 4: ILUSTRADOR (ACTUACIÓN INTENSA + RECORTE ESTRICTO + MULTI-ASSETS)
+    // FASE 4: ILUSTRADOR (ID-LOCK + IDENTIDAD 1:1 + ALTURAS + AUTO-VERIFICACIÓN)
     // =========================================================================
-    const generatePanelImage = async (index) => {
+    const generatePanelImage = async (index, { heightFixHint = '', skipAutoVerify = false } = {}) => {
       const ch = state.chapter;
       const panel = ch.panels[index];
       panel.loading = true;
@@ -2914,11 +3389,15 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       panel.usedTimeTag = '';
       panel.usedProps = [];
       panel.usedBgAssets = [];
+      panel.missingRefNames = [];
+      if (!heightFixHint) panel.heightAudit = null;
       renderStrip();
 
       const bubbleMode = $('bubbleMode').value;
       const imgModel = $('imageModel').value;
       const isGemini3 = imgModel.includes('3.');
+      const MAX_IMAGE_REFS = 5;
+      let attachedImagesCount = 0;
 
       try {
         const parts = [];
@@ -2926,49 +3405,66 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const propChecklist = [];
         let refIdx = 1;
 
-        const { chars: activeChars, usedFallback } = matchCharacters(panel.characters_present);
-        panel.usedRefs = activeChars.map((c) => ({ id: c.id, name: c.name || 'Hoja subida', dataUrl: c.dataUrl, usedFallback }));
+        const { chars: activeChars, usedFallback } = matchCharacters(panel.characters_present, panel.character_ids);
+        // Sincronizar IDs bloqueados para que futuras regeneraciones nunca pierdan la hoja visual
+        if (!usedFallback && activeChars.length > 0) {
+          panel.character_ids = activeChars.map((c) => c.id);
+        }
+        panel.usedRefs = activeChars
+          .filter((c) => Boolean(c.dataUrl))
+          .map((c) => ({ id: c.id, name: c.name || 'Hoja subida', dataUrl: c.dataUrl, usedFallback }));
+        panel.missingRefNames = activeChars
+          .filter((c) => !c.base64)
+          .map((c) => c.name || 'Personaje sin foto');
 
-        const { props: activeProps, usedFallback: propFallback } = matchProps(panel.props_present);
-        panel.usedProps = activeProps.filter((p) => p.dataUrl).map((p) => ({ id: p.id, name: p.name || 'Objeto clave', dataUrl: p.dataUrl, usedFallback: propFallback }));
+        const { props: activeProps, usedFallback: propFallback } = matchPropsByIdsOrNames(panel.props_present, panel.prop_ids);
+        if (!propFallback && activeProps.length > 0) {
+          panel.prop_ids = activeProps.map((pr) => pr.id);
+        }
+        panel.usedProps = activeProps
+          .filter((p) => Boolean(p.dataUrl))
+          .map((p) => ({ id: p.id, name: p.name || 'Objeto clave', dataUrl: p.dataUrl, usedFallback: propFallback }));
 
         const framing = buildShotFramingDirective(panel.shot_type, panel.camera_angle, activeProps.length > 0);
         const isTightCrop = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'detail' || framing.bucket === 'mcu';
 
-        // Enlace multimodal intercalado (Texto -> Imagen por personaje) para img2img directo
+        // PRIORIDAD #1 ABSOLUTA: Hojas de diseño de personajes (nunca se descartan por tope)
         for (let i = 0; i < activeChars.length; i++) {
           const c = activeChars[i];
           const labelName = c.name.trim() || panel.characters_present[i] || 'Protagonista';
+          const cm = normalizeHeightCm(c.heightCm);
+          const heightLabel = cm ? ` | Estatura oficial: ${cm} cm.` : '';
           if (c.base64) {
             const cropNote = isTightCrop
-              ? ' Toma de esta hoja SOLO los rasgos dentro del recorte del plano; NO alejes la cámara a cuerpo entero.'
+              ? ' Encuadra SOLO los rasgos visibles dentro del recorte del plano; NO alejes la cámara.'
               : '';
-            const antiPoseNote = ' IGNORA la pose neutra, expresión neutra y brazos rígidos de esta hoja: redibújalo con actuación intensa y lenguaje corporal propio de la escena.';
             const auxText = c.desc?.trim()
-              ? ` Nota textual auxiliar (los píxeles de la imagen mandan): ${c.desc.trim()}`
+              ? ` Rasgos de apoyo (los píxeles adjuntos siempre mandan sobre este texto): ${c.desc.trim()}`
               : '';
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}"]\nUsa los píxeles de esta imagen SOLO para identidad visual (rostro base, cabello, ojos, ropa y accesorios) de "${labelName}".${antiPoseNote}${cropNote}${auxText}`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}" (PRIORIDAD MÁXIMA 1:1)]\nCONSERVA fielmente los píxeles de identidad de "${labelName}": rostro exacto, forma y color de ojos, largo/peinado/color de cabello, complexión, vestimenta y accesorios.${heightLabel} Adapta únicamente la pose, el ángulo y la expresión emocional a la acción de esta viñeta.${cropNote}${auxText}`
             });
             parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
-            charChecklist.push(`- "${labelName}": fidelidad 1:1 en diseño/ropa a su referencia, pero con POSE Y EXPRESIÓN 100% NUEVAS.`);
+            attachedImagesCount++;
+            charChecklist.push(`- "${labelName}": fidelidad 1:1 OBLIGATORIA a su hoja de referencia adjunta${cm ? ` (${cm} cm)` : ''}.`);
           } else {
-            charChecklist.push(`- "${labelName}": ${c.desc || 'mantener apariencia consistente con el capítulo'}`);
+            charChecklist.push(`- "${labelName}" (sin imagen subida): ${c.desc || 'mantener apariencia consistente'}${cm ? ` (${cm} cm)` : ''}.`);
           }
         }
 
-        // Enlace multimodal intercalado para OBJETOS / PROPS CLAVE
+        // PRIORIDAD #2: Objetos / Props clave
         for (let i = 0; i < activeProps.length; i++) {
           const prop = activeProps[i];
           const pName = prop.name.trim() || panel.props_present[i] || 'Objeto clave';
-          if (prop.base64) {
+          if (prop.base64 && attachedImagesCount < MAX_IMAGE_REFS) {
             const auxDesc = prop.desc?.trim() ? ` Detalles clave: ${prop.desc.trim()}` : '';
             const roleHint = prop.storyRole?.trim() ? ` Función narrativa: ${prop.storyRole.trim()}` : '';
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — OBJETO / PROP CLAVE: "${pName}"]\nConserva con fidelidad 1:1 la forma, colores, materiales, grabados y proporciones realistas de "${pName}" respecto a las manos/cuerpo del personaje. Intégralo físicamente con las sombras y luz del entorno.${auxDesc}${roleHint}`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — OBJETO / PROP CLAVE: "${pName}"]\nConserva con fidelidad 1:1 la forma, colores, materiales, grabados y proporciones realistas de "${pName}" respecto a las manos/cuerpo del personaje.${auxDesc}${roleHint}`
             });
             parts.push({ inlineData: { mimeType: prop.mimeType, data: prop.base64 } });
-            propChecklist.push(`- OBJETO "${pName}": fidelidad visual 1:1 a su imagen de referencia adjunta.`);
+            attachedImagesCount++;
+            propChecklist.push(`- OBJETO "${pName}": fidelidad visual 1:1 a su imagen adjunta.`);
           } else {
             propChecklist.push(`- OBJETO "${pName}": ${prop.desc || 'objeto clave del capítulo'}${prop.storyRole ? ` (${prop.storyRole})` : ''}`);
           }
@@ -2981,7 +3477,6 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const isStaticInterior = env?.scene_mode === 'estatico_interior';
         const isProgressiveScene = env?.scene_mode === 'recorrido_progresivo';
 
-        // Fuerza de anclaje inteligente respetando interiores cerrados vs recorridos
         let effectiveBgStrength = panel.bg_anchor_strength || (isProgressiveScene && index > 0 ? 'bioma_y_luz' : 'arquitectura_fija');
         if (isStaticInterior && effectiveBgStrength === 'bioma_y_luz') {
           effectiveBgStrength = 'arquitectura_fija';
@@ -2998,9 +3493,10 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           panel.usedTimeTag = panel.time_of_day_shift.split(':')[0].trim().slice(0, 32);
         }
 
-        // MULTI-ASSET ENGINE: elige el asset exacto para esta viñeta (o el Escenario Maestro autogenerado)
+        // PRIORIDAD #3: Fondo de referencia (exacto por ID si fue elegido en el modal)
         const { primary: bgPrimary, secondary: bgSecondary } = matchBgAssets(panel, index);
         if (bgPrimary?.base64) {
+          panel.selected_bg_asset_id = bgPrimary.id;
           panel.usedBgAssets.push({ id: bgPrimary.id, name: bgPrimary.name || 'Entorno', dataUrl: bgPrimary.dataUrl });
           let bgRoleHeader = 'REFERENCIA DE ENTORNO';
           let bgInstructionRole = '';
@@ -3008,43 +3504,45 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           if (isSecondaryLoc) {
             panel.usedBgModeLabel = 'Luz/atmósfera (loc. secundaria)';
             bgRoleHeader = 'REFERENCIA DE ATMÓSFERA Y ESTILO (LOCACIÓN SECUNDARIA)';
-            bgInstructionRole = `SOLO referencia de estilo pictórico, temperatura cromática y acabado visual. Esta viñeta ocurre en otra locación ("${panel.location_name || 'secundaria'}"), así que PROHIBIDO copiar el terreno, muebles o composición de esta imagen.`;
+            bgInstructionRole = `SOLO referencia de estilo pictórico y temperatura cromática. Esta viñeta ocurre en otra locación ("${panel.location_name || 'secundaria'}").`;
           } else if (panel.background_mode === 'gradiente_emocional') {
             panel.usedBgModeLabel = 'Paleta/luz (gradiente)';
             bgRoleHeader = 'REFERENCIA DE PALETA Y LUZ (GRADIENTE)';
-            bgInstructionRole = 'SOLO referencia de paleta cromática, color de luz y sombras para teñir el degradado emocional. NO dibujes objetos ni paisajes literales.';
+            bgInstructionRole = 'SOLO referencia de paleta cromática y color de luz/sombras para el degradado emocional.';
           } else if (effectiveBgStrength === 'solo_luz_y_paleta') {
             panel.usedBgModeLabel = 'Solo luz y paleta';
             bgRoleHeader = 'REFERENCIA DE PALETA Y LUZ (NO PLANTILLA)';
-            bgInstructionRole = 'SOLO referencia de tipo de luz, materiales, paleta y estética de entintado/sombreado. Compón un encuadre completamente nuevo y cercano respetando el recorte obligatorio.';
+            bgInstructionRole = 'SOLO referencia de paleta, materiales y luz; compón un encuadre cercano nuevo.';
           } else if (reduceBgPriority || panel.background_mode === 'fondo_desenfocado_zoom') {
             panel.usedBgModeLabel = 'Bokeh/luz (nuevo ángulo)';
-            bgRoleHeader = 'REFERENCIA DE ENTORNO Y BOKEH (NO PLANTILLA)';
-            bgInstructionRole = 'referencia de colores del entorno, materiales y atmósfera suavemente desenfocada (bokeh) desde un ángulo nuevo. NO copies la composición frontal exacta.';
+            bgRoleHeader = 'REFERENCIA DE ENTORNO Y BOKEH';
+            bgInstructionRole = 'referencia de colores del entorno y atmósfera desenfocada (bokeh) desde un ángulo nuevo.';
           } else if (effectiveBgStrength === 'bioma_y_luz') {
             panel.usedBgModeLabel = 'Bioma y luz (progresivo)';
-            bgRoleHeader = 'REFERENCIA DE BIOMA Y ESTILO — NO ES UNA PLANTILLA DE FONDO';
-            bgInstructionRole = 'referencia ÚNICAMENTE del tipo de entorno (flora, suelo, materiales, trazo y acabado pictórico). PROHIBIDO calcar la misma composición, camino o plantas en primer plano.';
+            bgRoleHeader = 'REFERENCIA DE BIOMA Y ESTILO — NO PLANTILLA';
+            bgInstructionRole = 'referencia ÚNICAMENTE del tipo de entorno (flora, suelo, materiales y trazo). Dibuja una sección nueva más adelante en el recorrido.';
           } else {
             panel.usedBgModeLabel = 'Arquitectura fija (nuevo ángulo)';
             bgRoleHeader = `ASSET DE ENTORNO: "${bgPrimary.name || 'Escenario Maestro'}"`;
-            bgInstructionRole = 'referencia de arquitectura, muebles, materiales y paleta del lugar. RE-ENCUADRA en perspectiva diagonal, altura de cámara nueva y profundidad de campo marcada (PROHIBIDO usarla como foto plana detrás de personajes simétricos).';
+            bgInstructionRole = 'referencia de arquitectura, muebles, materiales y paleta del lugar. Re-encuadra en perspectiva diagonal y profundidad marcada.';
           }
 
           parts.push({ text: `[REFERENCIA VISUAL #${refIdx++} — ${bgRoleHeader}]\nUsa esta imagen como ${bgInstructionRole}` });
           parts.push({ inlineData: { mimeType: bgPrimary.mimeType, data: bgPrimary.base64 } });
+          attachedImagesCount++;
         }
 
-        if (bgSecondary?.base64 && effectiveBgStrength === 'arquitectura_fija' && !isTightCrop) {
+        // Imágenes de apoyo solo si hay cupo libre (protege la atención visual sobre tus personajes!)
+        if (bgSecondary?.base64 && effectiveBgStrength === 'arquitectura_fija' && !isTightCrop && attachedImagesCount < MAX_IMAGE_REFS) {
           panel.usedBgAssets.push({ id: bgSecondary.id, name: bgSecondary.name || 'Ángulo apoyo', dataUrl: bgSecondary.dataUrl });
           parts.push({
-            text: `[REFERENCIA VISUAL #${refIdx++} — ASSET COMPLEMENTARIO: "${bgSecondary.name || 'Otro ángulo'}"]\nÚsala solo como apoyo secundario para coherencia de materiales y luz lateral del mismo espacio.`
+            text: `[REFERENCIA VISUAL #${refIdx++} — ASSET COMPLEMENTARIO: "${bgSecondary.name || 'Otro ángulo'}"]\nApoyo secundario para coherencia de materiales y luz lateral.`
           });
           parts.push({ inlineData: { mimeType: bgSecondary.mimeType, data: bgSecondary.base64 } });
+          attachedImagesCount++;
         }
 
-        // ANCLA OPCIONAL DE LUZ/COLOR DE LA VIÑETA ANTERIOR (se omite si cambió de asset de fondo para evitar mezclar puertas/paredes)
-        if ($('usePrevLightAnchor').checked && index > 0) {
+        if ($('usePrevLightAnchor').checked && index > 0 && attachedImagesCount < MAX_IMAGE_REFS) {
           let prevPanel = null;
           for (let j = index - 1; j >= 0; j--) {
             if (ch.panels[j]?.imageBase64) {
@@ -3058,40 +3556,44 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           if (prevPanel && sameAssetOrClose) {
             panel.usedPrevLight = true;
             parts.push({
-              text: `[REFERENCIA VISUAL #${refIdx++} — SOLO COLOR Y TRAZO (VIÑETA #${prevPanel.panel_number})]\nToma ÚNICAMENTE el grosor de línea, estilo de sombreado y exposición. TERMINANTEMENTE PROHIBIDO repetir la postura, las expresiones, la puerta centrada o el encuadre de esta viñeta anterior.`
+              text: `[REFERENCIA VISUAL #${refIdx++} — SOLO COLOR Y TRAZO (VIÑETA #${prevPanel.panel_number})]\nToma únicamente exposición y grosor de trazo; NO copies la postura, rostros ni el encuadre de esta viñeta.`
             });
             parts.push({ inlineData: { mimeType: prevPanel.imageMime || 'image/png', data: prevPanel.imageBase64 } });
+            attachedImagesCount++;
           }
         }
 
-        if (state.styleRef?.base64) {
+        if (state.styleRef?.base64 && attachedImagesCount < MAX_IMAGE_REFS) {
           parts.push({
-            text: `[REFERENCIA VISUAL #${refIdx++} — ANCLA DE ESTILO]\nToma únicamente el grosor de línea, entintado, sombreado y acabado cromático; la cara, cabello, ropa y objetos salen estrictamente de sus propias referencias:`
+            text: `[REFERENCIA VISUAL #${refIdx++} — ANCLA DE ESTILO]\nToma únicamente el grosor de línea, entintado y sombreado; cara, cabello, ropa y objetos salen estrictamente de sus propias referencias.`
           });
           parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
+          attachedImagesCount++;
         }
+
+        const heightLockBlock = buildHeightLockBlock(activeChars, panel.shot_type, heightFixHint);
 
         // DIRECCIÓN ACTORAL, PERSONALIDAD Y DINÁMICA DE PODER
         const actingProfiles = Array.isArray(ch.character_acting_profiles) ? ch.character_acting_profiles : [];
         const matchedActingLines = activeChars.map((c, idx) => {
-          const nameLower = (c.name || panel.characters_present[idx] || '').trim().toLowerCase();
+          const nameKey = normalizeMatchKey(c.name || panel.characters_present[idx] || '');
           const prof = actingProfiles.find((ap) => {
-            const apn = String(ap.name || '').trim().toLowerCase();
-            return apn && (apn === nameLower || apn.includes(nameLower) || nameLower.includes(apn));
+            const apKey = normalizeMatchKey(ap.name || '');
+            return apKey && nameKey && (apKey === nameKey || apKey.includes(nameKey) || nameKey.includes(apKey));
           });
           if (!prof) return '';
           return `- "${prof.name}" [estatus: ${prof.power_status}]: ${prof.personality_and_attitude}. Lenguaje corporal: ${prof.signature_body_language}. Mirada: ${prof.eye_contact_rule}.`;
         }).filter(Boolean);
 
         const dramaBlock = [
-          `[DIRECCIÓN ACTORAL, PERSONALIDAD Y TENSIÓN — MÁXIMA PRIORIDAD]`,
+          `[DIRECCIÓN ACTORAL, PERSONALIDAD Y TENSIÓN]`,
           panel.tension_level ? `- Nivel de tensión dramática: ${panel.tension_level.toUpperCase()}.` : '',
           panel.blocking_layout ? `- Puesta en escena / blocking asimétrico: ${panel.blocking_layout}` : '',
           panel.character_acting_notes ? `- Micro-actuación exacta en esta viñeta: ${panel.character_acting_notes}` : '',
           ...matchedActingLines,
           activeChars.length >= 2
-            ? '- REGLA ANTI-STANDOFF ABSOLUTA: TERMINANTEMENTE PROHIBIDO colocar a ambos personajes parados simétricamente de perfil estricto frente a frente con brazos rectos/caídos a los lados. Rompe la simetría con ángulos de torso en 3/4, alturas distintas, cercanía/distancia tensa, profundidad primer plano vs plano medio, y manos con intención (brazos cruzados, puño tenso, mano en cadera, dedos aferrando tela o gesto desafiante).'
-            : '- Evita la pose estática de catálogo: muestra emoción inequívoca en cejas, ojos, comisura de labios y gesto de manos/hombros.'
+            ? '- REGLA ANTI-STANDOFF: Evita colocar a ambos personajes simétricos de perfil estricto con brazos rectos/caídos. Usa torso en 3/4, profundidad diagonal y manos con intención (brazos cruzados, puño tenso, mano en cadera o gesto desafiante).'
+            : '- Evita pose estática: muestra emoción clara en cejas, ojos, boca y gesto.'
         ].filter(Boolean).join('\n');
 
         const l = env?.lighting || {};
@@ -3100,10 +3602,10 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const envLockBlock = env
           ? [
               `[BIBLIA DE ENTORNO, BIOMA Y LUZ]`,
-              `- Locación de esta viñeta: ${panel.location_name || env.primary_location_name}${isSecondaryLoc ? ' (locación secundaria)' : ''}`,
+              `- Locación: ${panel.location_name || env.primary_location_name}${isSecondaryLoc ? ' (locación secundaria)' : ''}`,
               `- Materiales y texturas coherentes: ${env.materials_and_textures}`,
               hasTimeShift
-                ? `- EVOLUCIÓN TEMPORAL (MANDA SOBRE LA LUZ INICIAL): ${panel.time_of_day_shift}. Ajusta altura del sol, color del cielo, largo de las sombras y exposición.`
+                ? `- EVOLUCIÓN TEMPORAL (MANDA SOBRE LA LUZ INICIAL): ${panel.time_of_day_shift}. Ajusta altura del sol, cielo, sombras y exposición.`
                 : `- Hora y clima: ${env.time_and_weather}\n- Luz clave: ${l.key_light_source} desde ${l.key_light_direction}, color ${l.key_light_color_hex}\n- Luz de relleno/sombras: ${l.fill_light_color_hex} | Sombras: ${l.shadow_style_and_direction}\n- Paleta HEX base: ${(env.color_palette_hex || []).join(', ')}`,
               `- Luz de borde (rim light): ${l.rim_light_description}`,
               useFixedSpatialMap ? `- Referencia espacial: Izq [${sm.left}] | Centro [${sm.center}] | Der [${sm.right}] | Fondo [${sm.background_depth}]` : '',
@@ -3126,12 +3628,12 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           : reduceBgPriority
             ? 'Fondo cercano suavemente desenfocado (bokeh) coherente con los colores, materiales y luz actual.'
             : panel.background_mode === 'gradiente_emocional'
-              ? 'Fondo simplificado estilo webtoon dramático: degradado emocional de alta tensión con líneas sutiles de énfasis y paleta acorde a la luz actual.'
+              ? 'Fondo simplificado estilo webtoon dramático: degradado emocional de alta tensión con líneas sutiles de énfasis.'
               : panel.background_mode === 'fondo_desenfocado_zoom'
                 ? 'Fondo cercano suavemente desenfocado (bokeh) coherente en materiales y luz actual.'
                 : effectiveBgStrength === 'bioma_y_luz'
-                  ? 'Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y una nueva altura/ángulo de cámara.'
-                  : 'Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo de cámara distintos al plano anterior.';
+                  ? 'Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y nueva altura/ángulo de cámara.'
+                  : 'Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo distintos al plano anterior.';
 
         const bubbleTypeMap = {
           speech: 'nube blanca clásica de diálogo CON cola clara apuntando al personaje que habla',
@@ -3157,14 +3659,15 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const actingBlock = `[REPOSADO, RECORTE E INTEGRACIÓN IMG2IMG OBLIGATORIA]
 - ${framing.crop}
 - ${framing.angleNote}
-- Redibuja desde cero únicamente la porción visible de cada personaje/objeto respetando las referencias adjuntas.
+- Redibuja únicamente la porción visible de cada personaje/objeto respetando las referencias adjuntas.
 - Expresión/actitud física base del plano: ${framing.poseCue}
-- Integración lumínica física total acorde al momento temporal exacto de esta viñeta (luz clave, sombras/relleno, luz de borde y sombras proyectadas).`;
+- Integración lumínica física total acorde al momento temporal exacto de esta viñeta.`;
 
         const prompt = [
           charChecklist.length || propChecklist.length
-            ? `[ELEMENTOS EN ESTA VIÑETA — DISEÑO DE REFERENCIA, ACTUACIÓN NUEVA]\n${[...charChecklist, ...propChecklist].join('\n')}`
+            ? `[ELEMENTOS EN ESTA VIÑETA — IDENTIDAD FIEL A PÍXELES ADJUNTOS]\n${[...charChecklist, ...propChecklist].join('\n')}`
             : '',
+          heightLockBlock,
           dramaBlock,
           actingBlock,
           envLockBlock,
@@ -3172,7 +3675,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n- Elementos recurrentes: ${ch.fixed_props}`,
           `[CÁMARA Y ACCIÓN — VIÑETA ${panel.panel_number}]\n- Plano EXACTO: ${panel.shot_type}, ángulo: ${panel.camera_angle}.\n- Fondo: ${bgInstruction}\n- Acción y composición: ${panel.visual_action}`,
           textBlock,
-          '[ENCUADRE FULL BLEED]\nLa ilustración llena el 100% del rectángulo de borde a borde, de esquina a esquina, sin márgenes, bordes blancos ni marcas de agua.'
+          '[ENCUADRE FULL BLEED]\nLa ilustración llena el 100% del rectángulo de borde a borde, sin márgenes, bordes blancos ni marcas de agua.'
         ].filter(Boolean).join('\n\n');
 
         parts.push({ text: prompt });
@@ -3188,7 +3691,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: 'Eres un ilustrador estrella de webtoon/manhwa coreano experto en DRAMATURGIA, ACTUACIÓN EXPRESIVA, dinámicas de poder, síntesis img2img multi-referencia y composición cinematográfica. NUNCA dibujes dos personajes parados simétricamente de perfil con brazos caídos como pantalla de videojuego; usa asimetría, profundidad diagonal, manos activas, micro-expresiones fuertes y ángulos dramáticos. Respeta literalmente el recorte de cámara pedido, conserva la identidad exacta de personajes/objetos y llena el 100% del lienzo de borde a borde.' }]
+            parts: [{ text: 'Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, fidelidad absoluta de personajes, respeto matemático de estaturas entre personajes, actuación expresiva y composición cinematográfica. Nunca ignores las hojas de referencia adjuntas ni iguales estaturas distintas; adapta pose y expresión respetando el recorte pedido y llenando el 100% del lienzo de borde a borde.' }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -3203,9 +3706,20 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         panel.imageMime = imgPart.inlineData.mimeType || 'image/png';
         panel.imageBase64 = imgPart.inlineData.data;
         panel.imageDataUrl = `data:${panel.imageMime};base64,${panel.imageBase64}`;
+        panel.loading = false;
+        renderStrip();
+
+        // Verificación real de altura e identidad con Gemini Vision (+ 1 reintento automático si falla)
+        if ($('autoVerifyHeight')?.checked && !skipAutoVerify && activeChars.some((c) => c.base64)) {
+          const audit = await verifyPanelConsistency(index, { silent: true });
+          const needsFix = audit && (audit.height_status === 'error' || audit.identity_status === 'error') && audit.fix_hint;
+          if (needsFix) {
+            setStatus(`Corrigiendo altura/identidad en viñeta #${panel.panel_number}...`);
+            await generatePanelImage(index, { heightFixHint: audit.fix_hint, skipAutoVerify: true });
+          }
+        }
       } catch (err) {
         panel.error = err.message;
-      } finally {
         panel.loading = false;
         renderStrip();
       }
@@ -3260,6 +3774,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const tools = document.createElement('div');
         tools.className = 'panel-tools';
         tools.innerHTML = `
+          ${p.imageDataUrl ? `<button type="button" class="tool-btn btn-verify" data-idx="${idx}" title="Verificar estaturas e identidad con Visión">📏</button>` : ''}
           ${p.imageDataUrl ? `<button type="button" class="tool-btn btn-dl" data-idx="${idx}" title="Descargar esta viñeta en PNG">↓ PNG</button>` : ''}
           <button type="button" class="tool-btn btn-edit" data-idx="${idx}">Editar</button>
           <button type="button" class="tool-btn btn-regen" data-idx="${idx}">↻ Regenerar</button>
@@ -3322,12 +3837,35 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const bgPart = p.usedBgModeLabel ? ` · <span style="color:#4338ca;font-weight:600;" title="${progTitle}">${escapeHtml(p.usedBgModeLabel)}</span>` : '';
         const timePart = p.usedTimeTag ? ` · <span style="color:#b45309;" title="${escapeHtml(p.time_of_day_shift || '')}">${escapeHtml(p.usedTimeTag)}</span>` : '';
         const prevPart = p.usedPrevLight ? ' · <span style="color:#0f766e;">+Luz previa</span>' : '';
-        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${propPart}${bgThumbPart}${shotTag}${tensionPart}${bgPart}${timePart}${prevPart}`;
+        const missingWarn = p.missingRefNames && p.missingRefNames.length
+          ? ` · <span class="verify-pill err" title="Sin hoja de imagen adjunta: ${escapeHtml(p.missingRefNames.join(', '))}">⚠ Sin ref: ${escapeHtml(p.missingRefNames.join(', '))}</span>`
+          : '';
+        let auditPill = '';
+        if (p.heightAudit) {
+          const hs = p.heightAudit.height_status || 'na';
+          const is = p.heightAudit.identity_status || 'ok';
+          const tip = escapeHtml(`Altura: ${p.heightAudit.height_observation || ''}\nIdentidad: ${p.heightAudit.identity_observation || ''}${p.heightAudit.fix_hint ? `\nSugerencia: ${p.heightAudit.fix_hint}` : ''}`);
+          const hCls = hs === 'ok' ? 'ok' : hs === 'warning' ? 'warn' : hs === 'error' ? 'err' : 'na';
+          const iCls = is === 'ok' ? 'ok' : is === 'warning' ? 'warn' : 'err';
+          const hTxt = hs === 'ok' ? '✓ Altura' : hs === 'warning' ? '⚠ Altura' : hs === 'error' ? '✕ Altura' : '— Altura';
+          const iTxt = is === 'ok' ? '✓ Identidad' : is === 'warning' ? '⚠ Identidad' : '✕ Identidad';
+          auditPill = ` · <span class="verify-pill ${hCls}" title="${tip}">${hTxt}</span> <span class="verify-pill ${iCls}" title="${tip}">${iTxt}</span>`;
+        }
+        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${missingWarn}${propPart}${bgThumbPart}${shotTag}${tensionPart}${bgPart}${timePart}${prevPart}${auditPill}`;
         wrap.appendChild(meta);
 
         strip.appendChild(wrap);
       });
 
+      strip.querySelectorAll('.btn-verify').forEach((btn) => {
+        btn.onclick = async () => {
+          if (state.isRunning) return;
+          const idx = +btn.dataset.idx;
+          state.isRunning = true; toggleBusy(true);
+          try { await verifyPanelConsistency(idx); }
+          finally { state.isRunning = false; toggleBusy(false); }
+        };
+      });
       strip.querySelectorAll('.btn-dl').forEach((btn) => {
         btn.onclick = async () => {
           try {
@@ -3599,13 +4137,186 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
     initShotMenu();
 
+    let modalCharIds = [];
+    let modalPropIds = [];
+
+    const renderModalCharPicker = (panel) => {
+      const wrap = $('editCharsPicker');
+      wrap.innerHTML = '';
+      if (!state.characters.length) {
+        wrap.innerHTML = '<span style="font-size:11px;color:var(--muted);">No hay personajes cargados aún.</span>';
+        return;
+      }
+
+      state.characters.forEach((c, ci) => {
+        const label = c.name.trim() || `Personaje ${ci + 1}`;
+        const cm = normalizeHeightCm(c.heightCm);
+        const active = modalCharIds.includes(c.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `picker-chip ${active ? 'active' : ''}`;
+        btn.innerHTML = `
+          ${c.dataUrl ? `<img src="${c.dataUrl}" alt="${escapeHtml(label)}" />` : '<span class="chip-fallback">?</span>'}
+          <span>${escapeHtml(label)}${cm ? ` <small>${cm}cm</small>` : ''}</span>
+        `;
+        btn.onclick = () => {
+          if (modalCharIds.includes(c.id)) {
+            modalCharIds = modalCharIds.filter((id) => id !== c.id);
+          } else {
+            modalCharIds.push(c.id);
+          }
+          // Mantener texto e IDs sincronizados en tiempo real
+          const namesFromIds = modalCharIds
+            .map((id) => findCharById(id)?.name?.trim())
+            .filter(Boolean);
+          $('editChars').value = namesFromIds.join(', ');
+          if (panel) {
+            panel.character_ids = [...modalCharIds];
+            panel.characters_present = [...namesFromIds];
+            const liveMatched = matchCharacters(panel.characters_present, panel.character_ids).chars;
+            panel.usedRefs = liveMatched.filter((ch) => Boolean(ch.dataUrl)).map((ch) => ({ id: ch.id, name: ch.name || 'Hoja', dataUrl: ch.dataUrl, usedFallback: false }));
+            panel.missingRefNames = liveMatched.filter((ch) => !ch.base64).map((ch) => ch.name || 'Sin foto');
+            renderStrip();
+          }
+          renderModalCharPicker(panel);
+        };
+        wrap.appendChild(btn);
+      });
+    };
+
+    const renderModalPropPicker = (panel) => {
+      const wrap = $('editPropsPicker');
+      wrap.innerHTML = '';
+      if (!state.props.length) {
+        wrap.innerHTML = '<span style="font-size:11px;color:var(--muted);">No hay objetos clave cargados.</span>';
+        return;
+      }
+
+      state.props.forEach((pr, pi) => {
+        const label = pr.name.trim() || `Objeto ${pi + 1}`;
+        const active = modalPropIds.includes(pr.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `picker-chip ${active ? 'active' : ''}`;
+        btn.innerHTML = `
+          ${pr.dataUrl ? `<img src="${pr.dataUrl}" alt="${escapeHtml(label)}" />` : '<span class="chip-fallback">◆</span>'}
+          <span>${escapeHtml(label)}</span>
+        `;
+        btn.onclick = () => {
+          if (modalPropIds.includes(pr.id)) {
+            modalPropIds = modalPropIds.filter((id) => id !== pr.id);
+          } else {
+            modalPropIds.push(pr.id);
+          }
+          const namesFromIds = modalPropIds
+            .map((id) => findPropById(id)?.name?.trim())
+            .filter(Boolean);
+          $('editProps').value = namesFromIds.join(', ');
+          if (panel) {
+            panel.prop_ids = [...modalPropIds];
+            panel.props_present = [...namesFromIds];
+            const liveProps = matchPropsByIdsOrNames(panel.props_present, panel.prop_ids).props;
+            panel.usedProps = liveProps.filter((x) => Boolean(x.dataUrl)).map((x) => ({ id: x.id, name: x.name || 'Objeto', dataUrl: x.dataUrl, usedFallback: false }));
+            renderStrip();
+          }
+          renderModalPropPicker(panel);
+        };
+        wrap.appendChild(btn);
+      });
+    };
+
+    const renderModalBgPicker = (panel) => {
+      const wrap = $('editBgAssetPicker');
+      const liveLabel = $('editBgLiveLabel');
+      wrap.innerHTML = '';
+
+      const options = [];
+      getUploadedBgAssets().forEach((a, i) => {
+        options.push({
+          id: a.id,
+          name: a.name.trim() || `Entorno ${i + 1}`,
+          dataUrl: a.dataUrl
+        });
+      });
+      if (state.bgRef?.dataUrl) {
+        options.push({
+          id: 'auto_master',
+          name: state.bgSource === 'user' ? 'Fondo manual' : 'Escenario Maestro 16:9',
+          dataUrl: state.bgRef.dataUrl
+        });
+      }
+
+      if (!options.length) {
+        liveLabel.textContent = '';
+        wrap.innerHTML = '<span style="font-size:11px;color:var(--muted);">Aún no hay fondos ni Escenario Maestro generado.</span>';
+        return;
+      }
+
+      const activeBg = matchBgAssets(panel, state.editingIdx).primary;
+      const activeId = panel.selected_bg_asset_id || activeBg?.id || '';
+      const activeOpt = options.find((o) => o.id === activeId);
+      liveLabel.textContent = activeOpt ? `En vivo: ${activeOpt.name}` : '';
+
+      options.forEach((opt) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `picker-bg-card ${opt.id === activeId ? 'active' : ''}`;
+        card.title = `Usar "${opt.name}" en esta viñeta (cambio en tiempo real)`;
+        card.innerHTML = `
+          <img src="${opt.dataUrl}" alt="${escapeHtml(opt.name)}" />
+          <span>${opt.id === activeId ? '✓ ' : ''}${escapeHtml(opt.name)}</span>
+        `;
+        card.onclick = () => {
+          panel.selected_bg_asset_id = opt.id;
+          panel.selected_bg_asset = opt.name;
+          panel.usedBgAssets = [{ id: opt.id, name: opt.name, dataUrl: opt.dataUrl }];
+          liveLabel.textContent = `En vivo: ${opt.name}`;
+          renderModalBgPicker(panel);
+          renderStrip();
+          setStatus(`Fondo de viñeta #${panel.panel_number} actualizado en tiempo real a "${opt.name}".`);
+        };
+        wrap.appendChild(card);
+      });
+    };
+
+    $('editChars').addEventListener('input', () => {
+      const idx = state.editingIdx;
+      const p = idx >= 0 ? state.chapter?.panels?.[idx] : null;
+      const names = $('editChars').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const matched = matchCharacters(names).chars;
+      modalCharIds = matched.map((c) => c.id);
+      renderModalCharPicker(p);
+    });
+
+    $('editProps').addEventListener('input', () => {
+      const idx = state.editingIdx;
+      const p = idx >= 0 ? state.chapter?.panels?.[idx] : null;
+      const names = $('editProps').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const matched = matchPropsByIdsOrNames(names).props;
+      modalPropIds = matched.map((pr) => pr.id);
+      renderModalPropPicker(p);
+    });
+
     const openEditModal = (idx) => {
       const p = state.chapter.panels[idx];
       state.editingIdx = idx;
       closeShotMenu();
       $('modalTitle').textContent = `Editar viñeta #${p.panel_number}`;
+
+      const matchedChars = matchCharacters(p.characters_present, p.character_ids).chars;
+      modalCharIds = matchedChars.map((c) => c.id);
+      p.character_ids = [...modalCharIds];
       $('editChars').value = (p.characters_present || []).join(', ');
+      renderModalCharPicker(p);
+
+      const matchedProps = matchPropsByIdsOrNames(p.props_present, p.prop_ids).props;
+      modalPropIds = matchedProps.map((pr) => pr.id);
+      p.prop_ids = [...modalPropIds];
       $('editProps').value = (p.props_present || []).join(', ');
+      renderModalPropPicker(p);
+
+      renderModalBgPicker(p);
+
       $('editShot').value = [p.shot_type || '', p.camera_angle || ''].filter(Boolean).join(' | ');
       syncShotMenuFromInput();
       $('editBgMode').value = p.background_mode || 'escenario_completo';
@@ -3626,8 +4337,18 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       const idx = state.editingIdx;
       const p = state.chapter.panels[idx];
       closeShotMenu();
-      p.characters_present = $('editChars').value.split(',').map((s) => s.trim()).filter(Boolean);
-      p.props_present = $('editProps').value.split(',').map((s) => s.trim()).filter(Boolean);
+      const typedCharNames = $('editChars').value.split(',').map((s) => s.trim()).filter(Boolean);
+      p.character_ids = [...modalCharIds];
+      p.characters_present = typedCharNames.length
+        ? typedCharNames
+        : modalCharIds.map((id) => findCharById(id)?.name?.trim()).filter(Boolean);
+
+      const typedPropNames = $('editProps').value.split(',').map((s) => s.trim()).filter(Boolean);
+      p.prop_ids = [...modalPropIds];
+      p.props_present = typedPropNames.length
+        ? typedPropNames
+        : modalPropIds.map((id) => findPropById(id)?.name?.trim()).filter(Boolean);
+
       const shotParts = $('editShot').value.split('|').map((s) => s.trim());
       const shot = shotParts[0] || '';
       const angle = shotParts.slice(1).join(' | ').trim();
@@ -3650,7 +4371,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       });
       $('editModal').style.display = 'none';
       state.isRunning = true; toggleBusy(true);
-      setStatus(`Regenerando viñeta ${idx + 1}...`, 40);
+      setStatus(`Regenerando viñeta ${idx + 1} con hojas bloqueadas por ID...`, 40);
       await generatePanelImage(idx);
       setStatus(`Viñeta ${idx + 1} lista.`, 100);
       state.isRunning = false; toggleBusy(false);
