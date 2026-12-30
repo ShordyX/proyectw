@@ -686,6 +686,24 @@
       </div>
     </div>
 
+    <!-- 1B. Objetos Clave / Props -->
+    <div class="section">
+      <div class="section-title" style="flex-wrap:wrap;gap:6px;">
+        <span>1B. Objetos Clave (Props)</span>
+        <div class="char-header-actions">
+          <label class="btn-ghost" style="padding:5px 8px;font-size:11px;margin:0;flex-direction:row;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            + Lote
+            <input id="batchPropInput" type="file" accept="image/*" multiple style="display:none;" />
+          </label>
+          <button id="addPropBtn" class="btn-ghost" type="button" style="padding:5px 8px;font-size:11px;">+ Añadir</button>
+        </div>
+      </div>
+      <div id="propsList" class="chars-list"></div>
+      <div style="font-size:11px;color:var(--muted);">
+        Trata cada objeto como un personaje más. Indica su <strong>rol narrativo</strong> para que el capítulo gire en torno a él (planos detalle, pista, clímax...).
+      </div>
+    </div>
+
     <!-- 2. Estilo y Escenario -->
     <div class="section">
       <div class="section-title"><span>2. Ancla de Estilo y Fondo</span></div>
@@ -821,6 +839,9 @@
       <label>Personajes presentes (separados por coma)
         <input id="editChars" type="text" />
       </label>
+      <label>Objetos / Props presentes (separados por coma)
+        <input id="editProps" type="text" placeholder="Ej: Brújula antigua, Diario sellado" />
+      </label>
       <div class="row shot-row">
         <label>Plano / Cámara
           <div class="shot-input-wrap">
@@ -895,6 +916,7 @@
 
     const state = {
       characters: [],
+      props: [],
       styleRef: null,
       bgRef: null,
       bgSource: null,
@@ -1323,6 +1345,350 @@
       renderCharsList();
     };
 
+    // =========================================================================
+    // OBJETOS CLAVE / PROPS CRUD + AUTO-DESCRIPCIÓN VISUAL
+    // =========================================================================
+    let propIdSeq = 0;
+    const createPropObj = (overrides = {}) => ({
+      id: `pr_${Date.now()}_${++propIdSeq}`,
+      name: '',
+      desc: '',
+      storyRole: '',
+      mimeType: null,
+      base64: null,
+      dataUrl: '',
+      _reqToken: 0,
+      _abort: null,
+      _describing: false,
+      _describePromise: null,
+      _manualDesc: false,
+      ...overrides
+    });
+
+    const isPropAlive = (id) => state.props.some((p) => p.id === id);
+    const findPropById = (id) => state.props.find((p) => p.id === id) || null;
+
+    const cancelPropDescribe = (prop) => {
+      if (!prop) return;
+      prop._reqToken = (prop._reqToken || 0) + 1;
+      if (prop._abort) {
+        prop._abort.abort();
+        prop._abort = null;
+      }
+      prop._describing = false;
+      prop._describePromise = null;
+    };
+
+    const updatePropCardDOM = (prop) => {
+      const card = $('propsList').querySelector(`.char-card[data-id="${prop.id}"]`);
+      if (!card) return;
+      const overlay = card.querySelector('.char-analyzing');
+      if (overlay) overlay.classList.toggle('active', Boolean(prop._describing));
+      const descEl = card.querySelector('.prop-desc');
+      if (descEl && !prop._manualDesc && document.activeElement !== descEl) {
+        descEl.value = prop.desc || '';
+      }
+    };
+
+    const autoDescribeProp = (propObj) => {
+      if (!propObj || !propObj.base64 || !isPropAlive(propObj.id)) return Promise.resolve();
+      cancelPropDescribe(propObj);
+
+      const token = propObj._reqToken;
+      const controller = new AbortController();
+      propObj._abort = controller;
+      propObj._describing = true;
+      updatePropCardDOM(propObj);
+
+      const promise = (async () => {
+        try {
+          setStatus(`Analizando objeto clave "${propObj.name || 'prop'}"...`);
+          const data = await callGemini($('textModel').value, {
+            contents: [{
+              role: 'user',
+              parts: [
+                { inlineData: { mimeType: propObj.mimeType, data: propObj.base64 } },
+                { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este objeto/prop para mantener consistencia exacta en un cómic: tipo de objeto, forma/geometría, colores exactos, materiales y textura (metal, madera, cuero, cristal, tela, papel), grabados/símbolos/brillo, desgaste/detalles distintivos y tamaño aproximado respecto a una mano humana. NO menciones el fondo ni a quien lo sostenga.' }
+              ]
+            }],
+            generationConfig: { temperature: 0.2 }
+          }, 2, controller.signal);
+
+          if (!isPropAlive(propObj.id) || propObj._reqToken !== token || propObj._manualDesc) return;
+          const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+          if (text) {
+            propObj.desc = text;
+            updatePropCardDOM(propObj);
+            setStatus(`Apariencia fijada para el objeto "${propObj.name || 'prop'}".`);
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError' || controller.signal.aborted || !isPropAlive(propObj.id) || propObj._reqToken !== token) return;
+          setStatus(`Objeto "${propObj.name || 'prop'}" cargado (puedes describirlo manualmente).`);
+        } finally {
+          if (propObj._reqToken === token) {
+            propObj._describing = false;
+            propObj._abort = null;
+            propObj._describePromise = null;
+            if (isPropAlive(propObj.id)) updatePropCardDOM(propObj);
+          }
+        }
+      })();
+
+      propObj._describePromise = promise;
+      return promise;
+    };
+
+    const describePropsSequentially = async (props) => {
+      for (const prop of props) {
+        if (!isPropAlive(prop.id) || !prop.base64 || prop._manualDesc || prop.desc.trim()) continue;
+        await autoDescribeProp(prop);
+      }
+    };
+
+    const deleteProp = (propId) => {
+      const idx = state.props.findIndex((p) => p.id === propId);
+      if (idx < 0) return;
+      const prop = state.props[idx];
+      const wasDescribing = prop._describing;
+      const deletedName = prop.name.trim() || 'objeto';
+
+      cancelPropDescribe(prop);
+      state.props.splice(idx, 1);
+
+      if (state.chapter?.panels) {
+        let stripDirty = false;
+        state.chapter.panels.forEach((panel) => {
+          if (Array.isArray(panel.usedProps) && panel.usedProps.some((r) => r.id === propId)) {
+            panel.usedProps = panel.usedProps.filter((r) => r.id !== propId);
+            stripDirty = true;
+          }
+        });
+        if (stripDirty) renderStrip();
+      }
+
+      renderPropsList();
+      if (wasDescribing) {
+        setStatus(`Objeto "${deletedName}" eliminado y su análisis fue cancelado.`);
+      }
+    };
+
+    const applyFileToProp = async (prop, file, { autoDescribe = true } = {}) => {
+      if (!prop || !isImageFile(file) || !isPropAlive(prop.id)) return false;
+      cancelPropDescribe(prop);
+      const token = prop._reqToken;
+      try {
+        const img = await processImageFile(file, 1280, 0.94);
+        if (!isPropAlive(prop.id) || prop._reqToken !== token) return false;
+        prop.mimeType = img.mimeType;
+        prop.base64 = img.base64;
+        prop.dataUrl = img.dataUrl;
+        prop.desc = '';
+        prop._manualDesc = false;
+        if (!prop.name.trim()) prop.name = filenameToCharName(file.name);
+        renderPropsList();
+        if (autoDescribe) await autoDescribeProp(prop);
+        return true;
+      } catch (err) {
+        if (isPropAlive(prop.id) && prop._reqToken === token) {
+          setStatus('Error al cargar objeto: ' + err.message);
+        }
+        return false;
+      }
+    };
+
+    const handleBatchPropFiles = async (fileList, { removeBlank = true, prependDescribe = [] } = {}) => {
+      const files = Array.from(fileList || []).filter(isImageFile);
+      if (!files.length) {
+        if (prependDescribe.length) await describePropsSequentially(prependDescribe);
+        else setStatus('No se detectaron imágenes válidas para los objetos.');
+        return;
+      }
+
+      if (removeBlank) {
+        state.props = state.props.filter((p) => {
+          const isBlank = !p.name.trim() && !p.desc.trim() && !p.storyRole.trim() && !p.base64;
+          if (isBlank) cancelPropDescribe(p);
+          return !isBlank;
+        });
+      }
+
+      const added = [];
+      for (const file of files) {
+        try {
+          const img = await processImageFile(file, 1280, 0.94);
+          const prop = createPropObj({
+            name: filenameToCharName(file.name),
+            mimeType: img.mimeType,
+            base64: img.base64,
+            dataUrl: img.dataUrl
+          });
+          state.props.push(prop);
+          added.push(prop);
+          renderPropsList();
+        } catch (err) {
+          setStatus(`Error cargando "${file.name}": ${err.message}`);
+        }
+      }
+
+      if (added.length) {
+        setStatus(`${added.length} objeto(s) cargado(s). Analizando detalles...`);
+      }
+      await describePropsSequentially([...prependDescribe, ...added]);
+    };
+
+    const renderPropsList = () => {
+      const container = $('propsList');
+      container.innerHTML = '';
+
+      if (!state.props.length) {
+        const empty = document.createElement('label');
+        empty.className = 'char-empty-drop';
+        empty.htmlFor = 'batchPropInput';
+        empty.style.padding = '12px';
+        empty.innerHTML = `${EMPTY_BATCH_SVG}<strong>Opcional: sube objetos clave</strong><span>Brújula, carta, colgante, arma, reliquia...</span>`;
+        container.appendChild(empty);
+        return;
+      }
+
+      state.props.forEach((prop) => {
+        const inputId = `prop-file-${prop.id}`;
+        const card = document.createElement('div');
+        card.className = 'char-card';
+        card.dataset.id = prop.id;
+        card.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+            <label class="char-thumb-wrap" for="${inputId}" title="${prop.dataUrl ? 'Clic para cambiar imagen del objeto' : 'Clic para subir imagen del objeto'}">
+              ${prop.dataUrl
+                ? `<img class="char-thumb" src="${prop.dataUrl}" alt="${escapeHtml(prop.name || 'Objeto clave')}" />`
+                : `<div class="char-thumb-empty">${EMPTY_THUMB_SVG}</div>`}
+              <div class="char-analyzing ${prop._describing ? 'active' : ''}">
+                <div class="mini-spin"></div>
+                <span>Leyendo...</span>
+              </div>
+            </label>
+            <label class="file-btn" for="${inputId}" style="padding:3px 6px;font-size:10px;text-align:center;">
+              ${prop.dataUrl ? 'Cambiar' : 'Subir foto'}
+            </label>
+            <input id="${inputId}" type="file" accept="image/*" multiple data-id="${prop.id}" class="prop-file" style="display:none;" />
+          </div>
+          <div class="char-fields">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" value="${escapeHtml(prop.name)}" placeholder="Nombre exacto (ej: Brújula lunar)" data-id="${prop.id}" class="prop-name" />
+              <button type="button" class="btn-danger prop-del" data-id="${prop.id}" title="Eliminar objeto">✕</button>
+            </div>
+            <input type="text" value="${escapeHtml(prop.storyRole)}" placeholder="Rol narrativo (ej: guía hacia el valle / brilla al anochecer)" data-id="${prop.id}" class="prop-role" />
+            <textarea rows="2" placeholder="Detalles físicos (se auto-rellena al subir imagen)" data-id="${prop.id}" class="prop-desc">${escapeHtml(prop.desc)}</textarea>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.prop-name').forEach((el) => {
+        el.oninput = (e) => {
+          const prop = findPropById(e.target.dataset.id);
+          if (prop) prop.name = e.target.value;
+        };
+      });
+      container.querySelectorAll('.prop-role').forEach((el) => {
+        el.oninput = (e) => {
+          const prop = findPropById(e.target.dataset.id);
+          if (prop) prop.storyRole = e.target.value;
+        };
+      });
+      container.querySelectorAll('.prop-desc').forEach((el) => {
+        el.oninput = (e) => {
+          const prop = findPropById(e.target.dataset.id);
+          if (!prop) return;
+          prop.desc = e.target.value;
+          prop._manualDesc = true;
+          if (prop._describing) {
+            cancelPropDescribe(prop);
+            updatePropCardDOM(prop);
+          }
+        };
+      });
+      container.querySelectorAll('.prop-del').forEach((el) => {
+        el.onclick = (e) => {
+          deleteProp(e.currentTarget.dataset.id);
+        };
+      });
+      container.querySelectorAll('.prop-file').forEach((el) => {
+        el.onchange = async (e) => {
+          const files = Array.from(e.target.files || []).filter(isImageFile);
+          const propId = e.target.dataset.id;
+          e.target.value = '';
+          if (!files.length) return;
+          const prop = findPropById(propId);
+          if (!prop) return;
+
+          if (files.length === 1) {
+            await applyFileToProp(prop, files[0], { autoDescribe: true });
+          } else {
+            const ok = await applyFileToProp(prop, files[0], { autoDescribe: false });
+            await handleBatchPropFiles(files.slice(1), {
+              removeBlank: false,
+              prependDescribe: ok ? [prop] : []
+            });
+          }
+        };
+      });
+    };
+
+    const propsDropZone = $('propsList');
+    propsDropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      propsDropZone.classList.add('drag-over');
+    });
+    propsDropZone.addEventListener('dragleave', (e) => {
+      if (!propsDropZone.contains(e.relatedTarget)) propsDropZone.classList.remove('drag-over');
+    });
+    propsDropZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      propsDropZone.classList.remove('drag-over');
+      if (e.dataTransfer?.files?.length) {
+        await handleBatchPropFiles(e.dataTransfer.files, { removeBlank: true });
+      }
+    });
+
+    $('batchPropInput').onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length) await handleBatchPropFiles(files, { removeBlank: true });
+    };
+
+    $('addPropBtn').onclick = () => {
+      state.props.push(createPropObj());
+      renderPropsList();
+    };
+
+    const matchProps = (names) => {
+      const result = [];
+      let usedFallback = false;
+      const validProps = state.props.filter((p) => p.base64 || p.name.trim() || p.desc.trim());
+
+      if (names && names.length) {
+        for (const n of names) {
+          const lower = String(n).trim().toLowerCase();
+          if (!lower) continue;
+          const found = validProps.find((p) => {
+            const pn = p.name.trim().toLowerCase();
+            return pn && (pn === lower || lower.includes(pn) || pn.includes(lower));
+          });
+          if (found && !result.includes(found)) result.push(found);
+        }
+      }
+
+      const uploadedProps = state.props.filter((p) => p.base64);
+      if (result.length === 0 && uploadedProps.length === 1 && names && names.length > 0) {
+        usedFallback = true;
+        result.push(uploadedProps[0]);
+      }
+
+      return { props: result, usedFallback };
+    };
+
+    renderPropsList();
+
     $('styleInput').onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
       state.styleRef = await processImageFile(f, 1024);
@@ -1533,8 +1899,13 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
       }
 
+      const propsSummaryForEnv = state.props
+        .filter((p) => p.name.trim() || p.desc.trim() || p.storyRole.trim())
+        .map((p, i) => `- ${p.name.trim() || `Objeto_${i + 1}`}: ${p.desc || '(usar apariencia de imagen)'}${p.storyRole ? ` | Rol: ${p.storyRole}` : ''}`)
+        .join('\n');
+
       parts.push({
-        text: `DESCRIPCIÓN FIJA DEL USUARIO: ${bgDesc || '(no especificada — dedúcela del guion o la imagen)'}\nESTILO VISUAL: ${styleText}\n\nGUION / HISTORIA:\n${story || '(genera el entorno basado únicamente en la descripción y/o imagen adjunta)'}`
+        text: `DESCRIPCIÓN FIJA DEL USUARIO: ${bgDesc || '(no especificada — dedúcela del guion o la imagen)'}\nESTILO VISUAL: ${styleText}${propsSummaryForEnv ? `\n\nOBJETOS CLAVE DEL CAPÍTULO (tenlos en cuenta si emiten luz o marcan el recorrido):\n${propsSummaryForEnv}` : ''}\n\nGUION / HISTORIA:\n${story || '(genera el entorno basado únicamente en la descripción y/o imagen adjunta)'}`
       });
 
       const schema = {
@@ -1723,8 +2094,107 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       }
     });
 
+    // Clasificador de distancia de cámara + validador automático de variedad cinematográfica
+    const classifyShotBucket = (shotType) => {
+      const s = String(shotType || '').toLowerCase();
+      if (/gran plano general|paisaje/.test(s)) return 'wide';
+      if (/plano general/.test(s)) return 'wide';
+      if (/primer[ií]simo primer plano|ojos/.test(s)) return 'ecu';
+      if (/plano detalle|macro|inserto/.test(s)) return 'detail';
+      if (/sobre el hombro|ots|subjetivo|pov/.test(s)) return 'ots';
+      if (/primer plano|busto|reacci[oó]n|rostro/.test(s)) return 'close';
+      if (/plano medio corto|pecho/.test(s)) return 'mcu';
+      if (/plano medio/.test(s)) return 'medium';
+      if (/plano americano|rodillas|3\/4/.test(s)) return 'american';
+      if (/plano entero|cuerpo completo/.test(s)) return 'full';
+      return 'medium';
+    };
+
+    const enforceShotVariety = (parsed, hasProps = false) => {
+      const panels = parsed?.panels || [];
+      if (panels.length < 2) return parsed;
+
+      const maxFullShots = panels.length <= 6 ? 1 : 2;
+      let fullCount = 0;
+
+      const varietyDeck = [
+        { shot: 'primer plano', angle: 'picado', bucket: 'close', bg: 'fondo_desenfocado_zoom', anchor: 'solo_luz_y_paleta' },
+        { shot: 'plano medio corto', angle: 'tres cuartos', bucket: 'mcu', bg: 'fondo_desenfocado_zoom', anchor: 'bioma_y_luz' },
+        { shot: 'plano detalle', angle: 'cenital', bucket: 'detail', bg: 'fondo_desenfocado_zoom', anchor: 'solo_luz_y_paleta' },
+        { shot: 'plano general', angle: 'contrapicado', bucket: 'wide', bg: 'escenario_completo', anchor: 'bioma_y_luz' },
+        { shot: 'primerísimo primer plano', angle: 'frontal', bucket: 'ecu', bg: 'gradiente_emocional', anchor: 'solo_luz_y_paleta' },
+        { shot: 'plano medio', angle: 'perfil lateral', bucket: 'medium', bg: 'escenario_completo', anchor: 'bioma_y_luz' },
+        { shot: 'plano sobre el hombro', angle: 'tres cuartos', bucket: 'ots', bg: 'escenario_completo', anchor: 'bioma_y_luz' },
+        { shot: 'plano americano', angle: 'a ras de suelo', bucket: 'american', bg: 'escenario_completo', anchor: 'bioma_y_luz' }
+      ];
+
+      let deckIdx = 0;
+      let prevBucket = '';
+      let prevAngle = '';
+
+      panels.forEach((p, idx) => {
+        let bucket = classifyShotBucket(p.shot_type);
+        const angleLower = String(p.camera_angle || '').trim().toLowerCase();
+        const isOverFull = bucket === 'full' && fullCount >= maxFullShots;
+        const isRepeatedBucket = bucket === prevBucket;
+        const isRepeatedAngle = Boolean(prevAngle) && angleLower === prevAngle;
+
+        if (isOverFull || isRepeatedBucket || isRepeatedAngle) {
+          let chosen = null;
+          for (let tries = 0; tries < varietyDeck.length; tries++) {
+            const candidate = varietyDeck[(deckIdx + tries) % varietyDeck.length];
+            if (candidate.bucket !== prevBucket && candidate.angle.toLowerCase() !== prevAngle) {
+              chosen = candidate;
+              deckIdx = (deckIdx + tries + 1) % varietyDeck.length;
+              break;
+            }
+          }
+          if (chosen) {
+            p.shot_type = chosen.shot;
+            p.camera_angle = chosen.angle;
+            bucket = chosen.bucket;
+            if (chosen.bucket === 'close' || chosen.bucket === 'ecu' || chosen.bucket === 'detail') {
+              p.background_mode = chosen.bg;
+              p.bg_anchor_strength = 'solo_luz_y_paleta';
+            } else if (chosen.bucket === 'wide' && state.envBible?.scene_mode === 'recorrido_progresivo') {
+              p.background_mode = 'escenario_completo';
+              p.bg_anchor_strength = 'bioma_y_luz';
+            }
+            const moveNote = `Encuadre re-dirigido automáticamente a ${chosen.shot} (${chosen.angle}) para dinamismo visual.`;
+            p.camera_movement_from_prev = p.camera_movement_from_prev
+              ? `${p.camera_movement_from_prev} ${moveNote}`
+              : moveNote;
+          }
+        }
+
+        if (bucket === 'full') fullCount++;
+        prevBucket = bucket;
+        prevAngle = String(p.camera_angle || '').trim().toLowerCase();
+      });
+
+      // Si hay objetos clave y ninguno quedó en plano detalle/inserto, destacar el primer panel donde aparezca un prop
+      if (hasProps) {
+        const hasPropDetail = panels.some((p) => {
+          const b = classifyShotBucket(p.shot_type);
+          return (b === 'detail' || b === 'close' || b === 'ecu') && Array.isArray(p.props_present) && p.props_present.length > 0;
+        });
+        if (!hasPropDetail) {
+          const candidateIdx = panels.findIndex((p, i) => i > 0 && Array.isArray(p.props_present) && p.props_present.length > 0);
+          if (candidateIdx >= 0) {
+            const target = panels[candidateIdx];
+            target.shot_type = 'plano detalle';
+            target.camera_angle = 'cenital';
+            target.background_mode = 'fondo_desenfocado_zoom';
+            target.bg_anchor_strength = 'solo_luz_y_paleta';
+          }
+        }
+      }
+
+      return parsed;
+    };
+
     // =========================================================================
-    // FASE 3: DIRECTOR LLM (PROGRESIÓN DE LÍNEA DE TIEMPO, CÁMARA Y ESCENARIO)
+    // FASE 3: DIRECTOR LLM (PROGRESIÓN, VARIEDAD DE PLANOS Y OBJETOS NARRATIVOS)
     // =========================================================================
     const generateStoryboard = async () => {
       const story = $('storyInput').value.trim();
@@ -1740,6 +2210,16 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         }
       }
 
+      // Igual para objetos clave / props
+      const propSnapshot = [...state.props];
+      for (const prop of propSnapshot) {
+        if (!isPropAlive(prop.id)) continue;
+        if (prop._describePromise) await prop._describePromise;
+        if (isPropAlive(prop.id) && prop.base64 && !prop.desc.trim() && !prop._manualDesc) {
+          await autoDescribeProp(prop);
+        }
+      }
+
       const count = Math.max(2, Math.min(10, parseInt($('panelCount').value, 10) || 5));
       const bgDesc = $('bgDesc').value.trim();
       const styleText = $('styleText').value.trim();
@@ -1750,40 +2230,54 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         ? state.characters.map((c, i) => `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}`).join('\n')
         : '- Sin personajes fijos declarados.';
 
-      const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en continuidad espacial, progresión de línea de tiempo, cinematografía dinámica y ritmo vertical.
+      const activeProps = state.props.filter((p) => p.name.trim() || p.desc.trim() || p.storyRole.trim() || p.base64);
+      const propsRoster = activeProps.length
+        ? activeProps.map((p, i) => {
+            const pName = p.name.trim() || `Objeto_${i + 1}`;
+            const pDesc = p.desc.trim() || '(usar apariencia EXACTA de su imagen adjunta)';
+            const pRole = p.storyRole.trim() ? ` | ROL NARRATIVO CLAVE: ${p.storyRole.trim()}` : '';
+            return `- ${pName}: ${pDesc}${pRole}`;
+          }).join('\n')
+        : '- Sin objetos clave declarados.';
+
+      const propNarrativeRule = activeProps.length
+        ? `\nREGLA NARRATIVA DE OBJETOS CLAVE (OBLIGATORIA):\n- Hay objetos clave registrados en OBJETOS / PROPS CLAVE. DEBES narrar el capítulo apoyándote en ellos según su ROL NARRATIVO: haz que aparezcan de forma orgánica en varias viñetas (descubrimiento/uso, interacción en manos, reacción del personaje y clímax).\n- Incluye al menos 1 o 2 "plano detalle" o "primerísimo primer plano" dedicados al objeto (por ejemplo, manos sosteniéndolo, reflejo, luz o grabado).\n- En "props_present" de cada viñeta, copia EXACTAMENTE el nombre del objeto cuando sea visible; deja [] si no aparece en ese plano.`
+        : '';
+
+      const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en continuidad espacial, progresión de línea de tiempo, montaje cinematográfico variado y ritmo vertical.
 Debes convertir la historia en exactamente ${count} viñetas secuenciales en español.
 
 REGLAS CRÍTICAS DE PROGRESIÓN ESPACIAL Y TEMPORAL (PROHIBIDO CONGELAR EL MISMO FRAME):
 1. Si la acción implica caminar, avanzar, viajar, correr o pasar tiempo ("scene_mode": "recorrido_progresivo" o "mixto"):
-   - CADA viñeta siguiente DEBE reflejar avance FÍSICO REAL en el mundo: el personaje deja atrás los elementos del primer plano de la viñeta anterior y llega a una nueva sección del entorno (cambia la curva del camino, la cercanía del río/montañas, la vegetación cercana, la altura del terreno o la perspectiva).
-   - En "world_progression" describe con precisión cuánto avanzó y qué dejó atrás respecto a la viñeta anterior.
-   - En "foreground_elements" inventa SIEMPRE elementos cercanos NUEVOS coherentes con el bioma (ramas distintas, rocas húmedas, pastos altos al borde, sombra alargada, charco, etc.) para obligar al dibujante a mover la cámara y NO calcar el frame previo.
-   - En "time_of_day_shift" refleja la evolución real de la luz según el guion (ej. "Mismo momento (+0 min)", "Avanza la tarde (+20 min): sol más bajo, sombras más largas", "Crepúsculo (+45 min): sol escondiéndose tras las cimas, cielo violeta-ámbar, luz más tenue"). Si el diálogo dice "hasta que caiga la noche", el cielo y la luz DEBEN oscurecerse claramente hacia el ocaso/crepúsculo en las viñetas finales.
+   - CADA viñeta siguiente DEBE reflejar avance FÍSICO REAL en el mundo: el personaje deja atrás el primer plano previo y llega a una nueva sección del entorno.
+   - En "world_progression" describe cuánto avanzó y qué dejó atrás respecto a la viñeta anterior.
+   - En "foreground_elements" inventa SIEMPRE elementos cercanos NUEVOS coherentes con el bioma.
+   - En "time_of_day_shift" refleja la evolución real de la luz según el guion (ej. "Mismo momento (+0 min)", "Avanza la tarde (+20 min): sol más bajo", "Crepúsculo (+45 min): cielo violeta-ámbar, luz más tenue").
 2. En "bg_anchor_strength" elige estrictamente uno por viñeta:
-   - "arquitectura_fija": SOLO para la viñeta 1 de establecimiento o interiores cerrados donde paredes/muebles exactos deben mantenerse iguales (siempre cambiando ángulo de cámara).
-   - "bioma_y_luz": para exteriores de recorrido, caminata, acción o planos donde el personaje ya avanzó respecto al Escenario Maestro (mismo bioma/materiales/estilo, NUEVA composición, NUEVA posición de cámara, NUEVO primer plano).
-   - "solo_luz_y_paleta": para primeros planos cerrados, planos detalle, gradientes emocionales o locaciones secundarias.
-3. En "camera_movement_from_prev" describe cómo se movió o cortó la cámara respecto a la viñeta anterior (ej. "Corte a perfil lateral acompañando el paso", "A ras de suelo siguiendo las botas", "Contrapicado desde atrás en diagonal", "Plano general elevado revelando el camino recorrido").
+   - "arquitectura_fija": SOLO para la viñeta 1 o interiores cerrados donde paredes/muebles exactos deben mantenerse iguales (siempre cambiando ángulo de cámara).
+   - "bioma_y_luz": para exteriores de recorrido, caminata o planos donde ya se avanzó respecto al Escenario Maestro.
+   - "solo_luz_y_paleta": para primeros planos cerrados, primerísimo primer plano, planos detalle, gradientes emocionales o locaciones secundarias.
+3. En "camera_movement_from_prev" describe cómo se movió o cortó la cámara respecto a la viñeta anterior.
 
-REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
+REGLAS ESTRICTAS DE VARIEDAD DE PLANOS (MUY IMPORTANTE):
 4. Fija "lighting_lock", "axis_180_rule" y "fixed_props" alineados con la Biblia de Entorno.
-5. Máximo 1 o 2 planos de cuerpo entero ("plano entero") en TODO el capítulo. NUNCA pongas 3 planos enteros seguidos ni repitas la misma distancia focal.
-6. Al menos el 70% deben ser planos medios, planos medios cortos, primeros planos (busto/rostro), planos detalle (botas pisando piedras, manos, mirada, brisa en el cabello), planos de perfil lateral, planos sobre el hombro y planos generales lejanos donde el personaje es pequeño ante el paisaje.
+5. PROHIBIDO encadenar planos de cuerpo entero. Máximo 1 "plano entero" en capítulos de 2-6 viñetas, máximo 2 en capítulos de 7-10 viñetas.
+6. Alterna SIEMPRE la escala de distancia de forma dramática entre viñetas vecinas (ej: plano general lejano → plano medio corto → plano detalle de manos/objeto/botas → primer plano emocional → perfil lateral → primerísimo primer plano de ojos → plano sobre el hombro/POV → plano medio de cierre).
 7. Prohibido repetir el mismo "shot_type" o "camera_angle" en dos viñetas consecutivas.
-8. En "visual_action", describe SIEMPRE una pose específica, asimétrica y activa para CADA personaje presente (torso en 3/4, perfil o diagonal, dirección de mirada, acción concreta de manos/brazos, inclinación de cabeza y expresión emocional viva).
-9. En "location_name" indica el lugar exacto de esa viñeta. Si la escena ocurre en un lugar diferente al escenario principal, pon "is_secondary_location": true.
-10. En "light_cue" indica concretamente cómo golpea la luz clave, luz de borde y sombras en ese momento exacto del arco temporal y ese ángulo.
+8. En "visual_action", describe solo los elementos VISIBLES dentro de ese plano (en un primer plano no describas botas ni piernas; en un plano detalle enfócate en manos, objeto, textura y luz).
+9. En "location_name" indica el lugar exacto de esa viñeta. Si es una locación distinta al escenario principal, pon "is_secondary_location": true.
+10. En "light_cue" indica cómo golpea la luz clave, luz de borde y sombras en ese momento del arco temporal y ese ángulo.
 11. En "background_mode" usa: "escenario_completo", "fondo_desenfocado_zoom" o "gradiente_emocional".
 12. En "dialogues" pon frases CORTAS en español (máx 12 palabras por nube).
 13. En "gutter_after_px" usa 24-36 para réplicas rápidas, 56-76 para pausa, 96-120 para silencio dramático.
-14. MUY IMPORTANTE: En "characters_present", copia EXACTAMENTE el nombre que figura en REPARTO FIJO.
-15. Nunca describas un color de pelo, ojos o ropa distinto al indicado en REPARTO FIJO.`;
+14. En "characters_present", copia EXACTAMENTE el nombre que figura en REPARTO FIJO.
+15. Nunca describas un color de pelo, ojos, ropa u objeto distinto al indicado en REPARTO FIJO / OBJETOS CLAVE.${propNarrativeRule}`;
 
       const userParts = [];
       if (state.bgRef?.base64) {
         userParts.push({
           text: sceneMode === 'recorrido_progresivo'
-            ? '[ESCANARIO MAESTRO — PUNTO DE PARTIDA Y REFERENCIA DE BIOMA/ESTILO. Úsalo como inicio en la viñeta 1 y haz avanzar el terreno, la cámara y la hora del día en las viñetas siguientes SIN repetir el mismo encuadre.]'
+            ? '[ESCENARIO MAESTRO — PUNTO DE PARTIDA Y REFERENCIA DE BIOMA/ESTILO. Úsalo como inicio en la viñeta 1 y haz avanzar el terreno, la cámara y la hora del día en las viñetas siguientes SIN repetir el mismo encuadre.]'
             : '[IMAGEN REAL DEL ESCENARIO MAESTRO — úsala como referencia de arquitectura, materiales e iluminación, variando ángulos de cámara en cada viñeta.]'
         });
         userParts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
@@ -1791,6 +2285,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
 
       const userText = [
         `REPARTO FIJO:\n${roster}`,
+        `OBJETOS / PROPS CLAVE (NÚCLEO NARRATIVO):\n${propsRoster}`,
         envBibleText ? `BIBLIA DE ENTORNO, LUZ Y LÍNEA DE TIEMPO:\n${envBibleText}` : `ESCENARIO BASE: ${bgDesc || '(dedúcelo y mantenlo coherente)'}`,
         `ESTILO VISUAL: ${styleText}`,
         `HISTORIA:\n${story}`
@@ -1812,6 +2307,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
               properties: {
                 panel_number: { type: 'INTEGER' },
                 characters_present: { type: 'ARRAY', items: { type: 'STRING' } },
+                props_present: { type: 'ARRAY', items: { type: 'STRING' } },
                 shot_type: { type: 'STRING' },
                 camera_angle: { type: 'STRING' },
                 background_mode: { type: 'STRING', enum: ['escenario_completo', 'fondo_desenfocado_zoom', 'gradiente_emocional'] },
@@ -1840,7 +2336,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
                 }
               },
               required: [
-                'panel_number', 'characters_present', 'shot_type', 'camera_angle',
+                'panel_number', 'characters_present', 'props_present', 'shot_type', 'camera_angle',
                 'background_mode', 'bg_anchor_strength', 'location_name', 'is_secondary_location',
                 'world_progression', 'foreground_elements', 'time_of_day_shift',
                 'camera_movement_from_prev', 'light_cue', 'visual_action', 'gutter_after_px', 'dialogues'
@@ -1854,23 +2350,27 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       const data = await callGemini($('textModel').value, {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: userParts }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.6 }
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.65 }
       });
 
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = parseJsonSafe(raw);
       parsed.panels = (parsed.panels || []).map((p) => ({
         ...p,
+        props_present: Array.isArray(p.props_present) ? p.props_present : [],
         imageDataUrl: null,
         imageMime: null,
         imageBase64: null,
         loading: false,
         error: null,
         usedRefs: [],
+        usedProps: [],
         usedBgModeLabel: '',
         usedPrevLight: false,
         usedTimeTag: ''
       }));
+
+      enforceShotVariety(parsed, activeProps.length > 0);
       state.chapter = parsed;
       renderStrip();
       return parsed;
@@ -1907,8 +2407,64 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       return { chars: result, usedFallback };
     };
 
+    // Candado duro de recorte por distancia de cámara (impide que el img2img convierta primeros planos en cuerpo entero)
+    const buildShotFramingDirective = (shotType, cameraAngle, hasProps) => {
+      const bucket = classifyShotBucket(shotType);
+      const map = {
+        ecu: {
+          crop: 'RECORTE EXTREMO (PRIMERÍSIMO PRIMER PLANO): muestra SOLO ojos, cejas y puente nasal (o el detalle puntual del rostro/emoción) llenando el 70-90% del encuadre. PROHIBIDO mostrar hombros, torso, brazos, cintura, piernas o botas.',
+          allowLegs: false,
+          poseCue: 'Mirada intensa, tensión sutil en párpados/cejas, mechones de cabello cruzando cerca de la cámara y reflejo claro de la luz del momento en el iris.'
+        },
+        detail: {
+          crop: hasProps
+            ? 'RECORTE MACRO (PLANO DETALLE): el objeto clave (y/o las manos que lo sostienen o interactúan con él) llena el 60-85% del cuadro con poca profundidad de campo. PROHIBIDO mostrar cuerpo completo o rostro entero salvo un leve desenfoque de fondo.'
+            : 'RECORTE MACRO (PLANO DETALLE): enfócate exclusivamente en manos, botas pisando terreno, prenda o detalle narrativo llenando el 60-85% del cuadro. PROHIBIDO mostrar la figura completa.',
+          allowLegs: false,
+          poseCue: 'Gesto preciso de dedos/manos, texturas nítidas y sombras dramáticas a escala cercana.'
+        },
+        close: {
+          crop: 'RECORTE CERRADO (PRIMER PLANO / BUSTO): encuadra estrictamente de clavículas/hombros hacia arriba. El rostro ocupa entre 45% y 65% de la altura del lienzo. PROHIBIDO mostrar pecho inferior, cintura, piernas o botas.',
+          allowLegs: false,
+          poseCue: 'Leve inclinación de cabeza, micro-expresión viva en boca/ojos, cuello y hombros en ángulo 3/4 o perfil, cabello con movimiento natural de brisa.'
+        },
+        mcu: {
+          crop: 'RECORTE PECHO-ARRIBA (PLANO MEDIO CORTO): el borde inferior del lienzo corta estrictamente a la altura del pecho o estómago superior. PROHIBIDO mostrar caderas, muslos, piernas o botas.',
+          allowLegs: false,
+          poseCue: 'Torso en 3/4 o perfil, brazos/manos activos cerca del pecho/rostro/hombro, cabeza girada siguiendo la acción o el diálogo.'
+        },
+        medium: {
+          crop: 'RECORTE CINTURA-ARRIBA (PLANO MEDIO): el borde inferior del lienzo corta estrictamente a la altura de la cintura/cinturón. PROHIBIDO mostrar muslos, rodillas, piernas completas o botas.',
+          allowLegs: false,
+          poseCue: 'Torso asimétrico en 3/4 o perfil, codos doblados con manos activas o interactuando con el entorno/objeto, pliegues dinámicos en la ropa.'
+        },
+        american: {
+          crop: 'RECORTE MUSLOS/RODILLAS-ARRIBA (PLANO AMERICANO): el borde inferior corta a la mitad del muslo o rodillas. PROHIBIDO mostrar tobillos o botas.',
+          allowLegs: false,
+          poseCue: 'Postura en diagonal o paso interrumpido, hombros inclinados de forma natural, manos expresivas o sosteniendo el objeto clave.'
+        },
+        ots: {
+          crop: 'ENCUADRE SOBRE EL HOMBRO / POV: incluye en primer plano desenfocado el hombro/lateral de la nuca o las manos del personaje ocupando un borde del cuadro, mirando hacia el horizonte, interlocutor u objeto.',
+          allowLegs: false,
+          poseCue: 'Profundidad marcada entre el primer plano desenfocado y el sujeto/entorno enfocado al fondo.'
+        },
+        wide: {
+          crop: 'PLANO GENERAL / MUY ABIERTO: el paisaje/entorno domina el 80-90% de la imagen; el personaje se ve pequeño (entre 15% y 35% de la altura total) integrado en la inmensidad del mundo.',
+          allowLegs: true,
+          poseCue: 'Silueta clara en escala pequeña sobre el camino/terreno, con sombras largas proyectadas y atmósfera envolvente.'
+        },
+        full: {
+          crop: 'PLANO ENTERO (CUERPO COMPLETO): personaje visible de pies a cabeza ocupando 60-80% de la altura con aire superior e inferior.',
+          allowLegs: true,
+          poseCue: 'Postura viva y asimétrica: peso apoyado en una pierna, codos doblados con manos activas, torso orientado en 3/4 o perfil y zancada natural.'
+        }
+      };
+
+      return { bucket, ...(map[bucket] || map.medium), angleNote: `Ángulo de cámara obligatorio: ${cameraAngle || 'normal'}.` };
+    };
+
     // =========================================================================
-    // FASE 4: ILUSTRADOR (ANTI-BIAS + ANTI-COPIA DE FONDO + PROGRESIÓN TEMPORAL)
+    // FASE 4: ILUSTRADOR (ANTI-BIAS + RECORTE ESTRICTO + PROPS + PROGRESIÓN)
     // =========================================================================
     const generatePanelImage = async (index) => {
       const ch = state.chapter;
@@ -1918,6 +2474,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       panel.usedBgModeLabel = '';
       panel.usedPrevLight = false;
       panel.usedTimeTag = '';
+      panel.usedProps = [];
       renderStrip();
 
       const bubbleMode = $('bubbleMode').value;
@@ -1927,31 +2484,58 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
       try {
         const parts = [];
         const charChecklist = [];
+        const propChecklist = [];
         let refIdx = 1;
 
         const { chars: activeChars, usedFallback } = matchCharacters(panel.characters_present);
         panel.usedRefs = activeChars.map((c) => ({ id: c.id, name: c.name || 'Hoja subida', dataUrl: c.dataUrl, usedFallback }));
+
+        const { props: activeProps, usedFallback: propFallback } = matchProps(panel.props_present);
+        panel.usedProps = activeProps.filter((p) => p.dataUrl).map((p) => ({ id: p.id, name: p.name || 'Objeto clave', dataUrl: p.dataUrl, usedFallback: propFallback }));
+
+        const framing = buildShotFramingDirective(panel.shot_type, panel.camera_angle, activeProps.length > 0);
+        const isTightCrop = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'detail' || framing.bucket === 'mcu';
 
         // Enlace multimodal intercalado (Texto -> Imagen por personaje) para img2img directo
         for (let i = 0; i < activeChars.length; i++) {
           const c = activeChars[i];
           const labelName = c.name.trim() || panel.characters_present[i] || 'Protagonista';
           if (c.base64) {
+            const cropNote = isTightCrop
+              ? ' IMPORTANTE: toma de esta hoja SOLO los rasgos que entren dentro del recorte del plano (rostro/cabello/ojos/cuello/hombros); NO alejes la cámara para mostrar el cuerpo completo.'
+              : '';
             const auxText = c.desc?.trim()
               ? ` Nota textual auxiliar (los píxeles de la imagen adjunta siempre tienen prioridad sobre este texto): ${c.desc.trim()}`
               : '';
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}"]\nUsa los píxeles de esta imagen como fuente visual primaria (img2img) para el rostro, forma/largo/color exacto del cabello, ojos, complexión, prendas y accesorios de "${labelName}". Usa solo el diseño del personaje e intégralo completamente redibujado dentro de la perspectiva, pose activa e iluminación de la escena.${auxText}`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}"]\nUsa los píxeles de esta imagen como fuente visual primaria (img2img) para la identidad de "${labelName}". Intégralo completamente redibujado dentro de la perspectiva e iluminación de la escena.${cropNote}${auxText}`
             });
             parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
-            charChecklist.push(`- "${labelName}": fidelidad visual 1:1 a su REFERENCIA VISUAL DIRECTA adjunta (ignora cualquier personaje famoso homónimo).`);
+            charChecklist.push(`- "${labelName}": fidelidad visual 1:1 a su REFERENCIA VISUAL DIRECTA adjunta.`);
           } else {
             charChecklist.push(`- "${labelName}": ${c.desc || 'mantener apariencia consistente con el capítulo'}`);
           }
         }
 
+        // Enlace multimodal intercalado para OBJETOS / PROPS CLAVE
+        for (let i = 0; i < activeProps.length; i++) {
+          const prop = activeProps[i];
+          const pName = prop.name.trim() || panel.props_present[i] || 'Objeto clave';
+          if (prop.base64) {
+            const auxDesc = prop.desc?.trim() ? ` Detalles clave: ${prop.desc.trim()}` : '';
+            const roleHint = prop.storyRole?.trim() ? ` Función narrativa: ${prop.storyRole.trim()}` : '';
+            parts.push({
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — OBJETO / PROP CLAVE: "${pName}"]\nConserva con fidelidad 1:1 la forma, colores, materiales, grabados y proporciones realistas de "${pName}" respecto a las manos/cuerpo del personaje. Intégralo físicamente con las sombras y luz del entorno.${auxDesc}${roleHint}`
+            });
+            parts.push({ inlineData: { mimeType: prop.mimeType, data: prop.base64 } });
+            propChecklist.push(`- OBJETO "${pName}": fidelidad visual 1:1 a su imagen de referencia adjunta.`);
+          } else {
+            propChecklist.push(`- OBJETO "${pName}": ${prop.desc || 'objeto clave del capítulo'}${prop.storyRole ? ` (${prop.storyRole})` : ''}`);
+          }
+        }
+
         const env = state.envBible;
-        const isCloseShot = /primer plano|busto|rostro|sobre el hombro|detalle/i.test(`${panel.shot_type || ''} ${panel.camera_angle || ''}`);
+        const isCloseShot = isTightCrop || framing.bucket === 'ots';
         const reduceBgPriority = isCloseShot && panel.background_mode !== 'escenario_completo';
         const isSecondaryLoc = Boolean(panel.is_secondary_location);
         const isProgressiveScene = env?.scene_mode === 'recorrido_progresivo';
@@ -1960,6 +2544,9 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
         let effectiveBgStrength = panel.bg_anchor_strength || (isProgressiveScene && index > 0 ? 'bioma_y_luz' : 'arquitectura_fija');
         if (isProgressiveScene && index > 0 && effectiveBgStrength === 'arquitectura_fija') {
           effectiveBgStrength = 'bioma_y_luz';
+        }
+        if (isTightCrop) {
+          effectiveBgStrength = 'solo_luz_y_paleta';
         }
 
         const hasTimeShift = Boolean(panel.time_of_day_shift && !/mismo momento|\+0\s*min/i.test(panel.time_of_day_shift));
@@ -1983,7 +2570,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           } else if (effectiveBgStrength === 'solo_luz_y_paleta') {
             panel.usedBgModeLabel = 'Solo luz y paleta';
             bgRoleHeader = 'REFERENCIA DE PALETA Y LUZ (NO PLANTILLA)';
-            bgInstructionRole = 'SOLO referencia de tipo de luz, materiales, paleta y estética de entintado/sombreado. Compón un encuadre completamente nuevo y cercano.';
+            bgInstructionRole = 'SOLO referencia de tipo de luz, materiales, paleta y estética de entintado/sombreado. Compón un encuadre completamente nuevo y cercano respetando el recorte obligatorio.';
           } else if (reduceBgPriority || panel.background_mode === 'fondo_desenfocado_zoom') {
             panel.usedBgModeLabel = 'Bokeh/luz (nuevo ángulo)';
             bgRoleHeader = 'REFERENCIA DE BIOMA Y BOKEH (NO PLANTILLA)';
@@ -1991,7 +2578,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           } else if (effectiveBgStrength === 'bioma_y_luz') {
             panel.usedBgModeLabel = 'Bioma y luz (progresivo)';
             bgRoleHeader = 'REFERENCIA DE BIOMA Y ESTILO — NO ES UNA PLANTILLA DE FONDO';
-            bgInstructionRole = `referencia ÚNICAMENTE del tipo de entorno (flora, suelo, estilo de montañas, materiales, trazo y acabado pictórico). PROHIBIDO calcar o reutilizar la misma composición, la misma curva de sendero, las mismas rocas o plantas en primer plano, ni la misma altura de cámara de esta imagen: dibuja una sección NUEVA más adelante en el recorrido.`;
+            bgInstructionRole = 'referencia ÚNICAMENTE del tipo de entorno (flora, suelo, estilo de montañas, materiales, trazo y acabado pictórico). PROHIBIDO calcar o reutilizar la misma composición, la misma curva de sendero, las mismas rocas o plantas en primer plano, ni la misma altura de cámara de esta imagen: dibuja una sección NUEVA más adelante en el recorrido.';
           } else {
             panel.usedBgModeLabel = 'Arquitectura fija (nuevo ángulo)';
             bgRoleHeader = 'ESCENARIO MAESTRO — REFERENCIA ESPACIAL';
@@ -2022,7 +2609,7 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
 
         if (state.styleRef?.base64) {
           parts.push({
-            text: `[REFERENCIA VISUAL #${refIdx++} — ANCLA DE ESTILO]\nToma únicamente el grosor de línea, entintado, sombreado y acabado cromático; la cara, cabello y ropa de cada personaje salen estrictamente de sus propias referencias:`
+            text: `[REFERENCIA VISUAL #${refIdx++} — ANCLA DE ESTILO]\nToma únicamente el grosor de línea, entintado, sombreado y acabado cromático; la cara, cabello, ropa y objetos salen estrictamente de sus propias referencias:`
           });
           parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
         }
@@ -2052,14 +2639,14 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           panel.camera_movement_from_prev ? `- Movimiento de cámara respecto a la viñeta anterior: ${panel.camera_movement_from_prev}` : '',
           panel.time_of_day_shift ? `- Momento lumínico exacto: ${panel.time_of_day_shift}` : '',
           effectiveBgStrength === 'bioma_y_luz'
-            ? '- REGLA DURA: NO reutilices la misma curva del camino, las mismas plantas/rocas en las esquinas ni la misma vista frontal del Escenario Maestro. El personaje ya caminó/avanzó a un punto físico distinto del mismo mundo.'
-            : '- REGLA DURA: Cambia la posición de la cámara, la distancia focal y los objetos en primer plano respecto a cualquier viñeta anterior.'
+            ? '- REGLA DURA: NO reutilices la misma curva del camino, las mismas plantas/rocas en las esquinas ni la misma vista frontal del Escenario Maestro.'
+            : '- REGLA DURA: Cambia la posición de la cámara, la distancia focal y el encuadre respecto a cualquier viñeta anterior.'
         ].filter(Boolean).join('\n');
 
         const bgInstruction = isSecondaryLoc
           ? `Escenario secundario "${panel.location_name}", manteniendo la estética visual del capítulo.`
           : reduceBgPriority
-            ? `Plano cercano con fondo desenfocado (bokeh) en una zona nueva del entorno coherente con el bioma/materiales.`
+            ? 'Fondo cercano suavemente desenfocado (bokeh) en una zona nueva coherente con el bioma/materiales.'
             : panel.background_mode === 'gradiente_emocional'
               ? 'Fondo simplificado estilo webtoon: degradado emocional teñido con la luz de este instante temporal y líneas sutiles de énfasis.'
               : panel.background_mode === 'fondo_desenfocado_zoom'
@@ -2089,23 +2676,27 @@ REGLAS ESTRICTAS DE DIRECCIÓN DE WEBTOON/MANHWA REAL:
           textBlock = '[TEXTO Y NUBES]\nIlustración limpia sin texto, globos ni onomatopeyas.';
         }
 
-        const multiCharDirective = activeChars.length >= 2
-          ? '- Escena multi-personaje: ubica a los personajes en planos de profundidad escalonados, con alturas y orientaciones corporales variadas y miradas conectadas entre ellos para una composición cinematográfica orgánica.'
+        const multiCharDirective = activeChars.length >= 2 && !isTightCrop
+          ? '- Escena multi-personaje: ubica a los personajes en planos de profundidad escalonados, con alturas y orientaciones corporales variadas y miradas conectadas.'
           : '- Composición dinámica aprovechando la regla de tercios y el ángulo de cámara indicado.';
 
-        const actingBlock = `[REPOSADO E INTEGRACIÓN IMG2IMG OBLIGATORIA]
-- Redibuja por completo desde cero a CADA personaje (primer plano, plano medio y fondo) usando su apariencia exacta tomada de los píxeles de su referencia visual directa.
-- Cada personaje adopta una postura viva y asimétrica: peso apoyado en una pierna, codos doblados con manos activas o apoyadas, torso orientado en 3/4 o perfil respecto a la cámara, leve inclinación de cabeza y movimiento natural en cabello y pliegues de ropa.
-- Integración lumínica física total acorde al momento temporal exacto de esta viñeta (luz clave, sombras/relleno, luz de borde y sombras proyectadas coherentes con la perspectiva).
+        const actingBlock = `[REPOSADO, RECORTE E INTEGRACIÓN IMG2IMG OBLIGATORIA]
+- ${framing.crop}
+- ${framing.angleNote}
+- Redibuja desde cero únicamente la porción visible de cada personaje/objeto respetando las referencias adjuntas.
+- Expresión/actitud física del plano: ${framing.poseCue}
+- Integración lumínica física total acorde al momento temporal exacto de esta viñeta (luz clave, sombras/relleno, luz de borde y sombras proyectadas).
 ${multiCharDirective}`;
 
         const prompt = [
-          charChecklist.length ? `[REPARTO EN ESTA VIÑETA — IMAGEN MANDA SOBRE TEXTO]\n${charChecklist.join('\n')}` : '',
+          charChecklist.length || propChecklist.length
+            ? `[ELEMENTOS EN ESTA VIÑETA — IMAGEN MANDA SOBRE TEXTO]\n${[...charChecklist, ...propChecklist].join('\n')}`
+            : '',
           actingBlock,
           envLockBlock,
           progressionBlock,
           `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n- Elementos recurrentes: ${ch.fixed_props}`,
-          `[CÁMARA Y ACCIÓN — VIÑETA ${panel.panel_number}]\n- Plano: ${panel.shot_type}, ángulo: ${panel.camera_angle}.\n- Fondo: ${bgInstruction}\n- Acción y composición: ${panel.visual_action}`,
+          `[CÁMARA Y ACCIÓN — VIÑETA ${panel.panel_number}]\n- Plano EXACTO: ${panel.shot_type}, ángulo: ${panel.camera_angle}.\n- Fondo: ${bgInstruction}\n- Acción y composición: ${panel.visual_action}`,
           textBlock,
           '[ENCUADRE FULL BLEED]\nLa ilustración llena el 100% del rectángulo de borde a borde, de esquina a esquina, sin márgenes, bordes blancos ni marcas de agua.'
         ].filter(Boolean).join('\n\n');
@@ -2118,12 +2709,12 @@ ${multiCharDirective}`;
         };
         if (isGemini3) {
           genConfig.imageConfig.imageSize = $('imageSize').value;
-          genConfig.thinkingConfig = { thinkingLevel: activeChars.length >= 1 || state.bgRef?.base64 ? 'HIGH' : 'MINIMAL' };
+          genConfig.thinkingConfig = { thinkingLevel: activeChars.length >= 1 || activeProps.length >= 1 || state.bgRef?.base64 ? 'HIGH' : 'MINIMAL' };
         }
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: 'Eres un ilustrador profesional de webtoon/manhwa experto en síntesis img2img multi-referencia, cinematografía secuencial y progresión temporal de luz. Tu prioridad absoluta es conservar la identidad visual exacta de cada hoja de personaje adjunta y la coherencia del mundo/bioma/estilo SIN calcar ni repetir el mismo encuadre o el mismo primer plano de viñetas anteriores, respetando la evolución de la luz y llenando el 100% del lienzo de borde a borde.' }]
+            parts: [{ text: 'Eres un ilustrador profesional de webtoon/manhwa experto en síntesis img2img multi-referencia, composición cinematográfica estricta y progresión temporal de luz. RESPETA LITERALMENTE el recorte del plano solicitado (primerísimo primer plano, primer plano, plano medio corto, plano detalle, plano general, etc.) — NUNCA alejes la cámara a cuerpo entero cuando el plano es cerrado. Conserva la identidad exacta de personajes y objetos clave adjuntos, evitando repetir encuadres previos, y llena el 100% del lienzo de borde a borde.' }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -2246,10 +2837,14 @@ ${multiCharDirective}`;
           ? `${p.usedRefs.map((r) => `<img src="${r.dataUrl}" title="${escapeHtml(r.name)}" />`).join('')}<span>${p.usedRefs.map((r) => escapeHtml(r.name)).join(', ')}${p.usedRefs.some((r) => r.usedFallback) ? ' <span style="color:#d97706;">(respaldo)</span>' : ''}</span>`
           : '<span>Sin hoja de personaje</span>';
         const progTitle = escapeHtml(p.world_progression || '');
+        const shotTag = p.shot_type ? ` · <span style="color:#334155;font-weight:600;">${escapeHtml(p.shot_type)} | ${escapeHtml(p.camera_angle || 'normal')}</span>` : '';
+        const propPart = p.usedProps && p.usedProps.length
+          ? ` · ${p.usedProps.map((r) => `<img src="${r.dataUrl}" title="Objeto: ${escapeHtml(r.name)}" style="border-color:#6366f1;" />`).join('')}<span style="color:#4f46e5;">${p.usedProps.map((r) => escapeHtml(r.name)).join(', ')}</span>`
+          : '';
         const bgPart = p.usedBgModeLabel ? ` · <span style="color:#4338ca;font-weight:600;" title="${progTitle}">${escapeHtml(p.usedBgModeLabel)}</span>` : '';
         const timePart = p.usedTimeTag ? ` · <span style="color:#b45309;" title="${escapeHtml(p.time_of_day_shift || '')}">${escapeHtml(p.usedTimeTag)}</span>` : '';
         const prevPart = p.usedPrevLight ? ' · <span style="color:#0f766e;">+Luz previa</span>' : '';
-        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${bgPart}${timePart}${prevPart}`;
+        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${propPart}${shotTag}${bgPart}${timePart}${prevPart}`;
         wrap.appendChild(meta);
 
         strip.appendChild(wrap);
@@ -2532,6 +3127,7 @@ ${multiCharDirective}`;
       closeShotMenu();
       $('modalTitle').textContent = `Editar viñeta #${p.panel_number}`;
       $('editChars').value = (p.characters_present || []).join(', ');
+      $('editProps').value = (p.props_present || []).join(', ');
       $('editShot').value = [p.shot_type || '', p.camera_angle || ''].filter(Boolean).join(' | ');
       syncShotMenuFromInput();
       $('editBgMode').value = p.background_mode || 'escenario_completo';
@@ -2553,6 +3149,7 @@ ${multiCharDirective}`;
       const p = state.chapter.panels[idx];
       closeShotMenu();
       p.characters_present = $('editChars').value.split(',').map((s) => s.trim()).filter(Boolean);
+      p.props_present = $('editProps').value.split(',').map((s) => s.trim()).filter(Boolean);
       const shotParts = $('editShot').value.split('|').map((s) => s.trim());
       const shot = shotParts[0] || '';
       const angle = shotParts.slice(1).join(' | ').trim();
