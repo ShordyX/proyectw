@@ -470,6 +470,7 @@
                         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
                             <div id="femaleGazeCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" data-gaze-cat="all" class="gaze-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-gaze-cat="coqueta" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-200">Coquetas / Pícaras</button>
                                 <button type="button" data-gaze-cat="provocative" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Provocativas</button>
                                 <button type="button" data-gaze-cat="heated" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Acaloradas</button>
                                 <button type="button" data-gaze-cat="doujin" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">Doujin / Ecchi</button>
@@ -522,6 +523,7 @@
                         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
                             <div id="poseCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" data-pose-cat="all" class="pose-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-pose-cat="wallpaper_pc" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-cyan-200">Wallpapers PC / Selfies</button>
                                 <button type="button" data-pose-cat="fanservice" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">Fan-Service</button>
                                 <button type="button" data-pose-cat="provocative" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-200">Provocadoras</button>
                                 <button type="button" data-pose-cat="yuri" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-violet-200">Yuri / 2 Chicas</button>
@@ -533,7 +535,11 @@
                                     <input type="checkbox" id="poseAutoFramingCheck" checked class="accent-blue-400 rounded">
                                     <span>Auto-encuadre</span>
                                 </label>
-                                <input id="poseSearchInput" type="text" placeholder="Buscar pose..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-40">
+                                <label class="aero-subpanel-f1 px-2 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer text-[11px] text-cyan-200">
+                                    <input type="checkbox" id="poseAutoWallpaperCheck" checked class="accent-cyan-400 rounded">
+                                    <span>Auto 16:9 + #FFFFFF</span>
+                                </label>
+                                <input id="poseSearchInput" type="text" placeholder="Buscar pose / selfie..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-40">
                                 <button id="saveCurrentPoseBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-200">+ Guardar actual</button>
                             </div>
                         </div>
@@ -2977,7 +2983,23 @@
         // =========================================================================
         // 2A. PRESETS DE MIRADAS, BIBLIOTECA DE POSES Y PERFILES DE ESCENA
         // =========================================================================
+        const WALLPAPER_PURE_WHITE_BG = 'Fondo blanco puro liso de estudio (#FFFFFF), completamente vacío y limpio sin escenario, sin habitación, sin muebles, sin ventanas, sin objetos de fondo, sin marcos ni sombras grises pesadas';
+
         const FEMALE_GAZE_PRESETS = [
+            { id: 'coq_playful_side_wink', cat: 'coqueta', catLabel: 'Coqueta', title: 'Guiño Coqueto de Costado', tags: 'Cabeza ladeada • Sonrisa pícara', prompt: 'Cabeza ligeramente ladeada hacia un hombro con un guiño coqueto suave, el otro ojo brillante clavado en el lente, rubor rosado ligero y sonrisa pícara de medio lado' },
+            { id: 'coq_chin_rest_smirk', cat: 'coqueta', catLabel: 'Pícara', title: 'Mentón en Mano con Picardía', tags: 'Desde abajo • Media sonrisa', prompt: 'Mirada sensual y divertida mirando directo al lente desde abajo mientras apoya suavemente el mentón en la mano, párpados relajados, media sonrisa traviesa y rubor sutil' },
+            { id: 'coq_lower_lashes_tease', cat: 'coqueta', catLabel: 'Sensual', title: 'Bajo las Pestañas (Teasing)', tags: 'Mentón bajo • Ojos fijos', prompt: 'Mentón ligeramente bajado mirando hacia arriba directo a la cámara por debajo de las pestañas, párpados suavemente entornados, iris brillantes y sonrisa coqueta contenida' },
+            { id: 'coq_finger_cheek_pout', cat: 'coqueta', catLabel: 'Coqueta', title: 'Puchero Coqueto en Mejilla', tags: 'Dedo en mejilla • Chispa', prompt: 'Puchero coqueto y juguetón apoyando la yema del dedo índice en la mejilla, cejas apenas arqueadas, ojos chispeantes mirando de cerca y rubor tibio' },
+            { id: 'coq_tongue_corner_smirk', cat: 'coqueta', catLabel: 'Pícara', title: 'Comisura Traviesa', tags: 'Sonrisa ladina • Lengua sutil', prompt: 'Sonrisa ladina y pícara asomando apenas la punta de la lengua por una comisura, ojos chispeantes ligeramente entornados con confianza y rubor suave' },
+            { id: 'coq_slow_blink_allure', cat: 'coqueta', catLabel: 'Sensual', title: 'Párpados Pesados Cómplice', tags: 'Mirada lenta • Cálida', prompt: 'Mirada sensual cálida y lenta con párpados semicerrados relajados, brillo delicado en los ojos, leve rubor en pómulos y sonrisa cómplice íntima' },
+            { id: 'coq_eyebrow_raise_charm', cat: 'coqueta', catLabel: 'Pícara', title: 'Ceja Alzada Desafiante', tags: 'Ceja alta • Encanto', prompt: 'Una ceja suavemente arqueada en gesto pícaro y curioso, mirada magnética directa al lente, labios ligeramente entreabiertos en sonrisa confiada' },
+            { id: 'coq_glance_back_smile', cat: 'coqueta', catLabel: 'Coqueta', title: 'Soslayo Cómplice de Reojo', tags: 'Ojos de lado • Sonrisa', prompt: 'Rostro ligeramente girado a un lado pero ojos clavados de reojo buscando al espectador con una sonrisa pícara discreta y mejillas suavemente sonrojadas' },
+            { id: 'coq_lip_press_shy_tease', cat: 'coqueta', catLabel: 'Coqueta', title: 'Reprimiendo la Risa Pícara', tags: 'Labios suaves • Rubor', prompt: 'Labios suavemente fruncidos conteniendo una sonrisa traviesa, ojos brillantes entreabiertos con brillo juguetón y rubor rosado en mejillas y nariz' },
+            { id: 'coq_shushing_secret_gaze', cat: 'coqueta', catLabel: 'Sensual', title: 'Secreto ("Shh...") al Lente', tags: 'Índice en labios • Cómplice', prompt: 'Mirada sensual y cómplice clavada en la cámara mientras el dedo índice roza verticalmente los labios en gesto de silencio juguetón, párpados suaves y sonrisa leve' },
+            { id: 'coq_head_tilt_doe_seduce', cat: 'coqueta', catLabel: 'Coqueta', title: 'Cabeza Ladeada Encantadora', tags: 'Inclinada • Dulce pícara', prompt: 'Cabeza inclinada curiosamente a un costado con ojos grandes y luminosos entornados apenas en expresión dulce y coqueta, labios curvados en media sonrisa' },
+            { id: 'coq_peek_close_tease', cat: 'coqueta', catLabel: 'Sensual', title: 'Inclinada Muy Cerca', tags: 'Proximidad • Sonrisa leve', prompt: 'Expresión cercana y seductora inclinando la cabeza hacia la lente, mirando hacia arriba con ojos enfocados y relajados, mejillas con rubor suave y sonrisa sutil' },
+            { id: 'coq_sleepy_morning_tease', cat: 'coqueta', catLabel: 'Sensual', title: 'Somnolienta Coqueta', tags: 'Párpados suaves • Calma', prompt: 'Mirada tibia y ligeramente somnolienta, párpados caídos suaves mirando de frente con ternura pícara, rubor natural ligero y labios entreabiertos relajados' },
+            { id: 'coq_smiling_eyes_smirk', cat: 'coqueta', catLabel: 'Pícara', title: 'Ojos Sonrientes en Media Luna', tags: 'Alegría pícara • Cercana', prompt: 'Ojos expresivos curvados en media luna traviesa con brillo vivo, sonrisa ladina coqueta y gesto relajado de complicidad cercana hacia la cámara' },
             { id: 'sultry_half_lidded', cat: 'provocative', catLabel: 'Provocativa', title: 'Mirada Semicerrada Magnética', tags: 'Párpados entornados • Labios entreabiertos', prompt: 'Mirada provocativa intensa directa al lente con párpados entornados, pestañas definidas, rubor sutil y labios ligeramente entreabiertos' },
             { id: 'lip_bite_tease', cat: 'provocative', catLabel: 'Provocativa', title: 'Mordiendo el Labio', tags: 'Picardía • Brillo intenso', prompt: 'Mirada coqueta y atrevida fija hacia cámara mordiendo suavemente el labio inferior con picardía elegante y rubor suave' },
             { id: 'over_shoulder_allure', cat: 'provocative', catLabel: 'Seductora', title: 'Soslayo Sobre el Hombro', tags: 'Sobre hombro • Sonrisa sutil', prompt: 'Cabeza girada mirando por encima del hombro con mirada de soslayo intensa hacia el espectador y sonrisa sutil confiada' },
@@ -3012,16 +3034,38 @@
         ];
 
         const POSE_LIBRARY_PRESETS = [
+            { id: 'wp_selfie_high_lean_right', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Selfie Picado Fan-Service (Derecha)', tags: '16:9 • #FFFFFF • Picado POV', framing: 'Acercamiento picado 16:9 (cabeza, hombros, torso inclinado en tercio derecho)', prompt: 'Wallpaper fan-service 16:9 estilo selfie POV en ángulo picado pronunciado desde arriba sobre blanco puro (#FFFFFF): sujeto ubicado en el tercio derecho inclinando el torso y la espalda suavemente hacia adelante con hombros apenas juntos mirando arriba directo al lente, un brazo extendido hacia la cámara fuera de cuadro, destacando silueta de busto, clavículas y cintura mientras todo el lado izquierdo queda blanco puro #FFFFFF vacío sin escenario ni celular' },
+            { id: 'wp_selfie_low_dutch_hip', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Selfie Contrapicado + Holandés', tags: '16:9 • #FFFFFF • Dutch 18°', framing: 'Plano americano contrapicado 16:9 con plano holandés inclinado', prompt: 'Wallpaper fan-service panorámico 16:9 sobre blanco puro (#FFFFFF) con cámara en contrapicado marcado mirando hacia arriba y horizonte inclinado en plano holandés (~18°): sujeto en ángulo 3/4 sacando una cadera con marcada curva S, espalda levemente arqueada, una mano apoyada en la cadera/muslo y el otro brazo rozando el cabello tras el cuello, máxima presencia diagonal en el encuadre sin entorno ni objetos extra' },
+            { id: 'wp_selfie_back_scurve_right', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Selfie 3/4 Espalda Curva S (16:9)', tags: '16:9 • #FFFFFF • Sobre hombro', framing: 'Plano medio largo 16:9 en 3/4 trasero sobre el hombro (derecha)', prompt: 'Wallpaper gravure 16:9 tipo selfie sobre el hombro sobre blanco puro (#FFFFFF): sujeto ubicado en el tercio derecho orientado en ángulo 3/4 de espaldas con espalda lumbar arqueada marcando curva S pronunciada entre cintura y caderas, cabeza girada mirando directo al lente por encima del hombro cercano, lado izquierdo completamente blanco liso #FFFFFF sin decoración ni habitación' },
+            { id: 'wp_selfie_side_recline_gravure', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Gravure Acostada de Lado (Ancha)', tags: '16:9 • #FFFFFF • Silueta completa', framing: 'Plano medio-largo horizontal 16:9 ras de suelo (silueta lateral)', prompt: 'Wallpaper panorámico fan-service 16:9 estilo gravure sobre blanco puro (#FFFFFF): sujeto recostado horizontalmente de lado a lo ancho del lienzo apoyado sobre un antebrazo con la cintura curvada y la cadera elevada, rodilla superior flexionada al frente marcando silueta de muslos y cintura en ángulo 3/4 cercano, cero muebles, cero sábanas, cero piso ni fondo de habitación' },
+            { id: 'wp_selfie_prone_arch_pov', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'POV Boca Abajo Espalda Arqueada', tags: '16:9 • #FFFFFF • Cámara baja', framing: 'Acercamiento horizontal 16:9 a ras de cámara (torso y piernas atrás)', prompt: 'Wallpaper fan-service 16:9 desde ángulo bajo frontal en escorzo sobre blanco puro (#FFFFFF): sujeto recostado boca abajo apoyado en ambos codos frente al pecho acercando el rostro al lente, espalda suavemente arqueada y pantorrillas flexionadas elevadas detrás en perspectiva profunda, fondo blanco puro absoluto #FFFFFF sin cama, sin almohadas ni escenario' },
+            { id: 'wp_selfie_arms_up_stretch_left', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Estiramiento Brazos Arriba (Izq.)', tags: '16:9 • #FFFFFF • Curva lateral', framing: 'Plano medio 16:9 contrapicado suave (sujeto en tercio izquierdo)', prompt: 'Wallpaper fan-service 16:9 sobre blanco puro (#FFFFFF): sujeto ubicado en el tercio izquierdo en ángulo 3/4 con ambos brazos alzados detrás de la cabeza recogiendo o estirando el cabello, arqueando ligeramente el pecho y despejando cuello, hombros y curva lateral de la cintura, cámara ligeramente baja y todo el lado derecho blanco puro #FFFFFF despejado' },
+            { id: 'wp_selfie_kneeling_lean_pov', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'De Rodillas Inclinada al Lente', tags: '16:9 • #FFFFFF • Escorzo picado', framing: 'Acercamiento picado 16:9 en ángulo 3/4 desde muslos hacia arriba', prompt: 'Wallpaper fan-service 16:9 estilo selfie cercana sobre blanco puro (#FFFFFF): sujeto arrodillado inclinando el torso pronunciadamente hacia el lente desde ángulo ligeramente picado, espalda arqueada, una mano apoyada en el muslo y la otra cerca de la clavícula o cabello en perspectiva cercana, espacio lateral en blanco puro #FFFFFF limpio' },
+            { id: 'wp_selfie_over_shoulder_dutch', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Mirada Atrás + Plano Holandés', tags: '16:9 • #FFFFFF • Diagonal 3/4', framing: 'Plano americano diagonal 16:9 (3/4 trasero con giro de cadera)', prompt: 'Wallpaper 16:9 de impacto visual sobre blanco puro (#FFFFFF) con cámara en ángulo holandés inclinado (~20°) y ligero contrapicado: torso en 3/4 de espaldas inclinado adelante con curva lumbar marcada y cadera acentuada, hombro caído hacia cámara y rostro girado mirando provocativamente atrás al lente, cero escenario ni objetos' },
+            { id: 'wp_selfie_seated_pov_high', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Selfie Sentada POV ("W-Sit" Alta)', tags: '16:9 • #FFFFFF • Picado cercano', framing: 'Plano 3/4 picado 16:9 (torso inclinado y rodillas cercanas)', prompt: 'Wallpaper fan-service 16:9 tomado en ángulo picado cercano desde arriba sobre blanco puro (#FFFFFF): sujeto sentado con rodillas juntas al frente en postura tipo W-sit inclinando los hombros y el torso hacia la lente, manos apoyadas entre los muslos o frente a sí, mirada directa hacia arriba y fondo blanco absoluto #FFFFFF sin suelo ni muebles' },
+            { id: 'wp_selfie_one_knee_foreshort', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Contrapicado Escorzo de Muslos', tags: '16:9 • #FFFFFF • Ángulo bajo', framing: 'Plano contrapicado 16:9 en escorzo desde rodillas/muslos', prompt: 'Wallpaper fan-service 16:9 desde ángulo contrapicado bajo mirando hacia arriba sobre blanco puro (#FFFFFF): sujeto ligeramente adelantado en ángulo 3/4 con una pierna apoyada más cerca creando escorzo estilizado, cintura fina y torso echado levemente atrás con una mano en la cadera y el cabello en movimiento lateral, fondo blanco liso #FFFFFF' },
+            { id: 'wp_selfie_forearm_closeup_wide', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Macro Inclinada en Antebrazos', tags: '16:9 • #FFFFFF • Ultra-cercana', framing: 'Primer plano horizontal 16:9 muy cercano (hombros, busto y rostro)', prompt: 'Wallpaper ultra-cercano 16:9 sobre blanco puro (#FFFFFF): sujeto inclinado hacia el lente apoyando los antebrazos cruzados en el borde inferior acercando hombros, clavículas y rostro en gran intimidad visual hacia la cámara frontal, cabeza sutilmente ladeada y blanco puro #FFFFFF alrededor sin mesa ni entorno' },
+            { id: 'wp_selfie_diagonal_corner_arch', cat: 'wallpaper_pc', catLabel: 'Wallpaper PC', isWallpaper: true, aspectRatio: '16:9', background: WALLPAPER_PURE_WHITE_BG, title: 'Esquina Diagonal Fan-Service', tags: '16:9 • #FFFFFF • Iconos izq.', framing: 'Acercamiento diagonal 16:9 entrando desde esquina inferior derecha', prompt: 'Wallpaper minimalista fan-service 16:9 sobre blanco puro (#FFFFFF): composición diagonal audaz donde el sujeto entra inclinado desde la esquina inferior derecha en plano medio cercano mirando arriba directo al lente, espalda levemente arqueada destacando hombros, cuello y curva lateral del torso, dejando el resto del lienzo completamente blanco puro #FFFFFF para iconos de PC' },
             { id: 'fs_over_shoulder_scurve', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Sobre el Hombro Curva S', tags: '3/4 Espalda • Cadera', framing: 'Plano americano (3/4 desde muslos)', prompt: 'De pie en ángulo 3/4 de espaldas marcando curva en S pronunciada entre cintura y cadera, cabeza girada mirando por encima del hombro' },
             { id: 'fs_side_recline_gravure', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Acostada de Lado Gravure', tags: 'Codo • Pierna doblada', framing: 'Cuerpo completo', prompt: 'Recostada lateralmente sobre el suelo apoyada en un antebrazo, rodilla superior flexionada marcando la silueta de cadera y cintura' },
             { id: 'fs_anime_w_sit', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Sentada en W ("W-Sit")', tags: 'Rodillas juntas • Suelo', framing: 'Cuerpo completo', prompt: 'Sentada en el suelo en postura W con rodillas juntas al frente y pantorrillas abiertas hacia los costados atrás, torso inclinado levemente' },
             { id: 'fs_lean_in_closeup', cat: 'fanservice', catLabel: 'Acercamiento', title: 'Inclinada al Lente ("Lean-In")', tags: 'Plano cercano • Manos muslos', framing: 'Acercamiento expresivo (pecho/cintura con inclinación)', prompt: 'Torso inclinado suavemente hacia el lente desde ángulo ligeramente picado, manos apoyadas en muslos y espalda levemente arqueada' },
             { id: 'fs_kneeling_glam_arch', cat: 'fanservice', catLabel: 'Fan-Service', title: 'De Rodillas Espalda Arqueada', tags: '3/4 • Mano en cabello', framing: 'Plano americano (3/4 desde muslos)', prompt: 'Arrodillada en ángulo 3/4, espalda suavemente arqueada, una mano en la cadera y el otro brazo rozando el cabello tras el cuello' },
+            { id: 'fs_hero_low_angle_thighs', cat: 'fanservice', catLabel: 'Contrapicado', title: 'Contrapicado Intenso de Muslos', tags: 'Cámara baja • Escorzo', framing: 'Contrapicado marcado desde muslos hacia arriba (3/4)', prompt: 'Cámara muy baja en contrapicado mirando hacia arriba (-30°) en ángulo 3/4: postura con peso en una pierna sacando la cadera, torso ligeramente echado atrás, una mano apoyada en la cadera y la otra relajada cerca del muslo con fuerte presencia vertical' },
+            { id: 'fs_dutch_hip_pop_strut', cat: 'fanservice', catLabel: 'Holandés', title: 'Hip-Pop en Plano Holandés', tags: 'Dutch 20° • Curva S', framing: 'Plano americano en plano holandés inclinado (~20°)', prompt: 'Encuadre diagonal en plano holandés (~20°): postura dinámica sacando pronunciadamente la cadera hacia un costado en curva S, hombros inclinados en sentido opuesto, un codo elevado rozando la nuca y mirada directa confiada al lente' },
+            { id: 'fs_high_pov_collarbone', cat: 'fanservice', catLabel: 'Picado POV', title: 'Picado Cercano Desde Arriba', tags: 'Ángulo alto • Escorzo', framing: 'Acercamiento en ángulo picado pronunciado (+30°)', prompt: 'Cámara elevada mirando hacia abajo (+30°) muy cerca del sujeto: torso inclinado hacia el frente juntando suavemente los hombros, manos descansando juntas delante de los muslos o cintura, rostro mirando directo hacia arriba al lente' },
+            { id: 'fs_seated_lean_back_arch', cat: 'fanservice', catLabel: 'Gravure', title: 'Sentada Apoyada Atrás (Arco)', tags: 'Brazos atrás • Pecho arriba', framing: 'Plano americano 3/4 lateral (caderas y muslos)', prompt: 'Sentada en ángulo 3/4 inclinando el torso hacia atrás apoyada sobre ambas palmas abiertas, espalda arqueada elevando suavemente la línea del pecho y el cuello, una rodilla doblada hacia arriba y la otra cruzada en diagonal' },
+            { id: 'fs_leaning_forward_hip_side', cat: 'fanservice', catLabel: 'Fan-Service', title: 'Inclinada con Manos en Rodillas', tags: '3/4 • Perspectiva cercana', framing: 'Plano medio-largo 3/4 en ligero picado', prompt: 'De pie inclinada hacia adelante apoyando ambas manos en las rodillas o muslos en ángulo 3/4, espalda recta-arqueada marcando cintura y caderas hacia atrás mientras levanta la barbilla mirando directo a cámara' },
             { id: 'prov_back_arch_peek', cat: 'provocative', catLabel: 'Provocadora', title: 'Espalda Arqueada Atrás', tags: '3/4 Trasero • Curva', framing: 'Acercamiento dinámico (muslos/caderas en ángulo 3/4)', prompt: 'De espaldas en ángulo 3/4 trasero con espalda arqueada marcando cintura y caderas hacia el lente, cabeza girada mirando atrás' },
             { id: 'prov_cat_stretch_fours', cat: 'provocative', catLabel: 'Gravure', title: 'Estiramiento Felino 4 Apoyos', tags: 'Manos/rodillas • Arco', framing: 'Cuerpo completo', prompt: 'Sobre manos y rodillas en estiramiento felino elegante en ángulo 3/4, hombros bajos y espalda en curva arqueada suave' },
             { id: 'prov_stocking_thigh_adjust', cat: 'provocative', catLabel: 'Provocadora', title: 'Ajustando Media en Muslo', tags: 'Manos muslo • Mirada arriba', framing: 'Acercamiento dinámico (muslos/caderas en ángulo 3/4)', prompt: 'Sentada o ligeramente inclinada con una pierna elevada, ambas manos sosteniendo el borde superior de la media en el muslo mirando arriba' },
             { id: 'prov_hair_tie_arms_up', cat: 'provocative', catLabel: 'Gravure', title: 'Recogiendo el Cabello', tags: 'Brazos alzados • Cuello', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Brazos elevados detrás de la cabeza recogiendo el cabello, dejando cuello, hombros y curva lateral despejados en ángulo 3/4' },
             { id: 'prov_mermaid_side_sit', cat: 'provocative', catLabel: 'Glamour', title: 'Sentada de Sirena', tags: 'Piernas a un lado', framing: 'Cuerpo completo', prompt: 'Sentada con ambas piernas dobladas hacia el mismo costado en postura de sirena, apoyada atrás sobre una mano inclinando el torso' },
+            { id: 'prov_low_rear_34_glance', cat: 'provocative', catLabel: 'Contrapicado', title: '3/4 Trasero en Contrapicado', tags: 'Cámara baja • Arco lumbar', framing: 'Contrapicado 3/4 trasero desde muslos hacia arriba', prompt: 'Cámara baja en ángulo 3/4 trasero mirando hacia arriba: torso girado apenas para mostrar cintura marcada y línea de espalda arqueada, una mano descansando sobre el glúteo/cadera lateral mientras gira el rostro mirando por encima del hombro hacia abajo al lente' },
+            { id: 'prov_crossed_legs_lean', cat: 'provocative', catLabel: 'Gravure', title: 'Piernas Cruzadas Inclinada', tags: 'Escorzo • Silla invisible', framing: 'Plano 3/4 en ángulo diagonal (rodillas a cabeza)', prompt: 'Sentada en pose estilizada con una pierna cruzada alta sobre la otra en primer plano, inclinada ligeramente adelante apoyando el codo en la rodilla y la barbilla en la palma, marcando silueta en ángulo 3/4 y enfoque total en el sujeto' },
+            { id: 'prov_hands_behind_head_twist', cat: 'provocative', catLabel: 'Pin-Up', title: 'Torsión Brazos tras la Nuca', tags: 'Codos abiertos • Curva S', framing: 'Plano americano contrapicado suave (3/4)', prompt: 'Pose pin-up en ángulo 3/4 con ambas manos entrelazadas detrás de la cabeza abriendo los codos, ligera torsión lateral del torso entre hombros y caderas marcando cintura fina en cámara ligeramente baja' },
+            { id: 'prov_prone_kick_up_rear', cat: 'provocative', catLabel: 'Gravure', title: 'Boca Abajo Piernas Arriba (3/4)', tags: 'Ras de suelo • Codos', framing: 'Plano entero bajo en escorzo 3/4 lateral', prompt: 'Recostada boca abajo en ángulo 3/4 lateral a ras de cámara apoyada en ambos codos levantando el pecho, espalda suavemente arqueada y ambas piernas flexionadas elevando los pies en el aire atrás mirando directo al lente' },
+            { id: 'prov_finger_neck_tilt', cat: 'provocative', catLabel: 'Sensual', title: 'Mano en Cuello y Clavícula', tags: 'Acercamiento • 3/4', framing: 'Primer plano medio 3/4 en ángulo holandés suave', prompt: 'Acercamiento fan-service en ángulo 3/4 con cabeza ladeada despejando el cuello: una mano desliza suavemente las yemas por el hombro o clavícula mientras el hombro opuesto se adelanta apenas hacia el lente con la espalda arqueada' },
             { id: 'yuri_kabedon_wall', cat: 'yuri', catLabel: 'Yuri', title: 'Yuri "Kabedon" en Pared', tags: '2 Chicas • Mano pared', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Escena yuri de cercanía intensa: inclinándose adelante con una mano apoyada en la pared acortando el espacio personal' },
             { id: 'yuri_back_hug_shoulder', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Abrazo por la Espalda', tags: 'Mentón en hombro', framing: 'Plano medio (desde cintura hacia arriba)', prompt: 'Una chica abraza por la espalda rodeando la cintura de su pareja y apoyando la mejilla sobre su hombro' },
             { id: 'yuri_forehead_touch', cat: 'yuri', catLabel: 'Yuri 2 Chicas', title: 'Yuri Frentes Tocándose', tags: 'Manos entrelazadas', framing: 'Retrato de hombros arriba', prompt: 'Dos chicas frente a frente de perfil con las frentes casi tocándose y manos entrelazadas' },
@@ -3036,6 +3080,7 @@
         const CUSTOM_POSES_KEY = 'nanoBananaCustomPosesV1', SCENE_PROFILES_KEY = 'nanoBananaSceneProfilesV1';
         let activeGazeCat = 'all', selectedGazeId = null, activeGazeText = '';
         let activePoseCat = 'all', selectedPoseId = null, activePoseText = '';
+        let poseWallpaperSnapshot = null;
 
         const loadList = k => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
         const saveList = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch {} };
@@ -3066,28 +3111,61 @@
             grid.innerHTML = list.length ? '' : '<p class="col-span-full text-center text-xs text-zinc-400 py-4">Sin coincidencias.</p>';
             list.forEach(p => {
                 const b = document.createElement('button'); b.type = 'button';
+                const tagCls = p.cat === 'coqueta' ? 'bg-rose-500/20 text-rose-200 border border-rose-400/25' : 'bg-pink-500/15 text-pink-200';
                 b.className = `${selectedGazeId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} text-left rounded-xl p-2.5 border flex flex-col gap-1`;
-                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-200">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags)}</span>`;
+                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags)}</span>`;
                 b.onclick = () => applyGazePreset(p); grid.appendChild(b);
             });
         }
         function applyPosePreset(p) {
-            selectedPoseId = p.id; activePoseText = p.prompt; syncPoseAndGazeToCell();
-            if (document.getElementById('poseAutoFramingCheck').checked && p.framing) { cellFramingInput.value = p.framing; alignMotorPromptWithCells(); }
+            selectedPoseId = p.id;
+            activePoseText = p.prompt;
+            const autoFraming = Boolean(document.getElementById('poseAutoFramingCheck').checked);
+            const autoWallpaper = Boolean(document.getElementById('poseAutoWallpaperCheck')?.checked);
+            const framingLocked = typeof lockedFramingPresetId !== 'undefined' && Boolean(lockedFramingPresetId);
+            const appliedExtras = [];
+
+            if (autoFraming && p.framing) {
+                if (framingLocked) {
+                    appliedExtras.push('⚠️ plano externo bloqueado (desbloquéalo para aplicar este encuadre)');
+                } else {
+                    cellFramingInput.value = p.framing;
+                }
+            }
+            if (p.isWallpaper && autoWallpaper) {
+                if (!poseWallpaperSnapshot) {
+                    poseWallpaperSnapshot = {
+                        background: cellBackgroundInput.value,
+                        aspectRatio: document.getElementById('aspectRatioSelect').value
+                    };
+                }
+                if (p.background) cellBackgroundInput.value = p.background;
+                if (p.aspectRatio) document.getElementById('aspectRatioSelect').value = p.aspectRatio;
+                appliedExtras.push(`${p.aspectRatio || '16:9'} + fondo #FFFFFF`);
+            }
+            syncPoseAndGazeToCell();
             const badge = document.getElementById('activePosePresetBadge');
-            badge.textContent = `Pose: ${p.title}`; badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35';
-            renderPoseGrid(); showToast(`Pose aplicada: "${p.title}".`, 'success');
+            badge.textContent = p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`;
+            badge.className = p.isWallpaper
+                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
+                : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35';
+            renderPoseGrid();
+            showToast(
+                appliedExtras.length ? `Aplicado "${p.title}" (${appliedExtras.join(' • ')}).` : `Pose aplicada: "${p.title}".`,
+                framingLocked && autoFraming && p.framing ? 'warning' : 'success'
+            );
         }
         function renderPoseGrid() {
             const custom = loadList(CUSTOM_POSES_KEY); document.getElementById('customPosesCountSpan').textContent = String(custom.length);
             const grid = document.getElementById('posePresetsGrid'), q = document.getElementById('poseSearchInput').value.trim().toLowerCase();
-            const list = [...POSE_LIBRARY_PRESETS, ...custom].filter(p => (activePoseCat === 'all' || p.cat === activePoseCat) && (!q || `${p.title} ${p.catLabel} ${p.tags || ''} ${p.prompt}`.toLowerCase().includes(q)));
+            const list = [...POSE_LIBRARY_PRESETS, ...custom].filter(p => (activePoseCat === 'all' || p.cat === activePoseCat) && (!q || `${p.title} ${p.catLabel} ${p.tags || ''} ${p.framing || ''} ${p.aspectRatio || ''} ${p.prompt}`.toLowerCase().includes(q)));
             grid.innerHTML = list.length ? '' : '<p class="col-span-full text-center text-xs text-zinc-400 py-4">Sin poses en esta categoría.</p>';
             list.forEach(p => {
                 const w = document.createElement('div'); w.className = 'relative';
                 const b = document.createElement('button'); b.type = 'button';
+                const tagCls = p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200';
                 b.className = `${selectedPoseId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} w-full text-left rounded-xl p-2.5 border flex flex-col gap-1`;
-                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-200">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
+                b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] ${p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90'} truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
                 b.onclick = () => applyPosePreset(p); w.appendChild(b);
                 if (p.isCustom) {
                     const del = document.createElement('button'); del.type = 'button'; del.textContent = '×';
@@ -3129,7 +3207,20 @@
         document.querySelectorAll('.pose-cat-btn').forEach(b => b.onclick = () => { activePoseCat = b.dataset.poseCat; document.querySelectorAll('.pose-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); }); renderPoseGrid(); });
         document.getElementById('poseSearchInput').oninput = renderPoseGrid;
         document.getElementById('randomPosePresetBtn').onclick = e => { e.stopPropagation(); const all = [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)]; const pool = activePoseCat === 'all' ? all : all.filter(p => p.cat === activePoseCat); if (pool.length) applyPosePreset(pool[Math.floor(Math.random() * pool.length)]); };
-        document.getElementById('clearPosePresetBtn').onclick = e => { e.stopPropagation(); selectedPoseId = null; activePoseText = ''; syncPoseAndGazeToCell(); document.getElementById('activePosePresetBadge').textContent = 'Sin pose fija'; document.getElementById('activePosePresetBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10'; renderPoseGrid(); };
+        document.getElementById('clearPosePresetBtn').onclick = e => {
+            e.stopPropagation();
+            selectedPoseId = null;
+            activePoseText = '';
+            if (poseWallpaperSnapshot) {
+                cellBackgroundInput.value = poseWallpaperSnapshot.background;
+                document.getElementById('aspectRatioSelect').value = poseWallpaperSnapshot.aspectRatio;
+                poseWallpaperSnapshot = null;
+            }
+            syncPoseAndGazeToCell();
+            document.getElementById('activePosePresetBadge').textContent = 'Sin pose fija';
+            document.getElementById('activePosePresetBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+            renderPoseGrid();
+        };
         document.getElementById('saveCurrentPoseBtn').onclick = () => {
             const raw = activePoseText || cellPoseInput.value.trim(); if (!raw || raw === MOTOR_CELL_DEFAULTS.pose) return showToast('Escribe o elige una pose primero.', 'warning');
             const list = loadList(CUSTOM_POSES_KEY); list.unshift({ id: `custom_pose_${Date.now()}`, cat: 'custom', catLabel: 'Guardada', isCustom: true, title: `Mi Pose #${list.length + 1}`, tags: cellFramingInput.value.slice(0, 32), framing: cellFramingInput.value.trim(), prompt: raw });
