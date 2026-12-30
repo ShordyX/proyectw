@@ -952,6 +952,10 @@
         <span>Auto-analizar luz y generar Escenario Maestro antes del storyboard</span>
       </label>
       <label class="check-row">
+        <input id="strictBgNoExtras" type="checkbox" checked />
+        <span>No inventar muebles ni objetos extra en fondos subidos</span>
+      </label>
+      <label class="check-row">
         <input id="usePrevLightAnchor" type="checkbox" />
         <span>Encadenar luz/color de la viñeta previa (opcional)</span>
       </label>
@@ -2273,6 +2277,13 @@
         throw new Error('Escribe una idea/guion, describe el escenario o sube al menos una imagen de fondo.');
       }
 
+      const strictNoExtrasEnv = Boolean(useUploadedBg && $('strictBgNoExtras')?.checked);
+      const strictEnvRule = strictNoExtrasEnv
+        ? `\nREGLA ABSOLUTA ANTI-RELLENO (FONDOS SUBIDOS POR EL USUARIO):
+- PROHIBIDO inventar o sugerir muebles, mesas, sillas, camas, sofás, alfombras, cortinas, cuadros, libros, estanterías, lámparas, velas, macetas, plantas, decoración ni desorden que NO estén claramente visibles en las imágenes subidas.
+- Si el fondo subido está vacío o despejado, en "fixed_props_detailed" y "reverse_view_guidance" escribe explícitamente "Ninguno — mantener espacio vacío y minimalista fiel al fondo de referencia" (solo menciona puertas, ventanas, suelo o paredes que sí existan).`
+        : '';
+
       const systemPrompt = `Eres un director de arte, color script y supervisor de iluminación/continuidad profesional para webtoon/manhwa coreano.
 Tu objetivo es producir una BIBLIA DE ENTORNO, ILUMINACIÓN Y LÍNEA DE TIEMPO exhaustiva, concreta y visualmente consistente para todo el capítulo, en español.
 
@@ -2287,7 +2298,7 @@ REGLA CRÍTICA DE LÍNEA DE TIEMPO ("time_progression_arc" y "world_landmarks_pr
 
 Si recibes una o varias imágenes de assets de fondo existentes, analízalas juntas para unificar paleta HEX, materiales, fuentes lumínicas y orientación espacial.
 Además, define "reverse_view_guidance" describiendo cómo se ve el lado opuesto (contraplano 180°).
-En "background_generation_prompt", redacta un prompt para dibujar un plano general vacío (SIN personajes, SIN siluetas, SIN texto, SIN globos) en caso de no existir assets manuales.`;
+En "background_generation_prompt", redacta un prompt para dibujar un plano general vacío (SIN personajes, SIN siluetas, SIN texto, SIN globos) en caso de no existir assets manuales.${strictEnvRule}`;
 
       const parts = [];
       if (useUploadedBg && uploadedAssets.length > 0) {
@@ -2525,7 +2536,7 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
               role: 'user',
               parts: [
                 { inlineData: { mimeType: asset.mimeType, data: asset.base64 } },
-                { text: 'Describe en una sola frase densa y precisa en español este escenario/fondo para que un director de cómic sepa cuándo elegir este ángulo: tipo de lugar, ángulo/dirección de cámara (frontal, lateral, ventana, puerta, contraplano, pasillo, exterior...), elementos arquitectónicos y muebles clave con su posición (izquierda/centro/derecha), dirección y color aproximado de la luz y momento del día. NO inventes personajes.' }
+                { text: 'Describe en una sola frase precisa en español ÚNICAMENTE lo que existe visiblemente en este escenario/fondo: tipo de lugar, ángulo de cámara (frontal, lateral, ventana, puerta, contraplano, pasillo, exterior...), paredes/suelo/elementos arquitectónicos presentes y su posición (izquierda/centro/derecha), dirección y color de luz. Si NO hay muebles ni decoración (o una zona está vacía), indícalo explícitamente ("espacio vacío sin muebles/decoración"). PROHIBIDO inventar muebles, lámparas, cuadros, plantas, objetos ni personajes.' }
               ]
             }],
             generationConfig: { temperature: 0.2 }
@@ -3048,9 +3059,14 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         ? `\nREGLA NARRATIVA DE OBJETOS CLAVE (OBLIGATORIA):\n- Narra el capítulo apoyándote en los objetos de OBJETOS / PROPS CLAVE según su ROL NARRATIVO.\n- Incluye al menos 1 o 2 "plano detalle" o "primerísimo primer plano" dedicados al objeto.\n- En "props_present", copia EXACTAMENTE el nombre del objeto cuando sea visible; deja [] si no aparece.`
         : '';
 
+      const strictNoExtrasStory = Boolean($('strictBgNoExtras')?.checked && (uploadedBgAssets.length > 0 || state.bgSource === 'user'));
+      const strictStoryRule = strictNoExtrasStory
+        ? `\nREGLA ABSOLUTA ANTI-MUEBLES Y ANTI-OBJETOS EXTRA:\n- Tus fondos ya fueron subidos por el usuario. PROHIBIDO inventar o añadir en "fixed_props", "foreground_elements", "visual_action" o "blocking_layout" muebles u objetos que NO se vean en los assets subidos (NO añadas mesas, sillas, camas, sofás, alfombras, cortinas, cuadros, estanterías, libros, lámparas, velas, macetas, plantas ni objetos decorativos).\n- En "foreground_elements" escribe "Ninguno (fondo limpio fiel al asset subido)" salvo que en primer plano aparezca un personaje u objeto registrado en OBJETOS / PROPS CLAVE.\n- En "fixed_props" lista SOLO lo realmente visible en los assets subidos (o escribe "Ninguno").`
+        : '';
+
       const bgSelectionRule = uploadedBgAssets.length
-        ? `\nREGLA DE SELECCIÓN DE ASSETS DE ENTORNO (${uploadedBgAssets.length} disponibles):\n- En "selected_bg_asset" de CADA viñeta, copia EXACTAMENTE el nombre del asset de fondo que mejor coincida con el ángulo, contraplano o lugar de ese plano.\n- Varía entre los distintos assets disponibles para que el capítulo se sienta cinematográfico y no se quede atascado en la misma pared/puerta.`
-        : `\n- Si no hay assets manuales, deja "selected_bg_asset" vacío ("").`;
+        ? `\nREGLA DE SELECCIÓN DE ASSETS DE ENTORNO (${uploadedBgAssets.length} disponibles):\n- En "selected_bg_asset" de CADA viñeta, copia EXACTAMENTE el nombre del asset de fondo que mejor coincida con el ángulo, contraplano o lugar de ese plano.\n- Varía entre los distintos assets disponibles para que el capítulo se sienta cinematográfico y no se quede atascado en la misma pared/puerta.${strictStoryRule}`
+        : `${strictStoryRule}\n- Si no hay assets manuales, deja "selected_bg_asset" vacío ("").`;
 
       const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en DRAMATURGIA, ACTUACIÓN, DINÁMICA DE PODER, montaje cinematográfico y continuidad espacial.
 Debes convertir la historia en exactamente ${count} viñetas secuenciales en español.
@@ -3792,21 +3808,33 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
             ].filter(Boolean).join('\n')
           : `[ENTORNO Y LUZ DE ESTA VIÑETA]\n- Fondo obligatorio: ${bgPrimary?.name || panel.location_name || 'Escenario elegido'}${panel.time_of_day_shift ? `\n- Momento temporal: ${panel.time_of_day_shift}` : ''}${panel.light_cue ? `\n- Incidencia lumínica: ${panel.light_cue}` : ''}`;
 
+        const isUserUploadedBgRef = Boolean(bgPrimary?.base64 && (bgPrimary.id !== 'auto_master' || state.bgSource === 'user'));
+        const strictNoExtrasPanel = Boolean($('strictBgNoExtras')?.checked && isUserUploadedBgRef);
+        const allowForegroundText = !strictNoExtrasPanel && Boolean(panel.foreground_elements && !/^ninguno\b/i.test(panel.foreground_elements.trim()));
+
+        const strictBgNoExtrasBlock = strictNoExtrasPanel
+          ? `[CANDADO ANTI-RELLENO DE FONDO — PROHIBIDO AÑADIR MUEBLES U OBJETOS EXTRA]
+- Conserva con fidelidad la densidad, vacíos y sencillez EXACTOS del asset de fondo subido ("${bgPrimary?.name || 'fondo de referencia'}").
+- TERMINANTEMENTE PROHIBIDO inventar o añadir muebles ni decoración que NO aparezcan en el fondo adjunto: NO agregues mesas, sillas, camas, sofás, taburetes, armarios, estanterías, libros, alfombras, cortinas, cuadros, marcos, espejos, lámparas, velas, macetas, plantas, botellas, papeles ni objetos tirados en el suelo.
+- Si las paredes o el suelo del asset adjunto están vacíos, DEBEN permanecer vacíos y limpios.
+- ÚNICOS objetos permitidos encima del fondo: los personajes adjuntos y los listados explícitamente en OBJETOS / PROPS CLAVE de esta viñeta.`
+          : '';
+
         const progressionBlock = bgLockedManual
-          ? (panel.foreground_elements || panel.camera_movement_from_prev
-              ? `[ENFOQUE DEL NUEVO FONDO ELEGIDO]\n${panel.foreground_elements ? `- Elementos en primer plano: ${panel.foreground_elements}\n` : ''}${panel.camera_movement_from_prev ? `- Cámara: ${panel.camera_movement_from_prev}` : ''}`
+          ? (allowForegroundText || panel.camera_movement_from_prev
+              ? `[ENFOQUE DEL NUEVO FONDO ELEGIDO]\n${allowForegroundText ? `- Elementos en primer plano: ${panel.foreground_elements}\n` : ''}${panel.camera_movement_from_prev ? `- Cámara: ${panel.camera_movement_from_prev}` : ''}`
               : '')
           : [
               `[PROGRESIÓN ESPACIAL, NUEVO ENCUADRE Y TIEMPO]`,
               panel.world_progression ? `- Progresión / posición: ${panel.world_progression}` : '',
-              panel.foreground_elements ? `- Elementos en primer plano / profundidad: ${panel.foreground_elements}` : '',
+              allowForegroundText ? `- Elementos en primer plano / profundidad: ${panel.foreground_elements}` : '',
               panel.camera_movement_from_prev ? `- Cambio de cámara respecto a viñeta previa: ${panel.camera_movement_from_prev}` : '',
               panel.time_of_day_shift ? `- Momento lumínico exacto: ${panel.time_of_day_shift}` : '',
               '- REGLA DURA: NO repitas el mismo encuadre frontal ni la misma postura de una viñeta anterior.'
             ].filter(Boolean).join('\n');
 
         const bgInstruction = bgLockedManual
-          ? `Usa EXACTAMENTE el fondo del asset manual "${bgPrimary?.name || 'elegido'}" (${panel.background_mode === 'fondo_desenfocado_zoom' ? 'suavemente desenfocado en bokeh' : 'integrado nítidamente en perspectiva'}). Ignora fondos previos.`
+          ? `Usa EXACTAMENTE el fondo del asset manual "${bgPrimary?.name || 'elegido'}" (${panel.background_mode === 'fondo_desenfocado_zoom' ? 'suavemente desenfocado en bokeh' : 'integrado nítidamente en perspectiva'}).${strictNoExtrasPanel ? ' NO añadas muebles ni objetos extra.' : ''} Ignora fondos previos.`
           : isSecondaryLoc
             ? `Escenario secundario "${panel.location_name}", manteniendo la estética visual del capítulo.`
             : reduceBgPriority
@@ -3817,7 +3845,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
                   ? 'Fondo cercano suavemente desenfocado (bokeh) coherente en materiales y luz actual.'
                   : effectiveBgStrength === 'bioma_y_luz'
                     ? 'Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y nueva altura/ángulo de cámara.'
-                    : 'Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo distintos al plano anterior.';
+                    : `Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo distintos al plano anterior.${strictNoExtrasPanel ? ' Respeta estrictamente sus espacios vacíos sin añadir muebles ni decoración extra.' : ''}`;
 
         const bubbleTypeMap = {
           speech: 'nube blanca clásica de diálogo CON cola clara apuntando al personaje que habla',
@@ -3851,6 +3879,10 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           ? `[INSTRUCCIÓN EXTRA DEL AUTOR — ALTA PRIORIDAD]\n${panel.extra_prompt.trim()}`
           : '';
 
+        const recurringPropsLine = strictNoExtrasPanel
+          ? '- Objetos/muebles del fondo: SOLO los que ya existen en el asset de fondo adjunto (NO inventar ni agregar extras).'
+          : `- Elementos recurrentes: ${ch.fixed_props}`;
+
         const prompt = [
           charChecklist.length || propChecklist.length
             ? `[ELEMENTOS EN ESTA VIÑETA — IDENTIDAD FIEL A PÍXELES ADJUNTOS]\n${[...charChecklist, ...propChecklist].join('\n')}`
@@ -3858,11 +3890,12 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           faceLockBlock,
           feminineBlock,
           heightLockBlock,
+          strictBgNoExtrasBlock,
           dramaBlock,
           actingBlock,
           envLockBlock,
           progressionBlock,
-          `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n- Elementos recurrentes: ${ch.fixed_props}`,
+          `[ESTILO Y EJE NARRATIVO]\n- Estilo: ${$('styleText').value}. ${ch.style_summary}\n- Regla de eje 180°: ${ch.axis_180_rule}\n${recurringPropsLine}`,
           `[CÁMARA Y ACCIÓN — VIÑETA ${panel.panel_number}]\n- Plano EXACTO: ${panel.shot_type}, ángulo: ${panel.camera_angle}.\n- Fondo: ${bgInstruction}\n- Acción y composición: ${panel.visual_action}`,
           extraPromptBlock,
           textBlock,
@@ -3883,7 +3916,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: 'Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, bloqueo facial 1:1 exacto en primeros planos, trazo femenino delicado y elegante cuando corresponde, respeto matemático de estaturas, actuación expresiva y composición cinematográfica. Nunca ignores las hojas ni retratos faciales adjuntos, obedece el fondo asignado y llena el 100% del lienzo de borde a borde.' }]
+            parts: [{ text: `Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, bloqueo facial 1:1 exacto en primeros planos, trazo femenino delicado cuando corresponde, respeto matemático de estaturas, actuación expresiva y composición cinematográfica.${strictNoExtrasPanel ? ' REGLA ESTRICTA DE FONDO: NO inventes ni agregues muebles, decoración ni objetos extra que no existan en la imagen de fondo subida; mantén las paredes y suelos vacíos tal como en la referencia.' : ''} Nunca ignores las hojas ni retratos faciales adjuntos y llena el 100% del lienzo de borde a borde.` }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
