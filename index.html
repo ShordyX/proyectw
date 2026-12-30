@@ -1005,7 +1005,7 @@
 
       <label class="check-row">
         <input id="feminineLineLock" type="checkbox" checked />
-        <span>Trazo femenino delicado en personajes mujeres (respeta tu diseño)</span>
+        <span>Trazo fino femenino en mujeres (sin maquillaje ni rubor extra)</span>
       </label>
 
       <details open>
@@ -1387,7 +1387,7 @@
               role: 'user',
               parts: [
                 { inlineData: { mimeType: charObj.mimeType, data: charObj.base64 } },
-                { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este personaje para mantener consistencia facial y física exacta en un cómic: género/edad aproximada, forma exacta del rostro y mandíbula, forma/inclinación y color de ojos, grosor/arco de cejas, forma de nariz y labios, flequillo/partido/largo/color exacto del cabello, lunares/pecas/aretes, tono de piel, complexión y ropa exacta (colores, mangas, pantalón/falda, calzado). NO menciones el fondo ni múltiples poses.' }
+                { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este personaje para mantener consistencia facial y física exacta en un cómic: género/edad aproximada, forma exacta del rostro y mandíbula, forma/inclinación y color de ojos, grosor/arco de cejas, forma natural de nariz y labios, flequillo/partido/largo/color exacto del cabello, lunares/pecas/aretes, tono de piel limpio, complexión y ropa exacta (colores, mangas, pantalón/falda, calzado). NO inventes ni menciones maquillaje, rubor, labial ni delineador salvo que sean obvios e intencionales; NO menciones el fondo ni múltiples poses.' }
               ]
             }],
             generationConfig: { temperature: 0.2 }
@@ -3756,13 +3756,15 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const faceLockBlock = activeChars.length
           ? `[BLOQUEO FACIAL 1:1 — CRÍTICO EN PRIMER PLANO Y PLANO MEDIO]
 - Conserva con exactitud la geometría facial de cada personaje de su imagen de referencia: distancia y forma de ojos, color y tamaño del iris, forma y grosor de cejas, puente/punta de nariz, grosor y arco de labios, forma del mentón/mandíbula y línea exacta del flequillo/peinado.
+- PIEL Y ROSTRO SIN MAQUILLAJE AÑADIDO: mantén el tono de piel limpio y natural de la referencia. PROHIBIDO añadir rubor/colorete rosado en mejillas o nariz, labial, brillo labial (gloss), sombra de ojos, máscara de pestañas recargada o delineador alado extra que no aparezcan en la hoja oficial.
 - PROHIBIDO sustituir el rostro por una cara genérica de anime, alterar la edad, redondear o agrandar los ojos fuera de diseño, o cambiar el corte de flequillo/color de pelo aunque la expresión sea intensa o el ángulo sea inclinado.`
           : '';
 
         const feminineBlock = ($('feminineLineLock')?.checked && femaleCharsPresent.length > 0)
-          ? `[ACABADO DE TRAZO FEMENINO DELICADO — PARA: ${femaleCharsPresent.join(', ')}]
-- Aplica un trazo limpio, fino y grácil propio del manhwa de alta calidad que transmita feminidad natural en: pestañas definidas pero sutiles, contorno elegante de ojos y nariz, suavidad armónica en mejillas/mandíbula, transiciones delicadas de sombra y rubor, cuello/clavículas estilizados, manos y dedos esbeltos, y caída sedosa de los mechones de cabello.
-- SALVAGUARDA ESTRICTA: NO infantilices ni alteres el diseño, la edad, la complexión, el vestuario ni la personalidad/actitud propia de la referencia (si es segura, dominante o desafiante, debe seguir viéndose exactamente así, pero con línea femenina refinada).`
+          ? `[ACABADO DE TRAZO FEMENINO NATURAL — SIN MAQUILLAJE — PARA: ${femaleCharsPresent.join(', ')}]
+- La feminidad se expresa ÚNICAMENTE mediante la delicadeza del dibujo lineal y las proporciones naturales: grosor de línea fino, limpio y fluido en el contorno del rostro/nariz, mandíbula suave acorde al diseño original, cuello/clavículas/hombros estilizados, manos y dedos esbeltos, y caída fluida de los mechones de cabello.
+- PROHIBICIÓN COSMÉTICA ABSOLUTA: CERO maquillaje añadido. NO pintes rubor/sonrojo en mejillas ni nariz (salvo que la escena sea explícitamente de vergüenza), NO pintes labios rojos/rosados ni efecto glossy/brillo labial, NO engroses ni alargues delineador ni pestañas respecto a la hoja original, NO añadas sombra de ojos.
+- SALVAGUARDA ESTRICTA: NO infantilices ni alteres la identidad, la edad, la complexión, el vestuario ni la personalidad/actitud propia de la referencia.`
           : '';
 
         const heightLockBlock = buildHeightLockBlock(activeChars, panel.shot_type, heightFixHint);
@@ -3916,7 +3918,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: `Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, bloqueo facial 1:1 exacto en primeros planos, trazo femenino delicado cuando corresponde, respeto matemático de estaturas, actuación expresiva y composición cinematográfica.${strictNoExtrasPanel ? ' REGLA ESTRICTA DE FONDO: NO inventes ni agregues muebles, decoración ni objetos extra que no existan en la imagen de fondo subida; mantén las paredes y suelos vacíos tal como en la referencia.' : ''} Nunca ignores las hojas ni retratos faciales adjuntos y llena el 100% del lienzo de borde a borde.` }]
+            parts: [{ text: `Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, bloqueo facial 1:1 exacto en primeros planos, trazo fino femenino natural SIN añadir maquillaje/rubor/labial/delineador extra, respeto matemático de estaturas, actuación expresiva y composición cinematográfica.${strictNoExtrasPanel ? ' REGLA ESTRICTA DE FONDO: NO inventes ni agregues muebles, decoración ni objetos extra que no existan en la imagen de fondo subida; mantén las paredes y suelos vacíos tal como en la referencia.' : ''} Nunca ignores las hojas ni retratos faciales adjuntos y llena el 100% del lienzo de borde a borde.` }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
