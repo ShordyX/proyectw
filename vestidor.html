@@ -2554,10 +2554,10 @@
         async function inspectImageFramingProfile(base64Data, mimeType, signal = null, maxSide = 512, onAuthError = null) {
             const tinyJpeg = await makeTinyInspectionJpegBase64(base64Data, mimeType, maxSide);
             const inspectPrompt = [
-                'Analiza con precisión técnica el encuadre, la orientación 3D del cuerpo y la postura exacta del personaje en esta imagen.',
-                'Presta especial atención a si se ve la espalda/glúteos/costado o el frente (pecho/abdomen/pelvis frontal), y si los pies están apoyados planos en el suelo o levantados en el aire.',
+                'Analiza con precisión técnica el encuadre, los cortes de borde, si entran zapatos/pies reales, la orientación 3D del cuerpo y la postura exacta del personaje en esta imagen.',
+                'IMPORTANTE: Marca "hasFeet": true SOLO si ambos pies o al menos un pie completo/calzable se ve CLARAMENTE dentro del encuadre sin estar cortado. Si las piernas/espinillas se cortan en un borde antes del tobillo/pie, marca "hasFeet": false y "hasAnkles": false.',
                 'Responde SOLO un JSON válido sin texto extra ni markdown, con esta estructura exacta:',
-                '{"framing":"full_body|knees_up|thighs_up|waist_up|chest_up|face_closeup","hasHips":true,"hasKnees":true,"hasFeet":true,"bottomCut":"límite inferior breve","torsoView":"front|three_quarter_front|side_profile|three_quarter_back|back","hipsView":"front|three_quarter_front|side_profile|three_quarter_back|back","chestVisible":true,"backVisible":false,"frontPelvisVisible":true,"glutesBackVisible":false,"feetPosture":"resting_flat|standing|raised_in_air|bent_on_floor|seated|not_visible","poseAnchor":"descripción objetiva breve de posición de cabeza, torso, brazos, piernas, rodillas y pies tal como están"}'
+                '{"framing":"full_body|knees_up|thighs_up|waist_up|chest_up|face_closeup","hasHips":true,"hasKnees":true,"hasAnkles":false,"hasFeet":false,"cutsAtBottomEdge":true,"cutsAtLeftEdge":true,"cutsAtRightEdge":false,"bottomCut":"límite inferior breve","torsoView":"front|three_quarter_front|side_profile|three_quarter_back|back","hipsView":"front|three_quarter_front|side_profile|three_quarter_back|back","chestVisible":true,"backVisible":false,"frontPelvisVisible":true,"glutesBackVisible":false,"feetPosture":"resting_flat|standing|raised_in_air|bent_on_floor|seated|not_visible","poseAnchor":"descripción objetiva breve de posición de cabeza, torso, brazos, piernas, rodillas y pies tal como están"}'
             ].join('\n');
             let responseMode = 'TEXT_ONLY', safetyMode = 'BLOCK_ONLY_HIGH';
             for (let attempt = 0; attempt < 3; attempt++) {
@@ -2584,14 +2584,21 @@
                     if (m) {
                         const parsed = JSON.parse(m[0]);
                         const framing = String(parsed.framing || '').toLowerCase();
-                        const hasFeet = Boolean(parsed.hasFeet) || framing === 'full_body';
+                        const rawHasFeet = typeof parsed.hasFeet === 'boolean' ? parsed.hasFeet : framing === 'full_body';
+                        const hasAnkles = typeof parsed.hasAnkles === 'boolean' ? parsed.hasAnkles : rawHasFeet;
+                        const hasFeet = Boolean(rawHasFeet && hasAnkles);
                         const hasKnees = hasFeet || Boolean(parsed.hasKnees) || framing === 'knees_up';
                         const hasHips = hasKnees || Boolean(parsed.hasHips) || framing === 'thighs_up';
+                        const cutsAtBottomEdge = Boolean(parsed.cutsAtBottomEdge);
+                        const cutsAtLeftEdge = Boolean(parsed.cutsAtLeftEdge);
+                        const cutsAtRightEdge = Boolean(parsed.cutsAtRightEdge);
+                        const canIncludeFootwear = Boolean(hasFeet && hasAnkles && framing === 'full_body');
                         const torsoView = normalizePoseViewTag(parsed.torsoView, 'unknown');
                         const hipsView = normalizePoseViewTag(parsed.hipsView, torsoView);
                         return {
-                            version: 2, framing: framing || (hasFeet ? 'full_body' : 'thighs_up'),
-                            isFullBody: hasFeet, hasHips, hasKnees, hasFeet,
+                            version: 3, framing: framing || (hasFeet ? 'full_body' : 'thighs_up'),
+                            isFullBody: canIncludeFootwear, hasHips, hasKnees, hasAnkles, hasFeet,
+                            cutsAtBottomEdge, cutsAtLeftEdge, cutsAtRightEdge, canIncludeFootwear,
                             bottomCut: String(parsed.bottomCut || '').trim(), torsoView, hipsView,
                             chestVisible: typeof parsed.chestVisible === 'boolean' ? parsed.chestVisible : (torsoView === 'front' || torsoView === 'three_quarter_front'),
                             backVisible: typeof parsed.backVisible === 'boolean' ? parsed.backVisible : (torsoView === 'back' || torsoView === 'three_quarter_back'),
@@ -3385,8 +3392,49 @@
                 } catch {}
             }
 
-            // FASE B: Alineación geométrica elástica acotada por franjas (con garantía monotónica de IoU)
+            // Medición global de escala y contacto con bordes recortados (seguro anti-halo blanco y anti-zoom-out)
+            let hasScaleMismatch = false;
+            let touchesTop = false, touchesBottom = false, touchesLeft = false, touchesRight = false;
             if (isStudioUniform && genRes) {
+                const bMaskCheck = baseRes.mask;
+                const gMaskCheck = genRes.mask;
+                let bMinX0 = mW, bMaxX0 = 0, bMinY0 = mH, bMaxY0 = 0;
+                let gMinX0 = mW, gMaxX0 = 0, gMinY0 = mH, gMaxY0 = 0;
+                let topC = 0, botC = 0, leftC = 0, rightC = 0;
+                for (let y = 0; y < mH; y++) {
+                    const row = y * mW;
+                    for (let x = 0; x < mW; x++) {
+                        const i = row + x;
+                        if (bMaskCheck[i]) {
+                            if (x < bMinX0) bMinX0 = x;
+                            if (x > bMaxX0) bMaxX0 = x;
+                            if (y < bMinY0) bMinY0 = y;
+                            if (y > bMaxY0) bMaxY0 = y;
+                            if (y <= 1) topC++;
+                            if (y >= mH - 2) botC++;
+                            if (x <= 1) leftC++;
+                            if (x >= mW - 2) rightC++;
+                        }
+                        if (gMaskCheck[i]) {
+                            if (x < gMinX0) gMinX0 = x;
+                            if (x > gMaxX0) gMaxX0 = x;
+                            if (y < gMinY0) gMinY0 = y;
+                            if (y > gMaxY0) gMaxY0 = y;
+                        }
+                    }
+                }
+                touchesTop = topC >= 4;
+                touchesBottom = botC >= 4;
+                touchesLeft = leftC >= 4;
+                touchesRight = rightC >= 4;
+                const bSX = Math.max(4, bMaxX0 - bMinX0 + 1), bSY = Math.max(4, bMaxY0 - bMinY0 + 1);
+                const gSX = Math.max(4, gMaxX0 - gMinX0 + 1), gSY = Math.max(4, gMaxY0 - gMinY0 + 1);
+                const scaleDrift = Math.max(Math.abs(gSX / bSX - 1), Math.abs(gSY / bSY - 1));
+                hasScaleMismatch = scaleDrift > 0.10;
+            }
+
+            // FASE B: Alineación geométrica elástica acotada por franjas (con ventana taper anti-ondulación y garantía monotónica)
+            if (isStudioUniform && genRes && !hasScaleMismatch) {
                 const bMask = baseRes.mask;
                 const gMask = genRes.mask;
                 const curIoU = computeMaskIoU(bMask, gMask);
@@ -3409,7 +3457,7 @@
                 const orthoMax = isHorizontal ? mH : mW;
                 const rawShift = new Float32Array(sliceCount);
                 const validShift = new Uint8Array(sliceCount);
-                const maxShiftWork = Math.max(3, Math.min(12, orthoMax * 0.042));
+                const maxShiftWork = Math.max(2, Math.min(9, orthoMax * 0.032));
 
                 for (let i = 0; i < sliceCount; i++) {
                     let bSum = 0, bCnt = 0, gSum = 0, gCnt = 0;
@@ -3427,8 +3475,15 @@
                 }
 
                 const smoothed = smoothFloat1D(rawShift, Math.max(4, Math.round(sliceCount * 0.04)), validShift);
-                // Restricción Lipschitz para impedir estiramientos o efecto gelatina
-                const maxSlope = 0.35;
+                // Ventana coseno (taper) en el 14% de ambos extremos para impedir bordes ondulados
+                const taperLen = Math.max(6, Math.round(sliceCount * 0.14));
+                for (let i = 0; i < sliceCount; i++) {
+                    let taper = 1;
+                    if (i < taperLen) taper = 0.5 - 0.5 * Math.cos(Math.PI * (i / taperLen));
+                    else if (i >= sliceCount - taperLen) taper = 0.5 - 0.5 * Math.cos(Math.PI * ((sliceCount - 1 - i) / taperLen));
+                    smoothed[i] *= taper;
+                }
+                const maxSlope = 0.28;
                 for (let i = 1; i < sliceCount; i++) {
                     smoothed[i] = clampNum(smoothed[i], smoothed[i - 1] - maxSlope, smoothed[i - 1] + maxSlope);
                 }
@@ -3461,7 +3516,7 @@
                     const wMaskRes = extractCompactStudioBodyMask(wRgba, mW, mH);
                     const warpIoU = wMaskRes ? computeMaskIoU(bMask, wMaskRes.mask) : 0;
 
-                    if (wMaskRes && warpIoU > curIoU + 0.006) {
+                    if (wMaskRes && warpIoU > curIoU + 0.008) {
                         const fullSnap = document.createElement('canvas');
                         fullSnap.width = finalW; fullSnap.height = finalH;
                         fullSnap.getContext('2d', { alpha: true }).drawImage(genCanvas, 0, 0, finalW, finalH);
@@ -3490,24 +3545,32 @@
                 }
             }
 
-            // FASE C: Bloqueo de espacio negativo exterior (borra pies levantados / extremidades fantasma)
+            // FASE C: Bloqueo de espacio negativo exterior (solo cuando la escala coincide y respetando bordes recortados)
             const patchAlpha = new Uint8Array(pxCount);
-            if (isStudioUniform && genRes) {
+            if (isStudioUniform && genRes && !hasScaleMismatch) {
                 const bMask = baseRes.mask;
                 const gMask = genRes.mask;
                 const outDist = computeChamferDistGrid(bMask, mW, mH, 1);
                 const refMin = Math.min(mW, mH);
-                const baseSafeDist = Math.round(Math.max(2.2, refMin * 0.022) * 10);
+                const baseSafeDist = Math.round(Math.max(2.6, refMin * 0.028) * 10);
                 const featherDist = Math.round(Math.max(2.2, refMin * 0.020) * 10);
+                const edgeGuardY = Math.round(mH * 0.08);
+                const edgeGuardX = Math.round(mW * 0.08);
                 const fb = hasFace ? faceProfile.faceBox : null;
+                const bgR = baseRes.bgR, bgG = baseRes.bgG, bgB = baseRes.bgB;
                 let cleanedPx = 0;
 
                 for (let y = 0; y < mH; y++) {
+                    if ((touchesTop && y < edgeGuardY) || (touchesBottom && y >= mH - edgeGuardY)) continue;
                     const row = y * mW;
                     const ny = y / mH;
                     for (let x = 0; x < mW; x++) {
+                        if ((touchesLeft && x < edgeGuardX) || (touchesRight && x >= mW - edgeGuardX)) continue;
                         const i = row + x;
                         if (bMask[i]) continue;
+                        const p = i * 4;
+                        // Solo restaurar si el píxel de la base es genuinamente fondo uniforme (evita halos blancos)
+                        if (Math.hypot(bRgba[p] - bgR, bRgba[p + 1] - bgG, bRgba[p + 2] - bgB) > 26) continue;
                         let safeDist = baseSafeDist;
                         if (fb) {
                             const nx = x / mW;
@@ -3517,9 +3580,8 @@
                         }
                         const d = outDist[i];
                         if (d <= safeDist) continue;
-                        const p = i * 4;
                         const diff = (Math.abs(bRgba[p] - gRgba[p]) + Math.abs(bRgba[p + 1] - gRgba[p + 1]) + Math.abs(bRgba[p + 2] - gRgba[p + 2])) / 3;
-                        if (gMask[i] || diff > 10) {
+                        if (gMask[i] || diff > 12) {
                             const t = clampNum((d - safeDist) / Math.max(1, featherDist), 0, 1);
                             const w = Math.round((0.5 - 0.5 * Math.cos(Math.PI * t)) * 255);
                             if (w > patchAlpha[i]) patchAlpha[i] = w;
@@ -3791,16 +3853,310 @@
             return { applied: faceApplied, detailsRestored, ncc: bestAlign.ncc, dx: Math.round(bestAlign.fullDx), dy: Math.round(bestAlign.fullDy), scale: bestAlign.scale, angleDeg: (bestAlign.deltaAngle * 180) / Math.PI, reason };
         }
 
+        function canBaseIncludeFootwear(framingProfile) {
+            if (!framingProfile) return true;
+            if (typeof framingProfile.canIncludeFootwear === 'boolean') return framingProfile.canIncludeFootwear;
+            return Boolean(framingProfile.hasFeet && framingProfile.hasAnkles !== false && framingProfile.isFullBody);
+        }
+
+        function outfitHasFootwearMention(text) {
+            return /\b(?:zapato(?:s)?|tac[oó]n(?:es)?|sandalia(?:s)?|bota(?:s)?|bot[ií]n(?:es)?|zapatilla(?:s)?|tenis|calzado|stiletto(?:s)?|plataforma(?:s)?|mocas[ií]n(?:es)?|bailarina(?:s)?|tobillera(?:s)?|correa(?:s)?\s+de\s+tobillo|shoe(?:s)?|heel(?:s)?|sandal(?:s)?|boot(?:s)?|sneaker(?:s)?|footwear|ankle\s+strap(?:s)?|anklet(?:s)?|pump(?:s)?|loafer(?:s)?|flat(?:s)?)\b/i.test(String(text || ''));
+        }
+
+        function stripFootwearFromGarmentSpec(rawText) {
+            const input = String(rawText || '').trim();
+            if (!input) return '';
+            const clauses = input.split(/(?:[,;.]|\s+(?:y|e|con|and|with)\s+(?=(?:un(?:os|as)?\s+|par\s+de\s+)?(?:zapato|tac[oó]n|sandalia|bota|bot[ií]n|zapatilla|tenis|calzado|stiletto|plataforma|shoe|heel|sandal|boot|sneaker|footwear|ankle)))/i);
+            const filtered = clauses
+                .map(c => c.trim())
+                .filter(c => c && !outfitHasFootwearMention(c));
+            const joined = filtered.length > 0 ? filtered.join(', ') : input;
+            return joined
+                .replace(/\b(?:y\s+|con\s+)?(?:un\s+par\s+de\s+)?(?:zapato(?:s)?|tac[oó]n(?:es)?|sandalia(?:s)?|bota(?:s)?|bot[ií]n(?:es)?|zapatilla(?:s)?|tenis|calzado|stiletto(?:s)?|plataforma(?:s)?|tobillera(?:s)?|shoe(?:s)?|heel(?:s)?|sandal(?:s)?|boot(?:s)?|sneaker(?:s)?|footwear|ankle\s+strap(?:s)?)\b[^,;.]*/gi, '')
+                .replace(/,\s*,+/g, ', ')
+                .replace(/\s+/g, ' ')
+                .replace(/^[,\s;]+|[,\s;]+$/g, '')
+                .trim();
+        }
+
+        function getOutfitNoFootwearCacheKey(outfitItem, outfitPayload, scopeKey) {
+            const cleanId = String(outfitItem?.sourceFile || outfitItem?.name || 'outfit').replace(/[^a-z0-9._-]/gi, '_');
+            const versionPart = outfitItem?.assetVersion
+                ? String(outfitItem.assetVersion).replace(/[^a-z0-9._-]/gi, '_')
+                : `${(outfitPayload?.data || '').length}_${String(outfitPayload?.data || '').slice(0, 24).replace(/[^a-z0-9]/gi, '')}`;
+            return `helper_nofoot_v1_${scopeKey}_${cleanId}_${versionPart}`;
+        }
+
+        async function tryLocalFlatLayFootwearCrop(outfitBase64, outfitMimeType) {
+            try {
+                const img = await decodeImageElementFromDataUrl(`data:${outfitMimeType || 'image/png'};base64,${outfitBase64}`);
+                const fullW = img.naturalWidth || 0;
+                const fullH = img.naturalHeight || 0;
+                if (fullW < 64 || fullH < 64) return null;
+
+                const scale = Math.min(1, 320 / Math.max(fullW, fullH));
+                const w = Math.max(48, Math.round(fullW * scale));
+                const h = Math.max(48, Math.round(fullH * scale));
+                const wC = document.createElement('canvas'); wC.width = w; wC.height = h;
+                const wCtx = wC.getContext('2d', { willReadFrequently: true });
+                wCtx.imageSmoothingEnabled = true; wCtx.imageSmoothingQuality = 'high';
+                wCtx.drawImage(img, 0, 0, w, h);
+                const rgba = wCtx.getImageData(0, 0, w, h).data;
+                wC.width = 0; wC.height = 0;
+
+                const maskRes = extractCompactStudioBodyMask(rgba, w, h);
+                if (!maskRes) return null;
+                const mask = maskRes.mask;
+                let fgMinY = h, fgMaxY = 0, totalFg = 0;
+                for (let y = 0; y < h; y++) {
+                    const row = y * w;
+                    for (let x = 0; x < w; x++) {
+                        if (mask[row + x]) {
+                            totalFg++;
+                            if (y < fgMinY) fgMinY = y;
+                            if (y > fgMaxY) fgMaxY = y;
+                        }
+                    }
+                }
+                const fgSpanY = fgMaxY - fgMinY + 1;
+                if (totalFg < 60 || fgSpanY < h * 0.25) return null;
+
+                // Componentes conectados 8-vecinos para detectar islas separadas de calzado en la franja baja
+                const labels = new Int32Array(w * h);
+                const comps = [];
+                const q = new Int32Array(w * h);
+                let nextLabel = 1;
+                for (let i = 0; i < w * h; i++) {
+                    if (!mask[i] || labels[i]) continue;
+                    const id = nextLabel++;
+                    let head = 0, tail = 0;
+                    labels[i] = id; q[tail++] = i;
+                    let minY = h, maxY = 0, area = 0;
+                    while (head < tail) {
+                        const cur = q[head++];
+                        const x = cur % w, y = (cur - x) / w;
+                        area++;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                        for (let dy = -1; dy <= 1; dy++) {
+                            const ny = y + dy;
+                            if (ny < 0 || ny >= h) continue;
+                            for (let dx = -1; dx <= 1; dx++) {
+                                if (dx === 0 && dy === 0) continue;
+                                const nx = x + dx;
+                                if (nx < 0 || nx >= w) continue;
+                                const ni = ny * w + nx;
+                                if (mask[ni] && !labels[ni]) { labels[ni] = id; q[tail++] = ni; }
+                            }
+                        }
+                    }
+                    comps.push({ id, minY, maxY, area });
+                }
+
+                if (comps.length < 2) return null;
+                const mainComp = comps.reduce((best, c) => (c.area > best.area ? c : best), comps[0]);
+                const removeIds = new Set();
+                const shoeCutoffY = fgMinY + fgSpanY * 0.66;
+                for (const c of comps) {
+                    if (c.id === mainComp.id) continue;
+                    if (c.minY >= shoeCutoffY && c.area / totalFg <= 0.28 && c.area >= 12) {
+                        removeIds.add(c.id);
+                    }
+                }
+                if (removeIds.size === 0) return null;
+
+                const eraseMask = new Uint8Array(w * h);
+                for (let i = 0; i < w * h; i++) {
+                    if (removeIds.has(labels[i])) eraseMask[i] = 255;
+                }
+                const dilatedErase = dilateMask2D(eraseMask, w, h, 3);
+                const fullC = document.createElement('canvas'); fullC.width = fullW; fullC.height = fullH;
+                const fCtx = fullC.getContext('2d', { alpha: true });
+                fCtx.drawImage(img, 0, 0, fullW, fullH);
+
+                const bgMaskC = document.createElement('canvas'); bgMaskC.width = w; bgMaskC.height = h;
+                const bmCtx = bgMaskC.getContext('2d');
+                const bmData = bmCtx.createImageData(w, h);
+                const br = Math.round(maskRes.bgR), bg = Math.round(maskRes.bgG), bb = Math.round(maskRes.bgB);
+                for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+                    bmData.data[p] = br; bmData.data[p + 1] = bg; bmData.data[p + 2] = bb;
+                    bmData.data[p + 3] = dilatedErase[i];
+                }
+                bmCtx.putImageData(bmData, 0, 0);
+                fCtx.imageSmoothingEnabled = true; fCtx.imageSmoothingQuality = 'high';
+                fCtx.drawImage(bgMaskC, 0, 0, fullW, fullH);
+                const outUrl = fullC.toDataURL('image/png');
+                bgMaskC.width = 0; bgMaskC.height = 0;
+                fullC.width = 0; fullC.height = 0;
+                img.src = '';
+                return { mimeType: 'image/png', data: outUrl.split(',')[1] || '', removedCount: removeIds.size };
+            } catch {
+                return null;
+            }
+        }
+
+        async function generateNoFootwearOutfitReference(outfitItem, baseOutfitPayload, scopeKey, garmentOnlySpec, signal, onStatus, onAuthError = null) {
+            const cacheKey = getOutfitNoFootwearCacheKey(outfitItem, baseOutfitPayload, scopeKey);
+            const label = (outfitItem?.name || 'Outfit').trim();
+            const cleanedSpec = stripFootwearFromGarmentSpec(garmentOnlySpec || '');
+
+            if (backViewMemoryCache.has(cacheKey)) {
+                const mem = backViewMemoryCache.get(cacheKey);
+                if (onStatus) onStatus(`Guardia Sin Calzado: "${label}" en caché (0 tokens)`);
+                return { ...mem, cacheKey, fromCache: true };
+            }
+
+            const cached = await loadFullBlobFromCache(IDB_STORE_OUTFITS, cacheKey);
+            if (cached && cached.blob && cached.blob.size > 1024) {
+                const dataUrl = await blobToDataUrl(cached.blob);
+                if (typeof dataUrl === 'string' && dataUrl.includes(',')) {
+                    const entry = {
+                        mimeType: cached.mimeType || cached.blob.type || 'image/png',
+                        data: dataUrl.split(',')[1],
+                        isolated: true,
+                        isNoFootwear: true,
+                        garmentOnlySpec: cached.garmentOnlySpec || cleanedSpec,
+                        hadMannequin: false
+                    };
+                    backViewMemoryCache.set(cacheKey, entry);
+                    if (onStatus) onStatus(`Guardia Sin Calzado: "${label}" recuperado de disco (0 tokens)`);
+                    return { ...entry, cacheKey, fromCache: true };
+                }
+            }
+
+            // Paso 1 (0 tokens): borrado matemático si el calzado está como islas separadas en flat-lay
+            if (onStatus) onStatus(`Guardia Sin Calzado: analizando islas de "${label}"...`);
+            const localRemoved = await tryLocalFlatLayFootwearCrop(baseOutfitPayload.data, baseOutfitPayload.mimeType);
+            if (localRemoved && localRemoved.data) {
+                const fullBlob = base64ToBlob(localRemoved.data, localRemoved.mimeType);
+                await saveFullBlobToCache(IDB_STORE_OUTFITS, cacheKey, {
+                    blob: fullBlob, mimeType: localRemoved.mimeType, garmentOnlySpec: cleanedSpec, isNoFootwear: true, updatedAt: Date.now()
+                });
+                const entry = {
+                    mimeType: localRemoved.mimeType, data: localRemoved.data,
+                    isolated: true, isNoFootwear: true, garmentOnlySpec: cleanedSpec, hadMannequin: false
+                };
+                backViewMemoryCache.set(cacheKey, entry);
+                if (onStatus) onStatus(`Guardia Sin Calzado: zapatos quitados localmente (0 tokens)`);
+                return { ...entry, cacheKey, fromCache: false };
+            }
+
+            // Paso 2 (API 1K bajo demanda + caché persistente): si el calzado venía pegado o en maniquí
+            const apiRef = await normalizeImageForInpaintApi(baseOutfitPayload.data, baseOutfitPayload.mimeType, 1280, 0.92);
+            const targetRatio = await pickClosestSupportedAspectRatio(apiRef.data, apiRef.mimeType);
+            const scopeDesc = getIsolationScopeInstruction(scopeKey);
+            let safetyMode = 'BLOCK_ONLY_HIGH', preferImageOnly = false, allowSamplingTuning = true, allowThinkingNf = true, lastSeed = null;
+
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                if (signal?.aborted) { const e = new Error('Aborted'); e.name = 'AbortError'; throw e; }
+                if (outfitApiCoordinator.circuitBroken) break;
+                let releaseSlot = null;
+                try {
+                    releaseSlot = await acquireApiDispatchTurn(signal, (q) => { if (onStatus) onStatus(q); }, outfitApiCoordinator);
+                } catch (qErr) {
+                    if (qErr?.code === 'CIRCUIT_BROKEN') break;
+                    throw qErr;
+                }
+                try {
+                    if (onStatus) onStatus(`Guardia Sin Calzado 1K "${label}" (${attempt}/2)...`);
+                    const nfPrompt = attempt === 1
+                        ? [
+                            `APPAREL CATALOG FLAT-LAY WITHOUT FOOTWEAR: Extract ONLY the clothing garments from ${scopeDesc} on a solid light-gray studio background (#e6e6e6).`,
+                            '- COMPLETELY REMOVE AND OMIT ALL SHOES, HEELS, SANDALS, BOOTS, SNEAKERS, ANKLETS, ANKLE STRAPS, SOCKS, FEET, LEGS, PERSON, AND MANNEQUIN.',
+                            '- Show strictly empty top/bottom/dress/swimwear clothing items only.',
+                            '- Preserve 100% exact fabric colors, floral/print patterns, lace, straps, trims, and short hemline length.',
+                            cleanedSpec ? `- Clothing items only: ${cleanedSpec}` : ''
+                        ].filter(Boolean).join('\n')
+                        : [
+                            `Flat-lay product photo of ONLY the empty clothing garments on a solid #e6e6e6 gray background. STRICTLY NO SHOES, NO HEELS, NO SANDALS, NO BOOTS, NO FOOTWEAR, NO PERSON, NO MANNEQUIN.`,
+                            cleanedSpec ? `Items: ${cleanedSpec}` : ''
+                        ].filter(Boolean).join(' ');
+
+                    const seed = createIsolatedRandomSeed(lastSeed); lastSeed = seed;
+                    const genConfig = {
+                        responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
+                        imageConfig: { aspectRatio: targetRatio, imageSize: '1K' }
+                    };
+                    if (allowThinkingNf) genConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+                    if (allowSamplingTuning) { genConfig.seed = seed; genConfig.temperature = 0.28; }
+                    const payload = {
+                        contents: [{ role: 'user', parts: [{ text: nfPrompt }, { inlineData: { mimeType: apiRef.mimeType, data: apiRef.data } }] }],
+                        generationConfig: genConfig
+                    };
+                    const activeSafety = buildUniformSafetySettings(safetyMode);
+                    if (activeSafety) payload.safetySettings = activeSafety;
+
+                    const ctrl = new AbortController();
+                    const onAbort = () => ctrl.abort();
+                    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+                    const timer = setTimeout(() => ctrl.abort(), 50000);
+                    try {
+                        const res = await fetch(API_URL, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            cache: 'no-store', body: JSON.stringify(payload), signal: ctrl.signal
+                        });
+                        clearTimeout(timer);
+                        if (signal) signal.removeEventListener('abort', onAbort);
+                        if (res.status === 401 || res.status === 403) {
+                            if (onAuthError) onAuthError(res.status, '');
+                            break;
+                        }
+                        if (res.status === 400) {
+                            if (safetyMode === 'BLOCK_ONLY_HIGH') { safetyMode = 'OMIT'; continue; }
+                            if (allowThinkingNf) { allowThinkingNf = false; continue; }
+                            if (allowSamplingTuning) { allowSamplingTuning = false; continue; }
+                            preferImageOnly = !preferImageOnly;
+                            continue;
+                        }
+                        if (!res.ok) {
+                            if (res.status === 429) {
+                                outfitApiCoordinator.consecutiveRateLimits++;
+                                const waitMs = Math.max(parseRetryAfterMs(res.headers.get('Retry-After')) || 0, 14000);
+                                outfitApiCoordinator.globalCooldownUntil = Math.max(outfitApiCoordinator.globalCooldownUntil, Date.now() + waitMs);
+                                break;
+                            }
+                            continue;
+                        }
+                        const imgPart = ((await res.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+                        if (!imgPart || imgPart.inlineData.data.length < 512) {
+                            preferImageOnly = true; allowSamplingTuning = false; safetyMode = 'OMIT'; continue;
+                        }
+                        const outMime = imgPart.inlineData.mimeType || 'image/png';
+                        const outData = imgPart.inlineData.data;
+                        const fullBlob = base64ToBlob(outData, outMime);
+                        await saveFullBlobToCache(IDB_STORE_OUTFITS, cacheKey, {
+                            blob: fullBlob, mimeType: outMime, garmentOnlySpec: cleanedSpec, isNoFootwear: true, updatedAt: Date.now()
+                        });
+                        const entry = {
+                            mimeType: outMime, data: outData, isolated: true,
+                            isNoFootwear: true, garmentOnlySpec: cleanedSpec, hadMannequin: false
+                        };
+                        backViewMemoryCache.set(cacheKey, entry);
+                        return { ...entry, cacheKey, fromCache: false };
+                    } catch (err) {
+                        clearTimeout(timer);
+                        if (signal) signal.removeEventListener('abort', onAbort);
+                        if (signal?.aborted) throw err;
+                    }
+                } finally {
+                    if (releaseSlot) releaseSlot();
+                }
+            }
+            return null;
+        }
+
         function buildOrientationAndOcclusionRules(framingProfile) {
             const rules = [];
             const viewNames = { front: 'vista frontal', three_quarter_front: 'vista 3/4 frontal', side_profile: 'perfil lateral', three_quarter_back: 'vista 3/4 trasera / de espaldas', back: 'vista trasera / de espaldas', unknown: 'ángulo exacto de la Imagen 1' };
             if (framingProfile) {
+                const allowFootwear = canBaseIncludeFootwear(framingProfile);
                 rules.push(`ORIENTACIÓN 3D DE LA IMAGEN 1: torso en ${viewNames[framingProfile.torsoView] || viewNames.unknown}; cadera en ${viewNames[framingProfile.hipsView] || viewNames.unknown}.` + (framingProfile.poseAnchor ? ` Postura actual: ${framingProfile.poseAnchor}.` : ''));
                 if (framingProfile.backVisible || !framingProfile.chestVisible) rules.push('OCLUSIÓN TRASERA/LATERAL ESTRICTA (PROHIBIDO TORCER EL TORSO): La Imagen 1 muestra principalmente la espalda o el costado del torso; el pecho apunta hacia abajo/lejos de la cámara. Prohibido girar la caja torácica o el hombro para mostrar escotes frontales en V, botones, hebillas o corbatas delanteras sobre la espalda o el costado. Dibuja EXCLUSIVAMENTE la parte trasera/lateral realista de la prenda superior.');
                 else rules.push('PERSPECTIVA FRONTAL DE PRENDAS: Adapta estampados, botones, cuellos, cremalleras y pliegues a la curvatura y perspectiva natural del torso en la Imagen 1 sin torcer hombros ni costillas.');
                 if (framingProfile.glutesBackVisible || !framingProfile.frontPelvisVisible) rules.push('PARTE INFERIOR TRASERA/LATERAL: Dibuja la vista trasera o lateral coherente de la falda, pantalón o short. Si lleva falda o vestido, mantenlo siempre como minifalda muy corta por encima de la mitad del muslo (nunca falda larga ni midi).');
                 else rules.push('AJUSTE DE PRENDA INFERIOR: Adapta la falda, pantalón o short al ángulo y simetría de la cadera de la Imagen 1. Si lleva falda o vestido, mantenlo siempre como minifalda muy corta por encima de la mitad del muslo (nunca falda larga ni midi).');
-                if (framingProfile.hasFeet) rules.push('CALZADO SOBRE PIES: Mantén intacta la pisada y posición de los pies de la Imagen 1 al aplicar calcetines o calzado.');
+                if (allowFootwear) rules.push('CALZADO SOBRE PIES: Mantén intacta la pisada y posición de los pies de la Imagen 1 al aplicar calcetines o calzado.');
+                else rules.push('OMISIÓN OBLIGATORIA DE CALZADO Y PIES (ANTI-ZOOM-OUT): La Imagen 1 corta el cuerpo antes de los pies/tobillos. Está terminantemente PROHIBIDO alejar la cámara, extender las piernas, crear espacio extra abajo o dibujar zapatos, tacones, sandalias, tobilleras ni pies.');
             } else {
                 rules.push('COHERENCIA 3D: Respeta el ángulo real de frente, perfil o espalda de la Imagen 1 al colocar la ropa y sus detalles traseros o frontales.');
             }
@@ -3850,55 +4206,72 @@
             } catch { return ''; }
         }
 
-        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0, usedBackViewRef = false, poseZoneGuideText = '', strictPosePatchMode = false) {
+        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0, usedBackViewRef = false, poseZoneGuideText = '', strictPosePatchMode = false, allowFootwear = true) {
             const imgRef = outfitCount === 1 ? 'la Imagen 2' : 'las Imágenes 2 en adelante';
-            const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody) : null;
+            const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody && allowFootwear) : null;
             const hasKnees = framingProfile ? Boolean(framingProfile.hasKnees) : false;
             const hasHips = framingProfile ? Boolean(framingProfile.hasHips) : true;
             const cutDesc = framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1';
+            const refContributionText = allowFootwear
+                ? `${imgRef} aporta únicamente el diseño de ropa y calzado.`
+                : `${imgRef} aporta únicamente las prendas textiles visibles dentro del recorte actual (IGNORAR por completo zapatos, tacones, sandalias, tobilleras o pies).`;
             const universalLocks = [
                 'BLOQUEO ESTRICTO DE SUJETO, ROSTRO, ACABADO, LUZ Y POSE CONGELADA:',
                 strictPosePatchMode
                     ? '- PROHIBICIÓN ABSOLUTA DE ALTERAR LA POSE (MODO PARCHE PÍXEL-A-PÍXEL): Está terminantemente PROHIBIDO mover, rotar, reposicionar, levantar, bajar o redibujar la pose, extremidades, dedos, hombros, inclinación de cabeza o escala de la Imagen 1. Trata la silueta anatómica, el rostro y el espacio negativo del fondo como una capa completamente bloqueada; pinta EXCLUSIVAMENTE la ropa sobre los píxeles exactos del cuerpo existente.'
                     : '',
-                `- INPAINTING EN SITIO SOBRE LA IMAGEN 1: Mantén congelada al 100% la geometría de la Imagen 1 (misma cámara, misma escala, mismo encuadre y misma silueta exacta). Conserva idénticos el rostro (misma proporción de ojos, párpados, delineado, iris, nariz pequeña/sencilla, boca, mejillas suaves y mandíbula), cabello, tono y suavidad de piel, iluminación difusa y bajo contraste nativos de la Imagen 1. ${imgRef} aporta únicamente el diseño de ropa y calzado.`,
+                !allowFootwear
+                    ? `- BLOQUEO ANTI-ZOOM-OUT (ENCUADRE RECORTADO SIN PIES): La Imagen 1 corta el cuerpo en ${cutDesc}; NO hay pies ni tobillos visibles. Está terminantemente PROHIBIDO alejar la cámara, encoger al personaje, añadir espacio blanco inferior o completar las piernas para meter calzado. Mantén las mismas coordenadas exactas donde las extremidades salen o se cortan en los bordes de la Imagen 1.`
+                    : '',
+                `- INPAINTING EN SITIO SOBRE LA IMAGEN 1: Mantén congelada al 100% la geometría de la Imagen 1 (misma cámara, misma escala, mismo encuadre y misma silueta exacta). Conserva idénticos el rostro (misma proporción de ojos, párpados, delineado, iris, nariz pequeña/sencilla, boca, mejillas suaves y mandíbula), cabello, tono y suavidad de piel, iluminación difusa y bajo contraste nativos de la Imagen 1. ${refContributionText}`,
                 poseZoneGuideText || '',
-                '- PIES Y PIERNAS EN SU POSICIÓN EXACTA: Mantén exactamente la inclinación y altura original de las 2 piernas, 2 rodillas y 2 pies/zapatos de la Imagen 1. Si el calzado de referencia es una bota alta o zapato vertical, adáptalo y envuélvelo siguiendo el ángulo exacto de las piernas de la Imagen 1 sin doblar rodillas ni levantar pies.',
-                '- CONTEO ANATÓMICO EXACTO: Estrictamente DOS brazos, DOS muslos, DOS pantorrillas y DOS pies en el mismo cruce y ángulo de la Imagen 1.',
+                allowFootwear
+                    ? '- PIES Y PIERNAS EN SU POSICIÓN EXACTA: Mantén exactamente la inclinación y altura original de las 2 piernas, 2 rodillas y 2 pies/zapatos de la Imagen 1. Si el calzado de referencia es una bota alta o zapato vertical, adáptalo y envuélvelo siguiendo el ángulo exacto de las piernas de la Imagen 1 sin doblar rodillas ni levantar pies.'
+                    : '- RECORTE DE PIERNAS INALTERADO: Mantén exactamente el mismo grosor, cruce y corte de las piernas/muslos/pantorrillas visibles en la Imagen 1 sin agregar tobillos, pies ni calzado.',
+                allowFootwear
+                    ? '- CONTEO ANATÓMICO EXACTO: Estrictamente DOS brazos, DOS muslos, DOS pantorrillas y DOS pies en el mismo cruce y ángulo de la Imagen 1.'
+                    : '- CONTEO ANATÓMICO EXACTO: Estrictamente los mismos brazos, muslos y porciones de piernas ya visibles en la Imagen 1, sin añadir extremidades ni pies fuera de cuadro.',
                 '- REEMPLAZO EN SITIO DE CADERA Y ROPA INTERIOR: Conserva intactos la curva, volumen, separación anatómica (surco interglúteo) y sombreado suave original de la Imagen 1.',
                 '- CORTE CORTO DE FALDA: Si la prenda incluye falda o vestido, dibújala en corte corto/minifalda por encima de la rodilla.',
                 '- INTEGRACIÓN DE PRENDA FIEL AL ESTILO DE LA IMAGEN 1: Adapta las prendas de forma natural sobre la silueta de la Imagen 1 manteniendo exactamente el mismo acabado limpio, suavidad de sombreado e iluminación difusa de la Imagen 1 (sin añadir poros, realismo extra, brillos duros ni sombras dramáticas).'
             ].filter(Boolean);
-            if (usedBackViewRef) universalLocks.push(`- REFERENCIA TRASERA ACTIVA (${imgRef}): Usa sus paneles traseros y cierres sobre la espalda de la Imagen 1, pero adapta cualquier calzado exactamente al ángulo acostado/apoyado real de los pies de la Imagen 1 sin girar el cuerpo ni levantar los pies.`);
+            if (usedBackViewRef) universalLocks.push(`- REFERENCIA TRASERA ACTIVA (${imgRef}): Usa sus paneles traseros y cierres sobre la espalda de la Imagen 1${allowFootwear ? ', adaptando cualquier calzado al ángulo exacto de los pies de la Imagen 1' : ', omitiendo por completo cualquier calzado'}.`);
             if (faceAnchorImgIndex > 0) universalLocks.push(`- ANCLA FACIAL HD (IMAGEN ${faceAnchorImgIndex}): Copia con precisión los ojos, párpados, delineado, nariz, labios y expresión de la Imagen ${faceAnchorImgIndex} manteniendo el encuadre exacto de la Imagen 1.`);
             if (hasAnyUnisolatedMannequin) universalLocks.push(`- IGNORAR POSE DE REFERENCIA: De ${imgRef} extrae únicamente la vestimenta e ignora postura, complexión, rostro o fondo.`);
-            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).filter(Boolean);
+            const validSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : [])
+                .map(s => (allowFootwear ? s : stripFootwearFromGarmentSpec(s)))
+                .filter(Boolean);
             if (validSpecs.length > 0) universalLocks.push(`- INVENTARIO TEXTIL A VESTIR: ${validSpecs.join(' | ')}`);
             const orientationRules = buildOrientationAndOcclusionRules(framingProfile);
             const styleLockRule = styleLockEnabled ? 'ESTILO Y ESCENA: Conserva idénticos el acabado visual, suavidad de piel, luz difusa, sombras y fondo de la Imagen 1; cambia únicamente la vestimenta.' : 'Conserva rostro, cabello, pose, escenario y estilo visual de la Imagen 1 cambiando únicamente la vestimenta.';
             const retryWarnings = [];
-            if (cropMismatchCount > 0) retryWarnings.push(`AJUSTE DE ENCUADRE #${cropMismatchCount}: Mantén exactamente el plano recortado de la Imagen 1 sin alejar la cámara.`);
-            if (poseMismatchReason) retryWarnings.push(`CORRECCIÓN OBLIGATORIA DE POSE: En el intento anterior ocurrió -> "${poseMismatchReason}". Repite manteniendo congeladas las 2 piernas, 2 brazos y 2 pies en la posición exacta de la Imagen 1.`);
+            if (cropMismatchCount > 0) retryWarnings.push(`AJUSTE DE ENCUADRE #${cropMismatchCount}: Mantén exactamente el plano recortado y escala de la Imagen 1 sin alejar la cámara ni mostrar pies.`);
+            if (poseMismatchReason) retryWarnings.push(`CORRECCIÓN OBLIGATORIA DE POSE: En el intento anterior ocurrió -> "${poseMismatchReason}". Repite manteniendo congelada la escala, el recorte de borde y la postura exacta de la Imagen 1.`);
             if (isFullBody === true) {
                 const m = { full: 'el atuendo completo correspondiente', top: 'únicamente la prenda superior', bottom: 'únicamente la prenda inferior', dress: 'el vestido o conjunto principal' };
                 return [`EDICIÓN ESTRICTA DE VESTUARIO SOBRE LA IMAGEN 1: Viste al personaje de la Imagen 1 con ${m[scopeKey] || m.full} tomado de ${imgRef}.`, ...universalLocks, ...orientationRules, ...retryWarnings, styleLockRule].join('\n');
             }
             if (isFullBody === false) {
-                const vis = hasKnees ? 'la prenda superior e inferior hasta la altura visible' : (hasHips ? 'la prenda superior y parte superior de la falda/pantalón visible' : 'únicamente la parte superior visible');
+                const vis = hasKnees ? 'la prenda superior e inferior hasta la altura visible (SIN calzado ni pies)' : (hasHips ? 'la prenda superior y parte superior de la falda/pantalón visible (SIN calzado ni pies)' : 'únicamente la parte superior visible (SIN calzado ni pies)');
                 return [`EDICIÓN ESTRICTA DE VESTUARIO SOBRE LA IMAGEN 1: Viste al personaje de la Imagen 1 con ${vis} tomado de ${imgRef}.`, `ENCUADRE RECORTADO FIJO: La Imagen 1 termina en ${cutDesc}.`, ...universalLocks, ...orientationRules, ...retryWarnings, styleLockRule].join('\n');
             }
             return [`EDICIÓN ESTRICTA DE VESTUARIO SOBRE LA IMAGEN 1: Viste al personaje de la Imagen 1 con el atuendo correspondiente de ${imgRef}.`, ...universalLocks, ...orientationRules, ...retryWarnings, styleLockRule].join('\n');
         }
 
-        function buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, tier, styleLockEnabled, outfitSpecsList, poseMismatchReason = '', poseZoneGuideText = '', strictPosePatchMode = false) {
-            const safeSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).map(sanitizeFashionSpecForSafety).filter(Boolean);
+        function buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, tier, styleLockEnabled, outfitSpecsList, poseMismatchReason = '', poseZoneGuideText = '', strictPosePatchMode = false, allowFootwear = true) {
+            const safeSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : [])
+                .map(sanitizeFashionSpecForSafety)
+                .map(s => (allowFootwear ? s : stripFootwearFromGarmentSpec(s)))
+                .filter(Boolean);
             const scopeDescMap = { full: 'el atuendo completo visible dentro del encuadre actual', top: 'únicamente la prenda superior visible', bottom: 'únicamente la prenda inferior visible', dress: 'el vestido o conjunto principal visible' };
             const scopeDesc = scopeDescMap[scopeKey] || scopeDescMap.full;
-            const strictLineEn = strictPosePatchMode ? 'ABSOLUTE POSE FREEZE: It is strictly forbidden to change, move, rotate, lift, or alter any part of the pose, limb angles, head tilt, scale, or empty background space of Image 1; only paint the outfit pixels onto the locked body.' : '';
-            const strictLineEs = strictPosePatchMode ? 'PROHIBICIÓN ABSOLUTA DE CAMBIAR LA POSE: No muevas, rotes, levantes ni alteres ningún ángulo de extremidades, cabeza, manos, pies, escala ni fondo vacío de la Imagen 1; pinta únicamente la ropa sobre la silueta congelada.' : '';
-            if (tier >= 4) return [`Virtual fashion styling of the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(', ') : scopeDesc}).`, strictLineEn, poseZoneGuideText || '', 'Strictly trace the exact existing silhouette of Image 1: EXACTLY 2 arms, 2 thighs, 2 calves, and 2 feet resting in the exact same position and angle (never lift feet or bend knees upward). Keep the exact stylized face, smooth skin, soft diffused lighting, hair, framing, and background of Image 1.'].filter(Boolean).join(' ');
-            if (tier >= 3) return [`Fashion virtual try-on for the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, strictLineEn, poseZoneGuideText || '', 'Keep any skirt short matching Image 2. Strictly trace the exact 2 arms, 2 thighs, 2 calves, 2 feet, leg crossing, hip contour, and resting foot angles of Image 1. Keep the exact stylized face, smooth skin, diffused lighting, hair, framing, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
-            return [`PRUEBA VIRTUAL DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, strictLineEs, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente 2 brazos y 2 piernas en la pose idéntica de la Imagen 1.', poseZoneGuideText || '', 'Conserva exactamente el rostro, ojos, nariz pequeña, suavidad de piel, luz difusa, cruce de piernas y ángulo de los pies de la Imagen 1.', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección obligatoria: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo acabado visual y fondo de la Imagen 1.' : ''].filter(Boolean).join('\n');
+            const strictLineEn = strictPosePatchMode ? 'ABSOLUTE POSE FREEZE: It is strictly forbidden to change, move, rotate, lift, zoom out, or alter any part of the pose, limb angles, head tilt, scale, or empty background space of Image 1; only paint the outfit pixels onto the locked body.' : '';
+            const strictLineEs = strictPosePatchMode ? 'PROHIBICIÓN ABSOLUTA DE CAMBIAR LA POSE: No muevas, rotes, levantes, alejes la cámara ni alteres ningún ángulo de extremidades, cabeza, manos, pies, escala ni fondo vacío de la Imagen 1; pinta únicamente la ropa sobre la silueta congelada.' : '';
+            const noShoeEn = !allowFootwear ? 'STRICT CROP LOCK — NO FOOTWEAR: Do NOT zoom out, do NOT extend cropped legs, and do NOT draw shoes, heels, sandals, ankles, or feet.' : '';
+            const noShoeEs = !allowFootwear ? 'RECORTE ESTRICTO SIN CALZADO: NO alejes la cámara ni dibujes zapatos, tacones, sandalias, tobillos ni pies; conserva exactamente los bordes recortados de la Imagen 1.' : '';
+            if (tier >= 4) return [`Virtual fashion styling of the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(', ') : scopeDesc}).`, strictLineEn, noShoeEn, poseZoneGuideText || '', allowFootwear ? 'Strictly trace the exact existing silhouette of Image 1: EXACTLY 2 arms, 2 thighs, 2 calves, and 2 feet resting in the exact same position and angle.' : 'Strictly trace the exact existing cropped silhouette and framing scale of Image 1 without adding out-of-frame limbs.', 'Keep the exact stylized face, smooth skin, soft diffused lighting, hair, framing, and background of Image 1.'].filter(Boolean).join(' ');
+            if (tier >= 3) return [`Fashion virtual try-on for the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, strictLineEn, noShoeEn, poseZoneGuideText || '', allowFootwear ? 'Keep any skirt short matching Image 2. Strictly trace the exact 2 arms, 2 thighs, 2 calves, 2 feet, leg crossing, hip contour, and resting foot angles of Image 1.' : 'Keep any skirt short matching Image 2. Strictly keep the exact cropped camera zoom, border cuts, arms, thighs, and hip contour of Image 1 with no added shoes or feet.', 'Keep the exact stylized face, smooth skin, diffused lighting, hair, framing, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
+            return [`PRUEBA VIRTUAL DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, strictLineEs, noShoeEs, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente la pose idéntica y escala de la Imagen 1.', poseZoneGuideText || '', 'Conserva exactamente el rostro, ojos, nariz pequeña, suavidad de piel, luz difusa, cruce de piernas y recorte de la Imagen 1.', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección obligatoria: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo acabado visual y fondo de la Imagen 1.' : ''].filter(Boolean).join('\n');
         }
 
         async function detectStudioPoseSilhouetteShift(baseJpeg, outBase64, outMime, faceProfile = null) {
@@ -3937,6 +4310,8 @@
 
                 let baseArea = 0, coreArea = 0, rogueOut = 0, farRogueOut = 0, missingCore = 0;
                 let bMinX = mW, bMaxX = 0, bMinY = mH, bMaxY = 0;
+                let oMinX = mW, oMaxX = 0, oMinY = mH, oMaxY = 0;
+                let baseBottomTouch = 0, outBottomTouch = 0, baseLeftTouch = 0, outLeftTouch = 0, baseRightTouch = 0, outRightTouch = 0;
                 for (let y = 0; y < mH; y++) {
                     const row = y * mW;
                     for (let x = 0; x < mW; x++) {
@@ -3947,8 +4322,18 @@
                             if (x > bMaxX) bMaxX = x;
                             if (y < bMinY) bMinY = y;
                             if (y > bMaxY) bMaxY = y;
+                            if (y >= mH - 2) baseBottomTouch++;
+                            if (x <= 1) baseLeftTouch++;
+                            if (x >= mW - 2) baseRightTouch++;
                         }
                         if (outMask[i]) {
+                            if (x < oMinX) oMinX = x;
+                            if (x > oMaxX) oMaxX = x;
+                            if (y < oMinY) oMinY = y;
+                            if (y > oMaxY) oMaxY = y;
+                            if (y >= mH - 2) outBottomTouch++;
+                            if (x <= 1) outLeftTouch++;
+                            if (x >= mW - 2) outRightTouch++;
                             if (outDist[i] > 75) rogueOut++;
                             if (outDist[i] > 128) farRogueOut++;
                         }
@@ -3961,6 +4346,22 @@
 
                 const spanX = Math.max(3, bMaxX - bMinX + 1);
                 const spanY = Math.max(3, bMaxY - bMinY + 1);
+                const outSpanX = Math.max(3, oMaxX - oMinX + 1);
+                const outSpanY = Math.max(3, oMaxY - oMinY + 1);
+                const scaleRatioX = outSpanX / spanX;
+                const scaleRatioY = outSpanY / spanY;
+                const scaleDrift = Math.max(Math.abs(scaleRatioX - 1), Math.abs(scaleRatioY - 1));
+                const bottomDetached = baseBottomTouch >= 8 && outBottomTouch < baseBottomTouch * 0.45 && oMaxY < mH - 3;
+                const leftDetached = baseLeftTouch >= 6 && outLeftTouch < 2 && oMinX > 4;
+                const rightDetached = baseRightTouch >= 6 && outRightTouch < 2 && oMaxX < mW - 5;
+                const topShiftedDown = (oMinY - bMinY) > mH * 0.065;
+                const zoomOutDetected = Boolean(
+                    bottomDetached ||
+                    leftDetached ||
+                    rightDetached ||
+                    (scaleDrift > 0.13 && globalIoU < 0.87) ||
+                    (topShiftedDown && (scaleRatioX < 0.92 || scaleRatioY < 0.94))
+                );
                 const isHorizontal = spanX >= spanY * 1.1;
                 const zoneLabels = isHorizontal
                     ? ['izquierda (piernas/pies)', 'centro (cadera/torso)', 'derecha (cabeza/brazos)']
@@ -4022,7 +4423,11 @@
                     minZoneIoU,
                     worstZoneIdx,
                     worstZoneName,
-                    worstZoneBox
+                    worstZoneBox,
+                    zoomOutDetected,
+                    scaleRatioX,
+                    scaleRatioY,
+                    scaleDrift
                 };
                 let isWorstHeadZone = false;
                 if (faceProfile?.faceBox && worstZoneBox) {
@@ -4033,6 +4438,7 @@
                 const safeBase = Math.max(1, baseArea);
                 const minPct = Math.round(minZoneIoU * 100);
                 const globPct = Math.round(globalIoU * 100);
+                if (zoomOutDetected) return { ...baseResult, shifted: true, reason: `Hizo zoom-out o despegó bordes recortados para meter pies/zapatos (Pose ${globPct}%)` };
                 if (!isWorstHeadZone && farRogueOut / safeBase > 0.016) return { ...baseResult, shifted: true, reason: `Levantó un pie/tacón o duplicó extremidad en zona ${worstZoneName} (${minPct}%)` };
                 if (!isWorstHeadZone && worstZoneFarRatio > 0.04) return { ...baseResult, shifted: true, reason: `Desplazamiento fuerte de extremidad/tacón en zona ${worstZoneName} (${minPct}%)` };
                 if (isWorstHeadZone && minZoneIoU < 0.68) return { ...baseResult, shifted: true, reason: `Zona cabeza/hombros alterada (${minPct}%) respecto a la Imagen 1` };
@@ -4589,8 +4995,8 @@
                     const rawOutfitSnapshot = await Promise.all(activeOutfits.map(o => resolveOutfitHdPayload(o)));
                     if (!job.active) return;
 
-                    if (!auxAuthRejected && (!baseSnapshot.framingProfile || baseSnapshot.framingProfile.version !== 2)) {
-                        currentStatusLabel = `Analizando pose y orientación 3D ${baseLabel}...`;
+                    if (!auxAuthRejected && (!baseSnapshot.framingProfile || baseSnapshot.framingProfile.version !== 3)) {
+                        currentStatusLabel = `Analizando pose, bordes y calzado ${baseLabel}...`;
                         updateLiveProgressText();
                         baseSnapshot.framingProfile = await inspectImageFramingProfile(baseBase64, baseMimeType, job.controller.signal, 512, markAuxAuthError);
                         baseData.framingProfile = baseSnapshot.framingProfile;
@@ -4613,9 +5019,11 @@
 
                     const framingProfile = baseSnapshot.framingProfile;
                     const faceProfile = baseSnapshot.faceProfile || null;
+                    const canIncludeFootwear = canBaseIncludeFootwear(framingProfile);
                     const poseZoneGuideText = loadedBaseImg ? computePoseZoneConstraintText(loadedBaseImg) : '';
                     const needsBackViewRef = Boolean(!auxAuthRejected && isAutoBackHelperEnabled() && isBackOrSideBaseProfile(framingProfile));
                     let usedBackViewRef = false;
+                    let usedNoFootwearRef = false;
                     let activeAttemptRes = chosenResolution;
                     let bestPoseFallback = null;
 
@@ -4623,7 +5031,7 @@
                     for (let idx = 0; idx < activeOutfits.length; idx++) {
                         if (!job.active) return;
                         let prepared = auxAuthRejected
-                            ? { mimeType: rawOutfitSnapshot[idx].mimeType, data: rawOutfitSnapshot[idx].data, rawMimeType: rawOutfitSnapshot[idx].mimeType, rawData: rawOutfitSnapshot[idx].data, isolated: false, garmentOnlySpec: '', hadMannequin: true, isBackView: false }
+                            ? { mimeType: rawOutfitSnapshot[idx].mimeType, data: rawOutfitSnapshot[idx].data, rawMimeType: rawOutfitSnapshot[idx].mimeType, rawData: rawOutfitSnapshot[idx].data, isolated: false, garmentOnlySpec: '', hadMannequin: true, isBackView: false, isNoFootwear: false }
                             : await prepareCleanOutfitReference(
                                 activeOutfits[idx], rawOutfitSnapshot[idx], scopeKey, isolateEnabled,
                                 job.controller.signal, (msg) => { currentStatusLabel = msg; updateLiveProgressText(); }, markAuxAuthError
@@ -4652,14 +5060,50 @@
                                 usedBackViewRef = true;
                             }
                         }
+                        if (!canIncludeFootwear && !auxAuthRejected && job.active) {
+                            const shouldStripShoes = Boolean(
+                                outfitHasFootwearMention(prepared.garmentOnlySpec || '') ||
+                                scopeKey === 'full' ||
+                                scopeKey === 'dress' ||
+                                prepared.hadMannequin
+                            );
+                            if (shouldStripShoes) {
+                                const noFootRef = await generateNoFootwearOutfitReference(
+                                    activeOutfits[idx],
+                                    { mimeType: prepared.mimeType, data: prepared.data },
+                                    scopeKey,
+                                    prepared.garmentOnlySpec || '',
+                                    job.controller.signal,
+                                    (msg) => { currentStatusLabel = msg; updateLiveProgressText(); },
+                                    markAuxAuthError
+                                );
+                                if (noFootRef && noFootRef.data) {
+                                    prepared = {
+                                        ...prepared,
+                                        mimeType: noFootRef.mimeType,
+                                        data: noFootRef.data,
+                                        isolated: true,
+                                        isNoFootwear: true,
+                                        hadMannequin: false,
+                                        garmentOnlySpec: noFootRef.garmentOnlySpec || stripFootwearFromGarmentSpec(prepared.garmentOnlySpec || '')
+                                    };
+                                    usedNoFootwearRef = true;
+                                } else {
+                                    prepared.garmentOnlySpec = stripFootwearFromGarmentSpec(prepared.garmentOnlySpec || '');
+                                }
+                            }
+                        }
                         const normalizedPrepared = await normalizeImageForInpaintApi(prepared.data, prepared.mimeType, 1280, 0.92);
                         const normalizedRaw = (prepared.rawData && prepared.rawData !== prepared.data)
                             ? await normalizeImageForInpaintApi(prepared.rawData, prepared.rawMimeType, 1280, 0.92)
                             : normalizedPrepared;
                         const safeCropped = await createSafeGarmentMannequinCrop(normalizedRaw.data, normalizedRaw.mimeType);
+                        const finalSpec = canIncludeFootwear
+                            ? sanitizeFashionSpecForSafety(prepared.garmentOnlySpec || '')
+                            : stripFootwearFromGarmentSpec(sanitizeFashionSpecForSafety(prepared.garmentOnlySpec || ''));
                         outfitSnapshot.push({
                             ...prepared,
-                            garmentOnlySpec: sanitizeFashionSpecForSafety(prepared.garmentOnlySpec || ''),
+                            garmentOnlySpec: finalSpec,
                             mimeType: normalizedPrepared.mimeType,
                             data: normalizedPrepared.data,
                             rawMimeType: normalizedRaw.mimeType,
@@ -4708,17 +5152,24 @@
                             updateLiveProgressText();
 
                             const inpaintPrompt = inpaintAdaptiveTier === 0
-                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex, usedBackViewRef, poseZoneGuideText, posePatchEnabled)
-                                : buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, inpaintAdaptiveTier, styleLockEnabled, outfitSpecsList, lastPoseMismatchReason, poseZoneGuideText, posePatchEnabled);
+                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex, usedBackViewRef, poseZoneGuideText, posePatchEnabled, canIncludeFootwear)
+                                : buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, inpaintAdaptiveTier, styleLockEnabled, outfitSpecsList, lastPoseMismatchReason, poseZoneGuideText, posePatchEnabled, canIncludeFootwear);
 
                             const baseLabelTag = inpaintAdaptiveTier === 0
-                                ? '[IMAGEN 1 — PERSONAJE Y ESCENA BASE (CONSERVAR ROSTRO, ACABADO SUAVE, LUZ DIFUSA, CABELLO, POSE EXACTA DE 2 BRAZOS Y 2 PIERNAS, ÁNGULO DE PIES, ENCUADRE Y FONDO)]:'
-                                : '[Imagen 1 — Personaje base (conservar rostro, acabado suave, luz difusa, pose exacta de 2 brazos y 2 piernas, pies y encuadre)]:';
+                                ? (canIncludeFootwear
+                                    ? '[IMAGEN 1 — PERSONAJE Y ESCENA BASE (CONSERVAR ROSTRO, ACABADO SUAVE, LUZ DIFUSA, CABELLO, POSE EXACTA DE 2 BRAZOS Y 2 PIERNAS, ÁNGULO DE PIES, ENCUADRE Y FONDO)]:'
+                                    : '[IMAGEN 1 — PERSONAJE Y ESCENA BASE RECORTADA SIN PIES (PROHIBIDO ALEJAR CÁMARA NI AGREGAR CALZADO/PIES; CONSERVAR ROSTRO, POSE Y RECORTE EXACTO)]:')
+                                : (canIncludeFootwear
+                                    ? '[Imagen 1 — Personaje base (conservar rostro, acabado suave, luz difusa, pose exacta de 2 brazos y 2 piernas, pies y encuadre)]:'
+                                    : '[Imagen 1 — Personaje base recortada sin pies (NO alejar cámara ni dibujar zapatos/pies; conservar encuadre y pose exactos)]:');
 
                             if (inpaintAdaptiveTier >= 4 && outfitSpecsList.every(s => !s) && !auxAuthRejected) {
                                 try {
                                     const quickSpec = await extractGarmentOnlySpec(outfitSnapshot[0].rawData || outfitSnapshot[0].data, outfitSnapshot[0].rawMimeType || outfitSnapshot[0].mimeType, scopeKey, job.controller.signal, markAuxAuthError);
-                                    if (quickSpec?.garmentOnlySpec) outfitSpecsList[0] = sanitizeFashionSpecForSafety(quickSpec.garmentOnlySpec);
+                                    if (quickSpec?.garmentOnlySpec) {
+                                        const cleaned = sanitizeFashionSpecForSafety(quickSpec.garmentOnlySpec);
+                                        outfitSpecsList[0] = canIncludeFootwear ? cleaned : stripFootwearFromGarmentSpec(cleaned);
+                                    }
                                 } catch {}
                             }
 
@@ -4731,15 +5182,18 @@
                                 outfitSnapshot.forEach((outfit, idx) => {
                                     const outfitLabel = (activeOutfits[idx]?.name || `Outfit_${idx + 1}`).trim();
                                     let activeData = outfit.data, activeMime = outfit.mimeType;
+                                    const keepNoFootView = Boolean(!canIncludeFootwear && outfit.isNoFootwear);
                                     const keepBackView = Boolean(outfit.isBackView && !useOriginalOutfitFallback && inpaintAdaptiveTier < 3);
-                                    if (!keepBackView) {
+                                    if (!keepNoFootView && !keepBackView) {
                                         if (inpaintAdaptiveTier === 2 && outfit.safeCropData) { activeData = outfit.safeCropData; activeMime = outfit.safeCropMimeType || outfit.mimeType; }
                                         else if (inpaintAdaptiveTier >= 3 && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
                                         else if (useOriginalOutfitFallback && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
                                     }
-                                    const sourceTag = (keepBackView)
-                                        ? 'CATÁLOGO TEXTIL PLANO — VISTA TRASERA 180° (SOLO ROPA, ADAPTAR CALZADO AL ÁNGULO DE LA IMAGEN 1)'
-                                        : ((inpaintAdaptiveTier < 2 && outfit.isolated) ? 'CATÁLOGO TEXTIL PLANO (SOLO ROPA)' : 'REFERENCIA DE ROPA (EXTRAER SOLO VESTUARIO)');
+                                    const sourceTag = keepNoFootView
+                                        ? 'CATÁLOGO TEXTIL SIN CALZADO (SOLO ROPA DENTRO DEL RECORTE, PROHIBIDO ZAPATOS/PIES)'
+                                        : ((keepBackView)
+                                            ? 'CATÁLOGO TEXTIL PLANO — VISTA TRASERA 180° (SOLO ROPA, ADAPTAR CALZADO AL ÁNGULO DE LA IMAGEN 1)'
+                                            : ((inpaintAdaptiveTier < 2 && outfit.isolated) ? 'CATÁLOGO TEXTIL PLANO (SOLO ROPA)' : 'REFERENCIA DE ROPA (EXTRAER SOLO VESTUARIO)'));
                                     inpaintParts.push({ text: inpaintAdaptiveTier === 0 ? `[IMAGEN ${idx + 2} — ${sourceTag} "${outfitLabel}"]:` : `[Imagen ${idx + 2} — ${sourceTag} "${outfitLabel}"]:` });
                                     inpaintParts.push({ inlineData: { mimeType: activeMime, data: activeData } });
                                 });
@@ -4828,6 +5282,12 @@
                                         }
                                     }
                                     if (posePatchEnabled) {
+                                        if (poseMismatchCount < 2 && lastSilCheck.checked && lastSilCheck.zoomOutDetected) {
+                                            const e = new Error(lastSilCheck.reason || 'Hizo zoom-out para meter pies/zapatos en plano recortado');
+                                            e.code = 'POSE_FLIPPED_MISMATCH';
+                                            e.reasonDetail = e.message;
+                                            throw e;
+                                        }
                                         if (poseMismatchCount < 1 && lastSilCheck.checked && lastSilCheck.iou < 0.62) {
                                             const e = new Error(`Desvío catastrófico de pose (${Math.round(lastSilCheck.iou * 100)}%)`);
                                             e.code = 'POSE_FLIPPED_MISMATCH';
@@ -4840,7 +5300,7 @@
                                         e.reasonDetail = lastSilCheck.reason;
                                         throw e;
                                     }
-                                    if (bestPoseFallback && lastSilCheck.checked && (poseMismatchCount >= (posePatchEnabled ? 1 : 4) || totalAttempts >= 8)) {
+                                    if (bestPoseFallback && lastSilCheck.checked && (poseMismatchCount >= (posePatchEnabled ? 2 : 4) || totalAttempts >= 8)) {
                                         const curScore = lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35;
                                         if (bestPoseFallback.score > curScore + 0.02) {
                                             winnerData = bestPoseFallback.data;
@@ -4967,7 +5427,8 @@
                                         ? ` • ${chosenResolution} nativo`
                                         : ` • ${activeAttemptRes}→${chosenResolution}`;
                                     const backBadgeTag = usedBackViewRef ? ' • Trasera 1K' : '';
-                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${restoreTag}`;
+                                    const noFootBadgeTag = usedNoFootwearRef ? ' • Sin calzado' : (!canIncludeFootwear ? ' • Encuadre sin pies' : '');
+                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${noFootBadgeTag}${restoreTag}`;
                                     ui.metricsBadge.classList.remove('hidden');
 
                                     postToBase('VESTIDOR_JOB_COMPLETE', {
