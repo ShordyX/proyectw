@@ -867,6 +867,53 @@
         const apiKey = "";
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
 
+        // Memoria persistente de la configuración que SÍ funciona en este endpoint/proxy (evita repetir 401/403)
+        const API_COMPAT_STORAGE_KEY = 'nanoBananaVestidorApiCompatV1';
+        const baseVisionMetaCache = new Map();
+        let sessionAuxAuthRejected = false;
+
+        function loadApiCompatProfile() {
+            const defaults = {
+                safetyThresholdMode: 'BLOCK_NONE',
+                allowSamplingTuning: true,
+                allowThinking: true,
+                preferImageOnly: false,
+                forceSkipFaceAnchor: false,
+                verifiedAt: 0
+            };
+            try {
+                const raw = localStorage.getItem(API_COMPAT_STORAGE_KEY);
+                if (!raw) return defaults;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return defaults;
+                return {
+                    safetyThresholdMode: ['BLOCK_NONE', 'BLOCK_ONLY_HIGH', 'OMIT'].includes(parsed.safetyThresholdMode)
+                        ? parsed.safetyThresholdMode
+                        : defaults.safetyThresholdMode,
+                    allowSamplingTuning: typeof parsed.allowSamplingTuning === 'boolean' ? parsed.allowSamplingTuning : defaults.allowSamplingTuning,
+                    allowThinking: typeof parsed.allowThinking === 'boolean' ? parsed.allowThinking : defaults.allowThinking,
+                    preferImageOnly: typeof parsed.preferImageOnly === 'boolean' ? parsed.preferImageOnly : defaults.preferImageOnly,
+                    forceSkipFaceAnchor: typeof parsed.forceSkipFaceAnchor === 'boolean' ? parsed.forceSkipFaceAnchor : defaults.forceSkipFaceAnchor,
+                    verifiedAt: Number(parsed.verifiedAt) || 0
+                };
+            } catch {
+                return defaults;
+            }
+        }
+
+        function saveApiCompatProfile(profile) {
+            try {
+                localStorage.setItem(API_COMPAT_STORAGE_KEY, JSON.stringify({
+                    safetyThresholdMode: profile.safetyThresholdMode,
+                    allowSamplingTuning: Boolean(profile.allowSamplingTuning),
+                    allowThinking: Boolean(profile.allowThinking),
+                    preferImageOnly: Boolean(profile.preferImageOnly),
+                    forceSkipFaceAnchor: Boolean(profile.forceSkipFaceAnchor),
+                    verifiedAt: Date.now()
+                }));
+            } catch {}
+        }
+
         // =========================================================================
         // 1. UTILIDADES, TOAST, INDEXEDDB Y ESTADO LOCAL
         // =========================================================================
@@ -2503,7 +2550,7 @@
             });
         }
 
-        function normalizeImageForInpaintApi(base64Data, mimeType, maxSide = 1536, quality = 0.92) {
+        function normalizeImageForInpaintApi(base64Data, mimeType, maxSide = 1536, quality = 0.92, preferLosslessPng = false) {
             return new Promise((resolve) => {
                 if (!base64Data) { resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data }); return; }
                 const img = new Image();
@@ -2518,10 +2565,23 @@
                         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
                         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        let chosenMime = 'image/jpeg';
+                        let dataUrl = '';
+                        if (preferLosslessPng) {
+                            const pngUrl = canvas.toDataURL('image/png');
+                            const pngData = pngUrl.includes(',') ? pngUrl.split(',')[1] : '';
+                            // Si el PNG cabe cómodo (~<4.2MB base64), envía PNG sin pérdidas para máxima nitidez
+                            if (pngData && pngData.length < 5600000) {
+                                chosenMime = 'image/png';
+                                dataUrl = pngUrl;
+                            }
+                        }
+                        if (!dataUrl) {
+                            dataUrl = canvas.toDataURL('image/jpeg', Math.max(quality, 0.92));
+                        }
                         canvas.width = 0; canvas.height = 0;
                         const encoded = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
-                        resolve(encoded ? { mimeType: 'image/jpeg', data: encoded } : { mimeType: mimeType || 'image/jpeg', data: base64Data });
+                        resolve(encoded ? { mimeType: chosenMime, data: encoded } : { mimeType: mimeType || 'image/jpeg', data: base64Data });
                     } catch { resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data }); }
                 };
                 img.onerror = () => resolve({ mimeType: mimeType || 'image/jpeg', data: base64Data });
@@ -4932,15 +4992,16 @@
             let poseMismatchCount = 0;
             let contaminationMismatchCount = 0;
             let lastPoseMismatchReason = '';
+            const compatProfile = loadApiCompatProfile();
             let consecutiveAuthErrors = 0;
-            let auxAuthRejected = false;
-            let forceSkipFaceAnchor = false;
+            let auxAuthRejected = sessionAuxAuthRejected;
+            let forceSkipFaceAnchor = compatProfile.forceSkipFaceAnchor;
             let useOriginalOutfitFallback = false;
-            let allowThinking = true;
+            let allowThinking = compatProfile.allowThinking;
             let apiSizeOverride = null;
-            let safetyThresholdMode = 'BLOCK_NONE';
-            let allowSamplingTuning = true;
-            let preferImageOnly = false;
+            let safetyThresholdMode = compatProfile.safetyThresholdMode;
+            let allowSamplingTuning = compatProfile.allowSamplingTuning;
+            let preferImageOnly = compatProfile.preferImageOnly;
             let currentTemp = styleLockEnabled ? 0.24 : 0.34;
             let lastSeed = null;
             let lastErrDetail = '';
@@ -4950,6 +5011,7 @@
 
             const markAuxAuthError = (status, apiMsg) => {
                 auxAuthRejected = true;
+                sessionAuxAuthRejected = true;
                 console.warn(`[Vestidor Outfit #${jobSeq} Aux Auth]`, { status, apiMsg });
             };
 
@@ -4978,7 +5040,7 @@
 
                     const rawBaseBase64 = baseDataUrl.split(',')[1];
                     const rawBaseMimeType = baseBlob.type || baseSnapshot.mimeType || 'image/png';
-                    const apiBasePayload = await normalizeImageForInpaintApi(rawBaseBase64, rawBaseMimeType, 1536, 0.92);
+                    const apiBasePayload = await normalizeImageForInpaintApi(rawBaseBase64, rawBaseMimeType, 1536, 0.95, true);
                     const baseBase64 = apiBasePayload.data;
                     const baseMimeType = apiBasePayload.mimeType;
                     const baseTinyJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 512, 0.78);
@@ -4995,22 +5057,50 @@
                     const rawOutfitSnapshot = await Promise.all(activeOutfits.map(o => resolveOutfitHdPayload(o)));
                     if (!job.active) return;
 
-                    if (!auxAuthRejected && (!baseSnapshot.framingProfile || baseSnapshot.framingProfile.version !== 3)) {
-                        currentStatusLabel = `Analizando pose, bordes y calzado ${baseLabel}...`;
+                    const cachedVisionMeta = baseVisionMetaCache.get(baseSnapshot.historyId);
+                    if (cachedVisionMeta) {
+                        if ((!baseSnapshot.framingProfile || baseSnapshot.framingProfile.version !== 3) && cachedVisionMeta.framingProfile?.version === 3) {
+                            baseSnapshot.framingProfile = cachedVisionMeta.framingProfile;
+                            baseData.framingProfile = cachedVisionMeta.framingProfile;
+                        }
+                        if ((!baseSnapshot.faceProfile || baseSnapshot.faceProfile.version !== 1) && cachedVisionMeta.faceProfile?.version === 1) {
+                            baseSnapshot.faceProfile = cachedVisionMeta.faceProfile;
+                            baseData.faceProfile = cachedVisionMeta.faceProfile;
+                        }
+                    }
+
+                    const needFramingInspect = Boolean(!auxAuthRejected && (!baseSnapshot.framingProfile || baseSnapshot.framingProfile.version !== 3));
+                    const needFaceInspect = Boolean(!auxAuthRejected && faceRestoreMode !== 'off' && (!baseSnapshot.faceProfile || baseSnapshot.faceProfile.version !== 1));
+                    if (needFramingInspect || needFaceInspect) {
+                        currentStatusLabel = (needFramingInspect && needFaceInspect)
+                            ? `Analizando pose, calzado y rostro en paralelo ${baseLabel}...`
+                            : (needFramingInspect ? `Analizando pose, bordes y calzado ${baseLabel}...` : `Localizando rostro HD de ${baseLabel}...`);
                         updateLiveProgressText();
-                        baseSnapshot.framingProfile = await inspectImageFramingProfile(baseBase64, baseMimeType, job.controller.signal, 512, markAuxAuthError);
-                        baseData.framingProfile = baseSnapshot.framingProfile;
+                        const [framingRes, faceRes] = await Promise.all([
+                            needFramingInspect
+                                ? inspectImageFramingProfile(baseBase64, baseMimeType, job.controller.signal, 512, markAuxAuthError)
+                                : Promise.resolve(baseSnapshot.framingProfile),
+                            needFaceInspect
+                                ? detectProtectedFaceRegions(baseBase64, baseMimeType, job.controller.signal, markAuxAuthError)
+                                : Promise.resolve(baseSnapshot.faceProfile)
+                        ]);
+                        if (needFramingInspect && framingRes) {
+                            baseSnapshot.framingProfile = framingRes;
+                            baseData.framingProfile = framingRes;
+                        }
+                        if (needFaceInspect && faceRes) {
+                            baseSnapshot.faceProfile = faceRes;
+                            baseData.faceProfile = faceRes;
+                        }
+                        baseVisionMetaCache.set(baseSnapshot.historyId, {
+                            framingProfile: baseSnapshot.framingProfile || cachedVisionMeta?.framingProfile || null,
+                            faceProfile: baseSnapshot.faceProfile || cachedVisionMeta?.faceProfile || null
+                        });
                     }
                     if (!job.active) return;
 
                     let faceAnchorPayload = null;
                     if (!auxAuthRejected && faceRestoreMode !== 'off') {
-                        if (!baseSnapshot.faceProfile || baseSnapshot.faceProfile.version !== 1) {
-                            currentStatusLabel = `Localizando rostro HD de ${baseLabel}...`;
-                            updateLiveProgressText();
-                            baseSnapshot.faceProfile = await detectProtectedFaceRegions(baseBase64, baseMimeType, job.controller.signal, markAuxAuthError);
-                            baseData.faceProfile = baseSnapshot.faceProfile;
-                        }
                         if (loadedBaseImg && baseSnapshot.faceProfile?.faceVisible && baseSnapshot.faceProfile?.faceBox && baseSnapshot.faceProfile.faceBox.w < 0.72) {
                             faceAnchorPayload = createZoomedFaceAnchorBase64(loadedBaseImg, baseSnapshot.faceProfile, 640);
                         }
@@ -5255,7 +5345,7 @@
                                         else if (consecutiveAuthErrors === 3) { forceSkipFaceAnchor = true; allowSamplingTuning = false; activeThinkingLevel = 'MINIMAL'; safetyThresholdMode = 'OMIT'; inpaintAdaptiveTier = 2; useOriginalOutfitFallback = true; preferImageOnly = true; }
                                         else if (consecutiveAuthErrors === 4) { forceSkipFaceAnchor = true; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; inpaintAdaptiveTier = 3; useOriginalOutfitFallback = true; preferImageOnly = false; }
                                         else if (consecutiveAuthErrors > MAX_INPAINT_AUTH_FALLBACKS) { stopReasonSummary = `Error de acceso/modelo (HTTP ${response.status})${authDetail}`; break; }
-                                        const err = new Error(`HTTP ${response.status}`); err.status = response.status; err.apiMessage = apiErrMsg; err.retryAfterMs = Math.max(retryAfterMs || 0, 5000 + consecutiveAuthErrors * 1500) + randomJitterMs(400, 1200); err.isAuthFallback = true; throw err;
+                                        const err = new Error(`HTTP ${response.status}`); err.status = response.status; err.apiMessage = apiErrMsg; err.retryAfterMs = Math.max(retryAfterMs || 0, 1400 + consecutiveAuthErrors * 600) + randomJitterMs(200, 600); err.isAuthFallback = true; throw err;
                                     } else if (response.status === 404) {
                                         stopReasonSummary = 'Error fatal HTTP 404'; break;
                                     } else { consecutiveAuthErrors = 0; }
@@ -5264,6 +5354,13 @@
                                 }
 
                                 consecutiveAuthErrors = 0;
+                                saveApiCompatProfile({
+                                    safetyThresholdMode,
+                                    allowSamplingTuning,
+                                    allowThinking,
+                                    preferImageOnly,
+                                    forceSkipFaceAnchor
+                                });
                                 const result = await response.json();
                                 const candidate = result?.candidates?.[0];
                                 const candidateParts = candidate?.content?.parts || [];
