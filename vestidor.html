@@ -4979,12 +4979,17 @@
             }
 
             const inpaintStartedAt = performance.now();
-            const perAttemptTimeoutMs = chosenResolution === '4K' ? 95000 : 65000;
+            const perAttemptTimeoutMs = chosenResolution === '4K' ? 80000 : 55000;
             const MAX_INPAINT_AUTH_FALLBACKS = 4;
+            const MAX_CONSECUTIVE_FAILED_GOOD_FALLBACK = 2;
+            const MAX_CONSECUTIVE_FAILED_WEAK_FALLBACK = 4;
+            const MIN_ATTEMPTS_BEFORE_WEAK_FALLBACK = 10;
             let cycleNumber = 1;
             let cycleAttempt = 0;
             let totalAttempts = 0;
             let policyBlockHitsInCycle = 0;
+            let consecutiveEmptyOrError = 0;
+            let retriedEmptySpecInTier4 = false;
             let inpaintAdaptiveTier = 0;
             let aspectRatioMismatchCount = 0;
             let framingMismatchCount = 0;
@@ -5040,10 +5045,9 @@
 
                     const rawBaseBase64 = baseDataUrl.split(',')[1];
                     const rawBaseMimeType = baseBlob.type || baseSnapshot.mimeType || 'image/png';
-                    const apiBasePayload = await normalizeImageForInpaintApi(rawBaseBase64, rawBaseMimeType, 1536, 0.95, true);
+                    const apiBasePayload = await normalizeImageForInpaintApi(rawBaseBase64, rawBaseMimeType, 1536, 0.94, false);
                     const baseBase64 = apiBasePayload.data;
                     const baseMimeType = apiBasePayload.mimeType;
-                    const baseTinyJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 512, 0.78);
                     const baseAuditJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 768, 0.88);
                     const bodyLockEnabled = isBodyLockEnabled();
                     const posePatchEnabled = isPosePatchModeEnabled();
@@ -5214,7 +5218,136 @@
                     const outfitSpecsList = outfitSnapshot.map(o => o.garmentOnlySpec || '');
                     const hasAnyUnisolatedMannequin = outfitSnapshot.some(o => !o.isolated && o.hadMannequin);
 
+                    const updateBestCandidate = (data, mimeType, resTagUsed, silCheck, qualityTier, note = '') => {
+                        const score = silCheck?.checked ? (silCheck.minZoneIoU * 0.65 + silCheck.iou * 0.35) : 0.5;
+                        const isBetter = !bestPoseFallback
+                            || qualityTier > bestPoseFallback.qualityTier
+                            || (qualityTier === bestPoseFallback.qualityTier && score > bestPoseFallback.score);
+                        if (isBetter) {
+                            bestPoseFallback = { data, mimeType, res: resTagUsed, silCheck, qualityTier, score, note };
+                        }
+                    };
+
+                    const finalizeWinnerImage = async (winData, winMime, winRes, fallbackTag = '') => {
+                        const runPosePatchNow = Boolean(posePatchEnabled && loadedBaseImg);
+                        const runBodyLockNow = Boolean(bodyLockEnabled && loadedBaseImg);
+                        const effectiveFaceRestoreMode = runPosePatchNow
+                            ? (faceRestoreMode === 'off' ? 'face_only' : faceRestoreMode)
+                            : faceRestoreMode;
+                        const runFaceRestoreNow = Boolean(effectiveFaceRestoreMode !== 'off' && loadedBaseImg);
+                        currentStatusLabel = runPosePatchNow
+                            ? `Parchando pose matemática + rostro HD (${chosenResolution})`
+                            : (runBodyLockNow
+                                ? `Midiendo pose por zonas, rostro HD y PNG ${chosenResolution}`
+                                : (runFaceRestoreNow ? `Restaurando rostro/detalles HD y PNG ${chosenResolution}` : `Codificando PNG ${chosenResolution}`));
+                        updateLiveProgressText();
+
+                        const postProcessFn = (runPosePatchNow || runBodyLockNow || runFaceRestoreNow)
+                            ? async (genCanvas, finalW, finalH) => {
+                                let posePatchResult = null;
+                                let bodyLockResult = null;
+                                if (runPosePatchNow) {
+                                    try {
+                                        posePatchResult = await applyMathematicalPoseAndFacePatchOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
+                                    } catch (ppErr) {
+                                        console.warn('[Vestidor PosePatch]', ppErr);
+                                    }
+                                }
+                                if (runBodyLockNow) {
+                                    try {
+                                        bodyLockResult = await recalculateAndLockBodyPoseOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
+                                    } catch (blErr) {
+                                        console.warn('[Vestidor BodyLock]', blErr);
+                                    }
+                                }
+                                if (runFaceRestoreNow) {
+                                    const faceRes = await restoreOriginalFaceAndDetailsOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile, mode: effectiveFaceRestoreMode });
+                                    return { ...faceRes, bodyLockResult, posePatchResult };
+                                }
+                                return { applied: false, detailsRestored: false, ncc: 0, dx: 0, dy: 0, scale: 1, reason: 'solo pose/body lock', bodyLockResult, posePatchResult };
+                            }
+                            : null;
+
+                        const normalized = await normalizeToTruePngBlobUrl(winData, winMime, chosenResolution, requestedAspectRatio, postProcessFn);
+                        if (!job.active) { safeRevokeBlobUrl(normalized.thumbUrl); return false; }
+
+                        if (job.timerId) { clearInterval(job.timerId); job.timerId = null; }
+
+                        const restoreInfo = normalized.postProcessResult || null;
+                        let restoreTag = '';
+                        if (restoreInfo?.applied) {
+                            const pct = Math.round((restoreInfo.ncc || 0) * 100);
+                            restoreTag = restoreInfo.detailsRestored ? ` • Rostro+Det HD ${pct}%` : ` • Rostro HD ${pct}%`;
+                        } else if (restoreInfo?.detailsRestored) restoreTag = ' • Detalles HD';
+                        const posePatchInfo = restoreInfo?.posePatchResult || null;
+                        if (posePatchInfo && posePatchInfo.applied) {
+                            if (posePatchInfo.sceneMode === 'studio' && posePatchInfo.preIoU > 0) {
+                                const ppPre = Math.round(posePatchInfo.preIoU * 100);
+                                const ppPost = Math.round((posePatchInfo.postIoU || posePatchInfo.preIoU) * 100);
+                                restoreTag += ` • Parche ${ppPre}%→${ppPost}%`;
+                            } else {
+                                restoreTag += ' • Parche Escena HD';
+                            }
+                            if (posePatchInfo.exteriorCleanedPct >= 0.1) {
+                                restoreTag += ` • Ext -${posePatchInfo.exteriorCleanedPct}%`;
+                            }
+                        }
+                        const bodyLockInfo = restoreInfo?.bodyLockResult || null;
+                        if (bodyLockInfo && bodyLockInfo.preIoU > 0) {
+                            const prePct = Math.round(bodyLockInfo.preIoU * 100);
+                            const minZonePct = Math.round((bodyLockInfo.minZoneIoU || bodyLockInfo.preIoU) * 100);
+                            restoreTag += ` • Pose ${prePct}% (mín ${minZonePct}%)`;
+                        }
+
+                        const elapsedMs = Math.max(0, performance.now() - inpaintStartedAt);
+                        const elapsedText = formatElapsedDuration(elapsedMs);
+                        const metrics = { elapsedMs, elapsedText, attempts: totalAttempts };
+
+                        const historyItem = await addToHistory(normalized, chosenResolution, `Outfit #${jobSeq}`, metrics);
+                        job.historyId = historyItem.id;
+                        job.thumbUrl = normalized.thumbUrl;
+                        job.width = normalized.width;
+                        job.height = normalized.height;
+                        job.metrics = metrics;
+                        job.restoreInfo = restoreInfo;
+
+                        ui.loader.classList.add('hidden');
+                        ui.stopped.classList.add('hidden');
+                        ui.img.src = normalized.thumbUrl;
+                        ui.img.classList.remove('hidden');
+                        ui.compareBtn.classList.remove('hidden');
+                        ui.sceneBtn.classList.remove('hidden');
+                        ui.gazeBtn.classList.remove('hidden');
+                        ui.cameraBtn.classList.remove('hidden');
+                        ui.zoomBtn.classList.remove('hidden');
+                        ui.downloadBtn.classList.remove('hidden');
+                        const resBadgeTag = winRes === chosenResolution
+                            ? ` • ${chosenResolution} nativo`
+                            : ` • ${winRes}→${chosenResolution}`;
+                        const backBadgeTag = usedBackViewRef ? ' • Trasera 1K' : '';
+                        const noFootBadgeTag = usedNoFootwearRef ? ' • Sin calzado' : (!canIncludeFootwear ? ' • Encuadre sin pies' : '');
+                        const fallbackBadgeTag = fallbackTag ? ` • ${fallbackTag}` : '';
+                        ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${noFootBadgeTag}${fallbackBadgeTag}${restoreTag}`;
+                        ui.metricsBadge.classList.remove('hidden');
+
+                        postToBase('VESTIDOR_JOB_COMPLETE', {
+                            jobSeq, historyId: job.historyId, width: job.width, height: job.height, resTag: job.resTag, outfitSummary
+                        });
+                        showToast(`¡Outfit #${jobSeq} listo (${elapsedText}${resBadgeTag}${backBadgeTag}${fallbackBadgeTag}${restoreTag})!`, 'success');
+                        return true;
+                    };
+
                     while (job.active && !outfitApiCoordinator.circuitBroken) {
+                        const canPromoteFallback = Boolean(
+                            bestPoseFallback && (
+                                (bestPoseFallback.qualityTier >= 2 && consecutiveEmptyOrError >= MAX_CONSECUTIVE_FAILED_GOOD_FALLBACK) ||
+                                (bestPoseFallback.qualityTier === 1 && totalAttempts >= MIN_ATTEMPTS_BEFORE_WEAK_FALLBACK && consecutiveEmptyOrError >= MAX_CONSECUTIVE_FAILED_WEAK_FALLBACK)
+                            )
+                        );
+                        if (canPromoteFallback) {
+                            break;
+                        }
+
                         let releaseInFlightSlot = null;
                         try {
                             releaseInFlightSlot = await acquireApiDispatchTurn(job.controller.signal, (queueStatus) => {
@@ -5222,7 +5355,10 @@
                                 updateLiveProgressText();
                             }, outfitApiCoordinator);
                         } catch (queueErr) {
-                            if (queueErr?.code === 'CIRCUIT_BROKEN') { stopReasonSummary = 'Detenida por disyuntor anti-ban (429)'; break; }
+                            if (queueErr?.code === 'CIRCUIT_BROKEN') {
+                                if (!bestPoseFallback) stopReasonSummary = 'Detenida por disyuntor anti-ban (429)';
+                                break;
+                            }
                             throw queueErr;
                         }
 
@@ -5253,7 +5389,8 @@
                                     ? '[Imagen 1 — Personaje base (conservar rostro, acabado suave, luz difusa, pose exacta de 2 brazos y 2 piernas, pies y encuadre)]:'
                                     : '[Imagen 1 — Personaje base recortada sin pies (NO alejar cámara ni dibujar zapatos/pies; conservar encuadre y pose exactos)]:');
 
-                            if (inpaintAdaptiveTier >= 4 && outfitSpecsList.every(s => !s) && !auxAuthRejected) {
+                            if (inpaintAdaptiveTier >= 4 && !retriedEmptySpecInTier4 && outfitSpecsList.every(s => !s) && !auxAuthRejected) {
+                                retriedEmptySpecInTier4 = true;
                                 try {
                                     const quickSpec = await extractGarmentOnlySpec(outfitSnapshot[0].rawData || outfitSnapshot[0].data, outfitSnapshot[0].rawMimeType || outfitSnapshot[0].mimeType, scopeKey, job.controller.signal, markAuxAuthError);
                                     if (quickSpec?.garmentOnlySpec) {
@@ -5368,16 +5505,14 @@
 
                                 if (imagePart && job.active) {
                                     outfitApiCoordinator.consecutiveRateLimits = Math.max(0, outfitApiCoordinator.consecutiveRateLimits - 1);
+                                    consecutiveEmptyOrError = 0;
 
                                     let winnerData = imagePart.inlineData.data;
                                     let winnerMime = imagePart.inlineData.mimeType;
                                     const lastSilCheck = await detectStudioPoseSilhouetteShift(baseAuditJpeg, winnerData, winnerMime, faceProfile);
-                                    if (lastSilCheck.checked) {
-                                        const curScore = lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35;
-                                        if (!bestPoseFallback || curScore > bestPoseFallback.score) {
-                                            bestPoseFallback = { data: winnerData, mimeType: winnerMime, score: curScore, res: activeAttemptRes, silCheck: lastSilCheck };
-                                        }
-                                    }
+                                    const silPassed = !lastSilCheck.checked || (!lastSilCheck.shifted && !lastSilCheck.zoomOutDetected);
+                                    updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, silPassed ? 2 : 1, lastSilCheck.reason || '');
+
                                     if (posePatchEnabled) {
                                         if (poseMismatchCount < 2 && lastSilCheck.checked && lastSilCheck.zoomOutDetected) {
                                             const e = new Error(lastSilCheck.reason || 'Hizo zoom-out para meter pies/zapatos en plano recortado');
@@ -5397,16 +5532,9 @@
                                         e.reasonDetail = lastSilCheck.reason;
                                         throw e;
                                     }
-                                    if (bestPoseFallback && lastSilCheck.checked && (poseMismatchCount >= (posePatchEnabled ? 2 : 4) || totalAttempts >= 8)) {
-                                        const curScore = lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35;
-                                        if (bestPoseFallback.score > curScore + 0.02) {
-                                            winnerData = bestPoseFallback.data;
-                                            winnerMime = bestPoseFallback.mimeType;
-                                            activeAttemptRes = bestPoseFallback.res;
-                                        }
-                                    }
 
-                                    const shouldAudit = Boolean(!posePatchEnabled && !auxAuthRejected && inpaintAdaptiveTier <= 3 && totalAttempts <= 6 && (anatomyDeformCount < 3 || poseMismatchCount < 4 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
+                                    const shouldAudit = Boolean(!posePatchEnabled && !auxAuthRejected && inpaintAdaptiveTier <= 3 && totalAttempts <= 8 && (anatomyDeformCount < 3 || poseMismatchCount < 4 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
+                                    let auditPassed = true;
                                     if (shouldAudit && (!lastSilCheck.checked || lastSilCheck.minZoneIoU < 0.90)) {
                                         const focusZone = (lastSilCheck && lastSilCheck.checked && lastSilCheck.worstZoneBox)
                                             ? { name: lastSilCheck.worstZoneName, box: lastSilCheck.worstZoneBox }
@@ -5421,121 +5549,49 @@
                                         const audit = await inspectInpaintContamination(baseAuditJpeg, winnerData, winnerMime, framingProfile, job.controller.signal, markAuxAuthError, focusZone, secondaryZone);
                                         if (!job.active) break;
                                         if (audit) {
-                                            if (anatomyDeformCount < 3 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) { const e = new Error(audit.reason || 'Deformación anatómica o piernas duplicadas'); e.code = 'ANATOMY_DEFORMED_MISMATCH'; e.reasonDetail = e.message; throw e; }
-                                            if (poseMismatchCount < 4 && audit.poseAltered) { const e = new Error(audit.reason || 'Alteró la pose original o ángulo de tacón'); e.code = 'POSE_FLIPPED_MISMATCH'; e.reasonDetail = e.message; throw e; }
-                                            if (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2 && audit.framingChangedToFullBody) { const e = new Error(audit.reason || 'Encuadre alterado'); e.code = 'FRAMING_CHANGED_MISMATCH'; throw e; }
-                                            if (contaminationMismatchCount < 2 && (audit.skirtElongated || audit.faceOrHairCorrupted || audit.bodyOrStyleContaminated)) { const e = new Error(audit.reason || 'Contaminación detectada'); e.code = 'CONTAMINATION_DETECTED_MISMATCH'; e.reasonDetail = e.message; throw e; }
+                                            if (anatomyDeformCount < 3 && (audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered)) {
+                                                updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, 1, audit.reason || 'Deformación');
+                                                const e = new Error(audit.reason || 'Deformación anatómica o piernas duplicadas');
+                                                e.code = 'ANATOMY_DEFORMED_MISMATCH'; e.reasonDetail = e.message; throw e;
+                                            }
+                                            if (poseMismatchCount < 4 && audit.poseAltered) {
+                                                updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, 1, audit.reason || 'Pose');
+                                                const e = new Error(audit.reason || 'Alteró la pose original o ángulo de tacón');
+                                                e.code = 'POSE_FLIPPED_MISMATCH'; e.reasonDetail = e.message; throw e;
+                                            }
+                                            if (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2 && audit.framingChangedToFullBody) {
+                                                updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, 1, audit.reason || 'Encuadre');
+                                                const e = new Error(audit.reason || 'Encuadre alterado');
+                                                e.code = 'FRAMING_CHANGED_MISMATCH'; throw e;
+                                            }
+                                            if (contaminationMismatchCount < 2 && (audit.skirtElongated || audit.faceOrHairCorrupted || audit.bodyOrStyleContaminated)) {
+                                                updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, 1, audit.reason || 'Contaminación');
+                                                const e = new Error(audit.reason || 'Contaminación detectada');
+                                                e.code = 'CONTAMINATION_DETECTED_MISMATCH'; e.reasonDetail = e.message; throw e;
+                                            }
+                                            auditPassed = !(audit.anatomyOrLimbDeformed || audit.perspectiveOrScaleAltered || audit.poseAltered || audit.framingChangedToFullBody || audit.skirtElongated || audit.faceOrHairCorrupted || audit.bodyOrStyleContaminated);
                                         }
                                     }
 
-                                    const runPosePatchNow = Boolean(posePatchEnabled && loadedBaseImg);
-                                    const runBodyLockNow = Boolean(bodyLockEnabled && loadedBaseImg);
-                                    const effectiveFaceRestoreMode = runPosePatchNow
-                                        ? (faceRestoreMode === 'off' ? 'face_only' : faceRestoreMode)
-                                        : faceRestoreMode;
-                                    const runFaceRestoreNow = Boolean(effectiveFaceRestoreMode !== 'off' && loadedBaseImg);
-                                    currentStatusLabel = runPosePatchNow
-                                        ? `Parchando pose matemática + rostro HD (${chosenResolution})`
-                                        : (runBodyLockNow
-                                            ? `Midiendo pose por zonas, rostro HD y PNG ${chosenResolution}`
-                                            : (runFaceRestoreNow ? `Restaurando rostro/detalles HD y PNG ${chosenResolution}` : `Codificando PNG ${chosenResolution}`));
-                                    updateLiveProgressText();
-
-                                    const postProcessFn = (runPosePatchNow || runBodyLockNow || runFaceRestoreNow)
-                                        ? async (genCanvas, finalW, finalH) => {
-                                            let posePatchResult = null;
-                                            let bodyLockResult = null;
-                                            if (runPosePatchNow) {
-                                                try {
-                                                    posePatchResult = await applyMathematicalPoseAndFacePatchOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
-                                                } catch (ppErr) {
-                                                    console.warn('[Vestidor PosePatch]', ppErr);
-                                                }
-                                            }
-                                            if (runBodyLockNow) {
-                                                try {
-                                                    bodyLockResult = await recalculateAndLockBodyPoseOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
-                                                } catch (blErr) {
-                                                    console.warn('[Vestidor BodyLock]', blErr);
-                                                }
-                                            }
-                                            if (runFaceRestoreNow) {
-                                                const faceRes = await restoreOriginalFaceAndDetailsOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile, mode: effectiveFaceRestoreMode });
-                                                return { ...faceRes, bodyLockResult, posePatchResult };
-                                            }
-                                            return { applied: false, detailsRestored: false, ncc: 0, dx: 0, dy: 0, scale: 1, reason: 'solo pose/body lock', bodyLockResult, posePatchResult };
-                                        }
-                                        : null;
-
-                                    const normalized = await normalizeToTruePngBlobUrl(winnerData, winnerMime, chosenResolution, requestedAspectRatio, postProcessFn);
-                                    if (!job.active) { safeRevokeBlobUrl(normalized.thumbUrl); break; }
-
-                                    if (job.timerId) { clearInterval(job.timerId); job.timerId = null; }
-
-                                    const restoreInfo = normalized.postProcessResult || null;
-                                    let restoreTag = '';
-                                    if (restoreInfo?.applied) {
-                                        const pct = Math.round((restoreInfo.ncc || 0) * 100);
-                                        restoreTag = restoreInfo.detailsRestored ? ` • Rostro+Det HD ${pct}%` : ` • Rostro HD ${pct}%`;
-                                    } else if (restoreInfo?.detailsRestored) restoreTag = ' • Detalles HD';
-                                    const posePatchInfo = restoreInfo?.posePatchResult || null;
-                                    if (posePatchInfo && posePatchInfo.applied) {
-                                        if (posePatchInfo.sceneMode === 'studio' && posePatchInfo.preIoU > 0) {
-                                            const ppPre = Math.round(posePatchInfo.preIoU * 100);
-                                            const ppPost = Math.round((posePatchInfo.postIoU || posePatchInfo.preIoU) * 100);
-                                            restoreTag += ` • Parche ${ppPre}%→${ppPost}%`;
-                                        } else {
-                                            restoreTag += ' • Parche Escena HD';
-                                        }
-                                        if (posePatchInfo.exteriorCleanedPct >= 0.1) {
-                                            restoreTag += ` • Ext -${posePatchInfo.exteriorCleanedPct}%`;
+                                    updateBestCandidate(winnerData, winnerMime, activeAttemptRes, lastSilCheck, (silPassed && auditPassed) ? 3 : 2, '');
+                                    let winFallbackTag = '';
+                                    if (bestPoseFallback && (bestPoseFallback.data !== winnerData)) {
+                                        const curScore = lastSilCheck?.checked ? (lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35) : 0.5;
+                                        const curTier = (silPassed && auditPassed) ? 3 : (silPassed ? 2 : 1);
+                                        if (bestPoseFallback.qualityTier > curTier || (bestPoseFallback.qualityTier === curTier && bestPoseFallback.score > curScore + 0.02)) {
+                                            winnerData = bestPoseFallback.data;
+                                            winnerMime = bestPoseFallback.mimeType;
+                                            activeAttemptRes = bestPoseFallback.res;
+                                            winFallbackTag = `Mejor de ${totalAttempts}`;
                                         }
                                     }
-                                    const bodyLockInfo = restoreInfo?.bodyLockResult || null;
-                                    if (bodyLockInfo && bodyLockInfo.preIoU > 0) {
-                                        const prePct = Math.round(bodyLockInfo.preIoU * 100);
-                                        const minZonePct = Math.round((bodyLockInfo.minZoneIoU || bodyLockInfo.preIoU) * 100);
-                                        restoreTag += ` • Pose ${prePct}% (mín ${minZonePct}%)`;
-                                    }
 
-                                    const elapsedMs = Math.max(0, performance.now() - inpaintStartedAt);
-                                    const elapsedText = formatElapsedDuration(elapsedMs);
-                                    const metrics = { elapsedMs, elapsedText, attempts: totalAttempts };
-
-                                    const historyItem = await addToHistory(normalized, chosenResolution, `Outfit #${jobSeq}`, metrics);
-                                    job.historyId = historyItem.id;
-                                    job.thumbUrl = normalized.thumbUrl;
-                                    job.width = normalized.width;
-                                    job.height = normalized.height;
-                                    job.metrics = metrics;
-                                    job.restoreInfo = restoreInfo;
-
-                                    ui.loader.classList.add('hidden');
-                                    ui.stopped.classList.add('hidden');
-                                    ui.img.src = normalized.thumbUrl;
-                                    ui.img.classList.remove('hidden');
-                                    ui.compareBtn.classList.remove('hidden');
-                                    ui.sceneBtn.classList.remove('hidden');
-                                    ui.gazeBtn.classList.remove('hidden');
-                                    ui.cameraBtn.classList.remove('hidden');
-                                    ui.zoomBtn.classList.remove('hidden');
-                                    ui.downloadBtn.classList.remove('hidden');
-                                    const resBadgeTag = activeAttemptRes === chosenResolution
-                                        ? ` • ${chosenResolution} nativo`
-                                        : ` • ${activeAttemptRes}→${chosenResolution}`;
-                                    const backBadgeTag = usedBackViewRef ? ' • Trasera 1K' : '';
-                                    const noFootBadgeTag = usedNoFootwearRef ? ' • Sin calzado' : (!canIncludeFootwear ? ' • Encuadre sin pies' : '');
-                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${noFootBadgeTag}${restoreTag}`;
-                                    ui.metricsBadge.classList.remove('hidden');
-
-                                    postToBase('VESTIDOR_JOB_COMPLETE', {
-                                        jobSeq, historyId: job.historyId, width: job.width, height: job.height, resTag: job.resTag, outfitSummary
-                                    });
-                                    showToast(`¡Outfit #${jobSeq} listo (${elapsedText}${resBadgeTag}${backBadgeTag}${restoreTag})!`, 'success');
+                                    await finalizeWinnerImage(winnerData, winnerMime, activeAttemptRes, winFallbackTag);
                                     break;
                                 }
 
                                 if (job.active) {
+                                    consecutiveEmptyOrError++;
                                     const textPart = candidateParts.find(p => typeof p.text === 'string' && p.text.trim());
                                     const finishReason = candidate?.finishReason || result?.promptFeedback?.blockReason || 'NO_IMAGE';
                                     const isPolicyBlock = /SAFETY|PROHIBITED|BLOCKLIST|SPII|RECITATION|IMAGE_SAFETY|IMAGE_RECITATION|IMAGE_PROHIBITED/i.test(finishReason);
@@ -5556,7 +5612,7 @@
                                     }
                                     const hitCycleCap = (isPolicyBlock && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE;
                                     if (hitCycleCap) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
-                                    pendingRetryDelayMs = (isPolicyBlock ? 5500 : 2800) + randomJitterMs(300, 900);
+                                    pendingRetryDelayMs = (isPolicyBlock ? 4000 : 1800) + randomJitterMs(250, 700);
                                     currentStatusLabel = `${reasonLabel} • N${inpaintAdaptiveTier} • Pausa ${(pendingRetryDelayMs / 1000).toFixed(1)}s (C${cycleNumber})`;
                                     updateLiveProgressText();
                                 }
@@ -5564,34 +5620,60 @@
                                 clearTimeout(timeoutTimer);
                                 job.controller.signal.removeEventListener('abort', onParentAbort);
                                 if (job.controller.signal.aborted) break;
-                                if (err.code === 'ANATOMY_DEFORMED_MISMATCH' && job.active) { anatomyDeformCount++; lastPoseMismatchReason = err.reasonDetail || 'Deformación anatómica'; setLastReasonBanner(`Deformación: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.04).toFixed(2))); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
-                                else if (err.code === 'CONTAMINATION_DETECTED_MISMATCH' && job.active) { contaminationMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Contaminación'; setLastReasonBanner(`C${cycleNumber}: ${lastPoseMismatchReason}`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
-                                else if (err.code === 'POSE_FLIPPED_MISMATCH' && job.active) { poseMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Pose alterada'; setLastReasonBanner(`Pose alterada: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.03).toFixed(2))); pendingRetryDelayMs = 2200 + randomJitterMs(400, 1000); }
-                                else if (err.code === 'FRAMING_CHANGED_MISMATCH' && job.active) { framingMismatchCount++; setLastReasonBanner(`C${cycleNumber}: Encuadre alterado`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
-                                else if (err.code === 'ASPECT_RATIO_MISMATCH' && job.active) { aspectRatioMismatchCount++; setLastReasonBanner(`C${cycleNumber}: Aspecto ${err.actualDims || ''} ≠ ${requestedAspectRatio}`); pendingRetryDelayMs = 2500 + randomJitterMs(400, 1200); }
-                                else if (err.name === 'AbortError' && timedOut) { setLastReasonBanner(`C${cycleNumber}: Timeout`); pendingRetryDelayMs = 3500 + randomJitterMs(500, 1500); }
+                                if (err.code === 'ANATOMY_DEFORMED_MISMATCH' && job.active) { anatomyDeformCount++; lastPoseMismatchReason = err.reasonDetail || 'Deformación anatómica'; setLastReasonBanner(`Deformación: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.04).toFixed(2))); pendingRetryDelayMs = 900 + randomJitterMs(200, 500); }
+                                else if (err.code === 'CONTAMINATION_DETECTED_MISMATCH' && job.active) { contaminationMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Contaminación'; setLastReasonBanner(`C${cycleNumber}: ${lastPoseMismatchReason}`); pendingRetryDelayMs = 900 + randomJitterMs(200, 500); }
+                                else if (err.code === 'POSE_FLIPPED_MISMATCH' && job.active) { poseMismatchCount++; lastPoseMismatchReason = err.reasonDetail || 'Pose alterada'; setLastReasonBanner(`Pose alterada: ${lastPoseMismatchReason}`); currentTemp = Math.max(0.14, Number((currentTemp - 0.03).toFixed(2))); pendingRetryDelayMs = 800 + randomJitterMs(200, 450); }
+                                else if (err.code === 'FRAMING_CHANGED_MISMATCH' && job.active) { framingMismatchCount++; lastPoseMismatchReason = 'Encuadre alterado: mantén el recorte exacto de la Imagen 1'; setLastReasonBanner(`C${cycleNumber}: Encuadre alterado`); pendingRetryDelayMs = 900 + randomJitterMs(200, 500); }
+                                else if (err.code === 'ASPECT_RATIO_MISMATCH' && job.active) { consecutiveEmptyOrError++; aspectRatioMismatchCount++; setLastReasonBanner(`C${cycleNumber}: Aspecto ${err.actualDims || ''} ≠ ${requestedAspectRatio}`); pendingRetryDelayMs = 1000 + randomJitterMs(200, 500); }
+                                else if (err.name === 'AbortError' && timedOut) { consecutiveEmptyOrError++; setLastReasonBanner(`C${cycleNumber}: Timeout (${Math.round(perAttemptTimeoutMs / 1000)}s)`); pendingRetryDelayMs = 2000 + randomJitterMs(300, 800); }
                                 else if (err.name === 'AbortError') break;
                                 else if (job.active) {
+                                    consecutiveEmptyOrError++;
                                     const status = err.status || 0;
                                     const isRateLimit = status === 429 || /quota|rate|exhausted|too many/i.test(err.apiMessage || '');
-                                    if (err.isAuthFallback) { pendingRetryDelayMs = err.retryAfterMs || 6000; currentStatusLabel = `HTTP ${status} • Modo compatible`; }
+                                    if (err.isAuthFallback) { pendingRetryDelayMs = err.retryAfterMs || 4500; currentStatusLabel = `HTTP ${status} • Modo compatible`; }
                                     else if (isRateLimit) {
                                         outfitApiCoordinator.consecutiveRateLimits++;
                                         const cd = Math.max(err.retryAfterMs || 0, 16000 * outfitApiCoordinator.consecutiveRateLimits);
                                         outfitApiCoordinator.globalCooldownUntil = Math.max(outfitApiCoordinator.globalCooldownUntil, Date.now() + cd);
-                                        if (outfitApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) { outfitApiCoordinator.circuitBroken = true; stopReasonSummary = 'Disyuntor anti-ban (429)'; break; }
+                                        if (outfitApiCoordinator.consecutiveRateLimits >= MAX_CONSECUTIVE_429_BEFORE_BREAK) {
+                                            outfitApiCoordinator.circuitBroken = true;
+                                            if (!bestPoseFallback) stopReasonSummary = 'Disyuntor anti-ban (429)';
+                                            break;
+                                        }
                                         pendingRetryDelayMs = Math.max(CYCLE_COOLDOWN_MS, cd) + randomJitterMs(800, 2200);
                                         currentStatusLabel = 'Pausa 429';
-                                    } else { pendingRetryDelayMs = 4000; currentStatusLabel = 'Reintentando'; }
+                                    } else { pendingRetryDelayMs = 2600 + randomJitterMs(200, 600); currentStatusLabel = 'Reintentando'; }
                                 }
                                 if (cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
                                 updateLiveProgressText();
                             }
                         } finally { if (releaseInFlightSlot) releaseInFlightSlot(); }
 
+                        const canPromoteAfterTry = Boolean(
+                            bestPoseFallback && (
+                                (bestPoseFallback.qualityTier >= 2 && consecutiveEmptyOrError >= MAX_CONSECUTIVE_FAILED_GOOD_FALLBACK) ||
+                                (bestPoseFallback.qualityTier === 1 && totalAttempts >= MIN_ATTEMPTS_BEFORE_WEAK_FALLBACK && consecutiveEmptyOrError >= MAX_CONSECUTIVE_FAILED_WEAK_FALLBACK)
+                            )
+                        );
+                        if (canPromoteAfterTry) {
+                            break;
+                        }
+
                         if (pendingRetryDelayMs > 0 && job.active && !outfitApiCoordinator.circuitBroken) {
                             await sleepWithAbort(pendingRetryDelayMs, job.controller.signal);
                         }
+                    }
+
+                    if (job.active && !job.historyId && bestPoseFallback && bestPoseFallback.data) {
+                        currentStatusLabel = `Finalizando mejor candidato ya obtenido (Int ${totalAttempts})...`;
+                        updateLiveProgressText();
+                        await finalizeWinnerImage(
+                            bestPoseFallback.data,
+                            bestPoseFallback.mimeType,
+                            bestPoseFallback.res || chosenResolution,
+                            `Mejor de ${totalAttempts}`
+                        );
                     }
                 } catch (outerErr) {
                     if (outerErr?.name !== 'AbortError') {
