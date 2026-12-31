@@ -517,6 +517,14 @@
                                         <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
                                     </span>
                                 </label>
+                                <label for="helperPosePatchModeToggle" title="Ordena congelar la pose, omite reintentos lentos y parcha matemáticamente la imagen generada (alineación, limpieza de extremidades fantasma en espacio negativo, zonas invariantes y rostro HD original)" class="aero-subpanel-f1 cursor-pointer select-none px-3 py-1.5 rounded-xl flex items-center gap-2 hover:border-fuchsia-400/45 transition-all">
+                                    <span class="text-[11px] font-medium text-fuchsia-200">Parche Pose + Rostro HD (rápido)</span>
+                                    <span class="relative inline-flex items-center">
+                                        <input type="checkbox" id="helperPosePatchModeToggle" class="sr-only peer">
+                                        <span class="w-8 h-4 rounded-full bg-white/10 border border-white/15 peer-checked:bg-fuchsia-500/80 peer-checked:border-fuchsia-300/60 transition-all"></span>
+                                        <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-zinc-300 peer-checked:bg-white peer-checked:translate-x-4 transition-transform shadow"></span>
+                                    </span>
+                                </label>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button id="helperGenerateActiveBackBtn" type="button" class="aero-btn-primary-f1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white transition-all active:scale-95">
@@ -1327,6 +1335,7 @@
         const HELPER_AUTO_BACK_STORAGE_KEY = 'nanoBananaHelperAutoBackV1';
         const HELPER_STRICT_RES_STORAGE_KEY = 'nanoBananaHelperStrictResV1';
         const HELPER_BODY_LOCK_STORAGE_KEY = 'nanoBananaHelperBodyLockV1';
+        const HELPER_POSE_PATCH_STORAGE_KEY = 'nanoBananaHelperPosePatchV1';
         const HELPER_BACK_INDEX_STORAGE_KEY = 'nanoBananaHelperBackIndexV1';
         const helperSectionHeader = document.getElementById('helperSectionHeader');
         const helperSectionBody = document.getElementById('helperSectionBody');
@@ -1338,6 +1347,7 @@
         const helperAutoBackToggle = document.getElementById('helperAutoBackToggle');
         const helperStrictResToggle = document.getElementById('helperStrictResToggle');
         const helperBodyLockToggle = document.getElementById('helperBodyLockToggle');
+        const helperPosePatchModeToggle = document.getElementById('helperPosePatchModeToggle');
         const helperGenerateActiveBackBtn = document.getElementById('helperGenerateActiveBackBtn');
         const helperClearBackCacheBtn = document.getElementById('helperClearBackCacheBtn');
         const helperBackViewsEmptyMsg = document.getElementById('helperBackViewsEmptyMsg');
@@ -1352,6 +1362,8 @@
             if (helperStrictResToggle && savedStrictRes !== null) helperStrictResToggle.checked = savedStrictRes === '1';
             const savedBodyLock = localStorage.getItem(HELPER_BODY_LOCK_STORAGE_KEY);
             if (helperBodyLockToggle && savedBodyLock !== null) helperBodyLockToggle.checked = savedBodyLock === '1';
+            const savedPosePatch = localStorage.getItem(HELPER_POSE_PATCH_STORAGE_KEY);
+            if (helperPosePatchModeToggle && savedPosePatch !== null) helperPosePatchModeToggle.checked = savedPosePatch === '1';
             const rawIndex = localStorage.getItem(HELPER_BACK_INDEX_STORAGE_KEY);
             if (rawIndex) {
                 const parsed = JSON.parse(rawIndex);
@@ -1374,6 +1386,11 @@
                 try { localStorage.setItem(HELPER_BODY_LOCK_STORAGE_KEY, helperBodyLockToggle.checked ? '1' : '0'); } catch {}
             });
         }
+        if (helperPosePatchModeToggle) {
+            helperPosePatchModeToggle.addEventListener('change', () => {
+                try { localStorage.setItem(HELPER_POSE_PATCH_STORAGE_KEY, helperPosePatchModeToggle.checked ? '1' : '0'); } catch {}
+            });
+        }
 
         function isAutoBackHelperEnabled() {
             return helperAutoBackToggle ? Boolean(helperAutoBackToggle.checked) : true;
@@ -1385,6 +1402,10 @@
 
         function isBodyLockEnabled() {
             return helperBodyLockToggle ? Boolean(helperBodyLockToggle.checked) : true;
+        }
+
+        function isPosePatchModeEnabled() {
+            return helperPosePatchModeToggle ? Boolean(helperPosePatchModeToggle.checked) : false;
         }
 
         function saveHelperBackRegistry() {
@@ -3252,6 +3273,342 @@
             };
         }
 
+        async function applyMathematicalPoseAndFacePatchOnCanvas({ baseImg, genCanvas, finalW, finalH, faceProfile }) {
+            const report = {
+                applied: false,
+                sceneMode: 'unknown',
+                regShiftApplied: false,
+                regDx: 0,
+                regDy: 0,
+                warpApplied: false,
+                exteriorCleanedPct: 0,
+                invariantPatchedPct: 0,
+                preIoU: 0,
+                postIoU: 0
+            };
+            if (!baseImg || !genCanvas || finalW < 32 || finalH < 32) return report;
+
+            const genCtx = genCanvas.getContext('2d', { alpha: true, willReadFrequently: true });
+            const workScale = Math.min(1, 260 / Math.max(finalW, finalH));
+            const mW = Math.max(48, Math.round(finalW * workScale));
+            const mH = Math.max(48, Math.round(finalH * workScale));
+            const pxCount = mW * mH;
+
+            const sampleWorkRgba = (source) => {
+                const c = document.createElement('canvas');
+                c.width = mW; c.height = mH;
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(source, 0, 0, mW, mH);
+                const data = ctx.getImageData(0, 0, mW, mH).data;
+                c.width = 0; c.height = 0;
+                return data;
+            };
+
+            const bRgba = sampleWorkRgba(baseImg);
+            let gRgba = sampleWorkRgba(genCanvas);
+            const baseRes = extractCompactStudioBodyMask(bRgba, mW, mH);
+            let genRes = extractCompactStudioBodyMask(gRgba, mW, mH);
+            const isStudioUniform = Boolean(baseRes && genRes);
+            report.sceneMode = isStudioUniform ? 'studio' : 'scene';
+
+            if (isStudioUniform) {
+                report.preIoU = computeMaskIoU(baseRes.mask, genRes.mask);
+                report.postIoU = report.preIoU;
+            }
+
+            // FASE A: Registro rígido sub-píxel anclado al rostro (antes de tocar píxeles del rostro HD)
+            const hasFace = Boolean(faceProfile?.faceVisible && faceProfile?.faceBox);
+            if (hasFace) {
+                try {
+                    const frame = buildOrientedFaceFrame(faceProfile, finalW, finalH);
+                    const align = findBestOrientedFaceAlignment(baseImg, genCanvas, finalW, finalH, frame);
+                    const maxShiftX = finalW * 0.035;
+                    const maxShiftY = finalH * 0.035;
+                    if (
+                        align.ncc >= 0.72 &&
+                        (Math.abs(align.fullDx) >= 1.2 || Math.abs(align.fullDy) >= 1.2) &&
+                        Math.abs(align.fullDx) <= maxShiftX &&
+                        Math.abs(align.fullDy) <= maxShiftY &&
+                        Math.abs(align.scale - 1.0) <= 0.028 &&
+                        Math.abs(align.deltaAngle) <= 0.032
+                    ) {
+                        const tx = -Math.round(align.fullDx);
+                        const ty = -Math.round(align.fullDy);
+                        const snap = document.createElement('canvas');
+                        snap.width = finalW; snap.height = finalH;
+                        const sCtx = snap.getContext('2d', { alpha: true });
+                        sCtx.imageSmoothingEnabled = true; sCtx.imageSmoothingQuality = 'high';
+                        sCtx.drawImage(genCanvas, 0, 0, finalW, finalH);
+
+                        const regOk = (() => {
+                            if (!isStudioUniform) return true;
+                            const testWork = document.createElement('canvas');
+                            testWork.width = mW; testWork.height = mH;
+                            const tCtx = testWork.getContext('2d', { willReadFrequently: true });
+                            tCtx.fillStyle = `rgb(${Math.round(baseRes.bgR)}, ${Math.round(baseRes.bgG)}, ${Math.round(baseRes.bgB)})`;
+                            tCtx.fillRect(0, 0, mW, mH);
+                            tCtx.drawImage(snap, Math.round(tx * workScale), Math.round(ty * workScale), mW, mH);
+                            const tRgba = tCtx.getImageData(0, 0, mW, mH).data;
+                            testWork.width = 0; testWork.height = 0;
+                            const tMask = extractCompactStudioBodyMask(tRgba, mW, mH);
+                            if (!tMask) return false;
+                            const shiftedIoU = computeMaskIoU(baseRes.mask, tMask.mask);
+                            return shiftedIoU >= report.preIoU - 0.008;
+                        })();
+
+                        if (regOk) {
+                            genCtx.save();
+                            if (isStudioUniform) {
+                                genCtx.fillStyle = `rgb(${Math.round(baseRes.bgR)}, ${Math.round(baseRes.bgG)}, ${Math.round(baseRes.bgB)})`;
+                                genCtx.fillRect(0, 0, finalW, finalH);
+                            } else {
+                                genCtx.drawImage(baseImg, 0, 0, finalW, finalH);
+                            }
+                            genCtx.imageSmoothingEnabled = true;
+                            genCtx.imageSmoothingQuality = 'high';
+                            genCtx.drawImage(snap, tx, ty, finalW, finalH);
+                            genCtx.restore();
+                            report.regShiftApplied = true;
+                            report.regDx = tx;
+                            report.regDy = ty;
+                            report.applied = true;
+                            gRgba = sampleWorkRgba(genCanvas);
+                            if (isStudioUniform) {
+                                genRes = extractCompactStudioBodyMask(gRgba, mW, mH) || genRes;
+                                report.postIoU = computeMaskIoU(baseRes.mask, genRes.mask);
+                            }
+                        }
+                        snap.width = 0; snap.height = 0;
+                    }
+                } catch {}
+            }
+
+            // FASE B: Alineación geométrica elástica acotada por franjas (con garantía monotónica de IoU)
+            if (isStudioUniform && genRes) {
+                const bMask = baseRes.mask;
+                const gMask = genRes.mask;
+                const curIoU = computeMaskIoU(bMask, gMask);
+                let bMinX = mW, bMaxX = 0, bMinY = mH, bMaxY = 0;
+                for (let y = 0; y < mH; y++) {
+                    const row = y * mW;
+                    for (let x = 0; x < mW; x++) {
+                        if (bMask[row + x]) {
+                            if (x < bMinX) bMinX = x;
+                            if (x > bMaxX) bMaxX = x;
+                            if (y < bMinY) bMinY = y;
+                            if (y > bMaxY) bMaxY = y;
+                        }
+                    }
+                }
+                const spanX = Math.max(4, bMaxX - bMinX + 1);
+                const spanY = Math.max(4, bMaxY - bMinY + 1);
+                const isHorizontal = spanX >= spanY * 1.1;
+                const sliceCount = isHorizontal ? mW : mH;
+                const orthoMax = isHorizontal ? mH : mW;
+                const rawShift = new Float32Array(sliceCount);
+                const validShift = new Uint8Array(sliceCount);
+                const maxShiftWork = Math.max(3, Math.min(12, orthoMax * 0.042));
+
+                for (let i = 0; i < sliceCount; i++) {
+                    let bSum = 0, bCnt = 0, gSum = 0, gCnt = 0;
+                    for (let j = 0; j < orthoMax; j++) {
+                        const idx = isHorizontal ? (j * mW + i) : (i * mW + j);
+                        if (bMask[idx]) { bSum += j; bCnt++; }
+                        if (gMask[idx]) { gSum += j; gCnt++; }
+                    }
+                    if (bCnt >= 4 && gCnt >= 4) {
+                        const bCen = bSum / bCnt;
+                        const gCen = gSum / gCnt;
+                        rawShift[i] = clampNum(bCen - gCen, -maxShiftWork, maxShiftWork);
+                        validShift[i] = 1;
+                    }
+                }
+
+                const smoothed = smoothFloat1D(rawShift, Math.max(4, Math.round(sliceCount * 0.04)), validShift);
+                // Restricción Lipschitz para impedir estiramientos o efecto gelatina
+                const maxSlope = 0.35;
+                for (let i = 1; i < sliceCount; i++) {
+                    smoothed[i] = clampNum(smoothed[i], smoothed[i - 1] - maxSlope, smoothed[i - 1] + maxSlope);
+                }
+                for (let i = sliceCount - 2; i >= 0; i--) {
+                    smoothed[i] = clampNum(smoothed[i], smoothed[i + 1] - maxSlope, smoothed[i + 1] + maxSlope);
+                }
+
+                let maxAbsShift = 0;
+                for (let i = 0; i < sliceCount; i++) {
+                    const a = Math.abs(smoothed[i]);
+                    if (a > maxAbsShift) maxAbsShift = a;
+                }
+
+                if (maxAbsShift >= 1.2 && curIoU < 0.96) {
+                    const wCanvas = document.createElement('canvas');
+                    wCanvas.width = mW; wCanvas.height = mH;
+                    const wCtx = wCanvas.getContext('2d', { willReadFrequently: true });
+                    wCtx.fillStyle = `rgb(${Math.round(baseRes.bgR)}, ${Math.round(baseRes.bgG)}, ${Math.round(baseRes.bgB)})`;
+                    wCtx.fillRect(0, 0, mW, mH);
+                    const srcSnapW = document.createElement('canvas');
+                    srcSnapW.width = mW; srcSnapW.height = mH;
+                    srcSnapW.getContext('2d').drawImage(genCanvas, 0, 0, mW, mH);
+                    for (let i = 0; i < sliceCount; i++) {
+                        if (isHorizontal) wCtx.drawImage(srcSnapW, i, 0, 1, mH, i, smoothed[i], 1, mH);
+                        else wCtx.drawImage(srcSnapW, 0, i, mW, 1, smoothed[i], i, mW, 1);
+                    }
+                    const wRgba = wCtx.getImageData(0, 0, mW, mH).data;
+                    srcSnapW.width = 0; srcSnapW.height = 0;
+                    wCanvas.width = 0; wCanvas.height = 0;
+                    const wMaskRes = extractCompactStudioBodyMask(wRgba, mW, mH);
+                    const warpIoU = wMaskRes ? computeMaskIoU(bMask, wMaskRes.mask) : 0;
+
+                    if (wMaskRes && warpIoU > curIoU + 0.006) {
+                        const fullSnap = document.createElement('canvas');
+                        fullSnap.width = finalW; fullSnap.height = finalH;
+                        fullSnap.getContext('2d', { alpha: true }).drawImage(genCanvas, 0, 0, finalW, finalH);
+                        genCtx.save();
+                        genCtx.fillStyle = `rgb(${Math.round(baseRes.bgR)}, ${Math.round(baseRes.bgG)}, ${Math.round(baseRes.bgB)})`;
+                        genCtx.fillRect(0, 0, finalW, finalH);
+                        genCtx.imageSmoothingEnabled = true;
+                        genCtx.imageSmoothingQuality = 'high';
+                        const fullSlices = isHorizontal ? finalW : finalH;
+                        const invScale = 1 / workScale;
+                        for (let p = 0; p < fullSlices; p += 2) {
+                            const fIdx = clampNum(Math.floor(p * workScale), 0, sliceCount - 1);
+                            const sh = smoothed[fIdx] * invScale;
+                            const stepSize = Math.min(2, fullSlices - p);
+                            if (isHorizontal) genCtx.drawImage(fullSnap, p, 0, stepSize, finalH, p, sh, stepSize, finalH);
+                            else genCtx.drawImage(fullSnap, 0, p, finalW, stepSize, sh, p, finalW, stepSize);
+                        }
+                        genCtx.restore();
+                        fullSnap.width = 0; fullSnap.height = 0;
+                        report.warpApplied = true;
+                        report.applied = true;
+                        gRgba = sampleWorkRgba(genCanvas);
+                        genRes = extractCompactStudioBodyMask(gRgba, mW, mH) || genRes;
+                        report.postIoU = computeMaskIoU(bMask, genRes.mask);
+                    }
+                }
+            }
+
+            // FASE C: Bloqueo de espacio negativo exterior (borra pies levantados / extremidades fantasma)
+            const patchAlpha = new Uint8Array(pxCount);
+            if (isStudioUniform && genRes) {
+                const bMask = baseRes.mask;
+                const gMask = genRes.mask;
+                const outDist = computeChamferDistGrid(bMask, mW, mH, 1);
+                const refMin = Math.min(mW, mH);
+                const baseSafeDist = Math.round(Math.max(2.2, refMin * 0.022) * 10);
+                const featherDist = Math.round(Math.max(2.2, refMin * 0.020) * 10);
+                const fb = hasFace ? faceProfile.faceBox : null;
+                let cleanedPx = 0;
+
+                for (let y = 0; y < mH; y++) {
+                    const row = y * mW;
+                    const ny = y / mH;
+                    for (let x = 0; x < mW; x++) {
+                        const i = row + x;
+                        if (bMask[i]) continue;
+                        let safeDist = baseSafeDist;
+                        if (fb) {
+                            const nx = x / mW;
+                            if (nx >= fb.x - 0.14 && nx <= fb.x + fb.w + 0.14 && ny >= fb.y - 0.22 && ny <= fb.y + fb.h + 0.10) {
+                                safeDist = Math.round(baseSafeDist * 1.9);
+                            }
+                        }
+                        const d = outDist[i];
+                        if (d <= safeDist) continue;
+                        const p = i * 4;
+                        const diff = (Math.abs(bRgba[p] - gRgba[p]) + Math.abs(bRgba[p + 1] - gRgba[p + 1]) + Math.abs(bRgba[p + 2] - gRgba[p + 2])) / 3;
+                        if (gMask[i] || diff > 10) {
+                            const t = clampNum((d - safeDist) / Math.max(1, featherDist), 0, 1);
+                            const w = Math.round((0.5 - 0.5 * Math.cos(Math.PI * t)) * 255);
+                            if (w > patchAlpha[i]) patchAlpha[i] = w;
+                            if (gMask[i]) cleanedPx++;
+                        }
+                    }
+                }
+                report.exteriorCleanedPct = Number(((cleanedPx / Math.max(1, pxCount)) * 100).toFixed(2));
+            }
+
+            // FASE D: Parcheo selectivo de píxeles invariantes (piel, manos, cabello y fondo HD sin tocar ropa nueva)
+            const bLuma = computeRgbaLumaArray(bRgba, pxCount);
+            const gLuma = computeRgbaLumaArray(gRgba, pxCount);
+            const smB = boxBlurFloat2D(bLuma, mW, mH, 1);
+            const smG = boxBlurFloat2D(gLuma, mW, mH, 1);
+            const bGrad = computeSobelGradientArray(bLuma, mW, mH);
+            const gGrad = computeSobelGradientArray(gLuma, mW, mH);
+            const changedMask = new Uint8Array(pxCount);
+            let changedPx = 0;
+
+            for (let i = 0, p = 0; i < pxCount; i++, p += 4) {
+                const dr = Math.abs(bRgba[p] - gRgba[p]);
+                const dg = Math.abs(bRgba[p + 1] - gRgba[p + 1]);
+                const db = Math.abs(bRgba[p + 2] - gRgba[p + 2]);
+                const cDist = Math.max(dr, dg, db) * 0.55 + ((dr + dg + db) / 3) * 0.45;
+                const lDist = Math.abs(smB[i] - smG[i]);
+                const gDist = Math.abs(bGrad[i] - gGrad[i]);
+                if (cDist >= 20 || lDist >= 18 || gDist >= 16) {
+                    changedMask[i] = 255;
+                    changedPx++;
+                }
+            }
+
+            if (changedPx / pxCount < 0.78) {
+                const protectDilated = dilateMask2D(changedMask, mW, mH, Math.max(6, Math.round(Math.min(mW, mH) * 0.020)));
+                let invCount = 0;
+                for (let i = 0; i < pxCount; i++) {
+                    if (protectDilated[i] === 0 && patchAlpha[i] < 235) {
+                        patchAlpha[i] = 255;
+                        invCount++;
+                    }
+                }
+                report.invariantPatchedPct = Number(((invCount / Math.max(1, pxCount)) * 100).toFixed(2));
+            }
+
+            let hasAnyPatch = false;
+            for (let i = 0; i < pxCount; i++) {
+                if (patchAlpha[i] > 4) { hasAnyPatch = true; break; }
+            }
+
+            if (hasAnyPatch) {
+                const feathered = boxBlurMask2D(boxBlurMask2D(patchAlpha, mW, mH, 2), mW, mH, 2);
+                const maskC = document.createElement('canvas');
+                maskC.width = mW; maskC.height = mH;
+                const mCtx = maskC.getContext('2d');
+                const mData = mCtx.createImageData(mW, mH);
+                for (let i = 0, p = 0; i < pxCount; i++, p += 4) {
+                    mData.data[p] = 255;
+                    mData.data[p + 1] = 255;
+                    mData.data[p + 2] = 255;
+                    mData.data[p + 3] = feathered[i];
+                }
+                mCtx.putImageData(mData, 0, 0);
+
+                const baseLayer = document.createElement('canvas');
+                baseLayer.width = finalW; baseLayer.height = finalH;
+                const blCtx = baseLayer.getContext('2d', { alpha: true });
+                blCtx.imageSmoothingEnabled = true;
+                blCtx.imageSmoothingQuality = 'high';
+                blCtx.drawImage(baseImg, 0, 0, finalW, finalH);
+                blCtx.globalCompositeOperation = 'destination-in';
+                blCtx.drawImage(maskC, 0, 0, finalW, finalH);
+                blCtx.globalCompositeOperation = 'source-over';
+                genCtx.drawImage(baseLayer, 0, 0, finalW, finalH);
+
+                maskC.width = 0; maskC.height = 0;
+                baseLayer.width = 0; baseLayer.height = 0;
+                report.applied = true;
+
+                if (isStudioUniform) {
+                    const finalWorkRgba = sampleWorkRgba(genCanvas);
+                    const finalMaskRes = extractCompactStudioBodyMask(finalWorkRgba, mW, mH);
+                    if (finalMaskRes) report.postIoU = computeMaskIoU(baseRes.mask, finalMaskRes.mask);
+                }
+            }
+
+            return report;
+        }
+
         async function restoreOriginalFaceAndDetailsOnCanvas({ baseImg, genCanvas, finalW, finalH, faceProfile, mode = 'face_and_details' }) {
             if (!baseImg || !genCanvas || mode === 'off') return { applied: false, detailsRestored: false, ncc: 0, dx: 0, dy: 0, scale: 1, reason: 'desactivado' };
             const genCtx = genCanvas.getContext('2d', { alpha: true });
@@ -3493,7 +3850,7 @@
             } catch { return ''; }
         }
 
-        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0, usedBackViewRef = false, poseZoneGuideText = '') {
+        function buildFramingAwareInpaintPrompt(scopeKey, outfitCount, framingProfile, cropMismatchCount = 0, poseMismatchReason = '', styleLockEnabled = true, outfitSpecsList = [], hasAnyUnisolatedMannequin = false, faceAnchorImgIndex = 0, usedBackViewRef = false, poseZoneGuideText = '', strictPosePatchMode = false) {
             const imgRef = outfitCount === 1 ? 'la Imagen 2' : 'las Imágenes 2 en adelante';
             const isFullBody = framingProfile ? Boolean(framingProfile.isFullBody) : null;
             const hasKnees = framingProfile ? Boolean(framingProfile.hasKnees) : false;
@@ -3501,6 +3858,9 @@
             const cutDesc = framingProfile?.bottomCut || 'el mismo límite inferior actual de la Imagen 1';
             const universalLocks = [
                 'BLOQUEO ESTRICTO DE SUJETO, ROSTRO, ACABADO, LUZ Y POSE CONGELADA:',
+                strictPosePatchMode
+                    ? '- PROHIBICIÓN ABSOLUTA DE ALTERAR LA POSE (MODO PARCHE PÍXEL-A-PÍXEL): Está terminantemente PROHIBIDO mover, rotar, reposicionar, levantar, bajar o redibujar la pose, extremidades, dedos, hombros, inclinación de cabeza o escala de la Imagen 1. Trata la silueta anatómica, el rostro y el espacio negativo del fondo como una capa completamente bloqueada; pinta EXCLUSIVAMENTE la ropa sobre los píxeles exactos del cuerpo existente.'
+                    : '',
                 `- INPAINTING EN SITIO SOBRE LA IMAGEN 1: Mantén congelada al 100% la geometría de la Imagen 1 (misma cámara, misma escala, mismo encuadre y misma silueta exacta). Conserva idénticos el rostro (misma proporción de ojos, párpados, delineado, iris, nariz pequeña/sencilla, boca, mejillas suaves y mandíbula), cabello, tono y suavidad de piel, iluminación difusa y bajo contraste nativos de la Imagen 1. ${imgRef} aporta únicamente el diseño de ropa y calzado.`,
                 poseZoneGuideText || '',
                 '- PIES Y PIERNAS EN SU POSICIÓN EXACTA: Mantén exactamente la inclinación y altura original de las 2 piernas, 2 rodillas y 2 pies/zapatos de la Imagen 1. Si el calzado de referencia es una bota alta o zapato vertical, adáptalo y envuélvelo siguiendo el ángulo exacto de las piernas de la Imagen 1 sin doblar rodillas ni levantar pies.',
@@ -3530,13 +3890,15 @@
             return [`EDICIÓN ESTRICTA DE VESTUARIO SOBRE LA IMAGEN 1: Viste al personaje de la Imagen 1 con el atuendo correspondiente de ${imgRef}.`, ...universalLocks, ...orientationRules, ...retryWarnings, styleLockRule].join('\n');
         }
 
-        function buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, tier, styleLockEnabled, outfitSpecsList, poseMismatchReason = '', poseZoneGuideText = '') {
+        function buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, tier, styleLockEnabled, outfitSpecsList, poseMismatchReason = '', poseZoneGuideText = '', strictPosePatchMode = false) {
             const safeSpecs = (Array.isArray(outfitSpecsList) ? outfitSpecsList : []).map(sanitizeFashionSpecForSafety).filter(Boolean);
             const scopeDescMap = { full: 'el atuendo completo visible dentro del encuadre actual', top: 'únicamente la prenda superior visible', bottom: 'únicamente la prenda inferior visible', dress: 'el vestido o conjunto principal visible' };
             const scopeDesc = scopeDescMap[scopeKey] || scopeDescMap.full;
-            if (tier >= 4) return [`Virtual fashion styling of the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(', ') : scopeDesc}).`, poseZoneGuideText || '', 'Strictly trace the exact existing silhouette of Image 1: EXACTLY 2 arms, 2 thighs, 2 calves, and 2 feet resting in the exact same position and angle (never lift feet or bend knees upward). Keep the exact stylized face, smooth skin, soft diffused lighting, hair, framing, and background of Image 1.'].filter(Boolean).join(' ');
-            if (tier >= 3) return [`Fashion virtual try-on for the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, poseZoneGuideText || '', 'Keep any skirt short matching Image 2. Strictly trace the exact 2 arms, 2 thighs, 2 calves, 2 feet, leg crossing, hip contour, and resting foot angles of Image 1. Keep the exact stylized face, smooth skin, diffused lighting, hair, framing, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
-            return [`PRUEBA VIRTUAL DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente 2 brazos y 2 piernas en la pose idéntica de la Imagen 1.', poseZoneGuideText || '', 'Conserva exactamente el rostro, ojos, nariz pequeña, suavidad de piel, luz difusa, cruce de piernas y ángulo de los pies de la Imagen 1.', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección obligatoria: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo acabado visual y fondo de la Imagen 1.' : ''].filter(Boolean).join('\n');
+            const strictLineEn = strictPosePatchMode ? 'ABSOLUTE POSE FREEZE: It is strictly forbidden to change, move, rotate, lift, or alter any part of the pose, limb angles, head tilt, scale, or empty background space of Image 1; only paint the outfit pixels onto the locked body.' : '';
+            const strictLineEs = strictPosePatchMode ? 'PROHIBICIÓN ABSOLUTA DE CAMBIAR LA POSE: No muevas, rotes, levantes ni alteres ningún ángulo de extremidades, cabeza, manos, pies, escala ni fondo vacío de la Imagen 1; pinta únicamente la ropa sobre la silueta congelada.' : '';
+            if (tier >= 4) return [`Virtual fashion styling of the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(', ') : scopeDesc}).`, strictLineEn, poseZoneGuideText || '', 'Strictly trace the exact existing silhouette of Image 1: EXACTLY 2 arms, 2 thighs, 2 calves, and 2 feet resting in the exact same position and angle (never lift feet or bend knees upward). Keep the exact stylized face, smooth skin, soft diffused lighting, hair, framing, and background of Image 1.'].filter(Boolean).join(' ');
+            if (tier >= 3) return [`Fashion virtual try-on for the exact character in Image 1: replace her current attire with the outfit shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : scopeDesc}).`, strictLineEn, poseZoneGuideText || '', 'Keep any skirt short matching Image 2. Strictly trace the exact 2 arms, 2 thighs, 2 calves, 2 feet, leg crossing, hip contour, and resting foot angles of Image 1. Keep the exact stylized face, smooth skin, diffused lighting, hair, framing, and background of Image 1.', poseMismatchReason ? `Correction: ${poseMismatchReason}` : ''].filter(Boolean).join(' ');
+            return [`PRUEBA VIRTUAL DE VESTUARIO SOBRE LA IMAGEN 1: Reemplaza la ropa actual del personaje en la Imagen 1 por ${scopeDesc} tomado de la Imagen 2.`, strictLineEs, framingProfile?.poseAnchor ? `Pose congelada estricta: ${framingProfile.poseAnchor}.` : 'Mantén estrictamente 2 brazos y 2 piernas en la pose idéntica de la Imagen 1.', poseZoneGuideText || '', 'Conserva exactamente el rostro, ojos, nariz pequeña, suavidad de piel, luz difusa, cruce de piernas y ángulo de los pies de la Imagen 1.', safeSpecs.length > 0 ? `Prendas a aplicar: ${safeSpecs.join(' | ')}.` : '', poseMismatchReason ? `Corrección obligatoria: evita "${poseMismatchReason}".` : '', styleLockEnabled ? 'Mantén exactamente el mismo acabado visual y fondo de la Imagen 1.' : ''].filter(Boolean).join('\n');
         }
 
         async function detectStudioPoseSilhouetteShift(baseJpeg, outBase64, outMime, faceProfile = null) {
@@ -4216,7 +4578,8 @@
                     const baseTinyJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 512, 0.78);
                     const baseAuditJpeg = await makeTinyInspectionJpegBase64(baseBase64, baseMimeType, 768, 0.88);
                     const bodyLockEnabled = isBodyLockEnabled();
-                    if (faceRestoreMode !== 'off' || bodyLockEnabled) {
+                    const posePatchEnabled = isPosePatchModeEnabled();
+                    if (faceRestoreMode !== 'off' || bodyLockEnabled || posePatchEnabled) {
                         loadedBaseImg = await decodeImageElementFromDataUrl(baseDataUrl);
                     }
                     if (!job.active) return;
@@ -4345,8 +4708,8 @@
                             updateLiveProgressText();
 
                             const inpaintPrompt = inpaintAdaptiveTier === 0
-                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex, usedBackViewRef, poseZoneGuideText)
-                                : buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, inpaintAdaptiveTier, styleLockEnabled, outfitSpecsList, lastPoseMismatchReason, poseZoneGuideText);
+                                ? buildFramingAwareInpaintPrompt(scopeKey, outfitSnapshot.length, framingProfile, framingMismatchCount, lastPoseMismatchReason, styleLockEnabled, outfitSpecsList, hasAnyUnisolatedMannequin, faceAnchorImgIndex, usedBackViewRef, poseZoneGuideText, posePatchEnabled)
+                                : buildSoftAdaptiveInpaintPrompt(scopeKey, framingProfile, inpaintAdaptiveTier, styleLockEnabled, outfitSpecsList, lastPoseMismatchReason, poseZoneGuideText, posePatchEnabled);
 
                             const baseLabelTag = inpaintAdaptiveTier === 0
                                 ? '[IMAGEN 1 — PERSONAJE Y ESCENA BASE (CONSERVAR ROSTRO, ACABADO SUAVE, LUZ DIFUSA, CABELLO, POSE EXACTA DE 2 BRAZOS Y 2 PIERNAS, ÁNGULO DE PIES, ENCUADRE Y FONDO)]:'
@@ -4464,13 +4827,20 @@
                                             bestPoseFallback = { data: winnerData, mimeType: winnerMime, score: curScore, res: activeAttemptRes, silCheck: lastSilCheck };
                                         }
                                     }
-                                    if (poseMismatchCount < 4 && lastSilCheck.shifted) {
+                                    if (posePatchEnabled) {
+                                        if (poseMismatchCount < 1 && lastSilCheck.checked && lastSilCheck.iou < 0.62) {
+                                            const e = new Error(`Desvío catastrófico de pose (${Math.round(lastSilCheck.iou * 100)}%)`);
+                                            e.code = 'POSE_FLIPPED_MISMATCH';
+                                            e.reasonDetail = e.message;
+                                            throw e;
+                                        }
+                                    } else if (poseMismatchCount < 4 && lastSilCheck.shifted) {
                                         const e = new Error(lastSilCheck.reason);
                                         e.code = 'POSE_FLIPPED_MISMATCH';
                                         e.reasonDetail = lastSilCheck.reason;
                                         throw e;
                                     }
-                                    if (bestPoseFallback && lastSilCheck.checked && (poseMismatchCount >= 4 || totalAttempts >= 8)) {
+                                    if (bestPoseFallback && lastSilCheck.checked && (poseMismatchCount >= (posePatchEnabled ? 1 : 4) || totalAttempts >= 8)) {
                                         const curScore = lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35;
                                         if (bestPoseFallback.score > curScore + 0.02) {
                                             winnerData = bestPoseFallback.data;
@@ -4479,7 +4849,7 @@
                                         }
                                     }
 
-                                    const shouldAudit = Boolean(!auxAuthRejected && inpaintAdaptiveTier <= 3 && totalAttempts <= 6 && (anatomyDeformCount < 3 || poseMismatchCount < 4 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
+                                    const shouldAudit = Boolean(!posePatchEnabled && !auxAuthRejected && inpaintAdaptiveTier <= 3 && totalAttempts <= 6 && (anatomyDeformCount < 3 || poseMismatchCount < 4 || contaminationMismatchCount < 2 || (framingProfile && framingProfile.isFullBody === false && framingMismatchCount < 2)));
                                     if (shouldAudit && (!lastSilCheck.checked || lastSilCheck.minZoneIoU < 0.90)) {
                                         const focusZone = (lastSilCheck && lastSilCheck.checked && lastSilCheck.worstZoneBox)
                                             ? { name: lastSilCheck.worstZoneName, box: lastSilCheck.worstZoneBox }
@@ -4501,16 +4871,30 @@
                                         }
                                     }
 
+                                    const runPosePatchNow = Boolean(posePatchEnabled && loadedBaseImg);
                                     const runBodyLockNow = Boolean(bodyLockEnabled && loadedBaseImg);
-                                    const runFaceRestoreNow = Boolean(faceRestoreMode !== 'off' && loadedBaseImg);
-                                    currentStatusLabel = runBodyLockNow
-                                        ? `Midiendo pose por zonas, rostro HD y PNG ${chosenResolution}`
-                                        : (runFaceRestoreNow ? `Restaurando rostro/detalles HD y PNG ${chosenResolution}` : `Codificando PNG ${chosenResolution}`);
+                                    const effectiveFaceRestoreMode = runPosePatchNow
+                                        ? (faceRestoreMode === 'off' ? 'face_only' : faceRestoreMode)
+                                        : faceRestoreMode;
+                                    const runFaceRestoreNow = Boolean(effectiveFaceRestoreMode !== 'off' && loadedBaseImg);
+                                    currentStatusLabel = runPosePatchNow
+                                        ? `Parchando pose matemática + rostro HD (${chosenResolution})`
+                                        : (runBodyLockNow
+                                            ? `Midiendo pose por zonas, rostro HD y PNG ${chosenResolution}`
+                                            : (runFaceRestoreNow ? `Restaurando rostro/detalles HD y PNG ${chosenResolution}` : `Codificando PNG ${chosenResolution}`));
                                     updateLiveProgressText();
 
-                                    const postProcessFn = (runBodyLockNow || runFaceRestoreNow)
+                                    const postProcessFn = (runPosePatchNow || runBodyLockNow || runFaceRestoreNow)
                                         ? async (genCanvas, finalW, finalH) => {
+                                            let posePatchResult = null;
                                             let bodyLockResult = null;
+                                            if (runPosePatchNow) {
+                                                try {
+                                                    posePatchResult = await applyMathematicalPoseAndFacePatchOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
+                                                } catch (ppErr) {
+                                                    console.warn('[Vestidor PosePatch]', ppErr);
+                                                }
+                                            }
                                             if (runBodyLockNow) {
                                                 try {
                                                     bodyLockResult = await recalculateAndLockBodyPoseOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile });
@@ -4519,10 +4903,10 @@
                                                 }
                                             }
                                             if (runFaceRestoreNow) {
-                                                const faceRes = await restoreOriginalFaceAndDetailsOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile, mode: faceRestoreMode });
-                                                return { ...faceRes, bodyLockResult };
+                                                const faceRes = await restoreOriginalFaceAndDetailsOnCanvas({ baseImg: loadedBaseImg, genCanvas, finalW, finalH, faceProfile, mode: effectiveFaceRestoreMode });
+                                                return { ...faceRes, bodyLockResult, posePatchResult };
                                             }
-                                            return { applied: false, detailsRestored: false, ncc: 0, dx: 0, dy: 0, scale: 1, reason: 'solo body lock', bodyLockResult };
+                                            return { applied: false, detailsRestored: false, ncc: 0, dx: 0, dy: 0, scale: 1, reason: 'solo pose/body lock', bodyLockResult, posePatchResult };
                                         }
                                         : null;
 
@@ -4537,6 +4921,19 @@
                                         const pct = Math.round((restoreInfo.ncc || 0) * 100);
                                         restoreTag = restoreInfo.detailsRestored ? ` • Rostro+Det HD ${pct}%` : ` • Rostro HD ${pct}%`;
                                     } else if (restoreInfo?.detailsRestored) restoreTag = ' • Detalles HD';
+                                    const posePatchInfo = restoreInfo?.posePatchResult || null;
+                                    if (posePatchInfo && posePatchInfo.applied) {
+                                        if (posePatchInfo.sceneMode === 'studio' && posePatchInfo.preIoU > 0) {
+                                            const ppPre = Math.round(posePatchInfo.preIoU * 100);
+                                            const ppPost = Math.round((posePatchInfo.postIoU || posePatchInfo.preIoU) * 100);
+                                            restoreTag += ` • Parche ${ppPre}%→${ppPost}%`;
+                                        } else {
+                                            restoreTag += ' • Parche Escena HD';
+                                        }
+                                        if (posePatchInfo.exteriorCleanedPct >= 0.1) {
+                                            restoreTag += ` • Ext -${posePatchInfo.exteriorCleanedPct}%`;
+                                        }
+                                    }
                                     const bodyLockInfo = restoreInfo?.bodyLockResult || null;
                                     if (bodyLockInfo && bodyLockInfo.preIoU > 0) {
                                         const prePct = Math.round(bodyLockInfo.preIoU * 100);
