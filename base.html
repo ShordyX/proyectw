@@ -523,6 +523,9 @@
                         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
                             <div id="poseCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" data-pose-cat="all" class="pose-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-pose-cat="hot_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-100 border-rose-400/40">🌶️🔥 Ultra Hot (3000)</button>
+                                <button type="button" data-pose-cat="kpop_500" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-lime-200">🎤 K-Pop Sensual (500)</button>
+                                <button type="button" data-pose-cat="implied_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-indigo-200">🎨 Implied Art (3000)</button>
                                 <button type="button" data-pose-cat="curves_2000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">💦 Curvas Top (2000)</button>
                                 <button type="button" data-pose-cat="top_500" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-red-200">🔥 Top 500 Sensuales</button>
                                 <button type="button" data-pose-cat="caught_tease" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-purple-200">😳 Pilladas / Toalla (100)</button>
@@ -560,6 +563,21 @@
                                 </label>
                                 <input id="poseSearchInput" type="text" placeholder="Buscar pose / yuri / mirada..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-44">
                                 <button id="saveCurrentPoseBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-200">+ Guardar actual</button>
+                            </div>
+                        </div>
+                        <div id="poseQuickGazeBar" class="aero-subpanel-f1 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-pink-400/20">
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap flex-1">
+                                <span class="text-[11px] font-semibold text-pink-200 shrink-0">Mirada activa:</span>
+                                <select id="poseQuickGazeSelect" title="Cambiar solo la mirada manteniendo pose, encuadre, fondo y todo lo demás" class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer flex-1 min-w-[200px] max-w-sm"></select>
+                                <span id="poseQuickGazeStatus" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0">Sin mirada</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                <button id="poseQuickRandomGazeBtn" type="button" title="Cambiar solo la mirada al azar manteniendo la pose" class="aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-pink-200 hover:text-white">🎲 Otra mirada</button>
+                                <button id="poseQuickResetGazeBtn" type="button" title="Restaurar la mirada detectada de la pose actual" class="hidden aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-cyan-200 hover:text-white">↩ Original</button>
+                                <label title="Mantener tu mirada actual fija aunque cambies a otra pose" class="aero-subpanel-f1 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer text-[11px] text-amber-200 border border-amber-400/25">
+                                    <input type="checkbox" id="poseLockGazeCheck" class="accent-amber-400 rounded">
+                                    <span>🔒 Fijar mirada</span>
+                                </label>
                             </div>
                         </div>
                         <div id="posePresetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
@@ -4188,27 +4206,911 @@
         }
         POSE_LIBRARY_PRESETS.push(...buildCurves2000WetPoses());
 
+        function buildImpliedArt3000Poses() {
+            const artFinishes = [
+                ['Estudio Fine-Art', false, 'estética limpia de galería de bellas artes sobre blanco puro (#FFFFFF) con líneas escultóricas y composición completamente discreta sin zonas íntimas visibles'],
+                ['Claroscuro Suave', false, 'fotografía artística de claroscuro suave donde las sombras envolventes y la postura ocultan completamente toda zona íntima dejando una silueta elegante'],
+                ['Velo de Seda', false, 'acompañada de un velo ligero de seda blanca fluida cruzado estratégicamente sobre el cuerpo cubriendo por completo cualquier zona íntima con elegancia clásica'],
+                ['Brillo Húmedo', true, 'acabado artístico de piel húmeda satinada con finas gotitas de agua sobre hombros, espalda y clavículas manteniendo toda zona íntima 100% cubierta por la postura'],
+                ['Luz Dorada', false, 'estética pictórica con reflejo cálido suave acariciando el contorno de hombros y espalda mientras brazos, postura o tela preservan total discreción artística'],
+                ['Editorial Minimal', false, 'composición editorial minimalista de alta moda y escultura contemporánea con máxima elegancia y ocultación anatómica completa']
+            ];
+
+            const disciplines = [
+                {
+                    catLabel: '🎨 Brazos Cruzados',
+                    poses: [
+                        ['Venus Clásica Cruzada', 'postura escultórica tipo Venus con un brazo cruzado cubriendo completamente el torso superior y la otra mano sosteniendo suavemente el hombro opuesto en total discreción'],
+                        ['Abrazo Propio Hombros', 'abrazándose a sí misma con ambos brazos cruzados sobre el pecho y hombros despejados, piernas ligeramente cruzadas en ángulo 3/4 elegante'],
+                        ['Antebrazo Horizontal', 'de pie en ángulo 3/4 cubriendo completamente el pecho con un antebrazo horizontal mientras la otra mano roza con delicadeza su clavícula y cuello'],
+                        ['Brazos en X Escultórica', 'cruzando ambos brazos en forma de X elegante sobre el torso cubriendo por completo el frente con las manos apoyadas en los hombros despejados'],
+                        ['Codo Elevado Cubriendo', 'un brazo cruzado firme cubriendo el pecho mientras el otro sube suavemente a tocar su mejilla o cabello en pose de retrato de bellas artes'],
+                        ['Hombros Recogidos 3/4', 'girada en 3/4 encogiendo sutilmente los hombros con los brazos cruzados pegados al torso manteniendo el frente totalmente oculto con delicadeza'],
+                        ['Giro de Torso Cubierto', 'caderas de costado y torso girado hacia cámara cubierto por completo mediante el cruce elegante de ambos brazos y manos sobre los hombros'],
+                        ['Inclinada Brazos Cruzados', 'ligeramente inclinada hacia adelante con ambos brazos cruzados apretados contra el torso cubriendo el pecho y destacando clavículas y mirada'],
+                        ['Sentada Brazos al Pecho', 'sentada en ángulo 3/4 con piernas juntas cruzadas y ambos brazos cubriendo completamente el torso superior en postura artística contenida'],
+                        ['Arrodillada Abrazo Suave', 'arrodillada con hombros despejados rodeándose el torso con ambos brazos en un abrazo elegante que oculta todo el frente con naturalidad']
+                    ],
+                    angles: [
+                        ['Plano Medio 3/4', 'Plano medio artístico 16:9 (cintura a cabeza)', 'sultry_half_lidded', 'Retrato fine-art de cintura hacia arriba sobre blanco puro (#FFFFFF)'],
+                        ['Busto Cercano', 'Plano busto artístico 16:9 (pecho alto y hombros)', 'editorial_high_fashion', 'Plano cercano de hombros y rostro sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Art', 'Plano medio diagonal 16:9 (Dutch 15°)', 'bitten_lip_shiver', 'Encuadre diagonal artístico (~15°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Galería', 'Plano medio 16:9 (sujeto tercio derecho)', 'noir_femme_fatale', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Picado Suave +20°', 'Acercamiento picado suave 16:9 (+20°)', 'coq_lower_lashes_tease', 'Ángulo picado suave (+20°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🖤 Espalda Arte',
+                    poses: [
+                        ['Espalda Completa Despejada', 'de espaldas mostrando línea escultórica de hombros, omóplatos y espalda arqueada hasta la cintura, con el torso inferior cubierto por encuadre o tela blanca fluida'],
+                        ['3/4 Espalda Soslayo', 'orientada 3/4 de espaldas con espalda alta y hombros descubiertos girando suavemente la cabeza sobre el hombro, con tela drapeada cubriendo caderas'],
+                        ['Recogiendo Melena Nuca', 'de espaldas recogiendo su cabello largo hacia arriba con ambas manos para lucir nuca, cuello y espalda esculpida en plano medio hasta la cintura'],
+                        ['Hombro Caído Espalda', 'en 3/4 trasero bajando el hombro cercano hacia cámara mientras el cabello cae al costado y una sábana blanca envuelve de la cintura hacia abajo'],
+                        ['Inclinada Espalda Arqueada', 'en 3/4 de espaldas arqueando suavemente la columna dorsal en plano medio artístico mirando hacia atrás sobre su hombro con calma'],
+                        ['Sentada de Espaldas', 'sentada de espaldas en 3/4 con la espalda lisa y elegante completamente visible, piernas dobladas de costado y tela blanca cubriendo las caderas'],
+                        ['Arrodillada Espalda S', 'arrodillada de espaldas en plano medio-largo marcando curva lumbar suave con un drapeado de seda blanca cubriendo la parte inferior'],
+                        ['Brazo Sobre Hombro Atrás', 'de espaldas pasando una mano suavemente por encima del hombro opuesto en gesto pictórico mientras gira el rostro en perfil al lente'],
+                        ['Perfil Dorsal 75°', 'girada en ángulo dorsal de 75° dejando ver únicamente la curva limpia de espalda y hombros mientras brazos y postura ocultan por completo el frente'],
+                        ['Apoyada Brazos Arriba Atrás', 'de espaldas apoyando suavemente las manos hacia arriba en un plano invisible estirando la espalda en línea clásica hasta la cintura']
+                    ],
+                    angles: [
+                        ['Plano Medio Espalda', 'Plano medio trasero 16:9 (cintura a cabeza)', 'over_shoulder_allure', 'Retrato fine-art de espalda desde la cintura hacia arriba sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado Suave', 'Plano medio-largo 3/4 trasero 16:9 en contrapicado suave', 'feline_cat_eye', 'Ángulo suavemente bajo destacando espalda y cuello sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Espalda', 'Plano medio 3/4 trasero 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Dutch 16° Dorsal', 'Plano medio diagonal 3/4 trasero 16:9 (Dutch 16°)', 'sultry_half_lidded', 'Encuadre diagonal artístico (~16°) sobre blanco puro (#FFFFFF)'],
+                        ['Primer Plano Hombro', 'Primer plano cercano 16:9 (espalda alta, hombro y rostro)', 'coq_slow_blink_allure', 'Acercamiento íntimo de espalda alta y rostro sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🕊️ Seda & Tela',
+                    poses: [
+                        ['Sábana Sujeta al Pecho', 'envuelta artísticamente en una gran sábana de seda blanca que sostiene contra su pecho dejando despejados hombros, clavículas y espalda alta'],
+                        ['Drapeado Griego Clásico', 'tela fluida de seda marfil envuelta en diagonal estilo estatua clásica cubriendo por completo pecho y caderas mientras deja hombros y piernas libres'],
+                        ['Seda al Viento en Curva', 'una banda ancha de tela de seda blanca ondeando en espiral alrededor de su torso y caderas ocultando completamente toda zona íntima con arte'],
+                        ['Arrodillada en Sábana', 'arrodillada con una sábana blanca mullida rodeando su cintura y subida con una mano hasta cubrir el pecho en postura renacentista'],
+                        ['Sentada Envuelta en Seda', 'sentada en diagonal cubierta desde el pecho hasta los muslos por una sábana de seda suave dejando asomar hombros despejados y piernas estilizadas'],
+                        ['Seda Cayendo de Hombros', 'sosteniendo con ambas manos los bordes de un manto de seda blanca que cae suavemente de sus hombros cubriendo todo el torso al frente'],
+                        ['3/4 Espalda Seda Baja', 'en 3/4 trasero con tela de seda blanca envuelta firmemente alrededor de cintura y caderas dejando la espalda alta despejada mirando atrás'],
+                        ['Recostada Bajo Sábana', 'recostada de costado cubierta con elegancia por una sábana blanca fluida moldeada sobre su cintura y caderas dejando hombros libres'],
+                        ['Velo Envolviendo Brazos', 'tela translúcida doblada en capas opacas cubriendo completamente el torso mientras envuelve sus brazos extendidos en pose pictórica'],
+                        ['Sujetando Pliegue Seda', 'inclinada suavemente hacia cámara sujetando el pliegue superior de la seda blanca contra su clavícula con rubor sutil y expresión serena']
+                    ],
+                    angles: [
+                        ['Americano Fine-Art', 'Plano americano artístico 16:9 en ángulo 3/4', 'dreamy_languid_breathless', 'Fotografía fine-art con drapeado clásico sobre blanco puro (#FFFFFF)'],
+                        ['Plano Medio Seda', 'Plano medio artístico 16:9 (cintura a cabeza)', 'sultry_half_lidded', 'Retrato pictórico de cintura arriba sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Seda', 'Plano americano 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Seda', 'Plano medio-largo diagonal 16:9 (Dutch 15°)', 'lip_bite_tease', 'Ángulo diagonal artístico (~15°) sobre blanco puro (#FFFFFF)'],
+                        ['Picado +22° Seda', 'Acercamiento picado 16:9 (+22°) sobre hombros y seda', 'coq_lower_lashes_tease', 'Encuadre superior suave (+22°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌙 Claroscuro',
+                    poses: [
+                        ['Silueta Media Sombra', 'en postura 3/4 donde una sombra diagonal suave cubre artísticamente el torso manteniendo la luz solo en rostro, cuello, hombro y línea de cintura'],
+                        ['Contraluz Contorno Puro', 'girada en 3/4 con brazos cruzados en silueta artística de borde luminoso donde el frente permanece completamente velado en sombra suave'],
+                        ['Banda de Luz en Ojos', 'retrato artístico de hombros despejados con luz delicada iluminando ojos, pómulos y clavículas mientras el pecho queda oculto por sombra y postura'],
+                        ['Perfil Sombra Escultórica', 'de perfil lateral girando el hombro cercano hacia adelante para cubrir el torso en penumbra elegante destacando el perfil facial y cuello'],
+                        ['Espalda en Claroscuro', 'en 3/4 trasero con luz rasante suave modelando la curva de la espalda y hombros mientras las caderas quedan cubiertas en sombra artística'],
+                        ['Sentada Sombra Diagonal', 'sentada recogiendo una rodilla y cruzando el brazo sobre el torso mientras una sombra limpia cubre por completo la parte frontal'],
+                        ['Manos Cruzadas Penumbra', 'hombros iluminados con suavidad y ambos brazos cruzados sobre el pecho sumergido en sombra artística discreta y elegante'],
+                        ['Acostada Luz de Contorno', 'recostada de costado con luz suave delineando hombro, cintura y cadera mientras brazos y ángulo cubren por completo toda zona íntima'],
+                        ['Arrodillada Sombra Suave', 'arrodillada con torso inclinado y brazos cruzados cubriendo el frente bajo iluminación pictórica de estudio tipo galería'],
+                        ['Giro Nocturno Elegante', 'girando el rostro hacia la luz desde una postura 3/4 cubierta por brazo y sombra con expresión contenida y enigmática']
+                    ],
+                    angles: [
+                        ['Retrato Claroscuro', 'Plano medio artístico 16:9 en ángulo 3/4', 'noir_femme_fatale', 'Fotografía fine-art de sombras suaves sobre fondo limpio minimalista'],
+                        ['Primer Plano Luz', 'Primer plano medio 16:9 (rostro, cuello y hombros)', 'sultry_half_lidded', 'Primer plano escultórico de galería con luz suave dirigida'],
+                        ['Tercio Der. Noir', 'Plano medio 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho en composición minimalista equilibrada'],
+                        ['3/4 Contrapicado', 'Plano americano contrapicado suave 16:9 (-18°)', 'feline_cat_eye', 'Ángulo suavemente bajo de porte escultórico'],
+                        ['Dutch 14° Sombra', 'Plano medio diagonal 16:9 (Dutch 14°)', 'melancholic_distant_gaze', 'Encuadre diagonal cinematográfico (~14°)']
+                    ]
+                },
+                {
+                    catLabel: '✨ Velo Cabello',
+                    poses: [
+                        ['Melena Larga al Frente', 'cabello largo y abundante cayendo completamente hacia adelante sobre ambos hombros cubriendo por completo el pecho como un velo natural artístico'],
+                        ['Cabello + Brazo Cruzado', 'melena extensa cayendo sobre un lado del pecho mientras el brazo opuesto cruza elegantemente cubriendo el resto del torso'],
+                        ['Peinando Velo Sobre Pecho', 'pasando ambos dedos suavemente por su cabello largo extendido sobre el torso cubriendo totalmente el frente con estética de pintura clásica'],
+                        ['Inclinada Cascada Cabello', 'inclinada hacia adelante dejando que una cascada espesa de cabello cubra por completo el pecho y enmarque cuello y rostro'],
+                        ['Sentada Cubierta Melena', 'sentada en 3/4 con rodillas recogidas y su larga melena cayendo como manto sobre hombros y torso en total discreción artística'],
+                        ['Perfil Velo de Cabello', 'de perfil lateral con mechones largos cayendo al frente cubriendo completamente la línea del pecho mientras despeja espalda y cuello'],
+                        ['Arrodillada Cascada Larga', 'arrodillada con la melena extendida hacia adelante cubriendo el pecho y una sábana blanca cubriendo desde la cintura hacia abajo'],
+                        ['Acostada Cabello Sobre Torso', 'recostada de lado con su cabello largo cayendo suavemente sobre el pecho y brazo superior cubriendo por completo el frente'],
+                        ['Giro Suave Melena Velo', 'girando el rostro hacia cámara mientras el movimiento de su melena densa y sus brazos cruzan cubriendo el torso'],
+                        ['Primer Plano Hombros Cabello', 'acercamiento artístico de hombros despejados con mechones espesos cayendo al frente cubriendo todo el escote bajo las clavículas']
+                    ],
+                    angles: [
+                        ['Plano Medio Velo', 'Plano medio artístico 16:9 (cintura a cabeza)', 'dreamy_languid_breathless', 'Retrato pictórico sobre blanco puro (#FFFFFF)'],
+                        ['Primer Plano Cabello', 'Primer plano medio 16:9 (pecho alto y rostro)', 'coq_slow_blink_allure', 'Acercamiento fine-art sobre blanco puro (#FFFFFF)'],
+                        ['Picado +22° Velo', 'Acercamiento picado 16:9 (+22°) sobre hombros', 'coq_lower_lashes_tease', 'Ángulo picado suave (+22°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Velo', 'Plano medio 16:9 (sujeto tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Velo', 'Plano medio diagonal 16:9 (Dutch 15°)', 'bitten_lip_shiver', 'Plano holandés suave (~15°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌸 Rodillas',
+                    poses: [
+                        ['Abrazando Ambas Rodillas', 'sentada recogiendo ambas rodillas apretadas contra el pecho y rodeándolas con sus brazos, ocultando por completo torso y caderas en postura artística'],
+                        ['Mentón en Rodilla Despejada', 'sentada de costado abrazando sus rodillas elevadas contra el pecho y apoyando suavemente la barbilla sobre ellas mirando al lente'],
+                        ['Perfil Acurrucada Clásica', 'de perfil lateral sentada con rodillas pegadas al pecho y brazos rodeando las pantorrillas formando una silueta escultórica cerrada y discreta'],
+                        ['Una Rodilla Alta Brazo Cruzado', 'sentada con una rodilla doblada muy alta ocultando el cuerpo y el brazo opuesto cruzado sobre el pecho con total elegancia'],
+                        ['Giro 3/4 Rodillas Juntas', 'sentada en ángulo 3/4 con rodillas juntas pegadas al torso y cabeza inclinada suavemente hacia un hombro despejado mirando a cámara'],
+                        ['Espalda Curva Acurrucada', 'sentada en 3/4 trasero abrazando sus rodillas contra el pecho mostrando la curva delicada de espalda y hombros en completa discreción'],
+                        ['Manos Cruzadas en Rodillas', 'sentada cruzando ambos brazos sobre sus rodillas elevadas junto al pecho dejando únicamente hombros, espalda y piernas visibles'],
+                        ['Inclinada Tras Rodillas', 'sentada asomando rostro y hombros despejados por encima de sus rodillas recogidas con rubor suave y mirada directa al espectador'],
+                        ['Seda + Rodillas Recogidas', 'sentada abrazando sus rodillas contra el pecho con una tela blanca fluida cayendo sobre las piernas y la espalda baja'],
+                        ['Cabeza Ladeada en Rodillas', 'sentada apoyando la mejilla sobre su brazo cruzado encima de las rodillas elevadas mirando de reojo con serenidad artística']
+                    ],
+                    angles: [
+                        ['Lateral Fine-Art', 'Plano entero-lateral 16:9 a ras de suelo', 'shy_averted_blush', 'Composición escultórica a ras de suelo sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Cercano', 'Plano americano 16:9 en ángulo 3/4', 'coq_peek_close_tease', 'Encuadre 3/4 cercano sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24°', 'Acercamiento picado 16:9 (+24°) desde arriba', 'coq_lower_lashes_tease', 'Ángulo superior (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Sentada', 'Plano medio-largo 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Dutch 14° Acurrucada', 'Plano medio-largo diagonal 16:9 (Dutch 14°)', 'dreamy_languid_breathless', 'Plano holandés suave (~14°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌿 Acostada Art',
+                    poses: [
+                        ['Boca Abajo Hombros Libres', 'recostada boca abajo apoyada en sus antebrazos con espalda descubierta y piernas cubiertas por una sábana blanca ligera moldeada sobre las caderas'],
+                        ['Costado Brazo Sobre Torso', 'recostada lateralmente apoyada en su codo con el brazo superior cruzado cubriendo por completo el pecho y la pierna superior doblada cubriendo la cadera'],
+                        ['Boca Arriba Sábana Cruzada', 'recostada boca arriba en diagonal cubierta estratégicamente por una sábana blanca fluida desde el pecho hasta los muslos dejando hombros y brazos libres'],
+                        ['Prone 3/4 Espalda Sábana', 'recostada boca abajo en ángulo 3/4 trasero mostrando hombros y espalda arqueada mientras una tela blanca suave cubre caderas y piernas'],
+                        ['Costado Rodillas Recogidas', 'recostada de costado en posición fetal elegante con rodillas dobladas y brazos cruzados al frente ocultando completamente toda zona íntima'],
+                        ['Boca Arriba Brazos Cruzados', 'recostada boca arriba con ambos brazos cruzados sobre el pecho y piernas cruzadas estilizadas cubriendo todo el torso con arte'],
+                        ['Asomada Desde Sábana', 'recostada boca abajo asomando hombros despejados, clavículas y rostro sobre una sábana blanca suave que cubre completamente el resto del cuerpo'],
+                        ['Lateral Espalda al Lente', 'recostada de lado dando la espalda suavemente al lente mostrando línea continua de hombro y cintura con tela blanca cubriendo las caderas'],
+                        ['Boca Arriba Cabello Velo', 'recostada boca arriba con su cabello largo extendido sobre el pecho y una sábana blanca cubriendo desde la cintura hacia abajo'],
+                        ['Antebrazos Cruzados Prone', 'recostada boca abajo en primer plano apoyando la barbilla sobre sus antebrazos con hombros descubiertos y espalda arqueada cubierta abajo']
+                    ],
+                    angles: [
+                        ['Ras Suelo 16:9', 'Plano panorámico horizontal 16:9 ras de suelo', 'dreamy_languid_breathless', 'Fotografía fine-art horizontal a ras de cámara sobre blanco puro (#FFFFFF)'],
+                        ['Cenital 85° Art', 'Plano cenital diagonal 16:9 (top-down 85°)', 'sultry_half_lidded', 'Vista cenital artística mirando hacia abajo sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Raso Lateral', 'Plano horizontal 16:9 en ángulo 3/4 raso', 'coq_sleepy_morning_tease', 'Encuadre lateral íntimo y sereno sobre blanco puro (#FFFFFF)'],
+                        ['Picado +22° Art', 'Plano medio-largo picado 16:9 (+22°)', 'coq_slow_blink_allure', 'Ángulo superior suave (+22°) sobre blanco puro (#FFFFFF)'],
+                        ['Macro Hombros', 'Primer plano horizontal 16:9 (rostro y hombros)', 'heated_flush_intense', 'Acercamiento fine-art horizontal sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🏛️ Perfil Arte',
+                    poses: [
+                        ['Perfil Puro Brazo Frente', 'de perfil estricto (90°) colocando el brazo cercano pegado al costado y antebrazo al frente cubriendo completamente la línea del pecho'],
+                        ['Perfil 80° Cabeza Atrás', 'de perfil casi puro echando suavemente la cabeza atrás para lucir cuello y espalda mientras ambos brazos cubren discretamente el frente'],
+                        ['Perfil Sentada Rodilla Alta', 'sentada de perfil lateral con la rodilla cercana elevada cubriendo el torso y el hombro girado ligeramente hacia el espectador'],
+                        ['Perfil Espalda Curva S', 'de perfil 75° marcando espalda arqueada y cintura fina con una tela blanca fluida drapeada sobre caderas y frente en total discreción'],
+                        ['Perfil Mano en Cuello', 'de perfil lateral llevando una mano suavemente al cuello mientras el brazo opuesto cruza cubriendo por completo el pecho'],
+                        ['Perfil Arrodillada Clásica', 'arrodillada de perfil lateral con el brazo cercano cubriendo el frente del torso y piernas plegadas elegantemente ocultando todo'],
+                        ['Perfil Hombro Adelantado', 'girada de perfil adelantando el hombro hacia cámara para crear una barrera visual limpia y elegante dejando solo cuello, rostro y espalda'],
+                        ['Perfil Melena Cubriendo', 'de perfil lateral con la melena larga cayendo densa sobre el pecho y brazo doblado manteniendo total elegancia pictórica'],
+                        ['Perfil Mirando al Lente', 'cuerpo en perfil puro cubierto por brazo y postura mientras gira únicamente la cabeza para sostener una mirada directa magnética'],
+                        ['Perfil Estirado Escultura', 'de perfil estirando la columna en línea de estatua clásica con brazos cruzados sobre el torso y tela blanca envolviendo caderas']
+                    ],
+                    angles: [
+                        ['Perfil Medio', 'Plano medio de perfil lateral 16:9 (cintura a cabeza)', 'editorial_high_fashion', 'Retrato de perfil escultórico sobre blanco puro (#FFFFFF)'],
+                        ['Perfil Americano', 'Plano americano de perfil 16:9 (muslos a cabeza)', 'noir_femme_fatale', 'Encuadre americano de perfil sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Perfil', 'Plano medio lateral 16:9 (sujeto tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Tercio Izq. Perfil', 'Plano medio lateral 16:9 (sujeto tercio izquierdo)', 'ara_ara_teasing_warmth', 'Ubicada en el tercio izquierdo con lado derecho blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Perfil', 'Plano medio diagonal de perfil 16:9 (Dutch 15°)', 'bitten_lip_shiver', 'Ángulo diagonal artístico (~15°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '💨 Vapor & Agua',
+                    poses: [
+                        ['Bruma de Spa Hombros', 'envuelta en una suave bruma blanca de vapor termal que cubre completamente del pecho hacia abajo dejando despejados hombros, cuello y rostro ruborizado'],
+                        ['Agua Cristalina al Pecho', 'sumergida hasta la altura de las clavículas en agua serena con suave espuma blanca y ondas que ocultan por completo el torso bajo la superficie'],
+                        ['Espalda Entre Vapor Suave', 'de espaldas en ángulo 3/4 rodeada de vapor blanco denso desde la cintura hacia abajo mostrando únicamente espalda alta y mirada sobre el hombro'],
+                        ['Brazos en Borde de Agua', 'apoyando ambos brazos cruzados sobre el borde invisible con agua lechosa termal cubriendo completamente del pecho hacia abajo'],
+                        ['Lluvia Fina Brazos Cruzados', 'bajo partículas finas de agua cristalina cruzando ambos brazos sobre el pecho cubriendo totalmente el torso con piel húmeda satinada'],
+                        ['Reflejo Agua Hombros', 'retrato artístico a ras de agua tranquila que cubre por completo por debajo de los hombros reflejando rostro y clavículas húmedas'],
+                        ['Cabello Húmedo en Vapor', 'recogiendo su cabello húmedo con una mano mientras el vapor blanco suave y el brazo opuesto cubren por completo el pecho'],
+                        ['Sentada en Agua Espumosa', 'sentada en agua termal cubierta de espuma blanca suave hasta los hombros abrazando suavemente sus rodillas con rubor cálido'],
+                        ['Perfil Bajo Bruma Blanca', 'de perfil elegante emergiendo entre suave neblina blanca que oculta completamente pecho y caderas destacando solo cuello, hombro y rostro'],
+                        ['Gotas en Clavícula Cerca', 'acercamiento artístico de cuello, clavículas y hombros húmedos con vapor suave cubriendo toda la parte inferior del encuadre']
+                    ],
+                    angles: [
+                        ['Plano Medio Spa', 'Plano medio artístico 16:9 (hombros y vapor)', 'heated_flush_intense', 'Atmósfera suave de vapor termal y agua clara sin elementos explícitos'],
+                        ['Primer Plano Húmedo', 'Primer plano medio 16:9 (rostro, cuello y clavículas)', 'doujin_torori_melted', 'Primer plano íntimo con vapor suave y gotitas limpias'],
+                        ['3/4 Ras de Agua', 'Plano medio 16:9 a ras de superficie del agua', 'dreamy_languid_breathless', 'Cámara baja a nivel del agua serena en ángulo 3/4'],
+                        ['Picado +22° Spa', 'Acercamiento picado 16:9 (+22°) sobre hombros húmedos', 'coq_lower_lashes_tease', 'Ángulo superior (+22°) con espuma y bruma cubriendo abajo'],
+                        ['Tercio Der. Bruma', 'Plano medio 16:9 (sujeto tercio derecho)', 'coq_slow_blink_allure', 'Ubicada en el tercio derecho con atmósfera blanca limpia a la izquierda']
+                    ]
+                },
+                {
+                    catLabel: '📷 Encuadre Fine',
+                    poses: [
+                        ['Clavículas & Hombros Libres', 'retrato artístico cerrado desde la parte superior de las clavículas hacia arriba con hombros completamente despejados creando implied nude elegante por encuadre'],
+                        ['Hombro Adelantado Macro', 'primerísimo plano girando el hombro descubierto hacia adelante cerca de la mejilla cortando limpiamente por encima del pecho'],
+                        ['Cuello Arqueado Arriba', 'inclinando suavemente la cabeza atrás luciendo garganta, cuello y hombros despejados en recorte editorial por encima del busto'],
+                        ['Dedos en Clavícula Macro', 'primer plano de rostro, cuello y hombros descubiertos con dedos finos rozando suavemente la clavícula en encuadre cerrado elegante'],
+                        ['Sobre Hombro Recorte Alto', 'de espaldas mirando atrás sobre el hombro descubierto con recorte limpio a la altura de los omóplatos dejando el resto fuera de cuadro'],
+                        ['Manos Enmarcando Cuello', 'ambas manos rozando con suavidad sus hombros descubiertos y cuello en primer plano cerrado por encima del pecho'],
+                        ['Cabello a Un Lado Macro', 'apartando todo su cabello hacia un costado para despejar por completo cuello, hombro y nuca en encuadre editorial de hombros arriba'],
+                        ['Mentón en Hombro Despejado', 'ladeando la cabeza hasta apoyar el mentón junto a su hombro descubierto en primerísimo plano artístico directo al lente'],
+                        ['Dedo en Labios Hombro Libre', 'primer plano muy cercano de hombros despejados llevando el dedo índice suavemente a sus labios con mirada cómplice y recorte alto'],
+                        ['Perfil Clavícula y Nuca', 'retrato de perfil cercano mostrando la curva fina de nuca, cuello y hombro despejado en encuadre de galería de arte']
+                    ],
+                    angles: [
+                        ['Primerísimo Plano', 'Primerísimo primer plano 16:9 (hombros altos y rostro)', 'sultry_half_lidded', 'Recorte editorial cerrado de hombros arriba sobre blanco puro (#FFFFFF)'],
+                        ['Primer Plano 3/4', 'Primer plano artístico 16:9 en ángulo 3/4 (clavículas)', 'editorial_high_fashion', 'Retrato de galería desde clavículas hacia arriba sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 14° Macro', 'Primer plano diagonal 16:9 (Dutch 14°)', 'lip_bite_tease', 'Encuadre cerrado en plano holandés suave (~14°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Macro', 'Primer plano 16:9 (sujeto tercio derecho)', 'coq_shushing_secret_gaze', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Tercio Izq. Macro', 'Primer plano 16:9 (sujeto tercio izquierdo)', 'coq_peek_close_tease', 'Ubicada en el tercio izquierdo con lado derecho blanco puro (#FFFFFF)']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            disciplines.forEach(disc => {
+                disc.poses.forEach(([poseTitle, poseDesc]) => {
+                    disc.angles.forEach(([angleShort, framing, gazeId, angleLead]) => {
+                        artFinishes.forEach(([artShort, isWet, artDesc]) => {
+                            const id = `imp_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'implied_3000',
+                                catLabel: disc.catLabel,
+                                isWallpaper: true,
+                                wetGloss: isWet,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • 🎨 ${artShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Fotografía artística de desnudo implicado elegante (implied nude fine-art, cero anatomía explícita, zonas íntimas 100% ocultas) 16:9 — ${angleLead}: ${poseDesc}; tratamiento visual: ${artDesc}, manteniendo expresión facial sutil y contenida sin exageraciones`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildImpliedArt3000Poses());
+
+        function buildKpop500SensualPoses() {
+            const groups = [
+                {
+                    catLabel: '🎤 Girl Crush',
+                    poses: [
+                        ['Hip-Pop Center Stage', 'de pie en el centro del escenario sacando pronunciadamente la cadera lateral en curva S estilo idol girl-crush, una mano firme en la cintura y la otra bajando elegante por el muslo'],
+                        ['Paso Dominante de Líder', 'avanzando con pierna adelantada y hombros seguros en postura carismática de main dancer K-Pop, ligera torsión de cintura y mentón apenas elevado'],
+                        ['Brazo en Nuca Idol', 'de pie en ángulo 3/4 pasando una mano tras la nuca para levantar la melena mientras la otra descansa en la cadera desplazada en curva S'],
+                        ['Mano en Cadera & Hombro', 'hombro cercano bajado hacia cámara proyectando clavícula y actitud girl-crush con ambas manos enmarcando cintura y cadera'],
+                        ['Pose Final de Coro', 'congelada en la pose final del estribillo con rodilla apenas flexionada, cadera marcada a un costado y una mano elevada cerca del rostro con dedos estilizados'],
+                        ['Cruce de Piernas Escenario', 'de pie cruzando un tobillo delante del otro sobre la punta del pie estilo presentación de comeback, torso ligeramente girado en 3/4 y brazos estilizados'],
+                        ['Saludo Coqueto de Idol', 'llevando dos dedos junto a la sien en saludo estilizado K-Pop mientras inclina la cadera hacia un lado en curva S elegante'],
+                        ['Manos Atrás Presencia', 'de pie inclinando el pecho suavemente adelante con ambas manos unidas detrás de la espalda baja proyectando carisma de escenario'],
+                        ['Giro de Cadera Fancam', 'en medio de un balanceo lateral de cadera captado en fancam con cabello en ligero movimiento y postura magnética'],
+                        ['Silueta Center MV', 'postura de centro de grupo K-Pop con piernas firmes ligeramente separadas, cintura arqueada y hombros girados en diagonal hacia el lente']
+                    ],
+                    angles: [
+                        ['Contrapicado Stage', 'Plano americano contrapicado 16:9 (-26°) en 3/4', 'feline_cat_eye', 'Ángulo bajo de escenario K-Pop (-26°) sobre blanco puro (#FFFFFF)'],
+                        ['Fancam Dutch 18°', 'Plano americano diagonal 16:9 (Dutch 18°)', 'cyberpunk_neon_focus', 'Encuadre dinámico estilo MV en plano holandés (~18°) sobre blanco puro (#FFFFFF)'],
+                        ['Center 3/4', 'Plano americano 16:9 en ángulo 3/4', 'sultry_half_lidded', 'Encuadre editorial de presentación K-Pop sobre blanco puro (#FFFFFF)'],
+                        ['Nadir Poderoso', 'Contrapicado extremo nadir 16:9 desde muslos a cabeza', 'dominant_cold_lookdown', 'Perspectiva nadir impactante de concierto sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Teaser', 'Plano americano 16:9 (sujeto tercio derecho)', 'lip_bite_tease', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '✨ Ending Fairy',
+                    poses: [
+                        ['Respiración Final Cerca', 'pose icónica de Ending Fairy K-Pop acercando hombros y rostro al lente con una mano rozando suavemente la clavícula y expresión contenida'],
+                        ['Guiño Suave Ending', 'cabeza ligeramente ladeada al final de la coreografía lanzando un guiño coqueto y discreto con el cabello cayendo sobre el hombro'],
+                        ['Dedo en Labios Shh', 'inclinándose apenas hacia la cámara en plano final llevando la yema del índice vertical a sus labios en gesto cómplice de idol'],
+                        ['Apartando Mechón Final', 'pasando lentamente un mechón de cabello detrás de la oreja mientras sostiene una mirada magnética fija al espectador tras bailar'],
+                        ['Mano en Mejilla Calma', 'apoyando con delicadeza las yemas de una mano junto a su mejilla y mentón en cierre de cámara estilo programa musical'],
+                        ['Giro de Hombro Ending', 'girando el torso 3/4 en el último segundo mirando por encima del hombro cercano con brillo suave en los ojos'],
+                        ['Corazón de Dedos Sutil', 'acercando la mano al primer plano formando un mini corazón coreano estilizado junto a la clavícula con mirada sensual contenida'],
+                        ['Labio Rozado Ending', 'bajando levemente el mentón para mirar hacia arriba por debajo de las pestañas mientras roza suavemente su labio inferior con un dedo'],
+                        ['Cabello al Viento Cierre', 'inmóvil en cierre de cámara mientras los mechones finales se acomodan alrededor de su rostro y hombros despejados'],
+                        ['Inclinada Cierre Íntimo', 'inclinando suavemente torso y hombros hacia el lente en primer plano de Ending Fairy sosteniendo una mirada cálida y directa']
+                    ],
+                    angles: [
+                        ['Primer Plano Ending', 'Primer plano cercano 16:9 (rostro, cuello y hombros)', 'coq_peek_close_tease', 'Encuadre clásico de Ending Fairy K-Pop sobre blanco puro (#FFFFFF)'],
+                        ['Macro Clavículas', 'Primerísimo primer plano 16:9 (hombros altos y rostro)', 'coq_lower_lashes_tease', 'Primerísimo plano de programa musical sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 14° Ending', 'Primer plano diagonal 16:9 (Dutch 14°)', 'coq_playful_side_wink', 'Plano holandés suave (~14°) de MV K-Pop sobre blanco puro (#FFFFFF)'],
+                        ['Picado +22° Cierre', 'Acercamiento picado 16:9 (+22°) (hombros y rostro)', 'heated_flush_intense', 'Ángulo picado suave (+22°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Ending', 'Primer plano medio 16:9 (sujeto tercio derecho)', 'coq_slow_blink_allure', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '💃 Dance Break',
+                    poses: [
+                        ['Body Wave Curva S', 'captada en pleno body wave K-Pop arqueando pecho hacia adelante y caderas atrás en una onda corporal sumamente fluida y sensual'],
+                        ['Giro de Melena Baile', 'girando el torso con energía elegante enviando su cabello largo en abanico lateral mientras marca la cintura con una mano'],
+                        ['Zancada Baja Dance', 'rodilla delantera flexionada en postura baja de dance break inclinando el torso en diagonal con una mano apoyada en el muslo'],
+                        ['Contratorsión de Hombros', 'cadera empujada a un costado mientras gira hombros y pecho en sentido opuesto en movimiento coreográfico preciso'],
+                        ['Paso Cruzado Dinámico', 'en medio de un paso cruzado veloz con brazos formando líneas angulares elegantes alrededor de cabeza y cintura'],
+                        ['Inclinación Lateral Arco', 'inclinando el torso hacia un costado con un brazo extendido en arco alto y la cadera opuesta proyectada en curva pronunciada'],
+                        ['Manos Deslizando Cintura', 'movimiento coreográfico deslizando ambas manos desde la cintura hasta las caderas con hombros suavemente inclinados al lente'],
+                        ['Rodilla Adentro Estilizada', 'girando una rodilla ligeramente hacia adentro sobre la punta del pie en paso clásico de baile femenino K-Pop con curva de cadera'],
+                        ['Brazo en Marco Facial', 'elevando el antebrazo en ángulo limpio enmarcando su rostro en postura de voguing/K-Pop mientras saca la cadera lateral'],
+                        ['Salto Ligero en Punta', 'elevándose grácilmente sobre las puntas con espalda arqueada, brazos fluidos y melena acompañando el ritmo']
+                    ],
+                    angles: [
+                        ['Dutch 22° Dance', 'Plano americano diagonal 16:9 en plano holandés (~22°)', 'lip_bite_tease', 'Plano holandés dinámico (~22°) de dance break sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -28°', 'Plano americano contrapicado 16:9 (-28°) en movimiento', 'feline_cat_eye', 'Cámara baja de escenario (-28°) sobre blanco puro (#FFFFFF)'],
+                        ['Fancam Entero', 'Plano entero dinámico 16:9 en ángulo 3/4', 'cyberpunk_neon_focus', 'Encuadre de fancam coreográfica sobre blanco puro (#FFFFFF)'],
+                        ['Escorzo Baile 3D', 'Plano medio-americano 16:9 en escorzo dinámico', 'coq_eyebrow_raise_charm', 'Escorzo cercano estilo videoclip sobre blanco puro (#FFFFFF)'],
+                        ['Lateral 3/4 Ritmo', 'Plano americano 16:9 en ángulo 3/4 lateral', 'sultry_half_lidded', 'Toma lateral 3/4 de performance sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🖤 Concept Teaser',
+                    poses: [
+                        ['Portada Álbum Perfil 75°', 'de perfil 75° arqueando suavemente la espalda y girando el rostro directo al lente en estética de foto conceptual de álbum K-Pop'],
+                        ['Mano en Cuello Editorial', 'postura sofisticada de concept photo rozando suavemente el costado del cuello y mandíbula con dedos estilizados'],
+                        ['Brazos Cruzados Alta Moda', 'de pie en 3/4 con actitud fría y elegante, un brazo cruzado en la cintura y la otra mano sosteniendo el mentón suavemente'],
+                        ['Hombro Caído Teaser', 'adelantando y bajando levemente el hombro cercano para lucir cuello y clavícula en pose de revista de moda coreana'],
+                        ['Cabeza Atrás Elegante', 'echando sutilmente la cabeza hacia atrás con el mentón ligeramente alzado proyectando una presencia de idol madura y magnética'],
+                        ['Manos en Nuca Concept', 'manos detrás de la cabeza abriendo suavemente los codos en postura fotogénica de teaser individual de comeback'],
+                        ['Apoyada Plano Invisible', 'apoyando hombro y cadera contra un plano invisible (sin dibujar pared) cruzando un pie delante del otro con aire enigmático'],
+                        ['Perfil Mirando de Reojo', 'cuerpo casi de perfil con manos relajadas cerca de la cadera mientras sus ojos buscan el lente de reojo con elegancia'],
+                        ['Torsión de Cintura Alta', 'torso girado en espiral suave destacando cintura estrecha, hombros estilizados y porte de supermodelo K-Pop'],
+                        ['Dedo en Hombro Minimal', 'yemas de la mano apoyadas suavemente sobre el hombro opuesto en retrato minimalista de concept card']
+                    ],
+                    angles: [
+                        ['Editorial 3/4', 'Plano medio-americano 16:9 en ángulo 3/4', 'editorial_high_fashion', 'Foto conceptual de álbum K-Pop sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Teaser', 'Plano medio 16:9 (sujeto tercio derecho)', 'noir_femme_fatale', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Tercio Izq. Teaser', 'Plano medio 16:9 (sujeto tercio izquierdo)', 'sultry_half_lidded', 'Ubicada en el tercio izquierdo con lado derecho blanco puro (#FFFFFF)'],
+                        ['Contrapicado Moda', 'Plano americano contrapicado suave 16:9 (-20°)', 'dominant_cold_lookdown', 'Ángulo editorial suavemente bajo sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Concept', 'Plano medio diagonal 16:9 (Dutch 15°)', 'bitten_lip_shiver', 'Horizonte ligeramente inclinado (~15°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '👑 Floorwork',
+                    poses: [
+                        ['Arrodillada Arco K-Pop', 'arrodillada en postura de floorwork K-Pop arqueando la espalda baja, una mano en la cadera y la otra rozando el cabello tras el cuello'],
+                        ['Sentada Diagonal Escenario', 'sentada en diagonal apoyada atrás en una mano con rodilla doblada alta en triángulo y la otra pierna estirada larga estilizada'],
+                        ['Deslizamiento Lateral Piso', 'recostada de lado apoyada en un antebrazo con la rodilla superior flexionada al frente marcando cintura y cadera en paso de suelo'],
+                        ['Cuatro Apoyos Felino MV', 'sobre manos y rodillas en paso de floorwork elegante bajando hombros y arqueando suavemente la espalda mirando directo a cámara'],
+                        ['Apoyada Talones Pecho', 'arrodillada inclinándose atrás sobre sus talones proyectando clavículas y pecho en curva elegante estilo performance'],
+                        ['Boca Abajo Codos Floorwork', 'recostada boca abajo apoyada en ambos codos con espalda curvada y piernas dobladas atrás en el aire mirando fijo al lente'],
+                        ['Torsión Arrodillada 3/4', 'arrodillada con rodillas hacia un costado girando fuertemente hombros y cintura hacia el espectador con manos en los muslos'],
+                        ['Sentada Sirena Idol', 'sentada en postura de sirena con piernas dobladas hacia un costado apoyada atrás en una palma arqueando la cintura'],
+                        ['Una Rodilla Alta Floorwork', 'en postura de una rodilla apoyada y la otra pierna alta al frente descansando el codo en el muslo con actitud magnética'],
+                        ['Avanzando Rodillas Escorzo', 'avanzando lentamente sobre manos y rodillas hacia el lente en escorzo dramático de videoclip K-Pop']
+                    ],
+                    angles: [
+                        ['Ras de Suelo 16:9', 'Plano horizontal 16:9 a ras de suelo', 'sultry_half_lidded', 'Cámara ras de escenario sobre blanco puro (#FFFFFF), sin piso dibujado'],
+                        ['Picado +26° Floor', 'Plano americano picado 16:9 (+26°) en 3/4', 'doujin_torori_melted', 'Ángulo superior (+26°) sobre blanco puro (#FFFFFF), cero mobiliario'],
+                        ['Contrapicado Bajo', 'Contrapicado 3/4 16:9 ras de suelo desde rodillas', 'feline_cat_eye', 'Ángulo bajo estilizado sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Floor', 'Plano medio-largo diagonal 16:9 (Dutch 18°)', 'lip_bite_tease', 'Plano holandés (~18°) de videoclip sobre blanco puro (#FFFFFF)'],
+                        ['Escorzo 3/4 Bajo', 'Plano panorámico 16:9 en escorzo lateral bajo', 'dreamy_languid_breathless', 'Escorzo horizontal de floorwork sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '📸 Photocard',
+                    poses: [
+                        ['Barbilla en Mano Selca', 'apoyando suavemente el mentón sobre su mano en ángulo cercano estilo photocard coleccionable K-Pop con mirada pícara'],
+                        ['Mini Corazón Coqueto', 'haciendo un mini corazón coreano con pulgar e índice cerca de la mejilla inclinando apenas la cabeza hacia el lente'],
+                        ['Signo V Junto al Ojo', 'levantando suavemente dos dedos en signo V elegante junto a la sien ladeando la cabeza con actitud coqueta contenida'],
+                        ['Dedo en Mejilla Photocard', 'apoyando la yema del índice suavemente contra la mejilla con hombro adelantado y mirada cálida directa a cámara'],
+                        ['Enmarcando Rostro Manos', 'formando un marco delicado alrededor de su barbilla con ambas manos de 5 dedos mirando directo al espectador'],
+                        ['Sujetando Mechón Selca', 'sosteniendo con delicadeza la punta de un mechón de cabello junto a sus labios ladeando la cabeza en 3/4'],
+                        ['Manos en Hombros Cerca', 'inclinándose hacia cámara apoyando las manos suavemente sobre sus propios hombros destacando clavículas y expresión dulce-sensual'],
+                        ['Ocultando Mentón Mano', 'rozando suavemente su mentón y labio inferior con los dedos en pose fotogénica de selca coreana'],
+                        ['Cabeza Ladeada Brazo', 'apoyando la cabeza suavemente sobre su hombro adelantado con gesto íntimo y fotogénico de photocard especial'],
+                        ['Selfie Picado Idol', 'inclinada hacia la cámara extendiendo un brazo fuera de cuadro simulando selca POV sin mostrar celular']
+                    ],
+                    angles: [
+                        ['Primer Plano Card', 'Primer plano cercano 16:9 (rostro, manos y hombros)', 'coq_chin_rest_smirk', 'Composición fotogénica estilo photocard K-Pop sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24° Selca', 'Acercamiento picado 16:9 (+24°) estilo selca', 'coq_head_tilt_doe_seduce', 'Ángulo picado suave (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Card', 'Primer plano medio 16:9 (sujeto tercio derecho)', 'coq_playful_side_wink', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Dutch 14° Selca', 'Primer plano diagonal 16:9 (Dutch 14°)', 'coq_smiling_eyes_smirk', 'Inclinación coqueta (~14°) sobre blanco puro (#FFFFFF)'],
+                        ['Macro Íntimo', 'Primerísimo primer plano 16:9 (rostro y mano)', 'coq_finger_cheek_pout', 'Acercamiento macro nítido sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🔥 Back-Turn',
+                    poses: [
+                        ['Giro 3/4 Espalda Stage', 'de espaldas en ángulo 3/4 marcando curva S pronunciada entre espalda baja y caderas mientras gira la cabeza sobre el hombro al lente'],
+                        ['Mano en Cadera Atrás', 'orientada 3/4 trasera descansando una mano con seguridad en la cadera lateral y mirando de soslayo atrás'],
+                        ['Recogiendo Melena Atrás', 'en 3/4 de espaldas alzando ambas manos tras la cabeza recogiendo su melena para despejar cuello y espalda con mirada atrás'],
+                        ['Inclinada Manos Muslos', 'de espaldas inclinándose hacia adelante apoyando las manos en sus rodillas o muslos mientras alza la mirada atrás sobre el hombro'],
+                        ['Paso Alejándose Giro', 'dando un paso elegante alejándose en 3/4 con cabello acompañando el giro repentino de su cabeza hacia la cámara'],
+                        ['Hombro Caído Trasero', 'en ángulo 3/4 de espaldas bajando el hombro cercano hacia el lente marcando línea de espalda y cintura fina'],
+                        ['Contratorsión Dorsal', 'caderas orientadas 3/4 atrás mientras gira la parte superior del torso mirando al espectador en pose coreográfica de cierre'],
+                        ['Brazo Arriba Espalda S', 'orientada 3/4 trasera alzando un brazo en arco elegante mientras la otra mano marca su cintura estrecha'],
+                        ['Mano Llamando Atrás', 'en 3/4 de espaldas extendiendo una mano hacia atrás en dirección a la cámara invitando al espectador con mirada intensa'],
+                        ['Arrodillada 3/4 Atrás', 'arrodillada en 3/4 trasero con arco lumbar marcado mirando por encima del hombro hacia el lente']
+                    ],
+                    angles: [
+                        ['Contrapicado Atrás', 'Contrapicado 3/4 trasero 16:9 (-24°) desde muslos', 'over_shoulder_allure', 'Cámara baja 3/4 trasera (-24°) sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Espalda', 'Plano americano diagonal 3/4 trasero 16:9 (Dutch 18°)', 'coq_glance_back_smile', 'Plano holandés (~18°) en 3/4 trasero sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Espalda', 'Plano americano 3/4 trasero 16:9 (sujeto tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Escorzo Atrás', 'Acercamiento 3/4 trasero 16:9 en escorzo cercano', 'lip_bite_tease', 'Acercamiento dinámico trasero sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Trasero Stage', 'Plano americano 3/4 trasero 16:9 clásico', 'feline_cat_eye', 'Encuadre clásico de escenario trasero sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '👠 Chair Dance',
+                    poses: [
+                        ['Pierna Cruzada Alta Idol', 'sentada en pose de chair-dance (sin dibujar silla) cruzando una pierna alta en escorzo con una mano descansando elegante en el muslo'],
+                        ['Inclinada Codo en Rodilla', 'sentada con piernas cruzadas inclinándose hacia el lente apoyando el codo sobre la rodilla cercana y mirando bajo las pestañas'],
+                        ['Arco Atrás Manos Apoyo', 'sentada echando el torso atrás apoyada en ambas palmas elevando pecho y cuello con piernas estilizadas en 3/4'],
+                        ['Giro Lateral Sentada', 'sentada de costado girando hombros y torso hacia la cámara marcando cintura fina y muslos en ángulo 3/4'],
+                        ['Brazos Tras Nuca Sentada', 'sentada con piernas estilizadas entrelazando las manos detrás de la nuca abriendo los codos en pose de videoclip'],
+                        ['Pierna Estirada Punta', 'sentada inclinando el torso atrás mientras estira una pierna larga hacia la esquina con la punta del pie estilizada'],
+                        ['W-Sit Coreografía', 'sentada en postura W-sit inclinando hombros adelante hacia la cámara apoyando las manos en sus muslos'],
+                        ['Mano en Tobillo Sentada', 'sentada de costado inclinando un brazo para rozar suavemente su tobillo mientras gira la mirada coqueta al lente'],
+                        ['Abrazando Rodilla Lounge', 'sentada lateralmente rodeando una rodilla elevada con su brazo mientras extiende la otra pierna en diagonal'],
+                        ['Semi-Reclinada Antebrazo', 'semi-sentada apoyada en su antebrazo trasero curvando la cintura hacia el frente con piernas en ángulo gravure']
+                    ],
+                    angles: [
+                        ['Diagonal Izq→Der', 'Plano entero-diagonal 16:9 (izq. a der.)', 'ara_ara_teasing_warmth', 'Composición diagonal izquierda a derecha sobre blanco puro (#FFFFFF), sin silla ni piso'],
+                        ['Diagonal Der→Izq', 'Plano entero-diagonal 16:9 (der. a izq.)', 'coq_smiling_eyes_smirk', 'Composición diagonal derecha a izquierda sobre blanco puro (#FFFFFF), sin silla ni piso'],
+                        ['Contrapicado Bajo', 'Contrapicado lateral 16:9 desde rodillas', 'feline_cat_eye', 'Cámara baja estilizando piernas y torso sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24° Lounge', 'Acercamiento picado 16:9 (+24°) en 3/4', 'coq_lower_lashes_tease', 'Ángulo superior (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 16° Lounge', 'Plano medio-largo diagonal 16:9 (Dutch 16°)', 'sultry_half_lidded', 'Plano holandés (~16°) sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🎬 MV 4ª Pared',
+                    poses: [
+                        ['Llamándote Ven Aquí MV', 'inclinada en curva S adelantando la mano en primerísimo escorzo doblando suavemente el dedo índice llamando al espectador'],
+                        ['Mano Abierta Hacia Lente', 'adelantando una palma abierta de 5 dedos hacia el lente en escorzo dramático de videoclip mientras curva la cadera detrás'],
+                        ['Inclinada Muy Cerca MV', 'acercando rostro, clavículas y hombros a centímetros del plano frontal en toma inmersiva de videoclip'],
+                        ['Jalando Hacia Ella 3D', 'en ángulo 3/4 extendiendo una mano al frente en gesto elegante de atraer al espectador hacia su espacio'],
+                        ['Rodilla en Primer Plano', 'sentada proyectando la rodilla flexionada muy cerca de la cámara en fuerte profundidad hacia su rostro y torso'],
+                        ['Dedo en Labios Relieve', 'adelantando hombro y mano en relieve 3D llevando el índice suavemente a los labios en gesto cómplice'],
+                        ['Paso Directo a Cámara', 'avanzando decididamente hacia el lente con pierna adelantada en escorzo vertical y postura carismática'],
+                        ['Palmas Plano Frontal', 'inclinada apoyando suavemente ambas palmas contra el plano invisible frontal (sin vidrio ni marco) con mirada fija'],
+                        ['Melena al Frente 3D', 'inclinándose adelante lanzando mechones de cabello en primer plano hacia el espectador con gran dinamismo'],
+                        ['Sujetando Borde Pantalla', 'inclinándose sobre el borde inferior invisible con ambas manos como saliendo de la pantalla hacia quien mira']
+                    ],
+                    angles: [
+                        ['Escorzo 3D Frontal', 'Primer plano medio 16:9 en fuerte escorzo frontal', 'coq_peek_close_tease', 'Plano 3D de videoclip rompiendo la cuarta pared sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 20° MV', 'Plano medio-americano diagonal 16:9 (Dutch 20°)', 'lip_bite_tease', 'Plano holandés (~20°) de MV sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -26°', 'Plano americano contrapicado 16:9 (-26°) en escorzo', 'cyberpunk_neon_focus', 'Contrapicado dinámico (-26°) sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24° MV', 'Acercamiento picado 16:9 (+24°) en escorzo cercano', 'coq_lower_lashes_tease', 'Ángulo superior (+24°) inmersivo sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. 3D', 'Primer plano medio 16:9 en relieve (tercio derecho)', 'coq_shushing_secret_gaze', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '💎 Red Carpet',
+                    poses: [
+                        ['Estatua Curva S Gala', 'de pie en alfombra roja marcando curva S impecable con peso en la pierna trasera y mano elegante sobre la cintura'],
+                        ['Mirada Sobre Hombro Gala', 'girada 3/4 de costado mirando por encima del hombro hacia los flashes con postura erguida y sofisticada'],
+                        ['Talón Alzado Elegancia', 'de pie adelantando una pierna con talón suavemente alzado estilizando toda la silueta en postura de diva K-Pop'],
+                        ['Mano en Clavícula Gala', 'rozando suavemente su clavícula con dedos delicados mientras apoya la otra mano en la cadera con porte majestuoso'],
+                        ['Melena a Un Costado Diva', 'pasando toda su melena hacia un solo hombro para lucir cuello, espalda alta y perfil de gala'],
+                        ['Torso Girado 3/4 Glam', 'caderas orientadas lateralmente y hombros girados al frente en pose clásica de portada de revista coreana'],
+                        ['Brazos Estilizados S', 'un brazo suavemente flexionado en la cadera y el otro relajado junto al muslo en silueta armoniosa de gala'],
+                        ['Giro de Vestuario Suave', 'captada en giro lento y elegante sobre un pie con cabello moviéndose suavemente y mirada segura al frente'],
+                        ['Mentón Alto Presencia', 'postura imperial de visual center con mentón ligeramente elevado y mirada penetrante serena hacia el lente'],
+                        ['Perfil 75° Alfombra Roja', 'girada casi de perfil (75°) luciendo curva de espalda, cintura fina y mirada de soslayo elegante']
+                    ],
+                    angles: [
+                        ['Americano Gala', 'Plano americano 16:9 en ángulo 3/4 elegante', 'editorial_high_fashion', 'Encuadre de alfombra roja y portada sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado Diva', 'Plano americano contrapicado 16:9 (-22°) en 3/4', 'dominant_cold_lookdown', 'Ángulo suavemente bajo de gran presencia sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Gala', 'Plano americano 16:9 (sujeto tercio derecho)', 'ara_ara_teasing_warmth', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Tercio Izq. Gala', 'Plano americano 16:9 (sujeto tercio izquierdo)', 'noir_femme_fatale', 'Ubicada en el tercio izquierdo con lado derecho blanco puro (#FFFFFF)'],
+                        ['Medio Cercano Glam', 'Plano medio cercano 16:9 en ángulo 3/4', 'sultry_half_lidded', 'Retrato glamuroso K-Pop sobre blanco puro (#FFFFFF)']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            groups.forEach(group => {
+                group.poses.forEach(([poseTitle, poseDesc]) => {
+                    group.angles.forEach(([angleShort, framing, gazeId, angleLead]) => {
+                        const id = `kp_${String(seq).padStart(3, '0')}`;
+                        result.push({
+                            id,
+                            cat: 'kpop_500',
+                            catLabel: group.catLabel,
+                            isWallpaper: true,
+                            aspectRatio: '16:9',
+                            background: WALLPAPER_PURE_WHITE_BG,
+                            gazeId,
+                            title: `#${seq} ${poseTitle} (${angleShort})`,
+                            tags: `16:9 • K-Pop • ${angleShort}`,
+                            framing,
+                            prompt: `Wallpaper K-Pop idol sensual 16:9 — ${angleLead}: ${poseDesc}, manteniendo expresión facial sutil y contenida sin exageraciones ni cambiar la vestimenta de referencia`
+                        });
+                        seq++;
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildKpop500SensualPoses());
+
+        function buildUltraHot3000Poses() {
+            const spiceVariants = [
+                ['Impacto Puro', false, 'composición gravure de máximo impacto visual, curvas nítidas y tensión magnética elegante sin exagerar el gesto facial'],
+                ['Wet Aceitoso', true, 'piel con brillo aceitoso satinado tipo sesión de verano húmeda y finas gotitas de agua sobre hombros, clavículas, cintura y muslos'],
+                ['Brisa & Melena', false, 'mechones largos en movimiento dinámico enmarcando cuello, hombros y curva del torso con energía cinematográfica provocativa'],
+                ['Rubor & Calor', false, 'sutil rubor cálido en mejillas, clavículas y hombros con atmósfera intensa y magnética manteniendo expresión sutil contenida'],
+                ['Rocío 3D', true, 'partículas de agua cristalina en suspensión alrededor de toda la silueta y piel húmeda aceitosa reluciente resaltando cada curva'],
+                ['Portada Lujo', false, 'estética de portada de calendario y revista gravure de lujo con líneas corporales audaces, porte seguro y enfoque milimétrico en curvas']
+            ];
+
+            const concepts = [
+                {
+                    catLabel: '🌶️ Gacha SSR',
+                    poses: [
+                        ['Splash Art Torsión Max', 'pose explosiva estilo gacha SSR en contratorsión máxima mostrando simultáneamente pecho en 3/4 y curva pronunciada de caderas y glúteos en una sola línea dinámica'],
+                        ['Pierna Alta al Lente SSR', 'inclinada en diagonal proyectando una pierna estilizada hacia el primer plano en escorzo mientras arquea la espalda y lleva una mano tras la cabeza'],
+                        ['Suspensión Diagonal Curva', 'silueta flotante inclinada en diagonal como ilustración key-visual SSR con espalda profundamente arqueada, cintura fina y piernas estilizadas en V'],
+                        ['Manos Trazando Silueta SSR', 'de pie en curva S extrema deslizando una mano por el costado del busto hacia la cintura y la otra firme sobre el muslo curvilíneo'],
+                        ['Giro de Caderas Live2D', 'captada en el punto más atrevido de un giro corporal tipo Live2D con cadera empujada al límite, hombro adelantado y mirada clavada en el espectador'],
+                        ['Arrodillada Splash Diagonal', 'arrodillada en ángulo dramático arqueando el torso hacia atrás apoyada en una palma mientras eleva la otra mano rozando su cuello'],
+                        ['Escorzo Muslos & Cintura', 'sentada en perspectiva agresiva donde muslos y caderas lideran el primer plano conduciendo la vista hacia su cintura de avispa y busto en 3/4'],
+                        ['Brazos Cruzados Atrás SSR', 'inclinándose hacia adelante con ambos brazos recogidos atrás detrás de la espalda baja proyectando pecho, clavículas y silueta reloj de arena'],
+                        ['Paso Cruzado de Portada', 'zancada cruzada de alto impacto adelantando un muslo en escorzo, cadera lateral al máximo y cabello desplegado en abanico'],
+                        ['Final Boss Seductora', 'postura imperial de personaje SSR reclinada hacia atrás en curva profunda mirando al espectador con magnetismo irresistible']
+                    ],
+                    angles: [
+                        ['Dutch 24° SSR', 'Plano americano diagonal 16:9 en plano holandés (~24°)', 'feline_cat_eye', 'Ángulo holandés extremo (~24°) estilo key-visual sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -32°', 'Contrapicado marcado 16:9 (-32°) desde muslos', 'sultry_half_lidded', 'Cámara muy baja (-32°) estilizando curvas y presencia sobre blanco puro (#FFFFFF)'],
+                        ['Escorzo 3D SSR', 'Plano medio-americano 16:9 en fuerte escorzo frontal', 'lip_bite_tease', 'Fuerte profundidad 3D rompiendo el lienzo sobre blanco puro (#FFFFFF)'],
+                        ['Nadir Épico', 'Contrapicado nadir 16:9 ras de suelo', 'dominant_cold_lookdown', 'Perspectiva nadir a ras de suelo sobre blanco puro (#FFFFFF)'],
+                        ['Picado +28° SSR', 'Acercamiento picado 16:9 (+28°) en ángulo 3/4', 'coq_lower_lashes_tease', 'Ángulo picado (+28°) inmersivo sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🔥 Arco Extremo',
+                    poses: [
+                        ['Estiramiento Felino Extremo', 'sobre manos y rodillas en arco felino profundo bajando el pecho casi al suelo invisible mientras eleva marcadamente caderas y glúteos en 3/4'],
+                        ['Puente Dorsal Elegante', 'recostada boca arriba despegando la espalda baja en un arco suave y voluptuoso que realza busto, abdomen plano y curva de muslos'],
+                        ['Arrodillada Arco Atrás Max', 'arrodillada echando el torso pronunciadamente atrás sujetando sus talones con ambas manos proyectando pecho y garganta hacia arriba'],
+                        ['Boca Abajo Arco Profundo', 'recostada boca abajo elevándose sobre palmas con la columna en curva profunda, busto proyectado al frente y pantorrillas dobladas muy altas atrás'],
+                        ['Curva S Extrema de Pie', 'de pie arqueando al límite la espalda baja con una mano en la cintura y caderas proyectadas atrás en silueta gravure de alto impacto'],
+                        ['Sentada Arco Atrás Total', 'sentada inclinando la espalda hacia atrás sobre ambos brazos estirados elevando el pecho y estirando el cuello en curva sensual'],
+                        ['Lateral Arco Cintura Hundida', 'recostada de costado hundiendo la cintura al máximo para disparar el volumen visual de cadera, muslo superior y busto en perfil'],
+                        ['Inclinada Arco Espalda 3/4', 'de pie inclinada hacia adelante apoyando las palmas en sus muslos arqueando la zona lumbar hacia arriba mientras mira directo al lente'],
+                        ['Torsión Flexible Sentada', 'sentada con piernas plegadas a un lado girando hombros y pecho en arco hacia atrás mientras apoya una mano detrás de su cadera'],
+                        ['Estiramiento Vertical Curva', 'de pie estirando ambos brazos por encima de la cabeza en arco dorsal elegante que tensa y realza busto, cintura estrecha y caderas']
+                    ],
+                    angles: [
+                        ['Lateral Ras Suelo', 'Plano panorámico horizontal 16:9 ras de suelo', 'sultry_half_lidded', 'Cámara ras de suelo resaltando el arco completo sobre blanco puro (#FFFFFF), sin muebles'],
+                        ['3/4 Contrapicado', 'Contrapicado 3/4 16:9 (-26°) destacando arco dorsal', 'over_shoulder_allure', 'Ángulo bajo (-26°) en 3/4 sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 20° Arco', 'Plano americano diagonal 16:9 (Dutch 20°)', 'bitten_lip_shiver', 'Plano holandés (~20°) acentuando la curva sobre blanco puro (#FFFFFF)'],
+                        ['Picado +26° Arco', 'Acercamiento picado 16:9 (+26°) sobre torso y curvas', 'doujin_torori_melted', 'Ángulo elevado (+26°) sobre blanco puro (#FFFFFF)'],
+                        ['Cenital 85° Arco', 'Plano cenital diagonal 16:9 (top-down 85°)', 'dreamy_languid_breathless', 'Vista cenital perpendicular sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '💋 POV Dominio',
+                    poses: [
+                        ['Paso Sobre Cámara Nadir', 'avanzando con una pierna muy adelantada casi sobre el lente mirando directamente hacia abajo al espectador con cadera marcada y aura dominante'],
+                        ['Sentada Pierna Cruzada Arriba', 'sentada en altura invisible cruzando una pierna alta sobre la otra mirando hacia abajo con una mano en la rodilla y mentón elevado'],
+                        ['Inclinada Acorralando POV', 'inclinándose decididamente sobre el espectador apoyando ambas manos adelante encerrando la cámara en un POV íntimo y dominante'],
+                        ['Dedo Llamándote "Ven"', 'postura firme en curva S extendiendo la mano al primer plano doblando lentamente el índice ordenando acercarse con mirada felina'],
+                        ['Mano en Cadera Mirando Abajo', 'de pie con piernas separadas y ambas manos en las caderas sacando el pecho adelante mirando al espectador desde arriba con superioridad elegante'],
+                        ['Punta del Pie al Lente POV', 'recostada o sentada extendiendo una pierna estilizada hacia el primer plano mirando provocativamente desde atrás por encima de su rodilla'],
+                        ['Brazos Tras Nuca Dominio', 'de pie frente al lente con manos entrelazadas detrás de la cabeza inclinando la cadera hacia un costado y mirada fría seductora'],
+                        ['Cuclillas Sobre el Lente', 'en cuclillas estilizada en ángulo 3/4 mirando muy de cerca hacia abajo al espectador apoyando los codos en las rodillas'],
+                        ['Mentón Alto Desafío 3/4', 'girada en 3/4 inclinando suavemente el torso atrás con mano en la cintura y mirada desafiante bajando los párpados'],
+                        ['Jalando Hacia Ella POV', 'extendiendo una mano al frente en primer plano como tomando al espectador del cuello de la camisa para acercarlo hacia ella']
+                    ],
+                    angles: [
+                        ['Nadir Extremo -36°', 'Contrapicado extremo nadir 16:9 (-36°) ras de suelo', 'dominant_cold_lookdown', 'Cámara a ras de suelo mirando hacia arriba (-36°) sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -28°', 'Plano americano contrapicado 16:9 (-28°) en 3/4', 'feline_cat_eye', 'Ángulo bajo (-28°) de presencia dominante sobre blanco puro (#FFFFFF)'],
+                        ['POV Frontal 3D', 'Primer plano medio 16:9 en escorzo POV frontal', 'doujin_mesugaki_tease', 'Encuadre POV rompiendo la cuarta pared sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 22° Poder', 'Plano americano diagonal 16:9 (Dutch 22°)', 'coq_eyebrow_raise_charm', 'Plano holandés agresivo (~22°) sobre blanco puro (#FFFFFF)'],
+                        ['Cercano Superior', 'Primer plano cercano 16:9 mirando hacia abajo', 'ara_ara_teasing_warmth', 'Acercamiento magnético de autoridad sensual sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '👠 Muslo & Borde',
+                    poses: [
+                        ['Ajustando Borde en Muslo', 'sentada en 3/4 con una pierna elevada sosteniendo con ambas manos el borde superior de su media o prenda sobre el muslo mientras mira arriba pícara'],
+                        ['De Pie Pierna Elevada Borde', 'de pie en curva S elevando una pierna doblada apoyando suavemente las yemas en el costado del muslo sin cambiar su vestimenta original'],
+                        ['Sujetando Dobladillo 3/4', 'en ángulo 3/4 sujetando con picardía el borde lateral de su falda o prenda inferior con dedos delicados marcando cadera y muslos'],
+                        ['Ajustando Calzado Inclinada', 'inclinada hacia adelante con una rodilla doblada acomodando su calzado o tobillo mientras arquea la espalda y mira de reojo al lente'],
+                        ['Manos Deslizando Muslos', 'sentada con piernas en ángulo 3/4 deslizando lentamente ambas palmas a lo largo de sus muslos mirando fijo a la cámara'],
+                        ['Rodilla Alta Borde Media', 'sentada apoyada atrás en una mano mientras la otra ajusta el borde en el muslo de su rodilla flexionada en primer plano'],
+                        ['Arrodillada Manos en Muslo', 'arrodillada con la espalda arqueada presionando suavemente sus manos en el costado de los muslos y caderas mirando bajo las pestañas'],
+                        ['Acostada Pierna Arriba Borde', 'recostada de lado elevando la pierna superior doblada mientras sus dedos rozan el borde de la prenda en el muslo con mirada magnética'],
+                        ['3/4 Trasero Borde Inferior', 'en ángulo 3/4 de espaldas rozando con una mano el borde inferior de su prenda en la cadera mientras gira la mirada atrás al lente'],
+                        ['Sentada Cruzada Ajustando', 'sentada cruzando una pierna alta inclinándose ligeramente para acomodar su media o calzado en primer plano con rubor pícara']
+                    ],
+                    angles: [
+                        ['Contrapicado Muslo', 'Contrapicado 3/4 16:9 desde muslos hacia arriba', 'coq_lower_lashes_tease', 'Cámara baja enfocada en piernas, muslos y mirada sobre blanco puro (#FFFFFF)'],
+                        ['Ras Suelo 3/4', 'Plano medio-largo 16:9 ras de suelo en escorzo', 'lip_bite_tease', 'Perspectiva muy baja ras de suelo sobre blanco puro (#FFFFFF), sin silla'],
+                        ['Dutch 18° Muslo', 'Plano americano diagonal 16:9 (Dutch 18°)', 'coq_tongue_corner_smirk', 'Plano holandés (~18°) coqueto sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24° Cerca', 'Acercamiento picado 16:9 (+24°) en ángulo 3/4', 'doujin_jitome_intense_blush', 'Ángulo superior (+24°) cercano sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Pin-Up', 'Plano americano 16:9 (sujeto tercio derecho)', 'coq_glance_back_smile', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🪞 Backstage',
+                    poses: [
+                        ['Mirando Curva Trasera', 'girada 3/4 de espaldas revisando con seguridad la línea de su cintura y caderas mientras mira directo al espectador como en un espejo de camerino'],
+                        ['Ajustando Tirante Hombro', 'inclinada en 3/4 sujetando con dos dedos el tirante o borde del hombro de su prenda con mirada fija cargada de picardía'],
+                        ['Acomodando Escote Sutil', 'manos delicadas ajustando el cuello o borde superior de su prenda frente a cámara con hombros adelantados y rubor cálido'],
+                        ['Recogiendo Melena Camerino', 'alzando ambos brazos detrás de la cabeza para recoger su cabello en una coleta despejando cuello, axila estilizada y busto en 3/4'],
+                        ['Dedos en Clavícula Espejo', 'inclinándose hacia cámara apoyando una mano delante y pasando los dedos de la otra por su clavícula y cuello despejado'],
+                        ['Abrochando Prenda 3/4', 'girada en 3/4 con ambas manos detrás de la cintura como ajustando un lazo o cierre trasero proyectando el pecho al frente con rubor'],
+                        ['Pasando Cabello a Un Lado', 'echando toda su melena hacia un hombro para despejar completamente el hombro opuesto y la espalda alta mirando de soslayo'],
+                        ['Manos en Cintura Comprobando', 'apoyando ambas manos en su cintura estrecha girando las caderas de costado para lucir su figura reloj de arena'],
+                        ['Inclinada Maquillaje POV', 'acercando rostro y hombros muy cerca del plano frontal rozando suavemente su labio inferior con un dedo como retocándose frente al espejo'],
+                        ['Giro de Vestidor Atrevido', 'girando el torso con sorpresa sensual mientras sostiene con una mano el costado de su prenda y mira de reojo']
+                    ],
+                    angles: [
+                        ['Plano Medio Espejo', 'Plano medio cercano 16:9 en ángulo 3/4', 'sultry_half_lidded', 'Encuadre íntimo estilo camerino sobre blanco puro (#FFFFFF)'],
+                        ['Primer Plano Cerca', 'Primer plano medio 16:9 (pecho alto y rostro)', 'coq_peek_close_tease', 'Acercamiento muy próximo sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Americano', 'Plano americano 16:9 en ángulo 3/4', 'coq_slow_blink_allure', 'Toma americana limpia de vestidor sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 16° Espejo', 'Plano medio diagonal 16:9 (Dutch 16°)', 'lip_bite_tease', 'Horizonte inclinado (~16°) coqueto sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Privado', 'Plano medio 16:9 (sujeto tercio derecho)', 'coq_shushing_secret_gaze', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🖤 Pin-Up Hot',
+                    poses: [
+                        ['Calendario Pierna Alta', 'sentada en taburete invisible cruzando una pierna altísima sobre la otra, torso inclinado atrás arqueando pecho y mano en la cadera'],
+                        ['Pin-Up Cadera Desbocada', 'de pie cargando todo el peso en una pierna sacando la cadera al máximo, rodilla opuesta doblada adentro y brazo elevado tras la nuca'],
+                        ['Recostada Diva Diagonal', 'semi-recostada apoyada en su codo trasero con pecho proyectado, cintura hundida y piernas en tijera elegante cruzando el encuadre'],
+                        ['Femme Fatale Perfil 75°', 'girada 75° proyectando pecho adelante y glúteos atrás en silueta clásica de calendario con mirada enigmática al lente'],
+                        ['Sentada Borde Inclinada', 'sentada inclinándose hacia adelante apoyando ambas manos entre sus muslos juntando suavemente los hombros y mirando bajo las pestañas'],
+                        ['Arrodillada Pin-Up Retro', 'arrodillada de lado con piernas plegadas sacando la cadera lateral, una mano en el suelo invisible y la otra rozando sus labios'],
+                        ['De Espaldas Mirada Calendario', 'de espaldas inclinando el torso apenas adelante con manos en las caderas elevando la curva posterior y girando el rostro pícara'],
+                        ['Boca Abajo Talones Cruzados', 'recostada boca abajo apoyada en antebrazos con los talones cruzados muy altos atrás y barbilla descansando sobre su mano'],
+                        ['Manos en Nuca Curva S', 'de pie entrelazando dedos detrás de la nuca echando los hombros atrás para proyectar el torso en postura clásica pin-up'],
+                        ['Estirada Pierna en Punta', 'sentada inclinada atrás estirando una pierna completamente recta en punta hacia la esquina opuesta con elegancia provocativa']
+                    ],
+                    angles: [
+                        ['Portada 16:9 Pin-Up', 'Plano entero-diagonal 16:9 estilo portada', 'noir_femme_fatale', 'Composición de calendario pin-up de lujo sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado Glam', 'Plano americano contrapicado 16:9 (-24°) en 3/4', 'ara_ara_teasing_warmth', 'Cámara baja glamurosa (-24°) sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 20° Pin-Up', 'Plano americano diagonal 16:9 (Dutch 20°)', 'lip_bite_tease', 'Plano holandés (~20°) provocativo sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Diva', 'Plano americano 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Ras Suelo Pin-Up', 'Plano panorámico horizontal 16:9 ras de suelo', 'sultry_half_lidded', 'Perspectiva ras de suelo sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '⚡ 3D Extremo',
+                    poses: [
+                        ['Pecho & Hombros en Lente', 'inclinándose profundamente hacia cámara llevando hombros, clavículas y curva del busto al primerísimo escorzo 3D con espalda arqueada'],
+                        ['Cadera Liderando Escorzo', 'girada 3/4 proyectando su cadera y muslo curvilíneo casi tocando el borde del lente mientras gira cabeza y ojos al espectador'],
+                        ['Glúteos 3/4 + Mano 3D', 'en 3/4 trasero proyectando la curva posterior hacia el primer plano mientras extiende una mano hacia el espectador'],
+                        ['Rodilla Alta Rompiendo 3D', 'sentada proyectando la rodilla doblada y muslo directamente hacia la cámara creando profundidad intensa hacia su busto y rostro'],
+                        ['Palmas en Pantalla 3D', 'inclinada apoyando ambas palmas contra el plano frontal invisible (sin dibujar vidrio) juntando hombros y proyectando curvas'],
+                        ['A Milímetros del Lente', 'acercando rostro, labios suavemente entreabiertos y hombro adelantado casi al borde frontal en máxima intimidad 3D'],
+                        ['Avanzando Paso Fuerte 3D', 'dando un paso decidido hacia cámara con muslo adelantado en escorzo vertical y cadera oscilando en curva S'],
+                        ['Gateando al Lente POV', 'avanzando sobre manos y rodillas en dirección directa al espectador en escorzo profundo con espalda lumbar arqueada'],
+                        ['Sujetando Borde Inferior', 'inclinada sujetando el borde inferior invisible con ambas manos como emergiendo del encuadre proyectando clavículas y pecho'],
+                        ['Cabello & Curvas 3D', 'giro explosivo lanzando mechones hacia el primer plano mientras torsiona cintura y caderas en relieve tridimensional']
+                    ],
+                    angles: [
+                        ['Escorzo 3D Frontal', 'Primer plano medio 16:9 en fuerte escorzo frontal', 'coq_peek_close_tease', 'Efecto tridimensional frontal rompiendo la 4ª pared sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 24° 3D', 'Plano medio-americano diagonal 16:9 (Dutch 24°)', 'lip_bite_tease', 'Ángulo holandés agresivo (~24°) en 3D sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -30°', 'Plano americano contrapicado 16:9 (-30°) en escorzo', 'feline_cat_eye', 'Contrapicado extremo (-30°) sobre blanco puro (#FFFFFF)'],
+                        ['Picado +30° 3D', 'Acercamiento picado 16:9 (+30°) en escorzo cercano', 'coq_lower_lashes_tease', 'Ángulo picado (+30°) inmersivo sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Relieve', 'Plano medio 16:9 en relieve (tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho en 3D con izquierda blanca (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌊 Wet Pro',
+                    poses: [
+                        ['Cabello Húmedo Echado Atrás', 'echando la cabeza suavemente atrás pasando ambas manos por su melena húmeda para despejar garganta, hombros y busto arqueado'],
+                        ['Arrodillada Bajo Rocío', 'arrodillada con la espalda arqueada alzando ligeramente el rostro hacia arriba mientras finas gotitas deslizan por clavículas y pecho'],
+                        ['Acostada Húmeda Curva S', 'recostada de lado con piel aceitosa húmeda marcando cintura fina y cadera elevada con la rodilla superior doblada al frente'],
+                        ['Espalda Húmeda 3/4 Atrás', 'de espaldas en 3/4 luciendo espalda baja arqueada y caderas relucientes con gotas finas mientras gira la mirada atrás al lente'],
+                        ['Inclinada Húmeda Picado', 'inclinándose hacia el lente apoyada en sus muslos con hombros relucientes, clavículas húmedas y mirada fija hacia arriba'],
+                        ['Sentada Húmeda Arco Atrás', 'sentada echando el torso atrás apoyada sobre sus palmas proyectando el pecho hacia arriba con destellos de agua en la piel'],
+                        ['Boca Abajo Húmeda Codos', 'recostada boca abajo sobre sus codos con hombros y espalda arqueada cubiertos de gotitas brillantes y piernas levantadas atrás'],
+                        ['Giro con Salpicadura', 'girando el torso en curva S lanzando partículas de agua desde su melena húmeda en un arco luminoso alrededor de su silueta'],
+                        ['De Pie Bajo Lluvia Fina', 'de pie en contrapposto curvilíneo con una mano rozando su clavícula húmeda bajo partículas cristalinas de agua en suspensión'],
+                        ['Cenital Húmeda Boca Arriba', 'recostada boca arriba en diagonal con brazos sobre la cabeza, piel aceitosa luminosa y gotitas de agua sobre hombros y cintura']
+                    ],
+                    angles: [
+                        ['Gravure Wet 3/4', 'Plano americano 16:9 en ángulo 3/4 cercano', 'heated_flush_intense', 'Sesión wet-look profesional sobre blanco puro (#FFFFFF)'],
+                        ['Picado +28° Wet', 'Acercamiento picado 16:9 (+28°) sobre curvas húmedas', 'doujin_torori_melted', 'Ángulo superior (+28°) con piel húmeda sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado Wet', 'Contrapicado 16:9 (-26°) destacando silueta húmeda', 'feline_cat_eye', 'Cámara baja (-26°) sobre blanco puro (#FFFFFF)'],
+                        ['Ras Suelo Wet', 'Plano horizontal 16:9 ras de suelo', 'dreamy_languid_breathless', 'Perspectiva ras de suelo sobre blanco puro (#FFFFFF)'],
+                        ['Macro Gotas', 'Primer plano medio 16:9 (rostro, clavículas y busto)', 'sultry_half_lidded', 'Acercamiento macro resaltando brillo húmedo sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌹 Suelo Hot',
+                    poses: [
+                        ['W-Sit Inclinada Extremo', 'sentada en postura W-sit inclinando profundamente hombros y pecho hacia la cámara apoyando manos entre los muslos mirando arriba'],
+                        ['Boca Abajo Piernas Muy Altas', 'recostada boca abajo sobre codos elevando las pantorrillas bien altas y cruzadas atrás con espalda en curva profunda y mirada fija'],
+                        ['Recostada Torsión Extrema', 'recostada de lado torciendo hombros hacia la cámara mientras mantiene caderas y glúteos de perfil en una curva S dramática'],
+                        ['Cenital 88° Brazos Arriba', 'recostada boca arriba con ambos brazos extendidos sobre la cabeza, espalda arqueada y una rodilla doblada hacia un costado'],
+                        ['Sentada Diagonal Triángulo', 'sentada apoyada atrás en una mano con rodilla doblada alta formando triángulo y pierna contraria estirada larga en diagonal'],
+                        ['Sentada Sirena Curva Alta', 'sentada en postura de sirena elevando la cintura en arco elegante apoyada en su palma trasera con la otra mano en el muslo'],
+                        ['Boca Arriba Codos Pecho Alto', 'recostada boca arriba apoyada en ambos codos proyectando pecho y clavículas hacia arriba con piernas cruzadas en diagonal'],
+                        ['Acostada Desde Pies Escorzo', 'recostada boca abajo en perspectiva desde los pies conduciendo la mirada por piernas y glúteos hacia su torso y rostro al frente'],
+                        ['Arrodillada Talones Separados', 'arrodillada descansando entre sus talones con manos apoyadas en los muslos proyectando pecho y cintura estrecha en ángulo 3/4'],
+                        ['Sentada Abrazando Rodilla Hot', 'sentada de lado rodeando una rodilla doblada mientras inclina el torso atrás mostrando curva lateral de pecho y cintura']
+                    ],
+                    angles: [
+                        ['Ras Suelo 16:9', 'Plano panorámico horizontal 16:9 ras de suelo', 'sultry_half_lidded', 'Cámara a ras de suelo sobre blanco puro (#FFFFFF), sin cama ni piso'],
+                        ['Cenital 88° Diag.', 'Plano cenital diagonal 16:9 (top-down 88°)', 'dreamy_languid_breathless', 'Vista cenital perpendicular sobre blanco puro (#FFFFFF), cero muebles'],
+                        ['Picado +30° Suelo', 'Acercamiento picado 16:9 (+30°) desde arriba', 'coq_lower_lashes_tease', 'Ángulo superior (+30°) sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Suelo', 'Plano horizontal diagonal 16:9 (Dutch 18°)', 'lip_bite_tease', 'Plano holandés (~18°) raso sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Raso Cercano', 'Plano medio-largo 16:9 en ángulo 3/4 raso', 'coq_chin_rest_smirk', 'Encuadre raso cercano sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '👑 Diva Atrás',
+                    poses: [
+                        ['3/4 Espalda Glúteos Max', 'de espaldas en 3/4 arqueando profundamente la zona lumbar para lucir cintura estrecha y curva prominente de glúteos girando la cabeza atrás'],
+                        ['Mano en Cadera Trasera Hot', 'orientada 3/4 de espaldas deslizando la mano con seguridad por la curva de su cadera y glúteo mientras mira de soslayo al lente'],
+                        ['Inclinada Atrás Rodillas', 'de espaldas inclinada adelante apoyando ambas manos en las rodillas proyectando la curva posterior hacia cámara y mirando atrás'],
+                        ['Arrodillada 3/4 Trasero Max', 'arrodillada de espaldas en 3/4 marcando arco profundo de espalda baja y glúteos mirando provocativamente sobre el hombro'],
+                        ['Boca Abajo 3/4 Trasero', 'recostada boca abajo vista desde 3/4 trasero elevando suavemente caderas y muslos mientras gira cabeza y hombros hacia el lente'],
+                        ['Espalda 70° Perfil Curva', 'en ángulo trasero 70° mostrando en una línea continua la curva lateral del pecho, cintura fina y glúteos prominentes'],
+                        ['Recogiendo Melena Espalda', 'de espaldas en 3/4 elevando ambos brazos tras la cabeza para despejar espalda completa, cintura y caderas mirando de reojo atrás'],
+                        ['Paso Firme 3/4 Alejándose', 'caminando lentamente en 3/4 trasero marcando balanceo pronunciado de cadera y girando la mirada sobre el hombro'],
+                        ['Sentada Giro Trasero 3/4', 'sentada con piernas a un costado girando la espalda hacia cámara en curva lumbar marcada mientras apoya una mano atrás'],
+                        ['Mano Atrás Invitando 3/4', 'en 3/4 de espaldas luciendo toda su curva posterior mientras extiende una mano hacia atrás invitando al espectador']
+                    ],
+                    angles: [
+                        ['Contrapicado -28°', 'Contrapicado 3/4 trasero 16:9 (-28°) desde muslos', 'over_shoulder_allure', 'Cámara baja 3/4 trasera (-28°) sobre blanco puro (#FFFFFF)'],
+                        ['Nadir Trasero', 'Contrapicado nadir 3/4 trasero 16:9 ras de suelo', 'feline_cat_eye', 'Perspectiva nadir trasera sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 22° Atrás', 'Plano americano diagonal 3/4 trasero 16:9 (Dutch 22°)', 'lip_bite_tease', 'Plano holandés (~22°) trasero sobre blanco puro (#FFFFFF)'],
+                        ['Escorzo Trasero', 'Acercamiento 3/4 trasero 16:9 en escorzo cercano', 'sultry_half_lidded', 'Acercamiento audaz en 3/4 trasero sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Diva', 'Plano americano 3/4 trasero 16:9 (tercio derecho)', 'coq_glance_back_smile', 'Ubicada en el tercio derecho con izquierda blanca (#FFFFFF)']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            concepts.forEach(concept => {
+                concept.poses.forEach(([poseTitle, poseDesc]) => {
+                    concept.angles.forEach(([angleShort, framing, gazeId, angleLead]) => {
+                        spiceVariants.forEach(([varShort, isWet, varDesc]) => {
+                            const id = `hot_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'hot_3000',
+                                catLabel: concept.catLabel,
+                                isWallpaper: true,
+                                wetGloss: isWet,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • ${isWet ? '💧 ' : '🔥 '}${varShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Wallpaper fan-service gravure atrevido de alto impacto 16:9 — ${angleLead}: ${poseDesc}; estilo visual: ${varDesc}, manteniendo expresión facial sutil y contenida sin exageraciones y respetando la vestimenta solicitada`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildUltraHot3000Poses());
+
         const CUSTOM_POSES_KEY = 'nanoBananaCustomPosesV1', SCENE_PROFILES_KEY = 'nanoBananaSceneProfilesV1';
         let activeGazeCat = 'all', selectedGazeId = null, activeGazeText = '';
         let activePoseCat = 'all', selectedPoseId = null, activePoseText = '';
         let poseWallpaperSnapshot = null;
         let poseAutoAppliedGazeId = null;
+        let poseDetectedGazeId = null;
+        let poseGazeManualOverride = false;
         let poseRenderLimit = 120;
         let poseAutoAppliedWetGloss = false;
 
         const loadList = k => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
         const saveList = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch {} };
+
+        function inferGazeIdForPose(p) {
+            if (!p) return null;
+            if (p.gazeId && FEMALE_GAZE_PRESETS.some(g => g.id === p.gazeId)) return p.gazeId;
+            const hay = `${p.id || ''} ${p.cat || ''} ${p.catLabel || ''} ${p.title || ''} ${p.tags || ''} ${p.prompt || ''}`.toLowerCase();
+            if (p.cat === 'yuri' || p.cat === 'wallpaper_yuri' || /\byuri\b/.test(hay)) {
+                if (/frente|perfil|labio|cent[íi]metros/.test(hay)) return 'yuri_lip_proximity';
+                if (/ment[óo]n|barbilla/.test(hay)) return 'yuri_chin_hold_gaze';
+                if (/abrazo|espalda|hombro/.test(hay)) return 'yuri_devoted_adoration';
+                return 'yuri_close_tension';
+            }
+            if (/tsundere|indignad|puchero|ce[ñn]o|enojad|reclam|hmph|molesta/.test(hay)) return 'tsundere_blushing_glare';
+            if (/avergonzad|pillada|sorprendid|sobresalt/.test(hay)) return 'caught_embarrassed';
+            if (/t[íi]mid|desviando|escondi|encogid/.test(hay)) return 'shy_averted_blush';
+            if (/torori|derretid|aturdid|maread/.test(hay)) return 'doujin_torori_melted';
+            if (/coraz[óo]n|cautivad|embeles/.test(hay)) return 'doujin_heart_eyes_glow';
+            if (/l[áa]grima|lloros|cristalin|emocion/.test(hay)) return 'teary_overwhelmed_bliss';
+            if (/acalorad|sofocad|calor|vapor/.test(hay)) return 'heated_flush_intense';
+            if (/shh|secreto|silencio/.test(hay)) return 'coq_shushing_secret_gaze';
+            if (/seria|fr[íi]a|concentrad|editorial|pasarela/.test(hay)) return 'editorial_high_fashion';
+            if (/gui[ñn]o/.test(hay)) return 'coq_playful_side_wink';
+            if (/feliz|risa|risue[ñn]|alegre|giro|twirl/.test(hay)) return 'coq_smiling_eyes_smirk';
+            if (/sobre el hombro|espalda|3\/4 trasero|mirando atr[áa]s/.test(hay)) return 'over_shoulder_allure';
+            if (/inclinad|picado|lean-in|muslo|media|w-sit/.test(hay)) return 'coq_lower_lashes_tease';
+            if (/acostad|recostad|sirena|boca arriba|cenital/.test(hay)) return 'dreamy_languid_breathless';
+            if (/felino|4 apoyos|cuclillas|contrapicado|mano hacia/.test(hay)) return 'feline_cat_eye';
+            if (/cabello|cuello|clav[íi]cula/.test(hay)) return 'coq_slow_blink_allure';
+            if (p.cat === 'provocative' || p.cat === 'fanservice') return 'sultry_half_lidded';
+            return 'coq_peek_close_tease';
+        }
+
+        function populateQuickGazeSelect() {
+            const sel = document.getElementById('poseQuickGazeSelect');
+            if (!sel) return;
+            const catNames = {
+                coqueta: 'Coquetas / Pícaras',
+                provocative: 'Provocativas / Seductoras',
+                heated: 'Acaloradas / Emotivas',
+                doujin: 'Doujin / Anime',
+                yuri: 'Yuri / 2 Chicas',
+                shy: 'Tímidas / Dulces',
+                dominant: 'Tsundere / Dominantes / Maduras',
+                dramatic: 'Juguetonas / Dramáticas',
+                cinema: 'Editorial / Cinema'
+            };
+            let html = '<option value="" class="bg-zinc-900">— Sin mirada extra (solo pose) —</option>';
+            Object.keys(catNames).forEach(catKey => {
+                const items = FEMALE_GAZE_PRESETS.filter(g => g.cat === catKey);
+                if (!items.length) return;
+                html += `<optgroup label="${escapeHtml(catNames[catKey])}" class="bg-zinc-900 text-pink-200">`;
+                items.forEach(g => {
+                    html += `<option value="${escapeHtml(g.id)}" class="bg-zinc-900 text-zinc-100">${escapeHtml(g.title)} (${escapeHtml(g.catLabel)})</option>`;
+                });
+                html += '</optgroup>';
+            });
+            sel.innerHTML = html;
+            sel.value = selectedGazeId || '';
+        }
+
+        function syncQuickGazeControls() {
+            const sel = document.getElementById('poseQuickGazeSelect');
+            const status = document.getElementById('poseQuickGazeStatus');
+            const resetBtn = document.getElementById('poseQuickResetGazeBtn');
+            const badge = document.getElementById('activeFemaleGazeBadge');
+            const matched = selectedGazeId ? FEMALE_GAZE_PRESETS.find(g => g.id === selectedGazeId) : null;
+            if (sel) sel.value = matched ? matched.id : '';
+            if (status) {
+                if (matched && poseGazeManualOverride) {
+                    status.textContent = 'Cambiada por ti';
+                    status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 shrink-0';
+                } else if (matched) {
+                    status.textContent = 'Detectada';
+                    status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-pink-500/20 text-pink-200 border border-pink-400/35 shrink-0';
+                } else {
+                    status.textContent = 'Sin mirada';
+                    status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0';
+                }
+            }
+            if (resetBtn) {
+                const canReset = Boolean(selectedPoseId && poseDetectedGazeId && selectedGazeId !== poseDetectedGazeId);
+                resetBtn.classList.toggle('hidden', !canReset);
+            }
+            if (badge) {
+                if (matched) {
+                    badge.textContent = poseGazeManualOverride ? `Tu mirada: ${matched.title}` : `Detectada: ${matched.title}`;
+                    badge.className = poseGazeManualOverride
+                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
+                        : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35';
+                } else {
+                    badge.textContent = 'Sin preset activo';
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+                }
+            }
+        }
+
         const syncPoseAndGazeToCell = () => {
             const parts = [];
-            if (activePoseText) parts.push(`POSE: ${activePoseText}`);
-            if (activeGazeText) parts.push(`MIRADA Y EXPRESIÓN: ${activeGazeText}`);
+            if (activePoseText) parts.push(`POSE CORPORAL: ${activePoseText}`);
+            if (activeGazeText) {
+                parts.push(poseGazeManualOverride
+                    ? `PRIORIDAD DE MIRADA Y EXPRESIÓN (reemplaza cualquier expresión facial anterior de la pose manteniendo intacta la postura corporal): ${activeGazeText}`
+                    : `MIRADA Y EXPRESIÓN: ${activeGazeText}`);
+            }
             cellPoseInput.value = parts.length ? parts.join(' | ') : (state.motorParsedDefaults?.pose || MOTOR_CELL_DEFAULTS.pose);
             alignMotorPromptWithCells();
         };
 
-        function applyGazePreset(p) {
+        function applyGazePreset(p, { isManual = true, silent = false } = {}) {
             selectedGazeId = p.id;
-            poseAutoAppliedGazeId = null;
+            if (isManual) {
+                poseAutoAppliedGazeId = null;
+                poseGazeManualOverride = true;
+            } else {
+                poseAutoAppliedGazeId = p.id;
+                poseGazeManualOverride = false;
+            }
             const tgt = document.getElementById('femaleGazeTargetSelect').value;
             if (tgt === 'cell_pose' || tgt === 'both') { activeGazeText = p.prompt; syncPoseAndGazeToCell(); }
             if (tgt === 'extra_notes' || tgt === 'both') {
@@ -4216,9 +5118,11 @@
                 ex.value = prev ? `${prev}\n[MIRADA: ${p.prompt}]` : `[MIRADA: ${p.prompt}]`;
                 document.getElementById('clearExtraNotesBtn').classList.remove('hidden');
             }
-            const badge = document.getElementById('activeFemaleGazeBadge');
-            badge.textContent = `Activa: ${p.title}`; badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35';
-            renderGazeGrid(); showToast(`Mirada aplicada: "${p.title}".`, 'success');
+            syncQuickGazeControls();
+            renderGazeGrid();
+            if (!silent) {
+                showToast(selectedPoseId && isManual ? `Mirada cambiada a "${p.title}" (pose y escena intactas).` : `Mirada aplicada: "${p.title}".`, 'success');
+            }
         }
         function renderGazeGrid() {
             const grid = document.getElementById('femaleGazeGrid'), q = document.getElementById('femaleGazeSearchInput').value.trim().toLowerCase();
@@ -4229,7 +5133,7 @@
                 const tagCls = p.cat === 'coqueta' ? 'bg-rose-500/20 text-rose-200 border border-rose-400/25' : 'bg-pink-500/15 text-pink-200';
                 b.className = `${selectedGazeId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} text-left rounded-xl p-2.5 border flex flex-col gap-1`;
                 b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] text-blue-200/90 truncate">${escapeHtml(p.tags)}</span>`;
-                b.onclick = () => applyGazePreset(p); grid.appendChild(b);
+                b.onclick = () => applyGazePreset(p, { isManual: true }); grid.appendChild(b);
             });
         }
         function applyPosePreset(p) {
@@ -4238,6 +5142,7 @@
             const autoFraming = Boolean(document.getElementById('poseAutoFramingCheck').checked);
             const autoGaze = Boolean(document.getElementById('poseAutoGazeCheck')?.checked);
             const autoWallpaper = Boolean(document.getElementById('poseAutoWallpaperCheck')?.checked);
+            const gazeLocked = Boolean(document.getElementById('poseLockGazeCheck')?.checked);
             const framingLocked = typeof lockedFramingPresetId !== 'undefined' && Boolean(lockedFramingPresetId);
             const needsDual = Boolean(p.isDualSuggested && typeof dualModeToggle !== 'undefined' && dualModeToggle && !dualModeToggle.checked);
             const appliedExtras = [];
@@ -4249,27 +5154,27 @@
                     cellFramingInput.value = p.framing;
                 }
             }
-            if (p.overridesGaze) {
-                selectedGazeId = null;
-                activeGazeText = '';
-                poseAutoAppliedGazeId = null;
-                const gBadge = document.getElementById('activeFemaleGazeBadge');
-                gBadge.textContent = 'Integrada en expresión';
-                gBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35';
+            const detectedGazeId = inferGazeIdForPose(p);
+            poseDetectedGazeId = detectedGazeId;
+            if (gazeLocked && selectedGazeId) {
+                const lockedGaze = FEMALE_GAZE_PRESETS.find(g => g.id === selectedGazeId);
+                poseGazeManualOverride = true;
+                if (lockedGaze) appliedExtras.push(`🔒 mirada fija "${lockedGaze.title}"`);
+                syncQuickGazeControls();
                 renderGazeGrid();
-                appliedExtras.push('expresión limpia sin mirada previa');
-            } else if (autoGaze && p.gazeId) {
-                const matchedGaze = FEMALE_GAZE_PRESETS.find(g => g.id === p.gazeId);
+            } else if (autoGaze && detectedGazeId) {
+                const matchedGaze = FEMALE_GAZE_PRESETS.find(g => g.id === detectedGazeId);
                 if (matchedGaze) {
                     selectedGazeId = matchedGaze.id;
-                    activeGazeText = matchedGaze.prompt;
+                    activeGazeText = p.overridesGaze ? '' : matchedGaze.prompt;
                     poseAutoAppliedGazeId = matchedGaze.id;
-                    const gBadge = document.getElementById('activeFemaleGazeBadge');
-                    gBadge.textContent = `Activa: ${matchedGaze.title}`;
-                    gBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35';
+                    poseGazeManualOverride = false;
+                    syncQuickGazeControls();
                     renderGazeGrid();
-                    appliedExtras.push(`mirada "${matchedGaze.title}"`);
+                    appliedExtras.push(`mirada detectada "${matchedGaze.title}"`);
                 }
+            } else {
+                syncQuickGazeControls();
             }
             const hasCustomSceneBg = Boolean(p.background && p.background !== WALLPAPER_PURE_WHITE_BG);
             if ((p.isWallpaper && autoWallpaper) || hasCustomSceneBg) {
@@ -4296,6 +5201,9 @@
             }
             syncPoseAndGazeToCell();
             const badge = document.getElementById('activePosePresetBadge');
+            const isHot3000 = p.cat === 'hot_3000';
+            const isKpop500 = p.cat === 'kpop_500';
+            const isImplied3000 = p.cat === 'implied_3000';
             const isCurves2000 = p.cat === 'curves_2000';
             const isTop500 = p.cat === 'top_500';
             const isCaughtTease = p.cat === 'caught_tease';
@@ -4307,52 +5215,64 @@
             const is4thWall = p.cat === 'break_4th_wall';
             const isYuriWp = p.cat === 'wallpaper_yuri';
             const isExpr = p.cat === 'expression';
-            badge.textContent = isCurves2000
+            badge.textContent = isHot3000
                 ? `${p.catLabel}: ${p.title}`
-                : (isTop500
+                : (isKpop500
                     ? `${p.catLabel}: ${p.title}`
-                    : (isCaughtTease
+                    : (isImplied3000
                         ? `${p.catLabel}: ${p.title}`
-                        : (isBeachGravure
+                        : (isCurves2000
                             ? `${p.catLabel}: ${p.title}`
-                            : (isSweetProps
+                            : (isTop500
                                 ? `${p.catLabel}: ${p.title}`
-                                : (isExtraSpicy
+                                : (isCaughtTease
                                     ? `${p.catLabel}: ${p.title}`
-                                    : (isCuteTsu
+                                    : (isBeachGravure
                                         ? `${p.catLabel}: ${p.title}`
-                                        : (isGravureSed
+                                        : (isSweetProps
                                             ? `${p.catLabel}: ${p.title}`
-                                            : (is4thWall
-                                                ? `4ª Pared 3D: ${p.title}`
-                                                : (isExpr
-                                                    ? `Expresión: ${p.title}`
-                                                    : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`)))))))))));
-            badge.className = isCurves2000
-                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                : (isTop500
-                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
-                    : (isCaughtTease
-                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                        : (isBeachGravure
-                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                            : (isSweetProps
-                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                : (isExtraSpicy
-                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                    : (isCuteTsu
-                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                        : (isGravureSed
-                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                            : (is4thWall
-                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                : (isExpr
-                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
-                                                    : (isYuriWp
-                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                        : (p.isWallpaper
-                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
-                                                            : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35')))))))))));
+                                            : (isExtraSpicy
+                                                ? `${p.catLabel}: ${p.title}`
+                                                : (isCuteTsu
+                                                    ? `${p.catLabel}: ${p.title}`
+                                                    : (isGravureSed
+                                                        ? `${p.catLabel}: ${p.title}`
+                                                        : (is4thWall
+                                                            ? `4ª Pared 3D: ${p.title}`
+                                                            : (isExpr
+                                                                ? `Expresión: ${p.title}`
+                                                                : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`))))))))))))));
+            badge.className = isHot3000
+                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
+                : (isKpop500
+                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                    : (isImplied3000
+                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                        : (isCurves2000
+                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                            : (isTop500
+                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
+                                : (isCaughtTease
+                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                    : (isBeachGravure
+                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                        : (isSweetProps
+                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                            : (isExtraSpicy
+                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                : (isCuteTsu
+                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                    : (isGravureSed
+                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                        : (is4thWall
+                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                            : (isExpr
+                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
+                                                                : (isYuriWp
+                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                    : (p.isWallpaper
+                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
+                                                                        : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'))))))))))))));
             renderPoseGrid();
             showToast(
                 appliedExtras.length ? `Aplicado "${p.title}" (${appliedExtras.join(' • ')}).` : `Pose aplicada: "${p.title}".`,
@@ -4366,8 +5286,11 @@
             const list = [...POSE_LIBRARY_PRESETS, ...custom].filter(p => {
                 if (activePoseCat !== 'all' && p.cat !== activePoseCat) return false;
                 if (!q) return true;
-                const g = p.gazeId ? gazeById.get(p.gazeId) : null;
-                return `${p.title} ${p.catLabel} ${p.tags || ''} ${p.framing || ''} ${p.aspectRatio || ''} ${p.prompt} ${g ? g.title + ' ' + g.tags : ''}`.toLowerCase().includes(q);
+                if (!p._hay) {
+                    const g = p.gazeId ? gazeById.get(p.gazeId) : null;
+                    p._hay = `${p.title} ${p.catLabel} ${p.tags || ''} ${p.framing || ''} ${p.aspectRatio || ''} ${p.prompt} ${g ? g.title + ' ' + g.tags : ''}`.toLowerCase();
+                }
+                return p._hay.includes(q);
             });
             if (!list.length) {
                 grid.innerHTML = '<p class="col-span-full text-center text-xs text-zinc-400 py-4">Sin poses en esta categoría.</p>';
@@ -4378,6 +5301,9 @@
             visibleList.forEach(p => {
                 const w = document.createElement('div'); w.className = 'relative';
                 const b = document.createElement('button'); b.type = 'button';
+                const isHot3000 = p.cat === 'hot_3000';
+                const isKpop500 = p.cat === 'kpop_500';
+                const isImplied3000 = p.cat === 'implied_3000';
                 const isCurves2000 = p.cat === 'curves_2000';
                 const isTop500 = p.cat === 'top_500';
                 const isCaughtTease = p.cat === 'caught_tease';
@@ -4389,48 +5315,60 @@
                 const is4thWall = p.cat === 'break_4th_wall';
                 const isYuriWp = p.cat === 'wallpaper_yuri';
                 const isExpr = p.cat === 'expression';
-                const tagCls = isCurves2000
-                    ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                    : (isTop500
-                        ? 'bg-red-500/20 text-red-200 border border-red-400/35'
-                        : (isCaughtTease
-                            ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                            : (isBeachGravure
-                                ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                                : (isSweetProps
-                                    ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                    : (isExtraSpicy
-                                        ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                        : (isCuteTsu
-                                            ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                            : (isGravureSed
-                                                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                                : (is4thWall
-                                                    ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                    : (isExpr
-                                                        ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
-                                                        : (isYuriWp
-                                                            ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                            : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200')))))))))));
-                const subCls = isCurves2000
-                    ? 'text-pink-200/90'
-                    : (isTop500
-                        ? 'text-red-200/90'
-                        : (isCaughtTease
-                            ? 'text-purple-200/90'
-                            : (isBeachGravure
-                                ? 'text-teal-200/90'
-                                : (isSweetProps
-                                    ? 'text-yellow-200/90'
-                                    : (isExtraSpicy
-                                        ? 'text-orange-200/90'
-                                        : (isCuteTsu
-                                            ? 'text-sky-200/90'
-                                            : (isGravureSed
-                                                ? 'text-rose-200/90'
-                                                : (is4thWall
-                                                    ? 'text-fuchsia-200/90'
-                                                    : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90')))))))))));
+                const tagCls = isHot3000
+                    ? 'bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
+                    : (isKpop500
+                        ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                        : (isImplied3000
+                            ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                            : (isCurves2000
+                                ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                                : (isTop500
+                                    ? 'bg-red-500/20 text-red-200 border border-red-400/35'
+                                    : (isCaughtTease
+                                        ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                        : (isBeachGravure
+                                            ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                            : (isSweetProps
+                                                ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                                : (isExtraSpicy
+                                                    ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                    : (isCuteTsu
+                                                        ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                        : (isGravureSed
+                                                            ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                            : (is4thWall
+                                                                ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                                : (isExpr
+                                                                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                                                                    : (isYuriWp
+                                                                        ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                        : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200'))))))))))))));
+                const subCls = isHot3000
+                    ? 'text-rose-200/95'
+                    : (isKpop500
+                        ? 'text-lime-200/90'
+                        : (isImplied3000
+                            ? 'text-indigo-200/90'
+                            : (isCurves2000
+                                ? 'text-pink-200/90'
+                                : (isTop500
+                                    ? 'text-red-200/90'
+                                    : (isCaughtTease
+                                        ? 'text-purple-200/90'
+                                        : (isBeachGravure
+                                            ? 'text-teal-200/90'
+                                            : (isSweetProps
+                                                ? 'text-yellow-200/90'
+                                                : (isExtraSpicy
+                                                    ? 'text-orange-200/90'
+                                                    : (isCuteTsu
+                                                        ? 'text-sky-200/90'
+                                                        : (isGravureSed
+                                                            ? 'text-rose-200/90'
+                                                            : (is4thWall
+                                                                ? 'text-fuchsia-200/90'
+                                                                : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90'))))))))))))));
                 b.className = `${selectedPoseId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} w-full text-left rounded-xl p-2.5 border flex flex-col gap-1`;
                 b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] ${subCls} truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
                 b.onclick = () => applyPosePreset(p); w.appendChild(b);
@@ -4486,7 +5424,50 @@
         document.querySelectorAll('.gaze-cat-btn').forEach(b => b.onclick = () => { activeGazeCat = b.dataset.gazeCat; document.querySelectorAll('.gaze-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); }); renderGazeGrid(); });
         document.getElementById('femaleGazeSearchInput').oninput = renderGazeGrid;
         document.getElementById('randomFemaleGazeBtn').onclick = e => { e.stopPropagation(); const pool = activeGazeCat === 'all' ? FEMALE_GAZE_PRESETS : FEMALE_GAZE_PRESETS.filter(p => p.cat === activeGazeCat); applyGazePreset(pool[Math.floor(Math.random() * pool.length)]); };
-        document.getElementById('clearFemaleGazeBtn').onclick = e => { e.stopPropagation(); selectedGazeId = null; poseAutoAppliedGazeId = null; activeGazeText = ''; syncPoseAndGazeToCell(); document.getElementById('activeFemaleGazeBadge').textContent = 'Sin preset activo'; document.getElementById('activeFemaleGazeBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10'; renderGazeGrid(); };
+        document.getElementById('clearFemaleGazeBtn').onclick = e => { e.stopPropagation(); selectedGazeId = null; poseAutoAppliedGazeId = null; poseGazeManualOverride = false; activeGazeText = ''; syncPoseAndGazeToCell(); syncQuickGazeControls(); renderGazeGrid(); };
+
+        document.getElementById('poseQuickGazeSelect')?.addEventListener('change', e => {
+            const gid = e.target.value;
+            if (!gid) {
+                selectedGazeId = null;
+                poseAutoAppliedGazeId = null;
+                poseGazeManualOverride = false;
+                activeGazeText = '';
+                syncPoseAndGazeToCell();
+                syncQuickGazeControls();
+                renderGazeGrid();
+                showToast('Mirada quitada (pose y escena intactas).', 'info');
+                return;
+            }
+            const found = FEMALE_GAZE_PRESETS.find(g => g.id === gid);
+            if (found) applyGazePreset(found, { isManual: true });
+        });
+        document.getElementById('poseQuickRandomGazeBtn')?.addEventListener('click', () => {
+            const pool = FEMALE_GAZE_PRESETS.filter(g => g.id !== selectedGazeId);
+            const pick = pool[Math.floor(Math.random() * pool.length)] || FEMALE_GAZE_PRESETS[0];
+            if (pick) applyGazePreset(pick, { isManual: true });
+        });
+        document.getElementById('poseQuickResetGazeBtn')?.addEventListener('click', () => {
+            if (!poseDetectedGazeId) return;
+            const found = FEMALE_GAZE_PRESETS.find(g => g.id === poseDetectedGazeId);
+            if (!found) return;
+            selectedGazeId = found.id;
+            poseAutoAppliedGazeId = found.id;
+            poseGazeManualOverride = false;
+            const activePoseObj = [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)].find(x => x.id === selectedPoseId);
+            activeGazeText = activePoseObj?.overridesGaze ? '' : found.prompt;
+            syncPoseAndGazeToCell();
+            syncQuickGazeControls();
+            renderGazeGrid();
+            showToast(`Mirada restaurada a "${found.title}" (original de la pose).`, 'info');
+        });
+        document.getElementById('poseLockGazeCheck')?.addEventListener('change', e => {
+            if (e.target.checked && selectedGazeId) {
+                poseGazeManualOverride = true;
+                syncQuickGazeControls();
+                showToast('Mirada fijada: se conservará al cambiar de pose.', 'info');
+            }
+        });
 
         document.getElementById('togglePoseLibraryBtn').onclick = e => { e.stopPropagation(); const open = document.getElementById('poseLibraryBody').classList.toggle('hidden'); e.currentTarget.textContent = open ? 'Explorar poses' : 'Ocultar poses'; };
         document.getElementById('poseLibraryHeader').onclick = e => { if (!e.target.closest('button')) document.getElementById('togglePoseLibraryBtn').click(); };
@@ -4498,12 +5479,12 @@
             e.stopPropagation();
             selectedPoseId = null;
             activePoseText = '';
-            if (poseAutoAppliedGazeId && selectedGazeId === poseAutoAppliedGazeId) {
+            poseDetectedGazeId = null;
+            const gazeLocked = Boolean(document.getElementById('poseLockGazeCheck')?.checked);
+            if (!gazeLocked && poseAutoAppliedGazeId && selectedGazeId === poseAutoAppliedGazeId) {
                 selectedGazeId = null;
                 activeGazeText = '';
-                const gBadge = document.getElementById('activeFemaleGazeBadge');
-                gBadge.textContent = 'Sin preset activo';
-                gBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
+                poseGazeManualOverride = false;
                 renderGazeGrid();
             }
             poseAutoAppliedGazeId = null;
@@ -4518,13 +5499,14 @@
                 poseWallpaperSnapshot = null;
             }
             syncPoseAndGazeToCell();
+            syncQuickGazeControls();
             document.getElementById('activePosePresetBadge').textContent = 'Sin pose fija';
             document.getElementById('activePosePresetBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
             renderPoseGrid();
         };
         document.getElementById('saveCurrentPoseBtn').onclick = () => {
             const raw = activePoseText || cellPoseInput.value.trim(); if (!raw || raw === MOTOR_CELL_DEFAULTS.pose) return showToast('Escribe o elige una pose primero.', 'warning');
-            const list = loadList(CUSTOM_POSES_KEY); list.unshift({ id: `custom_pose_${Date.now()}`, cat: 'custom', catLabel: 'Guardada', isCustom: true, title: `Mi Pose #${list.length + 1}`, tags: cellFramingInput.value.slice(0, 32), framing: cellFramingInput.value.trim(), prompt: raw });
+            const list = loadList(CUSTOM_POSES_KEY); list.unshift({ id: `custom_pose_${Date.now()}`, cat: 'custom', catLabel: 'Guardada', isCustom: true, gazeId: selectedGazeId || undefined, title: `Mi Pose #${list.length + 1}`, tags: cellFramingInput.value.slice(0, 32), framing: cellFramingInput.value.trim(), prompt: raw });
             saveList(CUSTOM_POSES_KEY, list); renderPoseGrid(); showToast('Pose guardada en "Mis Poses".', 'success');
         };
         document.getElementById('saveSceneProfileBtn').onclick = () => {
@@ -4532,7 +5514,7 @@
             const list = loadList(SCENE_PROFILES_KEY); list.unshift({ id: `prof_${Date.now()}`, name, femaleBody: { ...state.femaleBody }, cells: getCurrentCellValues(), extraNotes: document.getElementById('extraNotesInput').value.trim(), aspectRatio: document.getElementById('aspectRatioSelect').value });
             saveList(SCENE_PROFILES_KEY, list.slice(0, 20)); inp.value = ''; renderProfilesBar(); showToast(`Perfil "${name}" guardado.`, 'success');
         };
-        renderGazeGrid(); renderPoseGrid(); renderProfilesBar();
+        populateQuickGazeSelect(); syncQuickGazeControls(); renderGazeGrid(); renderPoseGrid(); renderProfilesBar();
 
         // =========================================================================
         // 2A-BIS. SELECTOR EXTERNO DE 16 PLANOS + 8 PLANOS YURI (BLOQUEO ESTRICTO)
