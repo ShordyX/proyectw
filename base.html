@@ -580,6 +580,20 @@
                                 </label>
                             </div>
                         </div>
+                        <div id="poseQuickFramingBar" class="aero-subpanel-f1 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-cyan-400/20">
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap flex-1">
+                                <span class="text-[11px] font-semibold text-cyan-200 shrink-0">Plano / Encuadre:</span>
+                                <select id="poseQuickFramingSelect" title="Cambiar el plano manteniendo el ángulo, pose, mirada y escena elegidos" class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer flex-1 min-w-[200px] max-w-sm"></select>
+                                <span id="poseQuickFramingStatus" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0">Auto (de pose)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                                <button type="button" data-quick-shot="shot_full_body" class="pose-quick-shot-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-cyan-200 hover:text-white">Cuerpo completo</button>
+                                <button type="button" data-quick-shot="shot_american_shot" class="pose-quick-shot-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-200 hover:text-white">Muslos (3/4)</button>
+                                <button type="button" data-quick-shot="shot_medium_waist" class="pose-quick-shot-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-200 hover:text-white">Cintura</button>
+                                <button type="button" data-quick-shot="shot_closeup_face" class="pose-quick-shot-btn aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-zinc-200 hover:text-white">Primer plano</button>
+                                <button id="poseQuickResetFramingBtn" type="button" title="Volver al plano automático de cada pose" class="hidden aero-btn-f1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-amber-200 hover:text-white">↩ Auto</button>
+                            </div>
+                        </div>
                         <div id="posePresetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[380px] overflow-y-auto pr-1"></div>
                     </div>
                 </div>
@@ -5149,7 +5163,8 @@
 
             if (autoFraming && p.framing) {
                 if (framingLocked) {
-                    appliedExtras.push('⚠️ plano externo bloqueado (desbloquéalo para aplicar este encuadre)');
+                    const lockedShotObj = typeof getLockedFramingPreset === 'function' ? getLockedFramingPreset() : null;
+                    appliedExtras.push(`🔒 plano fijo "${lockedShotObj ? lockedShotObj.title : 'Personalizado'}"`);
                 } else {
                     cellFramingInput.value = p.framing;
                 }
@@ -5274,9 +5289,10 @@
                                                                         ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
                                                                         : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'))))))))))))));
             renderPoseGrid();
+            if (typeof syncQuickFramingControls === 'function') syncQuickFramingControls();
             showToast(
                 appliedExtras.length ? `Aplicado "${p.title}" (${appliedExtras.join(' • ')}).` : `Pose aplicada: "${p.title}".`,
-                (needsDual || (framingLocked && autoFraming && p.framing)) ? 'warning' : 'success'
+                needsDual ? 'warning' : 'success'
             );
         }
         function renderPoseGrid() {
@@ -5568,11 +5584,73 @@
         function buildLockedFramingPromptBlock() {
             const preset = getLockedFramingPreset();
             if (!preset) return '';
+            const fullBodyDirective = !preset.isTight
+                ? '- EXPANSIÓN A CUERPO COMPLETO OBLIGATORIA: Aleja la cámara lo suficiente para mostrar al personaje entero de cabeza a pies completos (incluyendo piernas completas, tobillos y calzado/pies con margen limpio arriba y abajo), conservando exactamente el ángulo de cámara, postura corporal, actitud y mirada de la pose elegida e ignorando cualquier mención de acercamiento o recorte previo.'
+                : '- ADAPTACIÓN DE DISTANCIA DE CÁMARA: Conserva intactos el ángulo de cámara, postura corporal, actitud y mirada de la pose elegida, pero ajusta estrictamente la distancia/zoom y el recorte del encuadre al plano bloqueado arriba, ignorando cualquier distancia distinta escrita dentro de la pose.';
             return [
                 `[BLOQUEO OBLIGATORIO DE PLANO Y ENCUADRE — "${preset.title.toUpperCase()}"]`,
-                `REGLA SUPREMA DE CÁMARA: El encuadre está BLOQUEADO por el usuario. Prevalece sobre el motor .txt, sobre la celda de encuadre y sobre la distancia de las imágenes de referencia. PROHIBIDO alejar la cámara, hacer zoom-out o cambiar de tipo de plano:`,
-                `- PLANO EXACTO: ${preset.prompt}`
+                `REGLA SUPREMA DE CÁMARA: El encuadre está BLOQUEADO por el usuario. Prevalece sobre el motor .txt, sobre la celda de encuadre, sobre el recorte original de la pose elegida y sobre la distancia de las imágenes de referencia:`,
+                `- PLANO EXACTO: ${preset.prompt}`,
+                fullBodyDirective
             ].join('\n');
+        }
+
+        function populateQuickFramingSelect() {
+            const sel = document.getElementById('poseQuickFramingSelect');
+            if (!sel) return;
+            const std = FRAMING_LOCK_PRESETS.filter(p => p.cat === 'standard');
+            const yuri = FRAMING_LOCK_PRESETS.filter(p => p.cat === 'yuri');
+            let html = '<option value="" class="bg-zinc-900">— Automático (plano original de la pose) —</option>';
+            html += '<optgroup label="16 Planos Estándar" class="bg-zinc-900 text-cyan-200">';
+            std.forEach(p => { html += `<option value="${escapeHtml(p.id)}" class="bg-zinc-900 text-zinc-100">${escapeHtml(p.title)}</option>`; });
+            html += '</optgroup>';
+            html += '<optgroup label="8 Planos Yuri" class="bg-zinc-900 text-pink-200">';
+            yuri.forEach(p => { html += `<option value="${escapeHtml(p.id)}" class="bg-zinc-900 text-zinc-100">${escapeHtml(p.title)}</option>`; });
+            html += '</optgroup>';
+            sel.innerHTML = html;
+            sel.value = lockedFramingPresetId || '';
+        }
+
+        function syncQuickFramingControls() {
+            const sel = document.getElementById('poseQuickFramingSelect');
+            const status = document.getElementById('poseQuickFramingStatus');
+            const resetBtn = document.getElementById('poseQuickResetFramingBtn');
+            const preset = getLockedFramingPreset();
+            if (sel) sel.value = preset ? preset.id : '';
+            if (status) {
+                if (preset) {
+                    status.textContent = `🔒 Fijo: ${preset.title}`;
+                    status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 shrink-0';
+                } else {
+                    status.textContent = 'Auto (de pose)';
+                    status.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0';
+                }
+            }
+            if (resetBtn) resetBtn.classList.toggle('hidden', !preset);
+            document.querySelectorAll('.pose-quick-shot-btn').forEach(btn => {
+                const isActive = Boolean(preset && btn.dataset.quickShot === preset.id);
+                btn.classList.toggle('aero-pill-active-f1', isActive);
+                btn.classList.toggle('aero-btn-f1', !isActive);
+            });
+        }
+
+        function applyQuickFramingSelection(shotId) {
+            if (!shotId) {
+                lockedFramingPresetId = null;
+                const activePoseObj = selectedPoseId ? [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)].find(x => x.id === selectedPoseId) : null;
+                const autoFraming = Boolean(document.getElementById('poseAutoFramingCheck')?.checked);
+                cellFramingInput.value = (activePoseObj && autoFraming && activePoseObj.framing)
+                    ? activePoseObj.framing
+                    : (state.motorParsedDefaults?.framing || MOTOR_CELL_DEFAULTS.framing);
+                syncFramingLockUI();
+                showToast(activePoseObj ? 'Plano vuelto al encuadre automático de la pose.' : 'Plano desbloqueado (control libre).', 'info');
+                return;
+            }
+            const found = FRAMING_LOCK_PRESETS.find(p => p.id === shotId);
+            if (!found) return;
+            lockedFramingPresetId = found.id;
+            syncFramingLockUI();
+            showToast(`Plano cambiado a "${found.title}" (ángulo, pose y mirada intactos).`, 'success');
         }
 
         function syncFramingLockUI() {
@@ -5595,6 +5673,7 @@
             }
             alignMotorPromptWithCells();
             renderFramingLockGrid();
+            syncQuickFramingControls();
         }
 
         function renderFramingLockGrid() {
@@ -5637,17 +5716,28 @@
         framingLockHeader.onclick = e => { if (!e.target.closest('button')) toggleFramingLockPanel(); };
         unlockFramingPresetBtn.onclick = e => {
             e.stopPropagation();
-            lockedFramingPresetId = null;
-            cellFramingInput.value = state.motorParsedDefaults?.framing || MOTOR_CELL_DEFAULTS.framing;
-            syncFramingLockUI();
-            showToast('Plano desbloqueado y restaurado al valor del motor.', 'info');
+            applyQuickFramingSelection('');
         };
+        document.getElementById('poseQuickFramingSelect')?.addEventListener('change', e => {
+            applyQuickFramingSelection(e.target.value);
+        });
+        document.querySelectorAll('.pose-quick-shot-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetShot = btn.dataset.quickShot;
+                applyQuickFramingSelection(lockedFramingPresetId === targetShot ? '' : targetShot);
+            });
+        });
+        document.getElementById('poseQuickResetFramingBtn')?.addEventListener('click', () => {
+            applyQuickFramingSelection('');
+        });
         document.querySelectorAll('.shot-cat-btn').forEach(b => b.onclick = () => {
             activeShotCategory = b.dataset.shotCat;
             document.querySelectorAll('.shot-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); });
             renderFramingLockGrid();
         });
         framingLockSearchInput.oninput = renderFramingLockGrid;
+        populateQuickFramingSelect();
+        syncQuickFramingControls();
         renderFramingLockGrid();
 
         // =========================================================================
