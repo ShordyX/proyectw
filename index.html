@@ -2097,17 +2097,25 @@
     renderPropsList();
 
     $('styleInput').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      state.styleRef = await processImageFile(f, 1024);
-      $('stylePreview').src = state.styleRef.dataUrl;
-      $('stylePreview').style.display = 'block';
-      $('clearStyleBtn').style.display = 'inline-block';
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        state.styleRef = await processImageFile(f, 1024);
+        $('stylePreview').src = state.styleRef.dataUrl;
+        $('stylePreview').style.display = 'block';
+        $('clearStyleBtn').style.display = 'inline-block';
+      } catch (err) {
+        setStatus('Error al cargar ancla de estilo: ' + err.message);
+      }
     };
     $('clearStyleBtn').onclick = () => {
       state.styleRef = null; $('stylePreview').style.display = 'none'; $('clearStyleBtn').style.display = 'none'; $('styleInput').value = '';
     };
     $('bgInspoInput').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
       try {
         state.bgInspoRef = await processImageFile(f, 1280, 0.92);
         $('bgInspoPreview').src = state.bgInspoRef.dataUrl;
@@ -3295,34 +3303,6 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           usedProps: [],
           usedBgAssets: [],
           usedBgInspo: false,
-          usedBgModeLabel: '',
-          usedPrevLight: false,
-          usedTimeTag: '',
-          missingRefNames: [],
-          heightAudit: null
-        };
-      });
-
-      const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-      const parsed = parseJsonSafe(raw);
-      parsed.panels = (parsed.panels || []).map((p, idx) => {
-        const matchedChars = matchCharacters(p.characters_present).chars;
-        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
-        const matchedBg = matchBgAssets(p, idx).primary;
-        return {
-          ...p,
-          props_present: Array.isArray(p.props_present) ? p.props_present : [],
-          character_ids: matchedChars.map((c) => c.id),
-          prop_ids: matchedProps.map((pr) => pr.id),
-          selected_bg_asset_id: matchedBg?.id || null,
-          imageDataUrl: null,
-          imageMime: null,
-          imageBase64: null,
-          loading: false,
-          error: null,
-          usedRefs: [],
-          usedProps: [],
-          usedBgAssets: [],
           usedBgModeLabel: '',
           usedPrevLight: false,
           usedTimeTag: '',
