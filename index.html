@@ -929,6 +929,15 @@
         </div>
         <button id="clearStyleBtn" class="btn-danger" style="display:none;" type="button">✕</button>
       </div>
+      <div class="mini-upload">
+        <img id="bgInspoPreview" alt="Fondo de inspiración" />
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1;">
+          <strong style="font-size:12px;">Fondo de inspiración (opcional)</strong>
+          <span style="font-size:10.5px;color:var(--muted);">Sube un fondo previo para inspirar tomas, ángulos, luz y atmósfera sin reemplazar tus assets.</span>
+          <label class="file-btn">Subir inspiración<input id="bgInspoInput" type="file" accept="image/*" /></label>
+        </div>
+        <button id="clearBgInspoBtn" class="btn-danger" style="display:none;" type="button">✕</button>
+      </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
         <strong style="font-size:12px;">Assets de entorno (<span id="bgAssetsCount">0</span>)</strong>
         <div class="char-header-actions">
@@ -1139,6 +1148,19 @@
       <label>Acción visual, poses y posición (izquierda/derecha)
         <textarea id="editAction" rows="3"></textarea>
       </label>
+      <div class="row">
+        <label>Emoción facial (ojos, cejas y boca)
+          <input id="editFacialEmotion" type="text" placeholder="Ej: furia contenida, terror con ojos muy abiertos, alivio..." />
+        </label>
+        <label>Intensidad emocional
+          <select id="editEmotionIntensity">
+            <option value="sutil">Sutil</option>
+            <option value="moderada">Moderada</option>
+            <option value="intensa">Intensa</option>
+            <option value="extrema">Extrema</option>
+          </select>
+        </label>
+      </div>
       <label>Espaciado inferior (px)
         <input id="editGutter" type="number" min="0" max="200" step="4" />
       </label>
@@ -1227,6 +1249,7 @@
       props: [],
       bgAssets: [],
       styleRef: null,
+      bgInspoRef: null,
       bgRef: null,
       bgSource: null,
       envBible: null,
@@ -2083,6 +2106,28 @@
     $('clearStyleBtn').onclick = () => {
       state.styleRef = null; $('stylePreview').style.display = 'none'; $('clearStyleBtn').style.display = 'none'; $('styleInput').value = '';
     };
+    $('bgInspoInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        state.bgInspoRef = await processImageFile(f, 1280, 0.92);
+        $('bgInspoPreview').src = state.bgInspoRef.dataUrl;
+        $('bgInspoPreview').style.display = 'block';
+        $('clearBgInspoBtn').style.display = 'inline-block';
+        updateBgPreviewUI();
+        renderEnvBanner();
+        setStatus('Fondo de inspiración cargado: guiará ángulos, atmósfera y tomas sin reemplazar tus assets.');
+      } catch (err) {
+        setStatus('Error al cargar fondo de inspiración: ' + err.message);
+      }
+    };
+    $('clearBgInspoBtn').onclick = () => {
+      state.bgInspoRef = null;
+      $('bgInspoPreview').style.display = 'none';
+      $('clearBgInspoBtn').style.display = 'none';
+      $('bgInspoInput').value = '';
+      updateBgPreviewUI();
+      renderEnvBanner();
+    };
     const safeHex = (val, fallback = '#64748b') => {
       const s = String(val || '').trim();
       return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s) ? s : fallback;
@@ -2101,25 +2146,26 @@
       const countEl = $('bgAssetsCount');
       const clearAllBtn = $('clearAllBgBtn');
       const uploadedCount = getUploadedBgAssets().length;
+      const inspoSuffix = state.bgInspoRef?.base64 ? ' + Fondo de inspiración activo.' : '';
 
       if (countEl) countEl.textContent = String(uploadedCount);
       if (clearAllBtn) clearAllBtn.style.display = state.bgAssets.length > 0 ? 'inline-block' : 'none';
 
       if (state.envBible && uploadedCount > 0) {
         hint.className = 'env-status-pill ready';
-        hint.textContent = `Biblia de luz bloqueada con ${uploadedCount} asset(s) de entorno: ${state.envBible.primary_location_name || 'Escenario principal'}.`;
+        hint.textContent = `Biblia de luz bloqueada con ${uploadedCount} asset(s) de entorno: ${state.envBible.primary_location_name || 'Escenario principal'}.${inspoSuffix}`;
       } else if (uploadedCount > 0) {
         hint.className = 'env-status-pill';
-        hint.textContent = `${uploadedCount} asset(s) de entorno cargado(s). El Director elegirá el mejor ángulo/fondo por viñeta.`;
+        hint.textContent = `${uploadedCount} asset(s) de entorno cargado(s). El Director elegirá el mejor ángulo/fondo por viñeta.${inspoSuffix}`;
       } else if (state.envBible && state.bgRef?.dataUrl) {
         hint.className = 'env-status-pill ready';
-        hint.textContent = `Biblia de luz bloqueada (Escenario Maestro auto 16:9): ${state.envBible.primary_location_name || 'Escenario principal'}.`;
+        hint.textContent = `Biblia de luz bloqueada (Escenario Maestro auto 16:9): ${state.envBible.primary_location_name || 'Escenario principal'}.${inspoSuffix}`;
       } else if (state.envBible) {
         hint.className = 'env-status-pill';
-        hint.textContent = `Análisis listo (${state.envBible.primary_location_name || 'Escenario'}). Falta generar el Escenario Maestro.`;
+        hint.textContent = `Análisis listo (${state.envBible.primary_location_name || 'Escenario'}). Falta generar el Escenario Maestro.${inspoSuffix}`;
       } else {
         hint.className = 'env-status-pill';
-        hint.textContent = 'Sin assets manuales. Si no subes ninguno, se generará un Escenario Maestro 16:9 vacío con tu descripción.';
+        hint.textContent = `Sin assets manuales. Si no subes ninguno, se generará un Escenario Maestro 16:9 vacío con tu descripción.${inspoSuffix}`;
       }
     };
 
@@ -2153,7 +2199,7 @@
       const env = state.envBible;
       const ch = state.chapter;
 
-      if (!env && !state.bgRef?.dataUrl && !ch) {
+      if (!env && !state.bgRef?.dataUrl && !state.bgInspoRef?.dataUrl && !ch) {
         banner.style.display = 'none';
         return;
       }
@@ -2188,6 +2234,12 @@
               <span class="env-plate-tag">${state.bgSource === 'user' ? 'Escenario manual' : 'Escenario Maestro 16:9 (autogenerado)'}</span>
             </div>`
           : '');
+      const inspoHtml = state.bgInspoRef?.dataUrl
+        ? `<div class="env-plate-wrap" style="border-color:rgba(16,185,129,0.45);">
+            <img class="env-plate-img" style="max-height:110px;" src="${state.bgInspoRef.dataUrl}" alt="Fondo de inspiración" />
+            <span class="env-plate-tag" style="border-color:rgba(16,185,129,0.6);color:#a7f3d0;">Fondo de inspiración (tomas, luz y atmósfera)</span>
+          </div>`
+        : '';
 
       const detailsHtml = env
         ? `
@@ -2218,6 +2270,7 @@
           </div>
         </div>
         ${plateHtml}
+        ${inspoHtml}
         ${renderHeightChartHtml()}
         ${paletteHtml}
         <div>${detailsHtml}</div>
@@ -2273,7 +2326,7 @@
       }
 
       const uploadedAssets = getUploadedBgAssets();
-      if (!story && !bgDesc && !state.bgRef?.base64 && uploadedAssets.length === 0) {
+      if (!story && !bgDesc && !state.bgRef?.base64 && uploadedAssets.length === 0 && !state.bgInspoRef?.base64) {
         throw new Error('Escribe una idea/guion, describe el escenario o sube al menos una imagen de fondo.');
       }
 
@@ -2311,6 +2364,10 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       } else if (useUploadedBg && state.bgRef?.base64) {
         parts.push({ text: '[IMAGEN DE ESCENARIO EXISTENTE — ANALIZAR PÍXELES REALES CON PRECISIÓN]' });
         parts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
+      }
+      if (state.bgInspoRef?.base64) {
+        parts.push({ text: '[FONDO DE INSPIRACIÓN PREVIO — EXTRAER BIOMA, ARQUITECTURA BASE, PALETA, LUZ Y POSIBLES TOMAS/ÁNGULOS SIN COPIAR ENCUADRE LITERAL]' });
+        parts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
       }
       if (state.styleRef?.base64) {
         parts.push({ text: '[ANCLA DE ESTILO — USAR SOLO PARA ESTÉTICA, PALETA Y TIPO DE ILUMINACIÓN]' });
@@ -2416,6 +2473,12 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const palette = Array.isArray(envBible.color_palette_hex) ? envBible.color_palette_hex.join(', ') : '';
 
       const parts = [];
+      if (state.bgInspoRef?.base64) {
+        parts.push({
+          text: '[REFERENCIA VISUAL — FONDO DE INSPIRACIÓN PREVIO]\nInspírate en el mundo, materiales, atmósfera, iluminación y lenguaje arquitectónico/natural de esta imagen para construir el Escenario Maestro 16:9 desde un plano general limpio y sin repetir exactamente el mismo encuadre literal:'
+        });
+        parts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
+      }
       if (state.styleRef?.base64) {
         parts.push({
           text: '[REFERENCIA VISUAL — ANCLA DE ESTILO]\nUsa únicamente el grosor de línea, entintado, textura y acabado cromático de esta imagen. NO copies personajes ni objetos ajenos al escenario:'
@@ -3076,10 +3139,14 @@ REGLA SUPREMA DE ACTUACIÓN, PERSONALIDAD Y TENSIÓN (NO NEGOCIABLE):
    - Si un personaje es confiado/burlón/superior: mentón levemente alto, sonrisa ladeada o ceja arqueada, postura relajada pero invasiva, brazos cruzados / mano en cadera / paso al frente dominando el encuadre, cámara en CONTRAPICADO para engrandecerlo.
    - Si un personaje está en desventaja o nervioso pero desafía/no baja la mirada: hombros tensos, mandíbula firme, puños apretados o dedos aferrados a la tela/prop, torso ligeramente en retirada o guardia, cejas fruncidas, mirada sostenida directa y ardiente SIN agachar la cabeza, cámara en PICADO suave para subrayar la presión que siente.
 2. PROHIBIDO escribir escenas donde dos personajes se queden parados simétricamente de perfil con los brazos caídos a los lados frente a una puerta o pared centrada ("standoff de videojuego").
-3. En CADA viñeta, rellena:
-   - "tension_level": "baja" | "media" | "alta" | "maxima".
-   - "blocking_layout": puesta en escena asimétrica y con profundidad (ej. "Elsa desenfocada en primer plano derecho invadiendo el tercio derecho; Jade enfocada en plano medio izquierdo ligeramente más baja y tensa", "Diagonal desde esquina inferior izquierda hacia superior derecha").
-   - "character_acting_notes": micro-actuación EXACTA para cada personaje visible (expresión exacta de ojos/cejas/boca, inclinación de cabeza, acción concreta de manos/dedos, tensión de hombros y dirección de mirada).
+3. REGLA CRÍTICA DE EMOCIONES FACIALES EXPRESIVAS (OBLIGATORIA):
+   - PROHIBIDO dejar rostros neutros, inexpresivos o planos cuando el guion o situación describe una emoción (miedo, rabia, tristeza, sorpresa, alivio, burla, dolor, vergüenza, determinación, ternura).
+   - En CADA viñeta, rellena explícitamente:
+     * "facial_emotion": emoción facial concreta y mecánica muscular del rostro por personaje (ej. "cejas caídas en el centro, ojos húmedos muy abiertos y labios temblorosos", "cejas fuertemente fruncidas en V, ojos entrecerrados con furia, comisuras tensas o boca abierta gritando", "sonrisa amplia y cálida con mejillas elevadas y ojos suavizados").
+     * "emotion_intensity": "sutil" | "moderada" | "intensa" | "extrema".
+     * "tension_level": "baja" | "media" | "alta" | "maxima".
+     * "blocking_layout": puesta en escena asimétrica y con profundidad (ej. "Elsa desenfocada en primer plano derecho invadiendo el tercio derecho; Jade enfocada en plano medio izquierdo ligeramente más baja y tensa", "Diagonal desde esquina inferior izquierda hacia superior derecha").
+     * "character_acting_notes": micro-actuación EXACTA para cada personaje visible (expresión exacta de ojos/cejas/boca, inclinación de cabeza, acción concreta de manos/dedos, tensión de hombros y dirección de mirada).
 
 REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 4. Si "scene_mode" es "recorrido_progresivo" o "mixto", avanza físicamente el mundo ("world_progression"), cambia "foreground_elements" y refleja el avance temporal en "time_of_day_shift".
@@ -3106,6 +3173,12 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
             : '[ESCENARIO MAESTRO — varía ángulos, profundidad y puesta en escena en cada viñeta; NO repitas el mismo encuadre frontal.]'
         });
         userParts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
+      }
+      if (state.bgInspoRef?.base64) {
+        userParts.push({
+          text: '[FONDO DE INSPIRACIÓN PREVIO — REFERENCIA CREATIVA PARA SACAR TOMAS Y ÁNGULOS]\nInspírate en los elementos ambientales, iluminación, profundidad y atmósfera de este fondo para proponer tomas variadas (picados, contrapicados, OTS, detalles del entorno, planos medios con fondo sugerido) sin repetir un encuadre fijo.'
+        });
+        userParts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
       }
 
       const userText = [
@@ -3151,6 +3224,8 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
                 selected_bg_asset: { type: 'STRING' },
                 tension_level: { type: 'STRING', enum: ['baja', 'media', 'alta', 'maxima'] },
                 blocking_layout: { type: 'STRING' },
+                facial_emotion: { type: 'STRING' },
+                emotion_intensity: { type: 'STRING', enum: ['sutil', 'moderada', 'intensa', 'extrema'] },
                 character_acting_notes: { type: 'STRING' },
                 shot_type: { type: 'STRING' },
                 camera_angle: { type: 'STRING' },
@@ -3181,7 +3256,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
               },
               required: [
                 'panel_number', 'characters_present', 'props_present', 'selected_bg_asset',
-                'tension_level', 'blocking_layout', 'character_acting_notes',
+                'tension_level', 'blocking_layout', 'facial_emotion', 'emotion_intensity', 'character_acting_notes',
                 'shot_type', 'camera_angle', 'background_mode', 'bg_anchor_strength',
                 'location_name', 'is_secondary_location', 'world_progression',
                 'foreground_elements', 'time_of_day_shift', 'camera_movement_from_prev',
@@ -3195,8 +3270,37 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
       const data = await callGemini($('textModel').value, {
         systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: userParts }],
+        contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.65 }
+      });
+
+      const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const parsed = parseJsonSafe(raw);
+      parsed.panels = (parsed.panels || []).map((p, idx) => {
+        const matchedChars = matchCharacters(p.characters_present).chars;
+        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
+        const matchedBg = matchBgAssets(p, idx).primary;
+        return {
+          ...p,
+          props_present: Array.isArray(p.props_present) ? p.props_present : [],
+          character_ids: matchedChars.map((c) => c.id),
+          prop_ids: matchedProps.map((pr) => pr.id),
+          selected_bg_asset_id: matchedBg?.id || null,
+          imageDataUrl: null,
+          imageMime: null,
+          imageBase64: null,
+          loading: false,
+          error: null,
+          usedRefs: [],
+          usedProps: [],
+          usedBgAssets: [],
+          usedBgInspo: false,
+          usedBgModeLabel: '',
+          usedPrevLight: false,
+          usedTimeTag: '',
+          missingRefNames: [],
+          heightAudit: null
+        };
       });
 
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
@@ -3421,14 +3525,18 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
       });
 
+      const expectedEmotion = [panel.facial_emotion, panel.character_acting_notes].filter(Boolean).join(' — ');
       const prompt = [
-        `Eres supervisor de control de calidad (QA) de continuidad en un estudio de webtoon.`,
+        `Eres supervisor de control de calidad (QA) de continuidad y actuación en un estudio de webtoon.`,
         `Plano pedido: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.`,
         sizedCount >= 2
           ? `ALTURAS OFICIALES A VERIFICAR:\n${heightBlock}\nRevisa si la diferencia de altura entre los personajes en la imagen es coherente con las referencias anatómicas (descontando si uno está claramente más cerca de la cámara).`
           : `Solo hay ${sizedCount} personaje(s) con estatura numérica en este cuadro; marca "height_status": "na" si no se puede comparar estatura entre 2 personajes.`,
-        `Revisa también si los rostros, cabello y vestuario coinciden con las referencias oficiales adjuntas.`,
-        `En "fix_hint", si hay un error, escribe UNA orden corta y concreta para corregir el dibujo en la siguiente regeneración (ej: "Haz a Jade más baja para que su coronilla llegue al nivel de los ojos de Elsa y conserva exactamente el flequillo y vestido blanco de la referencia"). Si todo está bien, deja "".`
+        `IDENTIDAD VS. EXPRESIÓN: Revisa si el color de ojos, peinado/color de cabello, tono de piel, estructura craneal y vestuario coinciden con las referencias oficiales adjuntas. NO marques error de identidad porque el personaje abra la boca, frunza el ceño, entrecierre o abra mucho los ojos por la emoción.`,
+        expectedEmotion
+          ? `AUDITORÍA DE EMOCIÓN FACIAL (MUY IMPORTANTE): La viñeta pedía esta emoción (${panel.emotion_intensity || 'moderada'}): "${expectedEmotion}". Revisa el rostro dibujado: si salió con expresión neutra, inexpresiva, boca plana cerrada o cejas relajadas como copia congelada de la hoja de diseño cuando debía mostrar emoción clara, marca "emotion_status": "error".`
+          : `Si no se ve el rostro o es un plano detalle/espaldas, marca "emotion_status": "na".`,
+        `En "fix_hint", si hay un error de altura, identidad o emoción, escribe UNA orden corta y muy concreta para corregir la siguiente regeneración (ej: "NO dejes expresión neutra: inclina fuertemente las cejas hacia el centro, abre los ojos con tensión y abre la boca expresando ${panel.facial_emotion || 'la emoción pedida'}"). Si todo está bien, deja "".`
       ].join('\n\n');
       parts.push({ text: prompt });
 
@@ -3439,9 +3547,11 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           height_observation: { type: 'STRING' },
           identity_status: { type: 'STRING', enum: ['ok', 'warning', 'error'] },
           identity_observation: { type: 'STRING' },
+          emotion_status: { type: 'STRING', enum: ['ok', 'warning', 'error', 'na'] },
+          emotion_observation: { type: 'STRING' },
           fix_hint: { type: 'STRING' }
         },
-        required: ['height_status', 'height_observation', 'identity_status', 'identity_observation', 'fix_hint']
+        required: ['height_status', 'height_observation', 'identity_status', 'identity_observation', 'emotion_status', 'emotion_observation', 'fix_hint']
       };
 
       try {
@@ -3454,7 +3564,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         panel.heightAudit = audit;
         renderStrip();
         if (!silent) {
-          setStatus(`Auditoría #${panel.panel_number}: altura=${audit.height_status} · identidad=${audit.identity_status}.`);
+          setStatus(`Auditoría #${panel.panel_number}: altura=${audit.height_status} · identidad=${audit.identity_status} · emoción=${audit.emotion_status}.`);
         }
         return audit;
       } catch (err) {
@@ -3528,7 +3638,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
     };
 
     // =========================================================================
-    // FASE 4: ILUSTRADOR (BLOQUEO FACIAL 1:1 + TRAZO FEMENINO + FONDO MANUAL + 2K/4K)
+    // FASE 4: ILUSTRADOR (IDENTIDAD 1:1 + EMOCIÓN DINÁMICA + INSPIRACIÓN DE FONDO + 2K/4K)
     // =========================================================================
     const generatePanelImage = async (index, { heightFixHint = '', skipAutoVerify = false } = {}) => {
       const ch = state.chapter;
@@ -3537,6 +3647,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       panel.error = null;
       panel.usedBgModeLabel = '';
       panel.usedPrevLight = false;
+      panel.usedBgInspo = false;
       panel.usedTimeTag = '';
       panel.usedProps = [];
       panel.usedBgAssets = [];
@@ -3547,7 +3658,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       const bubbleMode = $('bubbleMode').value;
       const imgModel = $('imageModel').value;
       const isGemini3 = imgModel.includes('3.');
-      const MAX_IMAGE_REFS = 5;
+      const MAX_IMAGE_REFS = isGemini3 ? 7 : 5;
       let attachedImagesCount = 0;
 
       try {
@@ -3579,7 +3690,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const isTightCrop = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'detail' || framing.bucket === 'mcu';
         const isFaceFocused = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu' || framing.bucket === 'ots' || framing.bucket === 'medium';
 
-        // PRIORIDAD #1 ABSOLUTA: Bloqueo facial (retrato cercano si existe + hoja de cuerpo)
+        // PRIORIDAD #1 ABSOLUTA: Bloqueo de identidad (sin congelar la expresión neutra de la hoja)
         const femaleCharsPresent = [];
         for (let i = 0; i < activeChars.length; i++) {
           const c = activeChars[i];
@@ -3588,10 +3699,9 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           const heightLabel = cm ? ` | Estatura oficial: ${cm} cm.` : '';
           if (isFemaleCharacter(c)) femaleCharsPresent.push(labelName);
 
-          // En planos cerrados, si el personaje tiene retrato de rostro subido, lo enviamos PRIMERO con máxima nitidez
           if (c.faceBase64 && isFaceFocused) {
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — ROSTRO OFICIAL 1:1 DE "${labelName}" (ANCLA FACIAL PRIMARIA)]\nBLOQUEO FACIAL ABSOLUTO: reproduce con exactitud milimétrica los rasgos de este retrato: forma/inclinación y color de ojos, iris, pestañas, grosor/arco de cejas, forma exacta de nariz y labios, contorno de mandíbula/mentón, flequillo, partido/volumen/color de cabello, orejas y marcas/aretes. NO cambies la identidad ni la edad de "${labelName}".`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — IDENTIDAD FACIAL DE "${labelName}" (NO COPIAR SU EXPRESIÓN NEUTRA)]\nUsa este retrato para conservar la estructura ósea del rostro, color de iris, forma de nariz, corte/flequillo/color de cabello, tono de piel y edad de "${labelName}". PROHIBIDO calcar su expresión seria/neutra, cejas planas o boca cerrada: DEBES deformar y animar cejas, párpados y boca para expresar con fuerza la emoción de esta viñeta.`
             });
             parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
             attachedImagesCount++;
@@ -3605,18 +3715,18 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
               ? ` Rasgos fijos de apoyo (los píxeles adjuntos mandan siempre sobre este texto): ${c.desc.trim()}`
               : '';
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}" (PRIORIDAD MÁXIMA 1:1)]\nCONSERVA fielmente los píxeles de identidad de "${labelName}": rostro idéntico, ojos, cejas, nariz, boca, peinado/color de cabello, complexión, vestimenta y accesorios.${heightLabel} Adapta únicamente la pose, el ángulo y la expresión emocional a esta viñeta.${cropNote}${auxText}`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — PERSONAJE: "${labelName}" (IDENTIDAD 1:1 + EXPRESIÓN LIBRE)]\nCONSERVA fielmente la identidad de "${labelName}": estructura craneal, color de ojos, peinado/color de cabello, tono de piel, complexión, vestimenta y accesorios.${heightLabel} PROHIBIDO copiar la expresión neutra o boca rígida de esta hoja: cambia activamente cejas, párpados, mirada y boca para reflejar la emoción exacta de la escena.${cropNote}${auxText}`
             });
             parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
             attachedImagesCount++;
-            charChecklist.push(`- "${labelName}": fidelidad facial y física 1:1 OBLIGATORIA a su referencia adjunta${cm ? ` (${cm} cm)` : ''}.`);
+            charChecklist.push(`- "${labelName}": identidad física y vestuario 1:1 fiel a la referencia${cm ? ` (${cm} cm)` : ''}, CON expresión facial viva y dinámica.`);
           } else if (c.faceBase64 && !isFaceFocused) {
             parts.push({
-              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — ROSTRO DE "${labelName}"]\nConserva exactamente este rostro, ojos, cejas, cabello y expresión base.`
+              text: `[REFERENCIA VISUAL DIRECTA #${refIdx++} — IDENTIDAD FACIAL DE "${labelName}"]\nConserva estructura facial, color de ojos y peinado de "${labelName}", pero anima cejas, ojos y boca según la emoción de esta viñeta.`
             });
             parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
             attachedImagesCount++;
-            charChecklist.push(`- "${labelName}": fidelidad facial 1:1 a su retrato adjunto${cm ? ` (${cm} cm)` : ''}.`);
+            charChecklist.push(`- "${labelName}": identidad facial 1:1 fiel a su retrato${cm ? ` (${cm} cm)` : ''}, CON expresión emocional viva.`);
           } else {
             charChecklist.push(`- "${labelName}" (sin imagen subida): ${c.desc || 'mantener apariencia consistente'}${cm ? ` (${cm} cm)` : ''}.`);
           }
@@ -3724,6 +3834,16 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           attachedImagesCount++;
         }
 
+        // PRIORIDAD ADICIONAL (NO REEMPLAZA NADA): Fondo de inspiración previo para variar tomas, ángulos y mundo
+        if (state.bgInspoRef?.base64 && panel.background_mode !== 'gradiente_emocional' && attachedImagesCount < MAX_IMAGE_REFS) {
+          panel.usedBgInspo = true;
+          parts.push({
+            text: `[REFERENCIA VISUAL #${refIdx++} — FONDO DE INSPIRACIÓN PREVIO (PARA SACAR TOMAS Y ÁNGULOS)]\nToma inspiración creativa de este fondo (atmósfera, bioma/arquitectura, iluminación, materiales, profundidad y paleta) para componer esta toma en el plano "${panel.shot_type || 'pedido'}" y ángulo "${panel.camera_angle || 'pedido'}". NO pegues literalmente su mismo encuadre 2D: reinterpreta ese entorno desde la nueva cámara pedida.`
+          });
+          parts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
+          attachedImagesCount++;
+        }
+
         if ($('usePrevLightAnchor').checked && !bgLockedManual && index > 0 && attachedImagesCount < MAX_IMAGE_REFS) {
           let prevPanel = null;
           for (let j = index - 1; j >= 0; j--) {
@@ -3754,17 +3874,32 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         }
 
         const faceLockBlock = activeChars.length
-          ? `[BLOQUEO FACIAL 1:1 — CRÍTICO EN PRIMER PLANO Y PLANO MEDIO]
-- Conserva con exactitud la geometría facial de cada personaje de su imagen de referencia: distancia y forma de ojos, color y tamaño del iris, forma y grosor de cejas, puente/punta de nariz, grosor y arco de labios, forma del mentón/mandíbula y línea exacta del flequillo/peinado.
-- PIEL Y ROSTRO SIN MAQUILLAJE AÑADIDO: mantén el tono de piel limpio y natural de la referencia. PROHIBIDO añadir rubor/colorete rosado en mejillas o nariz, labial, brillo labial (gloss), sombra de ojos, máscara de pestañas recargada o delineador alado extra que no aparezcan en la hoja oficial.
-- PROHIBIDO sustituir el rostro por una cara genérica de anime, alterar la edad, redondear o agrandar los ojos fuera de diseño, o cambiar el corte de flequillo/color de pelo aunque la expresión sea intensa o el ángulo sea inclinado.`
+          ? `[BLOQUEO DE IDENTIDAD SIN CONGELAR LA EXPRESIÓN]
+- Conserva intactos los rasgos de IDENTIDAD de cada personaje: color y tamaño del iris, estructura ósea de mandíbula y pómulos, forma base de nariz, corte/flequillo/color exacto del cabello, marcas/cicatrices y tono de piel natural.
+- MÚSCULOS FACIALES LIBRES PARA ACTUAR: NO mantengas las cejas planas, los párpados relajados ni la boca cerrada/seria de la imagen de referencia. Las cejas, los párpados y los labios DEBEN deformarse con naturalidad expresiva (fruncirse, arquearse, abrirse en grito/sorpresa, tensarse o sonreír ampliamente).
+- PIEL SIN MAQUILLAJE COSMÉTICO: no añadas labial, gloss, delineador grueso ni sombra de ojos artificial; solo se permiten líneas de tensión, sudor, lágrimas o rubor natural si la emoción de la escena lo exige.`
+          : '';
+
+        const emotionIntensity = panel.emotion_intensity || 'moderada';
+        const intensityRuleMap = {
+          sutil: 'expresión contenida pero claramente legible en mirada, inclinación de cejas y comisura labial.',
+          moderada: 'emoción evidente y viva en el tercio superior e inferior del rostro: cejas claramente inclinadas/alzadas, párpados activos y boca transformada.',
+          intensa: 'emoción fuerte e inequívoca: deformación marcada de cejas, arrugas de expresión en entrecejo/ojos, mirada cargada y boca claramente abierta, apretada o curvada según el sentimiento.',
+          extrema: 'emoción máxima de clímax dramático: cejas y párpados al límite de su rango expresivo, boca abierta o dientes apretados con fuerza, venas/tensión facial, lágrimas, sudor o sombras dramáticas sobre los ojos si aplica.'
+        };
+        const emotionText = [panel.facial_emotion, panel.character_acting_notes].filter(Boolean).join(' | ');
+        const emotionBlock = activeChars.length
+          ? `[EMOCIÓN FACIAL OBLIGATORIA — PRIORIDAD MÁXIMA SOBRE EL ROSTRO NEUTRO DE LA REFERENCIA]
+- Emoción requerida: ${emotionText || 'expresión viva acorde a la acción y diálogo de esta viñeta'}.
+- Intensidad (${emotionIntensity.toUpperCase()}): ${intensityRuleMap[emotionIntensity] || intensityRuleMap.moderada}
+- PROHIBIDO EL ROSTRO INEXPRESIVO / DEADPAN: está terminantemente prohibido dibujar la cara seria, plana o neutra de la hoja de diseño. Rompe la postura neutral de cejas, ojos y labios para que cualquier lector reconozca la emoción al instante.`
           : '';
 
         const feminineBlock = ($('feminineLineLock')?.checked && femaleCharsPresent.length > 0)
           ? `[ACABADO DE TRAZO FEMENINO NATURAL — SIN MAQUILLAJE — PARA: ${femaleCharsPresent.join(', ')}]
 - La feminidad se expresa ÚNICAMENTE mediante la delicadeza del dibujo lineal y las proporciones naturales: grosor de línea fino, limpio y fluido en el contorno del rostro/nariz, mandíbula suave acorde al diseño original, cuello/clavículas/hombros estilizados, manos y dedos esbeltos, y caída fluida de los mechones de cabello.
-- PROHIBICIÓN COSMÉTICA ABSOLUTA: CERO maquillaje añadido. NO pintes rubor/sonrojo en mejillas ni nariz (salvo que la escena sea explícitamente de vergüenza), NO pintes labios rojos/rosados ni efecto glossy/brillo labial, NO engroses ni alargues delineador ni pestañas respecto a la hoja original, NO añadas sombra de ojos.
-- SALVAGUARDA ESTRICTA: NO infantilices ni alteres la identidad, la edad, la complexión, el vestuario ni la personalidad/actitud propia de la referencia.`
+- PROHIBICIÓN COSMÉTICA ABSOLUTA: CERO maquillaje añadido. NO pintes rubor/sonrojo en mejillas ni nariz (salvo que la escena sea explícitamente de vergüenza o emoción intensa), NO pintes labios rojos/rosados ni efecto glossy/brillo labial, NO engroses ni alargues delineador ni pestañas respecto a la hoja original, NO añadas sombra de ojos.
+- SALVAGUARDA ESTRICTA: NO infantilices ni alteres la identidad, la edad, la complexión, el vestuario ni la expresividad emocional requerida.`
           : '';
 
         const heightLockBlock = buildHeightLockBlock(activeChars, panel.shot_type, heightFixHint);
@@ -3835,19 +3970,23 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
               '- REGLA DURA: NO repitas el mismo encuadre frontal ni la misma postura de una viñeta anterior.'
             ].filter(Boolean).join('\n');
 
+        const inspoCue = panel.usedBgInspo
+          ? ' Toma inspiración visual del fondo previo adjunto (atmósfera, luz y elementos ambientales) adaptado al nuevo ángulo.'
+          : '';
+
         const bgInstruction = bgLockedManual
-          ? `Usa EXACTAMENTE el fondo del asset manual "${bgPrimary?.name || 'elegido'}" (${panel.background_mode === 'fondo_desenfocado_zoom' ? 'suavemente desenfocado en bokeh' : 'integrado nítidamente en perspectiva'}).${strictNoExtrasPanel ? ' NO añadas muebles ni objetos extra.' : ''} Ignora fondos previos.`
+          ? `Usa EXACTAMENTE el fondo del asset manual "${bgPrimary?.name || 'elegido'}" (${panel.background_mode === 'fondo_desenfocado_zoom' ? 'suavemente desenfocado en bokeh' : 'integrado nítidamente en perspectiva'}).${strictNoExtrasPanel ? ' NO añadas muebles ni objetos extra.' : ''} Ignora fondos previos.${inspoCue}`
           : isSecondaryLoc
-            ? `Escenario secundario "${panel.location_name}", manteniendo la estética visual del capítulo.`
+            ? `Escenario secundario "${panel.location_name}", manteniendo la estética visual del capítulo.${inspoCue}`
             : reduceBgPriority
-              ? 'Fondo cercano suavemente desenfocado (bokeh) coherente con los colores, materiales y luz actual.'
+              ? `Fondo cercano suavemente desenfocado (bokeh) coherente con los colores, materiales y luz actual.${inspoCue}`
               : panel.background_mode === 'gradiente_emocional'
                 ? 'Fondo simplificado estilo webtoon dramático: degradado emocional de alta tensión con líneas sutiles de énfasis.'
                 : panel.background_mode === 'fondo_desenfocado_zoom'
-                  ? 'Fondo cercano suavemente desenfocado (bokeh) coherente en materiales y luz actual.'
+                  ? `Fondo cercano suavemente desenfocado (bokeh) coherente en materiales y luz actual.${inspoCue}`
                   : effectiveBgStrength === 'bioma_y_luz'
-                    ? 'Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y nueva altura/ángulo de cámara.'
-                    : `Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo distintos al plano anterior.${strictNoExtrasPanel ? ' Respeta estrictamente sus espacios vacíos sin añadir muebles ni decoración extra.' : ''}`;
+                    ? `Nueva sección del mismo mundo/bioma dibujada desde una posición física distinta y nueva altura/ángulo de cámara.${inspoCue}`
+                    : `Mismo espacio arquitectónico integrado en perspectiva diagonal dramática, desde una altura y ángulo distintos al plano anterior.${strictNoExtrasPanel ? ' Respeta estrictamente sus espacios vacíos sin añadir muebles ni decoración extra.' : ''}${inspoCue}`;
 
         const bubbleTypeMap = {
           speech: 'nube blanca clásica de diálogo CON cola clara apuntando al personaje que habla',
@@ -3887,8 +4026,9 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
         const prompt = [
           charChecklist.length || propChecklist.length
-            ? `[ELEMENTOS EN ESTA VIÑETA — IDENTIDAD FIEL A PÍXELES ADJUNTOS]\n${[...charChecklist, ...propChecklist].join('\n')}`
+            ? `[ELEMENTOS EN ESTA VIÑETA — IDENTIDAD FIEL + ACTUACIÓN EXPRESIVA]\n${[...charChecklist, ...propChecklist].join('\n')}`
             : '',
+          emotionBlock,
           faceLockBlock,
           feminineBlock,
           heightLockBlock,
@@ -3913,12 +4053,12 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         };
         if (isGemini3) {
           genConfig.imageConfig.imageSize = $('imageSize').value;
-          genConfig.thinkingConfig = { thinkingLevel: activeChars.length >= 1 || activeProps.length >= 1 || Boolean(bgPrimary?.base64) ? 'HIGH' : 'MINIMAL' };
+          genConfig.thinkingConfig = { thinkingLevel: activeChars.length >= 1 || activeProps.length >= 1 || Boolean(bgPrimary?.base64) || Boolean(state.bgInspoRef?.base64) ? 'HIGH' : 'MINIMAL' };
         }
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: `Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, bloqueo facial 1:1 exacto en primeros planos, trazo fino femenino natural SIN añadir maquillaje/rubor/labial/delineador extra, respeto matemático de estaturas, actuación expresiva y composición cinematográfica.${strictNoExtrasPanel ? ' REGLA ESTRICTA DE FONDO: NO inventes ni agregues muebles, decoración ni objetos extra que no existan en la imagen de fondo subida; mantén las paredes y suelos vacíos tal como en la referencia.' : ''} Nunca ignores las hojas ni retratos faciales adjuntos y llena el 100% del lienzo de borde a borde.` }]
+            parts: [{ text: `Eres un ilustrador estrella de webtoon/manhwa coreano experto en síntesis img2img multi-referencia, actuación facial sumamente expresiva e intensa, trazo fino femenino natural SIN añadir maquillaje cosmético, respeto matemático de estaturas y composición cinematográfica. REGLA CRÍTICA DE EMOCIÓN: conserva la identidad del personaje (ojos, cabello, piel, ropa), pero NUNCA calques la expresión neutra/seria de las referencias; transforma activamente cejas, párpados y boca para plasmar la emoción pedida con fuerza.${panel.usedBgInspo ? ' Usa el fondo de inspiración adjunto como guía de atmósfera, paleta y variedad de tomas para el ángulo solicitado.' : ''}${strictNoExtrasPanel ? ' REGLA ESTRICTA DE FONDO: NO inventes ni agregues muebles, decoración ni objetos extra que no existan en la imagen de fondo subida; mantén las paredes y suelos vacíos tal como en la referencia.' : ''} Llena el 100% del lienzo de borde a borde.` }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -3944,11 +4084,11 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         panel.loading = false;
         renderStrip();
 
-        if ($('autoVerifyHeight')?.checked && !skipAutoVerify && activeChars.some((c) => c.base64 || c.faceBase64)) {
+        if ($('autoVerifyHeight')?.checked && !skipAutoVerify && (activeChars.some((c) => c.base64 || c.faceBase64) || Boolean(panel.facial_emotion))) {
           const audit = await verifyPanelConsistency(index, { silent: true });
-          const needsFix = audit && (audit.height_status === 'error' || audit.identity_status === 'error') && audit.fix_hint;
+          const needsFix = audit && (audit.height_status === 'error' || audit.identity_status === 'error' || audit.emotion_status === 'error') && audit.fix_hint;
           if (needsFix) {
-            setStatus(`Corrigiendo altura/identidad en viñeta #${panel.panel_number}...`);
+            setStatus(`Corrigiendo altura/identidad/emoción en viñeta #${panel.panel_number}...`);
             await generatePanelImage(index, { heightFixHint: audit.fix_hint, skipAutoVerify: true });
           }
         }
@@ -4062,6 +4202,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         const progTitle = escapeHtml(p.world_progression || p.blocking_layout || '');
         const shotTag = p.shot_type ? ` · <span style="color:#334155;font-weight:600;">${escapeHtml(p.shot_type)} | ${escapeHtml(p.camera_angle || 'normal')}</span>` : '';
         const tensionPart = p.tension_level ? ` · <span style="color:${p.tension_level === 'maxima' ? '#b91c1c' : p.tension_level === 'alta' ? '#c2410c' : '#64748b'};font-weight:600;">tensión:${escapeHtml(p.tension_level)}</span>` : '';
+        const emotionPart = p.facial_emotion ? ` · <span style="color:#7c3aed;font-weight:600;" title="${escapeHtml(`${p.facial_emotion} (${p.emotion_intensity || 'moderada'})`)}">😊 ${escapeHtml(p.facial_emotion.slice(0, 28))}${p.facial_emotion.length > 28 ? '…' : ''}</span>` : '';
         const propPart = p.usedProps && p.usedProps.length
           ? ` · ${p.usedProps.map((r) => `<img src="${r.dataUrl}" title="Objeto: ${escapeHtml(r.name)}" style="border-color:#6366f1;" />`).join('')}<span style="color:#4f46e5;">${p.usedProps.map((r) => escapeHtml(r.name)).join(', ')}</span>`
           : '';
@@ -4069,6 +4210,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           ? ` · ${p.usedBgAssets.map((r) => `<img src="${r.dataUrl}" title="Fondo: ${escapeHtml(r.name)}" style="border-color:#0ea5e9;" />`).join('')}<span style="color:#0369a1;">${p.usedBgAssets.map((r) => escapeHtml(r.name)).join(' + ')}</span>`
           : '';
         const bgPart = p.usedBgModeLabel ? ` · <span style="color:#4338ca;font-weight:600;" title="${progTitle}">${escapeHtml(p.usedBgModeLabel)}</span>` : '';
+        const inspoPart = p.usedBgInspo ? ' · <span style="color:#059669;font-weight:600;">+Inspo fondo</span>' : '';
         const timePart = p.usedTimeTag ? ` · <span style="color:#b45309;" title="${escapeHtml(p.time_of_day_shift || '')}">${escapeHtml(p.usedTimeTag)}</span>` : '';
         const prevPart = p.usedPrevLight ? ' · <span style="color:#0f766e;">+Luz previa</span>' : '';
         const missingWarn = p.missingRefNames && p.missingRefNames.length
@@ -4078,17 +4220,20 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         if (p.heightAudit) {
           const hs = p.heightAudit.height_status || 'na';
           const is = p.heightAudit.identity_status || 'ok';
-          const tip = escapeHtml(`Altura: ${p.heightAudit.height_observation || ''}\nIdentidad: ${p.heightAudit.identity_observation || ''}${p.heightAudit.fix_hint ? `\nSugerencia: ${p.heightAudit.fix_hint}` : ''}`);
+          const es = p.heightAudit.emotion_status || 'na';
+          const tip = escapeHtml(`Altura: ${p.heightAudit.height_observation || ''}\nIdentidad: ${p.heightAudit.identity_observation || ''}\nEmoción: ${p.heightAudit.emotion_observation || ''}${p.heightAudit.fix_hint ? `\nSugerencia: ${p.heightAudit.fix_hint}` : ''}`);
           const hCls = hs === 'ok' ? 'ok' : hs === 'warning' ? 'warn' : hs === 'error' ? 'err' : 'na';
           const iCls = is === 'ok' ? 'ok' : is === 'warning' ? 'warn' : 'err';
+          const eCls = es === 'ok' ? 'ok' : es === 'warning' ? 'warn' : es === 'error' ? 'err' : 'na';
           const hTxt = hs === 'ok' ? '✓ Altura' : hs === 'warning' ? '⚠ Altura' : hs === 'error' ? '✕ Altura' : '— Altura';
           const iTxt = is === 'ok' ? '✓ Identidad' : is === 'warning' ? '⚠ Identidad' : '✕ Identidad';
-          auditPill = ` · <span class="verify-pill ${hCls}" title="${tip}">${hTxt}</span> <span class="verify-pill ${iCls}" title="${tip}">${iTxt}</span>`;
+          const eTxt = es === 'ok' ? '✓ Emoción' : es === 'warning' ? '⚠ Emoción' : es === 'error' ? '✕ Emoción' : '— Emoción';
+          auditPill = ` · <span class="verify-pill ${hCls}" title="${tip}">${hTxt}</span> <span class="verify-pill ${iCls}" title="${tip}">${iTxt}</span> <span class="verify-pill ${eCls}" title="${tip}">${eTxt}</span>`;
         }
         const resPart = p.imageWidth && p.imageHeight
           ? ` · <span style="color:#0f172a;font-weight:700;" title="Resolución nativa devuelta por la API">${p.imageWidth}×${p.imageHeight}px</span>`
           : '';
-        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${missingWarn}${propPart}${bgThumbPart}${shotTag}${tensionPart}${bgPart}${timePart}${prevPart}${resPart}${auditPill}`;
+        meta.innerHTML = `<span>#${p.panel_number} ·</span>${refPart}${missingWarn}${propPart}${bgThumbPart}${shotTag}${tensionPart}${emotionPart}${bgPart}${inspoPart}${timePart}${prevPart}${resPart}${auditPill}`;
         wrap.appendChild(meta);
 
         strip.appendChild(wrap);
@@ -4581,6 +4726,8 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       $('editShot').value = [p.shot_type || '', p.camera_angle || ''].filter(Boolean).join(' | ');
       syncShotMenuFromInput();
       $('editAction').value = p.visual_action || '';
+      $('editFacialEmotion').value = p.facial_emotion || '';
+      $('editEmotionIntensity').value = p.emotion_intensity || 'moderada';
       $('editGutter').value = p.gutter_after_px ?? 44;
       $('editDialogues').value = (p.dialogues || []).map((d) => {
         const typeEs = { speech: 'habla', thought: 'pensamiento', shout: 'grito', narration: 'narracion' }[d.bubble_type] || 'habla';
@@ -4628,6 +4775,8 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       p.foreground_elements = $('editForeground').value.trim();
       p.extra_prompt = $('editExtraPrompt').value.trim();
       p.visual_action = $('editAction').value.trim();
+      p.facial_emotion = $('editFacialEmotion').value.trim();
+      p.emotion_intensity = $('editEmotionIntensity').value;
       p.gutter_after_px = parseInt($('editGutter').value, 10) || 0;
       const typeMap = { habla: 'speech', pensamiento: 'thought', grito: 'shout', narracion: 'narration' };
       p.dialogues = $('editDialogues').value.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
