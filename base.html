@@ -470,6 +470,7 @@
                         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 mb-3">
                             <div id="femaleGazeCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" data-gaze-cat="all" class="gaze-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-gaze-cat="ecstasy" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-fuchsia-200 border-fuchsia-400/35">Éxtasis / Clímax / Ahegao</button>
                                 <button type="button" data-gaze-cat="coqueta" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-200">Coquetas / Pícaras</button>
                                 <button type="button" data-gaze-cat="provocative" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Provocativas</button>
                                 <button type="button" data-gaze-cat="heated" class="gaze-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Acaloradas</button>
@@ -523,6 +524,7 @@
                         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
                             <div id="poseCategoryTabs" class="flex items-center gap-1.5 flex-wrap">
                                 <button type="button" data-pose-cat="all" class="pose-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
+                                <button type="button" data-pose-cat="extasis_6000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-fuchsia-100 border-fuchsia-400/50">🔥💋 Éxtasis &amp; Sensual VIP (6000)</button>
                                 <button type="button" data-pose-cat="hot_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-100 border-rose-400/40">🌶️🔥 Ultra Hot (3000)</button>
                                 <button type="button" data-pose-cat="kpop_500" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-lime-200">🎤 K-Pop Sensual (500)</button>
                                 <button type="button" data-pose-cat="implied_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-indigo-200">🎨 Implied Art (3000)</button>
@@ -555,14 +557,82 @@
                                 </label>
                                 <label class="aero-subpanel-f1 px-2 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer text-[11px] text-cyan-200">
                                     <input type="checkbox" id="poseAutoWallpaperCheck" checked class="accent-cyan-400 rounded">
-                                    <span>Auto 16:9 + #FFFFFF</span>
+                                    <span>Auto 16:9</span>
                                 </label>
                                 <label class="aero-subpanel-f1 px-2 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer text-[11px] text-sky-200 border border-sky-400/25">
                                     <input type="checkbox" id="wetSkinEffectCheck" class="accent-sky-400 rounded">
                                     <span>💧 Piel Aceitosa + Agua</span>
                                 </label>
-                                <input id="poseSearchInput" type="text" placeholder="Buscar pose / yuri / mirada..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-44">
+                                <input id="poseSearchInput" type="text" placeholder="Buscar pose / éxtasis / ahegao..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none w-48">
                                 <button id="saveCurrentPoseBtn" type="button" class="aero-btn-f1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-200">+ Guardar actual</button>
+                            </div>
+                        </div>
+                        <div id="poseImmersionBar" class="aero-subpanel-f1 rounded-xl p-3 flex flex-col gap-2.5 border border-emerald-400/25">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <label title="Actívalo para generar cualquier pose con escenario inmersivo y clima; desactívalo para fondo blanco puro #FFFFFF" class="aero-subpanel-f1 px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-200 border border-emerald-400/35">
+                                        <input type="checkbox" id="poseUseSceneBgCheck" class="accent-emerald-400 rounded">
+                                        <span>🌅 Con Fondo Inmersivo (Off = #FFFFFF)</span>
+                                    </label>
+                                    <label title="Permite cambiar la ropa del personaje acorde al escenario y clima elegidos, conservando intactos el rostro y el estilo artístico" class="aero-subpanel-f1 px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer text-[11px] text-rose-200 border border-rose-400/25">
+                                        <input type="checkbox" id="poseImmersionOutfitCheck" checked class="accent-rose-400 rounded">
+                                        <span>👗 Ropa de Inmersión (Mantiene estilo artístico)</span>
+                                    </label>
+                                    <label title="Analiza o fuerza que el fondo, el clima y la ropa hereden el estilo artístico exacto del personaje (anime, 3D, pintura, etc.)" class="aero-subpanel-f1 px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer text-[11px] text-violet-200 border border-violet-400/25">
+                                        <input type="checkbox" id="poseInheritStyleCheck" checked class="accent-violet-400 rounded">
+                                        <span>🎨 Fondo hereda estilo del sujeto</span>
+                                    </label>
+                                </div>
+                                <span id="poseImmersionStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0">Sin fondo (#FFFFFF)</span>
+                            </div>
+                            <div id="poseImmersionControlsBody" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-white/10">
+                                <div class="flex flex-col gap-1">
+                                    <label for="poseWeatherSelect" class="text-[10px] font-semibold text-amber-200">2. Sistema de Climas</label>
+                                    <select id="poseWeatherSelect" class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer">
+                                        <option value="dia" class="bg-zinc-900">☀️ Día (Luz Solar Clara)</option>
+                                        <option value="tarde" class="bg-zinc-900">🌅 Tarde (Hora Dorada / Ocaso)</option>
+                                        <option value="noche" class="bg-zinc-900">🌙 Noche (Luna / Neón Nocturno)</option>
+                                        <option value="lluvia" class="bg-zinc-900">🌧️ Lluvia (Gotas &amp; Reflejos)</option>
+                                        <option value="nieve" class="bg-zinc-900">❄️ Nieve (Copos &amp; Bruma Fría)</option>
+                                        <option value="viento" class="bg-zinc-900">💨 Viento (Brisa Intensa &amp; Cabello)</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label for="poseScenePresetSelect" class="text-[10px] font-semibold text-emerald-200">Escenario de Fondo</label>
+                                    <select id="poseScenePresetSelect" class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer">
+                                        <option value="auto" class="bg-zinc-900">Auto (según pose)</option>
+                                        <option value="boudoir_silk" class="bg-zinc-900">Suite Boudoir / Seda de Lujo</option>
+                                        <option value="penthouse_glass" class="bg-zinc-900">Ático Ventanal Panorámico</option>
+                                        <option value="onsen_steam" class="bg-zinc-900">Onsen / Baño Termal Vapor</option>
+                                        <option value="beach_shore" class="bg-zinc-900">Playa Tropical / Orilla Mar</option>
+                                        <option value="neon_rooftop" class="bg-zinc-900">Azotea Urbana / Neón</option>
+                                        <option value="sakura_pavilion" class="bg-zinc-900">Pabellón / Jardín Sakura</option>
+                                        <option value="infinity_pool" class="bg-zinc-900">Terraza / Piscina Infinita</option>
+                                        <option value="velvet_lounge" class="bg-zinc-900">Salón Velvet / Terciopelo</option>
+                                        <option value="sunlit_loft" class="bg-zinc-900">Loft Minimalista / Cortinas</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label for="poseImmersionOutfitSelect" class="text-[10px] font-semibold text-rose-200">Vestuario de Inmersión</label>
+                                    <select id="poseImmersionOutfitSelect" class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2.5 py-1.5 outline-none cursor-pointer">
+                                        <option value="auto" class="bg-zinc-900">Auto (según escena y clima)</option>
+                                        <option value="silk_slip" class="bg-zinc-900">Camisón / Seda Fluida</option>
+                                        <option value="lace_boudoir" class="bg-zinc-900">Lencería / Encaje Editorial</option>
+                                        <option value="satin_evening" class="bg-zinc-900">Vestido Satinado Nocturno</option>
+                                        <option value="bikini_resort" class="bg-zinc-900">Bikini / Resort de Lujo</option>
+                                        <option value="yukata_loose" class="bg-zinc-900">Yukata / Kimono Entreabierto</option>
+                                        <option value="offshoulder_sweater" class="bg-zinc-900">Suéter Off-Shoulder + Medias</option>
+                                        <option value="oversized_shirt" class="bg-zinc-900">Camisa Blanca Oversized</option>
+                                        <option value="urban_chic" class="bg-zinc-900">Conjunto Urbano / Top Ajustado</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label for="poseDetectedStyleInput" class="text-[10px] font-semibold text-violet-200">1. Estilo Extraído del Sujeto</label>
+                                    <div class="flex items-center gap-1">
+                                        <input id="poseDetectedStyleInput" type="text" placeholder="Auto por IA al generar..." class="aero-input-f1 rounded-lg text-[11px] text-zinc-100 px-2 py-1.5 outline-none flex-1 min-w-0">
+                                        <button id="detectSubjectStyleBtn" type="button" title="Analizar con Visión IA el estilo artístico exacto del personaje activo" class="aero-btn-f1 px-2 py-1.5 rounded-lg text-[10px] font-semibold text-violet-200 hover:text-white shrink-0">🔍 Detectar</button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div id="poseQuickGazeBar" class="aero-subpanel-f1 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-pink-400/20">
@@ -2497,13 +2567,17 @@
             return Boolean(cur && def && cur !== def);
         }
 
-        function buildReferenceFidelityLockBlock({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false, hasFemaleBodyOverride = false, allowWetGloss = false } = {}) {
-            const subtleExpressionLine = '- EXPRESIONES FACIALES SUTILES, ELEGANTES Y CONTENIDAS (PROHIBIDO EXAGERAR): Mantén intacta la emoción o actitud pedida (sensualidad, coquetería, picardía, enojo/tsundere, ternura, seriedad o rubor), pero SIEMPRE mediante micro-expresiones delicadas y naturales. PROHIBIDO sonrisas muy amplias, bocas muy abiertas, risas exageradas, mostrar demasiados dientes, mejillas infladas caricaturescas, cejas deformadas o muecas sobreactuadas. Usa labios suaves, medias sonrisas discretas, boca cerrada o apenas entreabierta y gestos refinados que jamás deformen el rostro.';
+        function buildReferenceFidelityLockBlock({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false, hasFemaleBodyOverride = false, allowWetGloss = false, allowIntenseExpression = false, allowAtmosphericRain = false } = {}) {
+            const subtleExpressionLine = allowIntenseExpression
+                ? '- EXPRESIÓN INTENSA DE ÉXTASIS / CLÍMAX / AHEGAO / OKUBI-E PRIORITARIA: Ejecuta fielmente la expresión facial intensa solicitada (éxtasis clásico / petit mort, retrato íntimo O-face, okubi-e shunga o ahegao estilizado con ojos entornados o elevados, pupilas desenfocadas o convergentes si se pidió, boca entreabierta o en "O" con lengua si aplica, cejas vulnerables y rubor cálido intenso), manteniendo intacta la identidad facial, forma de ojos/pestañas y estilo artístico de la referencia sin envejecer ni deformar.'
+                : '- EXPRESIONES FACIALES SUTILES, ELEGANTES Y CONTENIDAS (PROHIBIDO EXAGERAR): Mantén intacta la emoción o actitud pedida (sensualidad, coquetería, picardía, enojo/tsundere, ternura, seriedad o rubor), pero SIEMPRE mediante micro-expresiones delicadas y naturales. PROHIBIDO sonrisas muy amplias, bocas muy abiertas, risas exageradas, mostrar demasiados dientes, mejillas infladas caricaturescas, cejas deformadas o muecas sobreactuadas. Usa labios suaves, medias sonrisas discretas, boca cerrada o apenas entreabierta y gestos refinados que jamás deformen el rostro.';
             const wetGlossBlockLine = allowWetGloss
                 ? '- ACABADO WET-LOOK SOLICITADO (PIEL ACEITOSA + PARTÍCULAS DE AGUA): Aplica obligatoriamente un brillo aceitoso satinado limpio (efecto aceite bronceador húmedo / wet-look) resaltando hombros, clavículas, espalda, cintura, muslos y curvas femeninas, acompañado de gotitas finas de agua cristalina sobre la piel y partículas luminosas de rocío/agua en suspensión, manteniendo el estilo limpio de la referencia sin poros ni envejecer el rostro.'
-                : '';
+                : (allowAtmosphericRain
+                    ? '- PIEL SIN ACEITE / SIN WET-LOOK (CHECK DESACTIVADO): Aunque hay lluvia ambiental en el escenario, mantén la piel con el acabado natural y suave de la referencia. PROHIBIDO efecto de aceite bronceador, brillo aceitoso corporal exagerado o salpicaduras artificiales tipo estudio sobre la piel.'
+                    : '- PIEL SECA Y NATURAL — PROHIBIDO EFECTO AGUA / ACEITE (CHECK DESACTIVADO): El modificador "Piel Aceitosa + Agua" está DESACTIVADO. Mantén la piel completamente seca y con su acabado nativo de la referencia. PROHIBIDO brillo aceitoso, efecto wet-look, aceite bronceador, sudor excesivo, gotitas de agua sobre la piel, salpicaduras, rocío ni partículas de agua en suspensión.');
             if (lockMode === 'off') {
-                return ['[MODERACIÓN Y ELEGANCIA DE EXPRESIÓN FACIAL]', subtleExpressionLine, wetGlossBlockLine].filter(Boolean).join('\n');
+                return [allowIntenseExpression ? '[EXPRESIÓN DE ÉXTASIS / CLÍMAX PERMITIDA]' : '[MODERACIÓN Y ELEGANCIA DE EXPRESIÓN FACIAL]', subtleExpressionLine, wetGlossBlockLine].filter(Boolean).join('\n');
             }
             const scope = isDual ? 'cada personaje respecto a su propia imagen de referencia (sin mezclar rasgos entre A y B)' : 'el personaje respecto a su imagen de referencia';
             const lines = [
@@ -2529,9 +2603,15 @@
             return lines.join('\n');
         }
 
-        function buildCompactFidelityLockForTier({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false, allowWetGloss = false } = {}) {
-            const subtleExprShort = 'Expresión facial siempre sutil, elegante y contenida (manteniendo sensualidad, coquetería, picardía, enojo o ternura sin sonrisas amplias, sin boca muy abierta ni gestos caricaturescos).';
-            const wetShort = allowWetGloss ? ' Aplica piel húmeda con brillo aceitoso satinado limpio, finas gotitas de agua sobre hombros/curvas y partículas de agua cristalina en suspensión sin perder la suavidad del rostro.' : '';
+        function buildCompactFidelityLockForTier({ lockMode = 'strict', lockLighting = true, lockArtStyle = true, isDual = false, allowWetGloss = false, allowIntenseExpression = false, allowAtmosphericRain = false } = {}) {
+            const subtleExprShort = allowIntenseExpression
+                ? 'Ejecuta fielmente la expresión intensa de éxtasis, petit mort, O-face, okubi-e o ahegao pedida sin suavizarla, conservando intactos los rasgos e identidad de la referencia.'
+                : 'Expresión facial siempre sutil, elegante y contenida (manteniendo sensualidad, coquetería, picardía, enojo o ternura sin sonrisas amplias, sin boca muy abierta ni gestos caricaturescos).';
+            const wetShort = allowWetGloss
+                ? ' Aplica piel húmeda con brillo aceitoso satinado limpio, finas gotitas de agua sobre hombros/curvas y partículas de agua cristalina en suspensión sin perder la suavidad del rostro.'
+                : (allowAtmosphericRain
+                    ? ' Lluvia solo ambiental: mantén la piel sin brillo aceitoso ni salpicaduras artificiales de estudio.'
+                    : ' Piel completamente seca y natural: PROHIBIDO efecto aceitoso, wet-look, gotitas de agua en la piel, salpicaduras o rocío.');
             if (lockMode === 'off') return `${subtleExprShort}${wetShort}`;
             const who = isDual ? 'cada personaje con su propia referencia sin mezclar rasgos' : 'el personaje con su imagen de referencia';
             const styleClause = lockArtStyle
@@ -2704,12 +2784,16 @@
             const prioDir = 'PRIORIDAD: El texto del usuario define pose, vestimenta, peinado si se cambió, encuadre y fondo; la imagen de referencia define estrictamente la geometría facial, proporciones estilizadas' + (tagOpts.lockArtStyle ? ', acabado/shader de piel y cabello' : '') + (tagOpts.lockLighting ? ' e iluminación/contraste suaves' : '') + '. No añadas accesorios ni peinados no solicitados.';
             const poseGuideBlock = ctx.poseRefBlock ? `\n\n${ctx.poseRefBlock}` : '';
             const lockedFramingBlock = ctx.lockedFramingBlock ? `\n\n${ctx.lockedFramingBlock}` : '';
+            const immersionBlock = ctx.immersionPromptBlock ? `\n\n${ctx.immersionPromptBlock}` : '';
+            const strictWhiteBgBlock = ctx.strictWhiteBgBlock ? `\n\n${ctx.strictWhiteBgBlock}` : '';
+            const noWetOverrideBlock = ctx.noWetOverrideBlock ? `\n\n${ctx.noWetOverrideBlock}` : '';
+            const toggleBlocks = `${immersionBlock}${strictWhiteBgBlock}${noWetOverrideBlock}`;
             const refList = adaptiveTier >= 3 ? await getOrCreateSafePaddedRefs(ctx, cache) : ctx.refDescriptors;
             const header = adaptiveTier === 1
-                ? `[COMPOSICIÓN FIEL A LA REFERENCIA | ASPECTO ${requestedAspectRatio}]\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`
+                ? `[COMPOSICIÓN FIEL A LA REFERENCIA | ASPECTO ${requestedAspectRatio}]\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS DEL MOTOR Y USUARIO:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir} ${creativeApproach}${lockedFramingBlock}${poseGuideBlock}${toggleBlocks}${guideOrderNote}${aspectReminder}`
                 : adaptiveTier === 2
-                    ? `Genera una nueva toma del mismo personaje exacto en relación de aspecto ${requestedAspectRatio}:\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`
-                    : `Nueva toma del personaje de referencia en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${guideOrderNote}${aspectReminder}`;
+                    ? `Genera una nueva toma del mismo personaje exacto en relación de aspecto ${requestedAspectRatio}:\n${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${framingDir} ${prioDir}${lockedFramingBlock}${poseGuideBlock}${toggleBlocks}${guideOrderNote}${aspectReminder}`
+                    : `Nueva toma del personaje de referencia en formato ${requestedAspectRatio}. ${framingDir} ${visualCore}${lockBlock}\n\n${motorSummary ? `PARÁMETROS:\n${motorSummary}\n\n` : ''}${prioDir}${lockedFramingBlock}${poseGuideBlock}${toggleBlocks}${guideOrderNote}${aspectReminder}`;
             return [{ text: header }, ...refList.flatMap((ref, idx) => [{ text: buildReferenceAttachmentTag(ref, idx, tagOpts) }, { inlineData: { mimeType: ref.mimeType, data: ref.base64 } }]), ...guideParts];
         }
 
@@ -2967,7 +3051,9 @@
                 'TAREA: Toma la intención de pose, acercamiento, ángulo de cámara y escena escrita por el usuario y redáctala en 2 a 3 frases espacialmente claras, eliminando ambigüedades anatómicas sin volver rígida la toma.',
                 '- PROHIBIDO alejar la cámara o cambiar a una postura frontal aburrida si se pidió acercamiento, contrapicado, escorzo, mirada sobre el hombro o pose dinámica.',
                 '- PROHIBIDO añadir adjetivos de iluminación, fotografía, realismo, detalle de piel, textura o edad (ej. no escribas "realista", "cinematográfico", "editorial", "glamour", "adulto", "luces dramáticas" ni "brillos"). Describe únicamente geometría espacial de pose y encuadre.',
-                '- Si mencionas expresión facial, mantenla siempre sutil, elegante y contenida (sin sonrisas amplias, bocas muy abiertas ni muecas exageradas).',
+                (typeof isEcstasyOrIntenseExpressionActive === 'function' && isEcstasyOrIntenseExpressionActive())
+                    ? '- El usuario pidió explícitamente una expresión intensa de éxtasis, petit mort, O-face, okubi-e o ahegao: respeta íntegramente esa intensidad facial sin suavizarla.'
+                    : '- Si mencionas expresión facial, mantenla siempre sutil, elegante y contenida (sin sonrisas amplias, bocas muy abiertas ni muecas exageradas).',
                 isTight ? '- El encuadre solicitado es cerrado o dinámico: describe únicamente las extremidades visibles dentro del plano sin forzar piernas completas ni pies.' : '- Describe con claridad anatómica dónde apoya cada brazo/mano y cómo se separan y flexionan de forma natural las piernas y pies.',
                 '- Devuelve SOLO las frases aclaratorias en español, sin títulos ni saludos.',
                 `FORMATO DE LIENZO: ${aspectRatio}`,
@@ -3108,7 +3194,16 @@
             { id: 'cheeky_tongue_tip_tease', cat: 'dramatic', catLabel: 'Juguetona', title: 'Guiño Pícaro Sutil', tags: 'Guiño • Traviesa', prompt: 'Mirada coqueta y traviesa con un guiño suave, labios apenas entreabiertos y media sonrisa pícara contenida' },
             { id: 'editorial_high_fashion', cat: 'cinema', catLabel: 'Editorial', title: 'Alta Moda Editorial', tags: 'Portada • Sofisticada', prompt: 'Mirada editorial fotogénica intensa al lente, pómulos iluminados y labios neutros relajados' },
             { id: 'noir_femme_fatale', cat: 'cinema', catLabel: 'Cinema', title: 'Femme Fatale Noir', tags: 'Claroscuro • Misterio', prompt: 'Mirada cinematográfica cine noir con sombra elegante sobre un ojo, iris penetrante y media sonrisa enigmática' },
-            { id: 'cyberpunk_neon_focus', cat: 'cinema', catLabel: 'Sci-Fi', title: 'Enfoque Neón Cyberpunk', tags: 'Reflejos neón • Segura', prompt: 'Mirada futurista con reflejos neón cian y magenta sobre pupilas enfocadas y actitud urbana segura' }
+            { id: 'cyberpunk_neon_focus', cat: 'cinema', catLabel: 'Sci-Fi', title: 'Enfoque Neón Cyberpunk', tags: 'Reflejos neón • Segura', prompt: 'Mirada futurista con reflejos neón cian y magenta sobre pupilas enfocadas y actitud urbana segura' },
+            { id: 'ecst_santa_teresa_classic', cat: 'ecstasy', catLabel: 'Éxtasis Clásico', intenseExpr: true, title: 'Éxtasis Clásico (Bernini / Santa Teresa)', tags: 'Cabeza atrás • Arrebato • Suspiro', prompt: 'Expresión clásica de éxtasis sublime estilo escultura de Bernini: cabeza suavemente echada hacia atrás despejando el cuello, párpados pesados caídos mirando hacia arriba en arrebato emocional profundo, cejas suavemente elevadas y labios entreabiertos en un suspiro de entrega total' },
+            { id: 'ecst_petit_mort_painterly', cat: 'ecstasy', catLabel: 'Petit Mort', intenseExpr: true, title: 'Petit Mort (Clímax Pictórico)', tags: 'Entrega • Ojos nublados • Rubor', prompt: 'Expresión artística de petit mort de máximo arrebato sensorial: párpados semicerrados con mirada nublada y húmeda perdida hacia arriba, mejillas encendidas de rubor tibio, cejas curvadas de vulnerabilidad y boca suavemente entreabierta sin aliento' },
+            { id: 'ecst_oface_intimate_portrait', cat: 'ecstasy', catLabel: 'O-Face Íntima', intenseExpr: true, title: 'Retrato Íntimo / O-Face', tags: 'Primer plano • Vulnerabilidad • O-Face', prompt: 'Retrato íntimo de clímax (O-face artística): enfoque exclusivo en la pérdida de control emocional, ojos entornados brillantes con sutil brillo húmedo en comisuras, cejas suavemente fruncidas de intensidad, rubor marcado en mejillas y boca entreabierta en forma de "O" suave conteniendo un suspiro' },
+            { id: 'ecst_oface_breathless_upward', cat: 'ecstasy', catLabel: 'O-Face', intenseExpr: true, title: 'O-Face Contenida Mirando Arriba', tags: 'Mentón alto • Sin aliento • Ojos arriba', prompt: 'Expresión íntima de clímax contenido mirando hacia arriba con mentón suavemente alzado, párpados pesados temblorosos, iris desenfocados llenos de calor, rubor en pómulos y labios entreabiertos exhalando un suspiro tibio' },
+            { id: 'ecst_ahegao_classic_anime', cat: 'ecstasy', catLabel: 'Ahegao', intenseExpr: true, title: 'Ahegao Estilizado (Ojos Arriba + Lengua)', tags: 'Ojos arriba • Rubor • Lengua sutil', prompt: 'Expresión ahegao estilizada de ilustración anime/manga: ojos girados suavemente hacia arriba con pupilas brillantes y párpados pesados, rubor rosado intenso cruzando mejillas y puente nasal, sutiles gotitas de calor en sien y boca entreabierta dejando asomar apenas la punta de la lengua en éxtasis placentero' },
+            { id: 'ecst_ahegao_crossed_daze', cat: 'ecstasy', catLabel: 'Ahegao', intenseExpr: true, title: 'Ahegao Bizco / Desenfocado', tags: 'Mirada convergente • Clímax • Rubor', prompt: 'Expresión ahegao clásica con mirada ligeramente convergente/desenfocada de puro deleite, cejas arqueadas en ola vulnerable, párpados semicerrados húmedos, rubor denso en mejillas y orejas y boca entreabierta con lengua ligeramente asomada y aliento tibio' },
+            { id: 'ecst_ahegao_torori_melt', cat: 'ecstasy', catLabel: 'Ahegao Torori', intenseExpr: true, title: 'Ahegao Derretido ("Torori" Clímax)', tags: 'Ojos acuosos • Entrega • Boca abierta', prompt: 'Expresión ahegao derretida estilo doujin de clímax suave: iris acuosos llenos de destellos mirando arriba, párpados caídos sin fuerza, rubor cálido extendido por mejillas y cuello y labios entreabiertos relajados en éxtasis absoluto' },
+            { id: 'ecst_shunga_okubie_closeup', cat: 'ecstasy', catLabel: 'Okubi-e Shunga', intenseExpr: true, title: 'Shunga Okubi-e (Primer Plano Clásico)', tags: 'Okubi-e • Placer intenso • Tradicional', prompt: 'Expresión intensa de placer inspirada en los grabados okubi-e del shunga japonés clásico: primer plano centrado en el rostro ladeado, ojos entornados con comisuras húmedas y mirada desviada hacia arriba, cejas expresivas tensas de deleite, rubor sutil y boca entreabierta en suspiro profundo' },
+            { id: 'ecst_shunga_passionate_glance', cat: 'ecstasy', catLabel: 'Okubi-e', intenseExpr: true, title: 'Okubi-e Mirada Apasionada de Entrega', tags: 'Cuello arqueado • Rubor • Labios', prompt: 'Retrato okubi-e apasionado girando suavemente el rostro de medio lado con cuello despejado, párpados semicerrados pesados, brillo húmedo en los ojos, mejillas encendidas hasta las orejas y labios entreabiertos en pleno arrebato emocional' }
         ];
 
         const POSE_LIBRARY_PRESETS = [
@@ -4999,13 +5094,299 @@
 
         const CUSTOM_POSES_KEY = 'nanoBananaCustomPosesV1', SCENE_PROFILES_KEY = 'nanoBananaSceneProfilesV1';
         let activeGazeCat = 'all', selectedGazeId = null, activeGazeText = '';
-        let activePoseCat = 'all', selectedPoseId = null, activePoseText = '';
+        let activePoseCat = 'all', selectedPoseId = null, activePoseRawText = '', activePoseText = '';
         let poseWallpaperSnapshot = null;
+        let poseImmersionBgSnapshot = null;
+        let poseImmersionOutfitSnapshot = null;
         let poseAutoAppliedGazeId = null;
         let poseDetectedGazeId = null;
         let poseGazeManualOverride = false;
         let poseRenderLimit = 120;
         let poseAutoAppliedWetGloss = false;
+        const subjectStyleCache = new Map();
+
+        const POSE_WEATHER_DEFS = {
+            dia: {
+                label: 'Día',
+                prompt: 'Clima de DÍA despejado: luz natural solar clara, atmósfera luminosa limpia, cielo diurno suave y sombras suaves coherentes con la hora del día.',
+                lightingCell: 'Luz solar diurna natural clara y suave integrada con el entorno'
+            },
+            tarde: {
+                label: 'Tarde',
+                prompt: 'Clima de TARDE (hora dorada / ocaso): cielo degradado en tonos melocotón, ámbar y lavanda, luz dorada cálida lateral dibujando contornos suaves y sombras tibias largas.',
+                lightingCell: 'Luz cálida de hora dorada / atardecer envolvente y suave'
+            },
+            noche: {
+                label: 'Noche',
+                prompt: 'Clima de NOCHE: atmósfera nocturna elegante con luz de luna suave y acentos lumínicos ambientales cálidos o neón sutiles según el escenario, manteniendo el rostro bien iluminado y legible.',
+                lightingCell: 'Iluminación nocturna ambiental suave (luna/ciudad) con rostro bien iluminado'
+            },
+            lluvia: {
+                label: 'Lluvia',
+                prompt: 'Clima de LLUVIA ambiental: gotas de lluvia cayendo en el ambiente, superficies y cristales del fondo mojados reflejando las luces del entorno, atmósfera fresca y melancólica (NO aplicar brillo aceitoso artificial en la piel salvo que el check de Piel Aceitosa + Agua esté activado).',
+                lightingCell: 'Luz atmosférica fresca de día/tarde lluviosa con reflejos húmedos en el entorno'
+            },
+            nieve: {
+                label: 'Nieve',
+                prompt: 'Clima de NIEVE: copos suaves de nieve flotando en el ambiente, bruma fría ligera en el fondo, tonos invernales limpios azul-blanco y luz difusa suave sobre la escena.',
+                lightingCell: 'Luz invernal difusa suave de día nevado con bruma fría limpia'
+            },
+            viento: {
+                label: 'Viento',
+                prompt: 'Clima de VIENTO: brisa intensa moviendo suavemente el cabello suelto, pliegues de tela y vegetación/cortinas del escenario en una misma dirección coherente.',
+                lightingCell: 'Luz natural limpia con atmósfera dinámica de brisa y viento'
+            }
+        };
+
+        const POSE_SCENE_DEFS = {
+            boudoir_silk: { label: 'Suite Boudoir / Seda', prompt: 'Suite interior de lujo estilo boudoir elegante con sábanas de seda clara, cabecero tapizado, cortinas ligeras translúcidas y profundidad suave.' },
+            penthouse_glass: { label: 'Ático Ventanal', prompt: 'Ático moderno con grandes ventanales panorámicos de piso a techo mostrando el horizonte exterior acorde al clima, suelo liso pulido y mobiliario minimalista elegante.' },
+            onsen_steam: { label: 'Onsen / Baño Termal', prompt: 'Baño termal japonés tradicional (onsen) de madera de ciprés y piedra lisa con agua termal tranquila y vapor ligero en el entorno.' },
+            beach_shore: { label: 'Playa Tropical', prompt: 'Orilla de playa tropical limpia de arena fina clara, mar turquesa en calma con olas bajas y horizonte despejado sin multitudes.' },
+            neon_rooftop: { label: 'Azotea Neón', prompt: 'Azotea urbana panorámica con barandilla minimalista y luces urbanas/letreros desenfocados en bokeh al fondo acordes al clima.' },
+            sakura_pavilion: { label: 'Pabellón Sakura', prompt: 'Pabellón japonés tradicional de madera rodeado de cerezos sakura en flor con pétalos suaves dispersos y jardín sereno.' },
+            infinity_pool: { label: 'Piscina Infinita', prompt: 'Terraza privada con piscina infinita de agua cristalina reflejando el cielo, suelo de piedra clara y horizonte abierto.' },
+            velvet_lounge: { label: 'Salón Velvet', prompt: 'Salón interior elegante de terciopelo con sillones clásicos, molduras sutiles y cortinajes pesados con profundidad cinematográfica.' },
+            sunlit_loft: { label: 'Loft Minimalista', prompt: 'Loft amplio minimalista con cortinas blancas vaporosas, ventanales altos, madera clara y estética limpia de estudio natural.' }
+        };
+
+        const POSE_IMMERSION_OUTFIT_DEFS = {
+            silk_slip: { label: 'Camisón / Seda', prompt: 'Camisón corto elegante de seda fluida con tirantes finos y caída delicada (misma calidad y estilo artístico del sujeto).' },
+            lace_boudoir: { label: 'Encaje Editorial', prompt: 'Conjunto femenino editorial de encaje refinado y delicado de estilo elegante y estético (misma calidad y estilo artístico del sujeto).' },
+            satin_evening: { label: 'Vestido Satinado', prompt: 'Vestido satinado ceñido de corte elegante nocturno con tirantes delicados y caída suave (misma calidad y estilo artístico del sujeto).' },
+            bikini_resort: { label: 'Bikini Resort', prompt: 'Bikini de lujo estilizado estilo gravure de resort playero, bien ajustado y favorecedor (misma calidad y estilo artístico del sujeto).' },
+            yukata_loose: { label: 'Yukata / Kimono', prompt: 'Yukata o kimono tradicional japonés elegante ligeramente relajado en los hombros con obi suave (misma calidad y estilo artístico del sujeto).' },
+            offshoulder_sweater: { label: 'Suéter Off-Shoulder', prompt: 'Suéter de punto suave oversize con hombro descubierto y medias altas estilizadas (misma calidad y estilo artístico del sujeto).' },
+            oversized_shirt: { label: 'Camisa Oversized', prompt: 'Camisa blanca holgada elegante de botones caída suavemente sobre los hombros (misma calidad y estilo artístico del sujeto).' },
+            urban_chic: { label: 'Urbano Chic', prompt: 'Conjunto urbano moderno ajustado (top estilizado y pantalón o falda chic) acorde al escenario (misma calidad y estilo artístico del sujeto).' }
+        };
+
+        function resolveImmersionSceneKey() {
+            const sel = document.getElementById('poseScenePresetSelect')?.value || 'auto';
+            if (sel !== 'auto' && POSE_SCENE_DEFS[sel]) return sel;
+            const activePoseObj = selectedPoseId ? [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)].find(x => x.id === selectedPoseId) : null;
+            if (activePoseObj) {
+                if (activePoseObj.cat === 'beach_gravure') return 'beach_shore';
+                if (activePoseObj.cat === 'caught_tease') return 'onsen_steam';
+                if (activePoseObj.cat === 'kpop_500') return 'neon_rooftop';
+                if (activePoseObj.cat === 'sweet_props') return 'sunlit_loft';
+                if (activePoseObj.cat === 'implied_3000') return 'boudoir_silk';
+            }
+            return 'penthouse_glass';
+        }
+
+        function resolveImmersionOutfitKey(sceneKey, weatherKey) {
+            const sel = document.getElementById('poseImmersionOutfitSelect')?.value || 'auto';
+            if (sel !== 'auto' && POSE_IMMERSION_OUTFIT_DEFS[sel]) return sel;
+            if (sceneKey === 'beach_shore' || sceneKey === 'infinity_pool') return 'bikini_resort';
+            if (sceneKey === 'onsen_steam' || sceneKey === 'sakura_pavilion') return 'yukata_loose';
+            if (sceneKey === 'neon_rooftop') return 'urban_chic';
+            if (sceneKey === 'velvet_lounge' || (sceneKey === 'penthouse_glass' && weatherKey === 'noche')) return 'satin_evening';
+            if (weatherKey === 'nieve' || weatherKey === 'lluvia') return 'offshoulder_sweater';
+            if (sceneKey === 'sunlit_loft') return 'oversized_shirt';
+            return 'silk_slip';
+        }
+
+        function stripWetModifiersFromPoseText(rawText) {
+            let t = String(rawText || '');
+            if (!t) return '';
+            t = t.replace(/;\s*acabado\s+wet-look\s+obligatorio\s*:[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, '');
+            t = t.replace(/;\s*estilo\s+visual\s*:\s*(?=[^,;]*(?:aceitos|wet-look|h[úu]med|gotit|part[íi]culas\s+de\s+agua|roc[íi]o))[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, '');
+            t = t.replace(/;\s*tratamiento\s+visual\s*:\s*(?=[^,;]*(?:aceitos|wet-look|h[úu]med|gotit|agua))[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, ', manteniendo toda zona íntima 100% cubierta por la postura');
+            t = t.replace(/\b(?:con\s+)?piel\s+(?:h[úu]meda|aceitosa)(?:\s+(?:y\s+)?(?:aceitosa|h[úu]meda|satinada|reluciente|luminosa))*[^,.;|]*/gi, '');
+            t = t.replace(/\b(?:y\s+)?(?:finas\s+|ligeras\s+)?got(?:as?|itas?)\s+(?:finas?\s+|brillantes?\s+|cristalinas?\s+)?de\s+(?:agua|roc[íi]o|humedad)[^,.;|]*/gi, '');
+            t = t.replace(/\bmientras\s+finas\s+gotitas\s+deslizan\s+por\s+clav[íi]culas\s+y\s+pecho\b/gi, 'despejando clavículas y pecho');
+            t = t.replace(/\b(?:con\s+)?salpicaduras?\s+cristalinas?[^,.;|]*/gi, '');
+            t = t.replace(/\bbajo\s+part[íi]culas\s+(?:finas|cristalinas)\s+de\s+agua[^,.;|]*/gi, '');
+            t = t.replace(/\b(?:lanzando|con|y)\s+(?:micro-)?part[íi]culas?\s+(?:finas\s+|luminosas\s+|cristalinas\s+)?de\s+(?:agua|roc[íi]o)[^,.;|]*/gi, '');
+            t = t.replace(/\bcon\s+destellos\s+de\s+agua\s+en\s+la\s+piel\b/gi, '');
+            t = t.replace(/\bcubiertos\s+de\s+gotitas\s+brillantes\b/gi, '');
+            t = t.replace(/\bcon\s+gotas\s+finas\b/gi, '');
+            t = t.replace(/\b(?:efecto\s+)?wet-look\b/gi, '');
+            t = t.replace(/\baceite\s+bronceador\b/gi, '');
+            t = t.replace(/\b(?:hombros)\s+relucientes\b/gi, 'hombros');
+            t = t.replace(/\b(clav[íi]culas?|hombros?|espalda|melena|cabello|mechones?)\s+h[úu]med[oa]s?\b/gi, '$1');
+            t = t.replace(/\bdesde\s+su\s+melena\s+en\s+un\s+arco\s+luminoso\s+alrededor\s+de\s+su\s+silueta\b/gi, 'con su melena en movimiento alrededor de su silueta');
+            t = t.replace(/\s*,\s*(?:,\s*)+/g, ', ').replace(/\s*;\s*(?:;\s*)+/g, '; ').replace(/\s*,\s*\./g, '.').replace(/\s{2,}/g, ' ').replace(/^[,\s;|]+|[,\s;|]+$/g, '');
+            return t.trim();
+        }
+
+        function stripSceneBgFromPoseText(rawText) {
+            let t = String(rawText || '');
+            if (!t) return '';
+            t = t.replace(/^Wallpaper\s+[^:]*?(?:playa|playero|arena|orilla|tumbona|camastro|hamaca|atardecer|hora\s+dorada|ocaso|sombrilla|toalla|mar)[^:]*:/i, 'Wallpaper gravure 16:9 sobre fondo blanco puro (#FFFFFF):');
+            const scenePhrases = [
+                /\b(?:sobre|en)\s+una\s+toalla\s+(?:blanca\s+|clara\s+|de\s+playa\s+)?(?:extendida\s+en\s+la\s+arena)?/gi,
+                /\bsobre\s+la\s+toalla(?:\s+clara|\s+de\s+playa)?\b/gi,
+                /\bsobre\s+una\s+manta\s+clara\b/gi,
+                /\ben\s+(?:un\s+|el\s+)?camastro\s+(?:de\s+playa\s+blanco|blanco|de\s+madera\s+blanca)\b/gi,
+                /\bsobre\s+(?:la\s+colchoneta\s+(?:clara|de\s+la\s+tumbona)|la\s+tumbona(?:\s+blanca)?)\b/gi,
+                /\ben\s+(?:una\s+|la\s+)?tumbona(?:\s+blanca|\s+de\s+playa)?(?:\s+reclinada)?\b/gi,
+                /\ben\s+(?:una\s+|la\s+)?hamaca(?:\s+blanca\s+tejida(?:\s+sobre\s+la\s+arena)?)?\b/gi,
+                /\bsobre\s+una\s+roca\s+plana\s+lisa\s+junto\s+a\s+la\s+orilla\s+turquesa\b/gi,
+                /\bcontra\s+(?:un\s+tronco\s+inclinado\s+de\s+palmera|el\s+poste\s+de\s+la\s+sombrilla)\b/gi,
+                /\bjunto\s+a\s+(?:una\s+sombrilla\s+blanca|el\s+camastro)\b/gi,
+                /\ben\s+zona\s+de\s+playa\s+privada\b/gi,
+                /\b(?:en|sobre|dentro\s+de|a\s+ras\s+de|a\s+nivel\s+de)\s+(?:la\s+)?(?:arena(?:\s+fina|\s+clara|\s+h[úu]meda|\s+mojada|\s+soleada|\s+c[áa]lida|\s+tibia|\s+blanca|\s+dorada)?|orilla(?:\s+del\s+mar|\s+cristalina|\s+dorada|\s+baja)?|agua\s+(?:poco\s+profunda\s+cristalina|turquesa\s+poco\s+profunda|cristalina|transparente|serena|turquesa))\b/gi,
+                /\bfrente\s+al\s+(?:mar(?:\s+cristalino|\s+turquesa|\s+dorado)?|oc[ée]ano)\b/gi,
+                /\b(?:con|y)\s+(?:el\s+)?(?:mar(?:\s+turquesa|\s+azul|\s+dorado|\s+sereno)?|cielo(?:\s+melocot[óo]n|\s+de\s+ocaso|\s+despejado)?|horizonte\s+marino(?:\s+dorado)?|olas\s+suaves|sombrilla\s+y\s+mar\s+turquesa)\s+(?:suaves?\s+|difuminad[oa]\s+|reflejando[^,.;]*|rompiendo[^,.;]*|atr[áa]s|detr[áa]s|al\s+fondo)[^,.;]*/gi,
+                /\b(?:mientras|con)\s+(?:una\s+fina\s+capa\s+de\s+agua\s+turquesa\s+y\s+espuma\s+blanca|la\s+espuma\s+blanca(?:\s+de\s+las\s+olas\s+bajas)?|el\s+agua\s+(?:roza|rozando|serena\s+toque|transparente\s+y\s+espuma\s+blanca))[^,.;]*/gi,
+                /\bbajo\s+(?:el\s+cielo\s+despejado|el\s+sol\s+suave\s+de\s+la\s+playa|sombra\s+suave\s+de\s+sombrilla|brisa\s+marina)\b/gi,
+                /\b(?:al\s+atardecer(?:\s+dorado)?|al\s+ocaso|en\s+hora\s+(?:dorada|m[áa]gica))\b/gi,
+                /\breflejando\s+(?:el\s+cielo\s+dorado|tonos\s+c[áa]lidos\s+en\s+la\s+arena\s+mojada)\b/gi
+            ];
+            scenePhrases.forEach(rx => { t = t.replace(rx, ''); });
+            t = t.replace(/\b(?:apoyad[oa]\s+en\s+la\s+arena|en\s+la\s+playa)\b/gi, '');
+            t = t.replace(/\s*,\s*(?:,\s*)+/g, ', ').replace(/:\s*[,;\s]+/g, ': ').replace(/\s{2,}/g, ' ').replace(/^[,\s;|]+|[,\s;|]+$/g, '');
+            return t.trim();
+        }
+
+        function computeEffectivePoseText(rawText) {
+            let result = String(rawText || '');
+            if (!result) return '';
+            const wetOn = Boolean(document.getElementById('wetSkinEffectCheck')?.checked);
+            const sceneOn = Boolean(document.getElementById('poseUseSceneBgCheck')?.checked);
+            if (!wetOn) result = stripWetModifiersFromPoseText(result);
+            if (!sceneOn) result = stripSceneBgFromPoseText(result);
+            return result.trim();
+        }
+
+        function syncPoseImmersionUI() {
+            const bgCheck = document.getElementById('poseUseSceneBgCheck');
+            const body = document.getElementById('poseImmersionControlsBody');
+            const badge = document.getElementById('poseImmersionStatusBadge');
+            const outfitOn = Boolean(document.getElementById('poseImmersionOutfitCheck')?.checked);
+            const styleOn = Boolean(document.getElementById('poseInheritStyleCheck')?.checked);
+            const isOn = Boolean(bgCheck?.checked);
+            if (body) body.classList.toggle('hidden', !isOn);
+            if (badge) {
+                if (!isOn) {
+                    badge.textContent = 'Sin fondo (#FFFFFF)';
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-zinc-400 border border-white/10 shrink-0';
+                } else {
+                    const wk = document.getElementById('poseWeatherSelect')?.value || 'dia';
+                    const sk = resolveImmersionSceneKey();
+                    const wLabel = POSE_WEATHER_DEFS[wk]?.label || wk;
+                    const sLabel = POSE_SCENE_DEFS[sk]?.label || sk;
+                    badge.textContent = `Fondo: ${wLabel} • ${sLabel}${outfitOn ? ' • Ropa ON' : ' • Ropa Ref'}${styleOn ? ' • Estilo ON' : ''}`;
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 shrink-0';
+                }
+            }
+        }
+
+        function applyImmersionToMotorCells() {
+            const bgCheck = document.getElementById('poseUseSceneBgCheck');
+            const outfitCheck = document.getElementById('poseImmersionOutfitCheck');
+            const isOn = Boolean(bgCheck?.checked);
+            if (!isOn) {
+                if (poseImmersionOutfitSnapshot !== null) {
+                    cellOutfitInput.value = poseImmersionOutfitSnapshot;
+                    poseImmersionOutfitSnapshot = null;
+                }
+                if (selectedPoseId) {
+                    cellBackgroundInput.value = WALLPAPER_PURE_WHITE_BG;
+                    poseImmersionBgSnapshot = null;
+                } else if (poseImmersionBgSnapshot !== null) {
+                    cellBackgroundInput.value = poseImmersionBgSnapshot;
+                    poseImmersionBgSnapshot = null;
+                }
+                syncPoseImmersionUI();
+                syncPoseAndGazeToCell();
+                return;
+            }
+            if (poseImmersionBgSnapshot === null) poseImmersionBgSnapshot = cellBackgroundInput.value;
+            const weatherKey = document.getElementById('poseWeatherSelect')?.value || 'dia';
+            const sceneKey = resolveImmersionSceneKey();
+            const weatherDef = POSE_WEATHER_DEFS[weatherKey] || POSE_WEATHER_DEFS.dia;
+            const sceneDef = POSE_SCENE_DEFS[sceneKey] || POSE_SCENE_DEFS.penthouse_glass;
+            cellBackgroundInput.value = `${sceneDef.prompt} ${weatherDef.prompt}`;
+
+            if (outfitCheck?.checked) {
+                if (poseImmersionOutfitSnapshot === null) poseImmersionOutfitSnapshot = cellOutfitInput.value;
+                const outfitKey = resolveImmersionOutfitKey(sceneKey, weatherKey);
+                const outfitDef = POSE_IMMERSION_OUTFIT_DEFS[outfitKey] || POSE_IMMERSION_OUTFIT_DEFS.silk_slip;
+                cellOutfitInput.value = outfitDef.prompt;
+            } else if (poseImmersionOutfitSnapshot !== null) {
+                cellOutfitInput.value = poseImmersionOutfitSnapshot;
+                poseImmersionOutfitSnapshot = null;
+            }
+            syncPoseImmersionUI();
+            syncPoseAndGazeToCell();
+        }
+
+        function buildImmersionPromptBlock({ useImmersionBg, useImmersionOutfit, useInheritStyle, weatherKey, sceneKey, outfitKey, detectedStyleText }) {
+            if (!useImmersionBg) return '';
+            const weatherDef = POSE_WEATHER_DEFS[weatherKey] || POSE_WEATHER_DEFS.dia;
+            const sceneDef = POSE_SCENE_DEFS[sceneKey] || POSE_SCENE_DEFS.penthouse_glass;
+            const lines = [
+                '[MODO FONDO INMERSIVO Y CLIMA — ACTIVO]',
+                `- ESCENARIO OBLIGATORIO: ${sceneDef.prompt}`,
+                `- CLIMA Y ATMÓSFERA (${weatherDef.label.toUpperCase()}): ${weatherDef.prompt}`
+            ];
+            if (useImmersionOutfit) {
+                const outfitDef = POSE_IMMERSION_OUTFIT_DEFS[outfitKey] || POSE_IMMERSION_OUTFIT_DEFS.silk_slip;
+                lines.push(`- ROPA DE INMERSIÓN: ${outfitDef.prompt} (conservando intactos el rostro, cabello, edad estilizada y proporciones del personaje).`);
+            } else {
+                lines.push('- ROPA DE REFERENCIA INTACTA (Check "Ropa de Inmersión" desactivado): NO cambies la vestimenta del personaje; conserva exactamente la ropa de referencia o de la celda Outfit.');
+            }
+            if (useInheritStyle) {
+                lines.push(detectedStyleText
+                    ? `- HERENCIA OBLIGATORIA DE ESTILO ARTÍSTICO DEL SUJETO: Renderiza el fondo, los objetos del escenario, el clima y el vestuario EXACTAMENTE en este mismo estilo artístico y técnica visual: "${detectedStyleText}". Cero choque de estilos entre personaje y fondo.`
+                    : '- HERENCIA OBLIGATORIA DE ESTILO ARTÍSTICO DEL SUJETO: Analiza el medio visual del personaje de referencia (anime, 3D CGI, ilustración digital, cel-shading, pintura, etc.) y renderiza TODO el fondo, clima y entorno exactamente en ese mismo estilo y acabado visual.');
+            }
+            return lines.join('\n');
+        }
+
+        async function detectSubjectStyleWithAI(silent = false) {
+            const targetRef = state.references.find(r => r.selected !== false) || state.references[0];
+            if (!targetRef?.base64) {
+                if (!silent) showToast('Activa o sube al menos un personaje para detectar su estilo.', 'warning');
+                return '';
+            }
+            const cacheKey = targetRef.id || targetRef.name;
+            const inputEl = document.getElementById('poseDetectedStyleInput');
+            const btnEl = document.getElementById('detectSubjectStyleBtn');
+            if (silent && subjectStyleCache.has(cacheKey)) {
+                const cached = subjectStyleCache.get(cacheKey);
+                if (inputEl && !inputEl.value.trim()) inputEl.value = cached;
+                return cached;
+            }
+            if (btnEl) btnEl.disabled = true;
+            if (!silent && inputEl) inputEl.placeholder = 'Analizando estilo...';
+            try {
+                const prompt = [
+                    'Eres un director de arte. Describe ÚNICAMENTE el estilo artístico y medio de renderizado de esta imagen de personaje en 1 sola frase precisa en español (máximo 35 palabras).',
+                    'Incluye: medio (anime 2D cel-shaded, render 3D estilizado, pintura digital semirrealista, etc.), tipo de línea/contorno, acabado de sombreado/piel y paleta general.',
+                    'PROHIBIDO describir pose, ropa, cabello, fondo, género, edad o expresión. Devuelve SOLO la frase.'
+                ].join('\n');
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: targetRef.mimeType || 'image/png', data: targetRef.base64 } }] }],
+                    generationConfig: { responseModalities: ['TEXT'], temperature: 0.15 },
+                    safetySettings: buildUniformSafetySettings('BLOCK_NONE')
+                };
+                const res = await fetchTextModelWithFallback(payload);
+                const txt = ((await res.json())?.candidates?.[0]?.content?.parts || [])
+                    .filter(p => typeof p.text === 'string' && !p.thought)
+                    .map(p => p.text.trim())
+                    .join(' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (txt) {
+                    subjectStyleCache.set(cacheKey, txt);
+                    if (inputEl) inputEl.value = txt;
+                    if (!silent) showToast('Estilo artístico del sujeto detectado ✓', 'success');
+                    return txt;
+                }
+                if (!silent) showToast('No se pudo extraer el estilo automáticamente.', 'warning');
+                return '';
+            } catch {
+                if (!silent) showToast('Error al detectar estilo con Visión IA.', 'error');
+                return '';
+            } finally {
+                if (btnEl) btnEl.disabled = false;
+                if (inputEl) inputEl.placeholder = 'Auto por IA al generar...';
+            }
+        }
 
         const loadList = k => { try { const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
         const saveList = (k, a) => { try { localStorage.setItem(k, JSON.stringify(a)); } catch {} };
@@ -5105,6 +5486,7 @@
         }
 
         const syncPoseAndGazeToCell = () => {
+            activePoseText = activePoseRawText ? computeEffectivePoseText(activePoseRawText) : '';
             const parts = [];
             if (activePoseText) parts.push(`POSE CORPORAL: ${activePoseText}`);
             if (activeGazeText) {
@@ -5152,11 +5534,13 @@
         }
         function applyPosePreset(p) {
             selectedPoseId = p.id;
-            activePoseText = p.prompt;
+            activePoseRawText = p.prompt;
             const autoFraming = Boolean(document.getElementById('poseAutoFramingCheck').checked);
             const autoGaze = Boolean(document.getElementById('poseAutoGazeCheck')?.checked);
             const autoWallpaper = Boolean(document.getElementById('poseAutoWallpaperCheck')?.checked);
             const gazeLocked = Boolean(document.getElementById('poseLockGazeCheck')?.checked);
+            const useSceneBg = Boolean(document.getElementById('poseUseSceneBgCheck')?.checked);
+            const allowWet = Boolean(document.getElementById('wetSkinEffectCheck')?.checked);
             const framingLocked = typeof lockedFramingPresetId !== 'undefined' && Boolean(lockedFramingPresetId);
             const needsDual = Boolean(p.isDualSuggested && typeof dualModeToggle !== 'undefined' && dualModeToggle && !dualModeToggle.checked);
             const appliedExtras = [];
@@ -5191,24 +5575,28 @@
             } else {
                 syncQuickGazeControls();
             }
-            const hasCustomSceneBg = Boolean(p.background && p.background !== WALLPAPER_PURE_WHITE_BG);
-            if ((p.isWallpaper && autoWallpaper) || hasCustomSceneBg) {
-                if (!poseWallpaperSnapshot) {
-                    poseWallpaperSnapshot = {
-                        background: cellBackgroundInput.value,
-                        aspectRatio: document.getElementById('aspectRatioSelect').value
-                    };
-                }
-                if (p.background) cellBackgroundInput.value = p.background;
-                if (p.aspectRatio && autoWallpaper) document.getElementById('aspectRatioSelect').value = p.aspectRatio;
-                appliedExtras.push(hasCustomSceneBg
-                    ? `${autoWallpaper ? `${p.aspectRatio || '16:9'} + ` : ''}Escenario Playa`
-                    : `${p.aspectRatio || '16:9'} + #FFFFFF`);
+            if (!poseWallpaperSnapshot) {
+                poseWallpaperSnapshot = {
+                    background: cellBackgroundInput.value,
+                    aspectRatio: document.getElementById('aspectRatioSelect').value
+                };
             }
-            const wetCheckEl = document.getElementById('wetSkinEffectCheck');
-            if (p.wetGloss && wetCheckEl) {
-                if (!wetCheckEl.checked) poseAutoAppliedWetGloss = true;
-                wetCheckEl.checked = true;
+            if (p.aspectRatio && autoWallpaper) {
+                document.getElementById('aspectRatioSelect').value = p.aspectRatio;
+            }
+            const hasCustomSceneBg = Boolean(p.background && p.background !== WALLPAPER_PURE_WHITE_BG);
+            if (useSceneBg) {
+                applyImmersionToMotorCells();
+                appliedExtras.push(`${p.aspectRatio && autoWallpaper ? `${p.aspectRatio} + ` : ''}Fondo Inmersivo ON`);
+            } else {
+                cellBackgroundInput.value = WALLPAPER_PURE_WHITE_BG;
+                appliedExtras.push(hasCustomSceneBg
+                    ? `${p.aspectRatio && autoWallpaper ? `${p.aspectRatio} + ` : ''}#FFFFFF (Fondo OFF)`
+                    : `${p.aspectRatio && autoWallpaper ? `${p.aspectRatio} + ` : ''}#FFFFFF`);
+            }
+            if (p.wetGloss && !allowWet) {
+                appliedExtras.push('piel seca (agua/aceite OFF)');
+            } else if (allowWet) {
                 appliedExtras.push('💧 Piel Aceitosa + Agua');
             }
             if (needsDual) {
@@ -5489,11 +5877,56 @@
         document.getElementById('poseLibraryHeader').onclick = e => { if (!e.target.closest('button')) document.getElementById('togglePoseLibraryBtn').click(); };
         document.querySelectorAll('.pose-cat-btn').forEach(b => b.onclick = () => { activePoseCat = b.dataset.poseCat; poseRenderLimit = 120; document.querySelectorAll('.pose-cat-btn').forEach(x => { x.classList.toggle('aero-pill-active-f1', x === b); x.classList.toggle('aero-pill-idle-f1', x !== b); }); renderPoseGrid(); });
         document.getElementById('poseSearchInput').oninput = () => { poseRenderLimit = 120; renderPoseGrid(); };
-        document.getElementById('wetSkinEffectCheck')?.addEventListener('change', () => { poseAutoAppliedWetGloss = false; });
+        document.getElementById('wetSkinEffectCheck')?.addEventListener('change', e => {
+            poseAutoAppliedWetGloss = false;
+            if (activePoseRawText) syncPoseAndGazeToCell();
+            showToast(
+                e.target.checked
+                    ? 'Piel Aceitosa + Agua activado.'
+                    : 'Piel Aceitosa + Agua desactivado: se quitaron brillo aceitoso, gotas y salpicaduras.',
+                'info'
+            );
+        });
+        document.getElementById('poseUseSceneBgCheck')?.addEventListener('change', e => {
+            applyImmersionToMotorCells();
+            showToast(
+                e.target.checked
+                    ? 'Fondo Inmersivo activado.'
+                    : 'Fondo Inmersivo desactivado: se restauró fondo blanco puro (#FFFFFF) y se quitó ropa de inmersión.',
+                'info'
+            );
+        });
+        document.getElementById('poseImmersionOutfitCheck')?.addEventListener('change', e => {
+            applyImmersionToMotorCells();
+            showToast(
+                e.target.checked
+                    ? 'Ropa de Inmersión activada.'
+                    : 'Ropa de Inmersión desactivada: se conserva la vestimenta original.',
+                'info'
+            );
+        });
+        document.getElementById('poseInheritStyleCheck')?.addEventListener('change', () => {
+            syncPoseImmersionUI();
+        });
+        ['poseWeatherSelect', 'poseScenePresetSelect', 'poseImmersionOutfitSelect'].forEach(id => {
+            document.getElementById(id)?.addEventListener('change', () => {
+                if (document.getElementById('poseUseSceneBgCheck')?.checked) {
+                    applyImmersionToMotorCells();
+                } else {
+                    syncPoseImmersionUI();
+                }
+            });
+        });
+        document.getElementById('detectSubjectStyleBtn')?.addEventListener('click', () => {
+            detectSubjectStyleWithAI(false);
+        });
+        syncPoseImmersionUI();
+
         document.getElementById('randomPosePresetBtn').onclick = e => { e.stopPropagation(); const all = [...POSE_LIBRARY_PRESETS, ...loadList(CUSTOM_POSES_KEY)]; const pool = activePoseCat === 'all' ? all : all.filter(p => p.cat === activePoseCat); if (pool.length) applyPosePreset(pool[Math.floor(Math.random() * pool.length)]); };
         document.getElementById('clearPosePresetBtn').onclick = e => {
             e.stopPropagation();
             selectedPoseId = null;
+            activePoseRawText = '';
             activePoseText = '';
             poseDetectedGazeId = null;
             const gazeLocked = Boolean(document.getElementById('poseLockGazeCheck')?.checked);
@@ -5509,12 +5942,19 @@
                 if (wetEl) wetEl.checked = false;
                 poseAutoAppliedWetGloss = false;
             }
+            if (poseImmersionOutfitSnapshot !== null && !document.getElementById('poseUseSceneBgCheck')?.checked) {
+                cellOutfitInput.value = poseImmersionOutfitSnapshot;
+                poseImmersionOutfitSnapshot = null;
+            }
             if (poseWallpaperSnapshot) {
-                cellBackgroundInput.value = poseWallpaperSnapshot.background;
+                if (!document.getElementById('poseUseSceneBgCheck')?.checked) {
+                    cellBackgroundInput.value = poseWallpaperSnapshot.background;
+                }
                 document.getElementById('aspectRatioSelect').value = poseWallpaperSnapshot.aspectRatio;
                 poseWallpaperSnapshot = null;
             }
             syncPoseAndGazeToCell();
+            syncPoseImmersionUI();
             syncQuickGazeControls();
             document.getElementById('activePosePresetBadge').textContent = 'Sin pose fija';
             document.getElementById('activePosePresetBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-zinc-400 border border-white/10';
@@ -5847,7 +6287,7 @@
                 anti ? `- BLOQUEOS ANTI-DERIVA: ${anti}` : '',
                 (!cam && !pose && !expr && comb) ? `- GUÍA COMPLETA: ${comb}` : '',
                 !poseRefKeepPropCheck.checked ? '- SIN OBJETOS AJENOS: NO copies abanicos, latas, vasos ni objetos de mano de la referencia de pose o maniquí.' : '',
-                poseRefWhiteBgCheck.checked ? '- FONDO BLANCO PURO OBLIGATORIO (#FFFFFF), limpio sin escenario.' : ''
+                (!document.getElementById('poseUseSceneBgCheck')?.checked && poseRefWhiteBgCheck.checked) ? '- FONDO BLANCO PURO OBLIGATORIO (#FFFFFF), limpio sin escenario.' : ''
             ].filter(Boolean).join('\n');
         }
         function getPoseRefCompactNotes() {
@@ -5858,7 +6298,8 @@
             const pose = sanitizePoseBlueprintField(poseRefPoseInput.value);
             const expr = sanitizePoseBlueprintField(poseRefExpressionInput.value);
             const anti = sanitizePoseBlueprintField(poseRefAntiDriftInput.value);
-            const parts = [cam ? `Cámara: ${cam}` : '', pose ? `Pose: ${pose}` : '', expr ? `Gesto/mirada: ${expr}` : '', anti ? `Restricciones: ${anti}` : '', poseRefWhiteBgCheck.checked ? 'Fondo blanco puro liso (#FFFFFF).' : ''].filter(Boolean);
+            const useImmersion = Boolean(document.getElementById('poseUseSceneBgCheck')?.checked);
+            const parts = [cam ? `Cámara: ${cam}` : '', pose ? `Pose: ${pose}` : '', expr ? `Gesto/mirada: ${expr}` : '', anti ? `Restricciones: ${anti}` : '', (!useImmersion && poseRefWhiteBgCheck.checked) ? 'Fondo blanco puro liso (#FFFFFF).' : ''].filter(Boolean);
             if (parts.length) poseRefPromptInput.value = parts.join(' ');
             syncPoseRefStatusBadge();
         }
@@ -6028,7 +6469,22 @@
             syncPoseRefStatusBadge(); showToast('Referencia 2B quitada y celdas restauradas.', 'info');
         };
         [poseRefCameraInput, poseRefPoseInput, poseRefExpressionInput, poseRefAntiDriftInput].forEach(el => el.addEventListener('input', rebuildPoseRefCombinedPrompt));
-        [poseRefActiveToggle, poseRefMannequinToggle, poseRefWhiteBgCheck, poseRefPromptInput].forEach(el => el.addEventListener('change', syncPoseRefStatusBadge));
+        [poseRefActiveToggle, poseRefMannequinToggle, poseRefPromptInput].forEach(el => el.addEventListener('change', syncPoseRefStatusBadge));
+        poseRefWhiteBgCheck.addEventListener('change', () => {
+            rebuildPoseRefCombinedPrompt();
+            if (poseRefActiveToggle.checked && !document.getElementById('poseUseSceneBgCheck')?.checked) {
+                if (poseRefWhiteBgCheck.checked) {
+                    if (!poseRefState.savedCellsSnapshot) poseRefState.savedCellsSnapshot = { framing: cellFramingInput.value, pose: cellPoseInput.value, background: cellBackgroundInput.value, clarified: clarifiedPoseInput.value };
+                    cellBackgroundInput.value = 'Fondo blanco puro liso de estudio (#FFFFFF), completamente limpio sin objetos ni escenario';
+                } else if (cellBackgroundInput.value === 'Fondo blanco puro liso de estudio (#FFFFFF), completamente limpio sin objetos ni escenario') {
+                    cellBackgroundInput.value = selectedPoseId
+                        ? WALLPAPER_PURE_WHITE_BG
+                        : (poseRefState.savedCellsSnapshot?.background ?? (state.motorParsedDefaults?.background || ''));
+                }
+                alignMotorPromptWithCells();
+            }
+            syncPoseRefStatusBadge();
+        });
 
         document.getElementById('generateBtn').onclick = async () => {
             if (isPreparingPoseStep || state.chains.some(c => c.active)) return;
@@ -6037,7 +6493,19 @@
                 const waitSec = Math.ceil((baseApiCoordinator.globalCooldownUntil - nowTs) / 1000);
                 return showToast(`Protección anti-ban activa tras límite de la API. Espera ${waitSec}s antes de generar de nuevo.`, 'warning');
             }
+            if (activePoseRawText) syncPoseAndGazeToCell();
+            if (document.getElementById('poseUseSceneBgCheck')?.checked) applyImmersionToMotorCells();
             alignMotorPromptWithCells();
+
+            const useImmersionBg = Boolean(document.getElementById('poseUseSceneBgCheck')?.checked);
+            const useImmersionOutfit = useImmersionBg && Boolean(document.getElementById('poseImmersionOutfitCheck')?.checked);
+            const useInheritStyle = useImmersionBg && Boolean(document.getElementById('poseInheritStyleCheck')?.checked);
+            const allowWetGloss = Boolean(document.getElementById('wetSkinEffectCheck')?.checked);
+            const weatherKey = document.getElementById('poseWeatherSelect')?.value || 'dia';
+            const sceneKey = resolveImmersionSceneKey();
+            const outfitKey = resolveImmersionOutfitKey(sceneKey, weatherKey);
+            const allowAtmosphericRain = useImmersionBg && weatherKey === 'lluvia';
+
             const masterPrompt = (state.motorContent || '').trim();
             const extraNotes = document.getElementById('extraNotesInput').value.trim();
             const aspect = document.getElementById('aspectRatioSelect').value;
@@ -6077,6 +6545,14 @@
                 if (!masterPrompt && !effectiveExtraNotes) return showToast('Carga un motor.txt o escribe instrucciones antes de generar.', 'warning');
             }
 
+            let detectedStyleText = document.getElementById('poseDetectedStyleInput')?.value.trim() || '';
+            if (useImmersionBg && useInheritStyle && !detectedStyleText && !isDual && activeRefs.length) {
+                isPreparingPoseStep = true;
+                document.getElementById('generateBtn').disabled = true;
+                try { detectedStyleText = await detectSubjectStyleWithAI(true); }
+                finally { isPreparingPoseStep = false; document.getElementById('generateBtn').disabled = false; }
+            }
+
             let clarifiedPoseText = clarifiedPoseInput.value.trim();
             if (!poseRefActive && poseClarifyToggle.checked && poseClarifyModeSelect.value === 'ai') {
                 const src = getUserPoseSourceInputs(aspect);
@@ -6088,6 +6564,32 @@
                 }
             }
 
+            const enforceStrictWhiteBg = !useImmersionBg && (
+                Boolean(selectedPoseId) ||
+                (poseRefActive && Boolean(poseRefWhiteBgCheck.checked)) ||
+                (!poseRefActive && /#FFFFFF/i.test(currentCells.background || ''))
+            );
+            if (enforceStrictWhiteBg) {
+                currentCells.background = WALLPAPER_PURE_WHITE_BG;
+            }
+            const immersionPromptBlock = buildImmersionPromptBlock({
+                useImmersionBg,
+                useImmersionOutfit,
+                useInheritStyle,
+                weatherKey,
+                sceneKey,
+                outfitKey,
+                detectedStyleText
+            });
+            const strictWhiteBgBlock = enforceStrictWhiteBg
+                ? '[FONDO BLANCO PURO OBLIGATORIO — CHECK "CON FONDO INMERSIVO" DESACTIVADO]\n- Genera exclusivamente sobre fondo blanco puro liso de estudio (#FFFFFF), completamente vacío y limpio.\n- PROHIBIDO dibujar playa, mar, olas, arena, cielo, atardecer, lluvia, nieve, habitación, cama, sofá, toalla, tumbona, muebles, ventanas, vegetación ni escenario de fondo.'
+                : '';
+            const noWetOverrideBlock = !allowWetGloss
+                ? (allowAtmosphericRain
+                    ? '[PIEL SIN ACEITE NI WET-LOOK — CHECK "PIEL ACEITOSA + AGUA" DESACTIVADO]\n- La lluvia pertenece únicamente al clima del entorno. Mantén la piel natural sin brillo aceitoso, sin aceite bronceador ni salpicaduras artificiales de estudio.'
+                    : '[PIEL SECA Y NATURAL — CHECK "PIEL ACEITOSA + AGUA" DESACTIVADO]\n- PROHIBIDO aplicar brillo aceitoso, efecto wet-look, aceite bronceador, gotitas de agua sobre la piel, salpicaduras, rocío ni partículas de agua en suspensión.')
+                : '';
+
             const lockedFramingPreset = getLockedFramingPreset();
             const lockedFramingBlock = buildLockedFramingPromptBlock();
             const isTight = lockedFramingPreset ? Boolean(lockedFramingPreset.isTight) : ((poseRefActive && poseRefState.isTightShot) || isTightOrDynamicFraming(currentCells.framing, effectiveExtraNotes));
@@ -6098,12 +6600,12 @@
             const identityLockMode = state.identityLockMode || 'strict';
             const lightingEdited = isLightingCellUserEdited(currentCells);
             const artStyleEdited = isArtStyleCellUserEdited(currentCells);
-            const lockLighting = identityLockMode === 'strict' && !lightingEdited;
+            const lockLighting = !useImmersionBg && identityLockMode === 'strict' && !lightingEdited;
             const lockArtStyle = identityLockMode !== 'off' && !artStyleEdited;
             const hasFemaleBodyOverride = !isDual && state.femaleBody.enabled;
-            const allowWetGloss = Boolean(document.getElementById('wetSkinEffectCheck')?.checked);
-            const identityFidelityLockBlock = buildReferenceFidelityLockBlock({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, hasFemaleBodyOverride, allowWetGloss });
-            const compactFidelityLock = buildCompactFidelityLockForTier({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, allowWetGloss });
+            const allowIntenseExpression = typeof selectedGazeId === 'string' && /^ecst_/.test(selectedGazeId);
+            const identityFidelityLockBlock = buildReferenceFidelityLockBlock({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, hasFemaleBodyOverride, allowWetGloss, allowIntenseExpression, allowAtmosphericRain });
+            const compactFidelityLock = buildCompactFidelityLockForTier({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, allowWetGloss, allowIntenseExpression, allowAtmosphericRain });
 
             const femaleBodyPriorityPrompt = isDual ? '' : buildFemaleBodyPriorityPrompt();
             const poseAntiDeformationBlock = buildPoseAntiDeformationPromptBlock(poseRefActive ? '' : clarifiedPoseText);
@@ -6116,19 +6618,25 @@
             fullPromptText += `[RELACIÓN DE ASPECTO OBLIGATORIA: ${aspect}]\n${ASPECT_GUIDES[aspect] || ''} Respeta estrictamente la proporción ${aspect} aunque las referencias tengan otra orientación.\n\n`;
             if (lockedFramingBlock) fullPromptText += `${lockedFramingBlock}\n\n`;
             if (poseRefBlock) fullPromptText += `${poseRefBlock}\n\n`;
+            if (immersionPromptBlock) fullPromptText += `${immersionPromptBlock}\n\n`;
+            if (strictWhiteBgBlock) fullPromptText += `${strictWhiteBgBlock}\n\n`;
+            if (noWetOverrideBlock) fullPromptText += `${noWetOverrideBlock}\n\n`;
             if (poseAntiDeformationBlock) fullPromptText += `${poseAntiDeformationBlock}\n\n`;
             if (masterPrompt) fullPromptText += `INSTRUCCIONES DEL MOTOR (${state.motorFileName || 'motor.txt'}):\n${masterPrompt}\n\n`;
             fullPromptText += `IMÁGENES DE REFERENCIA DE PERSONAJE (Úsalas como fuente fiel de rostro, proporciones estilizadas${lockArtStyle ? ', acabado de renderizado/piel/cabello' : ''}${lockLighting ? ' e iluminación/contraste nativos' : ''}. Si el motor, las celdas o las notas piden explícitamente cambiar peinado, ropa, accesorios, pose o fondo, aplica únicamente esos cambios solicitados sin alterar la identidad visual, edad estilizada ni añadir accesorios no pedidos):\n${referenceCatalog}\n`;
             if (extraNotes) fullPromptText += `\nNOTAS ADICIONALES (MÁXIMA PRIORIDAD DE ESCENA — RESPETAR ÍNTEGRAMENTE PEINADO, ACCESORIOS, ACERCAMIENTO, ÁNGULO DINÁMICO, ROPA, POSE Y ESCENA):\n${extraNotes}\n`;
             if (lockedFramingPreset) fullPromptText += `\n[RECORDATORIO FINAL DE PLANO BLOQUEADO: Respeta estrictamente "${lockedFramingPreset.title}" — ${lockedFramingPreset.prompt}]`;
             if (poseRefActive) fullPromptText += `\n[RECORDATORIO FINAL DE CÁMARA Y POSE: Respeta al 100% la cámara, orientación izq/der sin espejar, ángulo 3/4, curva S, brazos y expresión facial de [GUÍA ESTRICTA DE CÁMARA, ORIENTACIÓN Y POSE — PROHIBIDO ESPEJAR].]`;
+            if (strictWhiteBgBlock) fullPromptText += `\n[RECORDATORIO FINAL DE FONDO: Fondo blanco puro liso #FFFFFF únicamente, cero escenario.]`;
+            if (noWetOverrideBlock) fullPromptText += `\n[RECORDATORIO FINAL DE PIEL: ${allowAtmosphericRain ? 'Sin brillo aceitoso ni salpicaduras artificiales en la piel.' : 'Piel seca natural sin brillo aceitoso, sin wet-look, sin gotas ni salpicaduras de agua.'}]`;
             if (femaleBodyPriorityPrompt) fullPromptText += `\n[RECORDATORIO DE PRIORIDAD MÁXIMA #1: Si existe conflicto entre la silueta de las referencias o el motor y la CONFIGURACIÓN CORPORAL FEMENINA OBLIGATORIA del inicio, obedece estrictamente [PRIORIDAD MÁXIMA #1] sin alterar ni madurar el rostro de la referencia.]`;
             if (compactFidelityLock) fullPromptText += `\n[RECORDATORIO FINAL DE FIDELIDAD VISUAL: ${compactFidelityLock}]`;
 
             const basePayload = {
                 aspect, resTag, thinkingLevel, fullPromptText,
                 promptContext: {
-                    masterPrompt, extraNotes: effectiveExtraNotes, clarifiedPoseText, lockedFramingBlock, poseRefBlock, activePoseMannequin,
+                    masterPrompt, extraNotes: effectiveExtraNotes, clarifiedPoseText, lockedFramingBlock, poseRefBlock,
+                    immersionPromptBlock, strictWhiteBgBlock, noWetOverrideBlock, activePoseMannequin,
                     identityLockMode, lockLighting, lockArtStyle, identityFidelityLockBlock, compactFidelityLock, isDual,
                     chosenAspectRatio: aspect, cells: currentCells,
                     motorFileName: state.motorFileName || 'motor.txt',
