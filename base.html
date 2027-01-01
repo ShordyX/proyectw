@@ -526,6 +526,9 @@
                                 <button type="button" data-pose-cat="all" class="pose-cat-btn aero-pill-active-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border">Todas</button>
                                 <button type="button" data-pose-cat="extasis_6000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-fuchsia-100 border-fuchsia-400/50">🔥💋 Éxtasis &amp; Sensual VIP (6000)</button>
                                 <button type="button" data-pose-cat="hot_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-rose-100 border-rose-400/40">🌶️🔥 Ultra Hot (3000)</button>
+                                <button type="button" data-pose-cat="yoga_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-emerald-100 border-emerald-400/45">🧘🔥 Yoga Hot (3000)</button>
+                                <button type="button" data-pose-cat="sirena_5000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-cyan-100 border-cyan-400/50">🧜‍♀️🔥 Sirena &amp; Espalda (5000)</button>
+                                <button type="button" data-pose-cat="sirena_fs_8000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-100 border-pink-400/55">🍑🔥 Sirena Fan-Service (8000)</button>
                                 <button type="button" data-pose-cat="kpop_500" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-lime-200">🎤 K-Pop Sensual (500)</button>
                                 <button type="button" data-pose-cat="implied_3000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-indigo-200">🎨 Implied Art (3000)</button>
                                 <button type="button" data-pose-cat="curves_2000" class="pose-cat-btn aero-pill-idle-f1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border text-pink-200">💦 Curvas Top (2000)</button>
@@ -5092,6 +5095,680 @@
         }
         POSE_LIBRARY_PRESETS.push(...buildUltraHot3000Poses());
 
+        function buildYogaHot3000Poses() {
+            const yogaVariants = [
+                ['Estudio Yoga', false, 'estética editorial fitness y gravure limpia destacando flexibilidad, equilibrio y silueta definida sobre blanco puro (#FFFFFF)'],
+                ['Wet & Sudor', true, 'piel húmeda con brillo aceitoso satinado tipo sesión post-entrenamiento y finas gotitas de agua sobre hombros, clavículas, cintura y piernas'],
+                ['Brisa & Melena', false, 'mechones largos en movimiento suave acompañando la inclinación del torso y despejando cuello, hombros y curva lumbar'],
+                ['Calor & Rubor', false, 'sutil rubor cálido de esfuerzo físico elegante en mejillas y hombros con atmósfera intensa manteniendo expresión serena y contenida'],
+                ['Rocío 3D', true, 'partículas luminosas de agua cristalina en suspensión alrededor de la silueta y piel húmeda aceitosa satinada resaltando cada curva'],
+                ['Portada Fitness', false, 'estética de portada de revista fitness y gravure de lujo con líneas largas estilizadas, porte seguro y enfoque nítido en la postura']
+            ];
+
+            const disciplines = [
+                {
+                    catLabel: '🧘 Flexibilidad',
+                    poses: [
+                        ['Split Frontal Completo', 'en postura de split frontal (hanumanasana) alargando ambas piernas en línea horizontal limpia sobre el plano invisible con espalda erguida y manos rozando suavemente cintura o muslo'],
+                        ['Split Vertical de Pie', 'en postura de aguja o split de pie (urdhva prasarita eka padasana) equilibrada en una pierna mientras eleva la otra casi vertical al cielo y arquea suavemente la espalda'],
+                        ['Arco Bailarina (Natarajasana)', 'en postura de la bailarina sujetando el pie trasero elevado por detrás con una mano mientras inclina el torso adelante y extiende el brazo opuesto al frente en arco elegante'],
+                        ['Sirena Yoga (Eka Pada)', 'en postura de paloma real versión sirena con una pierna doblada adelante y la otra flexionada atrás enganchada en el codo elevando pecho y hombros en ángulo 3/4'],
+                        ['Split Lateral en Diagonal', 'en apertura lateral de piernas (samakonasana) inclinando ligeramente el torso hacia el frente apoyada sobre sus antebrazos con silueta estirada y cintura marcada'],
+                        ['Paloma Real Arco Atrás', 'en postura de paloma real (rajakapotasana) llevando la cabeza suavemente atrás hacia el pie elevado con manos unidas sobre el arco dorsal en curva continua'],
+                        ['Lagarto Estilizado Alto', 'en zancada baja de lagarto (utthan pristhasana) apoyando ambos antebrazos adelante mientras alarga la pierna trasera y acentúa la curva de cintura y cadera'],
+                        ['Media Luna Estirada', 'en equilibrio de media luna (ardha chandrasana) abriendo pecho y cadera hacia el lente con la pierna superior completamente estirada en diagonal y brazo al cielo'],
+                        ['Brújula Yoga (Parivrtta)', 'sentada en postura de la brújula sosteniendo el pie elevado alto por detrás de un hombro mientras la otra palma apoya firme creando gran apertura diagonal'],
+                        ['Escorpión Elegante', 'en postura de escorpión apoyada en antebrazos elevando ambas piernas flexionadas sobre la espalda en un arco profundo y fluido con mirada al frente']
+                    ],
+                    angles: [
+                        ['Lateral 3/4', 'Plano entero lateral 3/4 16:9 destacando la extensión', 'feline_cat_eye', 'Encuadre panorámico 16:9 en ángulo 3/4 sobre blanco puro (#FFFFFF), sin tapete ni piso'],
+                        ['Contrapicado -26°', 'Plano americano contrapicado 16:9 (-26°) en 3/4', 'sultry_half_lidded', 'Cámara baja (-26°) estilizando piernas y flexibilidad sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Flow', 'Plano entero diagonal 16:9 (Dutch 18°)', 'lip_bite_tease', 'Plano holandés (~18°) de revista fitness sobre blanco puro (#FFFFFF)'],
+                        ['Ras de Suelo', 'Plano panorámico horizontal 16:9 ras de suelo', 'dreamy_languid_breathless', 'Perspectiva muy baja ras de suelo sobre blanco puro (#FFFFFF), cero muebles'],
+                        ['Tercio Der. Fit', 'Plano entero 16:9 (sujeto tercio derecho)', 'editorial_high_fashion', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🔥 Arco & Espalda',
+                    poses: [
+                        ['Cobra Profunda Alta', 'en postura de cobra alta (bhujangasana) apoyada en palmas estirando brazos para arquear toda la columna, proyectando pecho y garganta hacia arriba con piernas largas atrás'],
+                        ['Perro Boca Arriba', 'en postura de perro mirando hacia arriba (urdhva mukha svanasana) elevando muslos y torso en un arco continuo y elegante con hombros abajo despejando el cuello'],
+                        ['Camello Arco Extremo', 'en postura del camello (ustrasana) arrodillada echando el torso atrás sujetando sus talones con ambas manos para proyectar pecho, cintura y curva dorsal al máximo'],
+                        ['Rueda Completa Yoga', 'en postura de la rueda (chakrasana) formando un arco dorsal limpio y armonioso apoyada en manos y pies con el cabello cayendo suelto hacia abajo'],
+                        ['Puente Elevado Pierna Alta', 'en postura de medio puente (setu bandhasana) elevando caderas y una pierna estirada en diagonal hacia arriba mientras mantiene hombros relajados'],
+                        ['Cosa Salvaje (Wild Thing)', 'en postura Wild Thing (camatkarasana) girando el torso al cielo sobre una mano y un pie en arco lateral amplio mientras el brazo libre se estira atrás con elegancia'],
+                        ['Arco en Suelo (Dhanurasana)', 'en postura del arco boca abajo sujetando ambos tobillos por detrás para elevar pecho y muslos en curva simétrica intensa con mirada directa al lente'],
+                        ['Saltamontes Curvo', 'en postura del saltamontes (salabhasana) boca abajo elevando pecho, brazos estilizados atrás y ambas piernas largas en el aire acentuando el arco lumbar'],
+                        ['Medio Camello 3/4', 'en medio camello arrodillada apoyando una mano en el talón trasero mientras extiende el brazo opuesto sobre la cabeza estirando todo el costado del torso'],
+                        ['Cobra Giro Sobre Hombro', 'en postura de cobra arqueada girando lentamente torso y cabeza para mirar atrás por encima del hombro cercano marcando cintura y curva dorsal']
+                    ],
+                    angles: [
+                        ['Lateral Ras Suelo', 'Plano panorámico horizontal 16:9 ras de suelo', 'sultry_half_lidded', 'Cámara lateral ras de suelo resaltando el arco dorsal sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Contrapicado', 'Contrapicado 3/4 16:9 (-24°) destacando curva dorsal', 'over_shoulder_allure', 'Ángulo bajo (-24°) en 3/4 sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 20° Arco', 'Plano americano diagonal 16:9 (Dutch 20°)', 'bitten_lip_shiver', 'Plano holandés (~20°) acentuando la línea del arco sobre blanco puro (#FFFFFF)'],
+                        ['Picado +24° Arco', 'Acercamiento picado 16:9 (+24°) sobre torso y espalda', 'doujin_torori_melted', 'Ángulo superior suave (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Cenital 85° Arco', 'Plano cenital diagonal 16:9 (top-down 85°)', 'dreamy_languid_breathless', 'Vista cenital perpendicular sobre blanco puro (#FFFFFF), cero piso']
+                    ]
+                },
+                {
+                    catLabel: '🍑 3/4 Posterior',
+                    poses: [
+                        ['Perro Boca Abajo 3/4', 'en perro mirando hacia abajo (adho mukha svanasana) formando una V invertida limpia con espalda larga, caderas altas en 3/4 y cabeza entre brazos mirando atrás'],
+                        ['Perro Tres Patas Alto', 'en perro de tres patas (tri pada adho mukha svanasana) elevando una pierna estirada altísima en diagonal abriendo la cadera hacia el lado en curva estilizada'],
+                        ['Cachorro Extensión Profunda', 'en postura del cachorro (uttana shishosana) bajando pecho y hombros hacia el suelo invisible mientras eleva caderas y curva lumbar en ángulo 3/4 trasero'],
+                        ['Gato-Vaca Arco Lumbar', 'en postura de cuatro apoyos (bitilasana) hundiendo la cintura con hombros relajados y caderas proyectadas atrás girando la cabeza sobre el hombro al lente'],
+                        ['Pinza de Pie Inclinada', 'en flexión de pie (uttanasana) inclinada adelante con rodillas rectas, espalda alargada y manos rozando suavemente sus tobillos girando el rostro de reojo'],
+                        ['Paloma Inclinada 3/4', 'en postura de paloma vista desde 3/4 trasero marcando línea continua de espalda baja, cintura fina y curva de caderas mirando atrás con calma'],
+                        ['Ranita Flexión Baja', 'en postura de rana atlética sobre antebrazos con rodillas separadas y espalda curvada elegante destacando cintura estrecha en ángulo 3/4'],
+                        ['Zancada Atrás Mano Cadera', 'en zancada baja vista 3/4 trasera echando la cadera atrás con una mano apoyada firme en la cintura y la otra estirada en el suelo invisible'],
+                        ['Plancha Lateral Posterior', 'en plancha lateral (vasisthasana) vista en 3/4 dorsal elevando la cadera en arco firme con la pierna superior doblada y brazo al cielo'],
+                        ['Postura del Niño Girada', 'en postura del niño extendida girando suavemente la cabeza atrás sobre un hombro con brazos largos adelante y curva lumbar marcada']
+                    ],
+                    angles: [
+                        ['Contrapicado -28°', 'Contrapicado 3/4 trasero 16:9 (-28°) desde muslos', 'over_shoulder_allure', 'Cámara baja 3/4 trasera (-28°) sobre blanco puro (#FFFFFF), sin tapete'],
+                        ['Dutch 20° Atrás', 'Plano americano diagonal 3/4 trasero 16:9 (Dutch 20°)', 'lip_bite_tease', 'Plano holandés (~20°) en ángulo 3/4 trasero sobre blanco puro (#FFFFFF)'],
+                        ['Escorzo Posterior', 'Acercamiento 3/4 trasero 16:9 en escorzo cercano', 'sultry_half_lidded', 'Acercamiento dinámico en ángulo 3/4 trasero sobre blanco puro (#FFFFFF)'],
+                        ['Nadir Trasero', 'Contrapicado nadir 3/4 trasero 16:9 ras de suelo', 'feline_cat_eye', 'Perspectiva nadir ascendente trasera sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Atrás', 'Plano americano 3/4 trasero 16:9 (tercio derecho)', 'coq_glance_back_smile', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌙 Suelo & Mat',
+                    poses: [
+                        ['Esfinge Relajada 3/4', 'en postura de la esfinge boca abajo apoyada en antebrazos elevando pecho y clavículas con espalda arqueada y piernas largas juntas atrás'],
+                        ['Esfinge Pierna Doblada', 'en esfinge boca abajo flexionando una rodilla hacia arriba atrás con la mirada clavada directo al lente sobre los hombros relajados'],
+                        ['Mariposa Inclinada Frente', 'sentada en postura de mariposa (baddha konasana) juntando plantas de los pies e inclinando suavemente el torso adelante sosteniendo sus tobillos'],
+                        ['Torsión en Suelo (Supta)', 'recostada boca arriba girando ambas rodillas flexionadas hacia un costado en torsión espinal con brazos abiertos en marco elegante'],
+                        ['Sirenita Yoga Lateral', 'sentada de lado en postura de sirena elevando un brazo en arco sobre la cabeza mientras apoya la palma opuesta en el suelo invisible'],
+                        ['Cuna de Pierna Sentada', 'sentada con espalda recta abrazando una pantorrilla elevada cerca del pecho en estiramiento de cadera con gran elegancia'],
+                        ['Estiramiento Lateral Sentada', 'sentada con una pierna estirada en diagonal y la otra doblada, inclinando el costado del torso hacia la pierna larga con brazo en arco alto'],
+                        ['Media Paloma Erguida', 'en media paloma erguida apoyando las yemas de los dedos a los lados para arquear pecho y cintura con mirada tranquila y magnética'],
+                        ['Héroe Reclinado (Supta)', 'en postura del héroe reclinado (supta virasana) apoyada atrás en codos proyectando pecho y cuello en arco elegante con piernas plegadas'],
+                        ['Estiramiento Feliz Lateral', 'recostada de costado sujetando el borde externo de su pie elevado en estiramiento suave marcando cintura estrecha y curva de cadera']
+                    ],
+                    angles: [
+                        ['Ras de Suelo 16:9', 'Plano panorámico horizontal 16:9 ras de suelo', 'dreamy_languid_breathless', 'Cámara ras de suelo horizontal sobre blanco puro (#FFFFFF), cero muebles'],
+                        ['Cenital 85° Mat', 'Plano cenital diagonal 16:9 (top-down 85°)', 'coq_slow_blink_allure', 'Vista cenital perpendicular sobre blanco puro (#FFFFFF), sin tapete ni piso'],
+                        ['Picado +24° Suelo', 'Acercamiento picado 16:9 (+24°) en ángulo 3/4', 'coq_lower_lashes_tease', 'Ángulo superior suave (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Diagonal Izq→Der', 'Plano entero-diagonal 16:9 (izq. a der.)', 'sultry_half_lidded', 'Composición diagonal izquierda a derecha sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 15° Suelo', 'Plano horizontal diagonal 16:9 (Dutch 15°)', 'lip_bite_tease', 'Plano holandés suave (~15°) raso sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '⚖️ Equilibrio',
+                    poses: [
+                        ['Árbol Elegante (Vrksasana)', 'en postura del árbol (vrksasana) apoyando un pie alto en el muslo opuesto, caderas niveladas en curva sutil y manos unidas sobre la cabeza'],
+                        ['Guerrero III Volando', 'en guerrero III (virabhadrasana III) inclinada horizontal sobre una pierna con la otra estirada atrás y brazos largos al frente en equilibrio impecable'],
+                        ['Águila Estilizada', 'en postura del águila (garudasana) entrelazando piernas y brazos en una espiral compacta que realza cintura y caderas en ángulo 3/4'],
+                        ['Dedo Gordo de Pie', 'en utthita hasta padangusthasana equilibrada de pie sujetando su pie elevado al costado con la pierna completamente recta y cadera firme'],
+                        ['Media Luna Girada', 'en media luna en torsión equilibrada en una pierna y una mano mientras eleva la otra pierna atrás y gira hombros hacia el espectador'],
+                        ['Cuervo Estilizado (Bakasana)', 'en equilibrio sobre manos (bakasana) con caderas elevadas y rodillas recogidas en ángulo 3/4 dinámico con mirada concentrada al frente'],
+                        ['Plancha Lateral Estrella', 'en postura de la estrella sobre una mano y un pie elevando brazo y pierna superiores en abanico diagonal impecable'],
+                        ['Bailarina Alta Inversa', 'equilibrada sobre una pierna llevando el pie opuesto detrás hasta arriba mientras inclina el torso suavemente arqueado hacia adelante'],
+                        ['Navasana Barco Curva', 'en postura del barco (navasana) en equilibrio sobre los glúteos formando una V estilizada con piernas estiradas altas y brazos paralelos'],
+                        ['Equilibrio de Punta (Kakasana)', 'equilibrada sobre las puntas de los pies en cuclillas erguidas con rodillas juntas, manos unidas al pecho y espalda muy recta']
+                    ],
+                    angles: [
+                        ['Contrapicado -24°', 'Plano entero contrapicado 16:9 (-24°) en 3/4', 'feline_cat_eye', 'Cámara baja (-24°) realzando el equilibrio sobre blanco puro (#FFFFFF)'],
+                        ['Americano 3/4', 'Plano americano 16:9 en ángulo 3/4', 'editorial_high_fashion', 'Encuadre limpio de revista yoga sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Balance', 'Plano entero diagonal 16:9 (Dutch 18°)', 'coq_eyebrow_raise_charm', 'Plano holandés (~18°) dinámico sobre blanco puro (#FFFFFF)'],
+                        ['Nadir Escorzo', 'Contrapicado nadir 16:9 desde muslos a cabeza', 'dominant_cold_lookdown', 'Perspectiva nadir a ras de suelo sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Fit', 'Plano entero 16:9 (sujeto tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🌪️ Torsiones',
+                    poses: [
+                        ['Triángulo Girado (Parivrtta)', 'en triángulo en torsión con ambas piernas largas girando hombros y torso hacia arriba con un brazo al cielo en línea continua'],
+                        ['Torsión Sentada (Ardha)', 'sentada en ardha matsyendrasana con una rodilla doblada arriba girando cintura y hombros hacia el lente marcando espalda y clavículas'],
+                        ['Silla en Torsión', 'en postura de la silla girada (parivrtta utkatasana) con rodillas flexionadas juntas, caderas atrás y torso rotado hacia cámara en ángulo 3/4'],
+                        ['Zancada Girada Alta', 'en zancada alta en torsión apoyando un codo en la rodilla delantera mientras abre el pecho y gira la mirada con seguridad hacia el lente'],
+                        ['Lagarto con Torsión', 'en postura del lagarto girando el torso hacia la pierna delantera mientras lleva la mano atrás para sujetar suavemente el pie trasero'],
+                        ['Ángulo Lateral Girado', 'en ángulo lateral en torsión estirando un brazo en diagonal larga por encima de la oreja acentuando toda la línea lateral del cuerpo'],
+                        ['Giro de Columna de Pie', 'de pie sosteniendo una rodilla elevada al frente mientras abre el brazo contrario atrás en torsión elegante mirando directo a cámara'],
+                        ['Paloma Girada Suave', 'en postura de paloma realizando una torsión lateral del torso apoyando una mano en el muslo y elevando el otro hombro con gracia'],
+                        ['Héroe en Torsión', 'sentada sobre los talones girando pronunciadamente cintura y hombros hacia el lado con una mano apoyada en la rodilla y otra detrás'],
+                        ['Perro Boca Abajo Girado', 'en perro boca abajo sujetando el tobillo opuesto con una mano girando el torso debajo del brazo para mirar hacia la cámara']
+                    ],
+                    angles: [
+                        ['3/4 Dinámico', 'Plano americano 16:9 en ángulo 3/4 cercano', 'lip_bite_tease', 'Encuadre 3/4 destacando la torsión de cintura sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 20° Giro', 'Plano americano diagonal 16:9 (Dutch 20°)', 'feline_cat_eye', 'Plano holandés (~20°) acentuando la espiral sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -22°', 'Contrapicado 16:9 (-22°) en ángulo 3/4', 'ara_ara_teasing_warmth', 'Cámara baja (-22°) estilizando silueta sobre blanco puro (#FFFFFF)'],
+                        ['Picado +22° Giro', 'Acercamiento picado 16:9 (+22°) en 3/4', 'coq_glance_back_smile', 'Ángulo superior suave (+22°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Izq. Fit', 'Plano americano 16:9 (sujeto tercio izquierdo)', 'noir_femme_fatale', 'Ubicada en el tercio izquierdo con lado derecho blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '💋 Picado POV',
+                    poses: [
+                        ['Cuatro Apoyos Mirando Arriba', 'sobre manos y rodillas en postura de inicio yoga inclinando el torso hacia la cámara con hombros ligeramente juntos y mirada directa arriba'],
+                        ['Butterfly Inclinada POV', 'sentada en mariposa inclinándose muy cerca del lente apoyando las palmas sobre sus tobillos con cabello cayendo a los lados en marco suave'],
+                        ['Cobra Cercana Mirada Arriba', 'en cobra baja apoyada sobre antebrazos inclinando pecho y hombros hacia el primer plano mirando hacia arriba bajo las pestañas'],
+                        ['Sentada Hombros Juntos POV', 'sentada sobre talones (vajrasana) inclinada hacia el frente apoyando ambas manos en sus muslos resaltando cuello y clavículas'],
+                        ['Puente Mirando al Lente', 'en medio puente apoyando las palmas en su cintura o suelo mientras eleva caderas y sostiene una mirada cálida hacia la cámara superior'],
+                        ['Esfinge Cerca Barbilla', 'en postura de la esfinge apoyando suavemente el mentón cerca de sus manos con codos juntos al frente y espalda curvada detrás'],
+                        ['Estiramiento Brazos Arriba POV', 'arrodillada estirando ambos brazos sobre la cabeza antes del saludo al sol inclinando apenas el torso hacia el lente'],
+                        ['Zancada Baja Manos Frente', 'en zancada baja inclinando pecho adelante sobre ambas manos apoyadas en el suelo invisible mirando arriba con frescura y calma'],
+                        ['Piernas Cruzadas Inclinada', 'sentada en loto fácil (sukhasana) inclinando el torso decididamente hacia cámara apoyando dedos suaves en las rodillas'],
+                        ['Selfie Yoga Sin Celular', 'inclinada en pausa sobre el plano frontal extendiendo un brazo fuera de cuadro simulando toma POV cercana sin mostrar teléfono']
+                    ],
+                    angles: [
+                        ['Picado +30° POV', 'Acercamiento picado 16:9 (+30°) (torso inclinado y rostro)', 'coq_lower_lashes_tease', 'Cámara elevada (+30°) enfocada en postura y mirada sobre blanco puro (#FFFFFF)'],
+                        ['Primer Plano +24°', 'Primer plano medio picado 16:9 (+24°)', 'coq_peek_close_tease', 'Primer plano cercano desde arriba (+24°) sobre blanco puro (#FFFFFF)'],
+                        ['Picado Dutch 16°', 'Acercamiento picado diagonal 16:9 (Dutch 16°)', 'heated_flush_intense', 'Ángulo picado con horizonte inclinado (~16°) sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. +26°', 'Acercamiento picado 16:9 (+26°, sujeto tercio derecho)', 'doujin_torori_melted', 'Ubicada en el tercio derecho en picado (+26°) con izquierda blanca (#FFFFFF)'],
+                        ['POV Frontal', 'Plano medio corto picado 16:9 en escorzo frontal', 'coq_slow_blink_allure', 'Encuadre POV cercano desde arriba sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '🎬 Escorzo 3D',
+                    poses: [
+                        ['Pierna en Alto al Lente', 'extendiendo una pierna estirada en diagonal directamente hacia el primer plano en escorzo profundo mientras mantiene postura yoga impecable'],
+                        ['Rodilla Doblada 3D Yoga', 'en zancada baja llevando la rodilla adelantada muy cerca de la cámara conduciendo la vista hacia su cintura fina y torso erguido'],
+                        ['Palma en Plano Frontal', 'inclinándose desde postura de rodillas extendiendo una mano abierta hacia el lente en primerísimo escorzo mientras curva la espalda atrás'],
+                        ['Perro Boca Abajo Escorzo', 'en perro de tres patas desde ángulo frontal bajo creando profundidad marcada desde sus manos hacia la pierna estirada atrás en el cielo'],
+                        ['Hombro y Clavícula 3D', 'en estiramiento lateral adelantando el hombro cercano casi al plano frontal despejando cuello, clavícula y mirada magnética'],
+                        ['Loto Flotante Escorzo', 'sentada en postura de loto inclinando hombros y brazos al frente rompiendo la cuarta pared con espalda muy recta y mirada fija'],
+                        ['Giro de Melena Flow 3D', 'captada en transición fluida de saludo al sol lanzando mechones largos en primer plano mientras marca una curva S lateral'],
+                        ['Plancha Alta Diagonal 3D', 'en plancha alta desde ángulo bajo frontal adelantando hombros y brazos firmes hacia el espectador con silueta estilizada atrás'],
+                        ['Bailarina Alcanzando Lente', 'en postura de bailarina extendiendo la mano libre directamente hacia la cámara en profundo escorzo mientras la pierna trasera se arquea'],
+                        ['Avanzando Zancada 3D', 'paso amplio de guerrero avanzando hacia el primer plano con pierna adelantada en escorzo vertical y postura segura']
+                    ],
+                    angles: [
+                        ['Escorzo 3D Frontal', 'Primer plano medio 16:9 en fuerte escorzo frontal', 'coq_peek_close_tease', 'Efecto tridimensional frontal rompiendo distancia sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 22° 3D', 'Plano medio-americano diagonal 16:9 (Dutch 22°)', 'lip_bite_tease', 'Plano holandés (~22°) en alto relieve sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -28°', 'Plano americano contrapicado 16:9 (-28°) en escorzo', 'feline_cat_eye', 'Contrapicado dinámico (-28°) sobre blanco puro (#FFFFFF)'],
+                        ['Picado +26° 3D', 'Acercamiento picado 16:9 (+26°) en escorzo cercano', 'coq_lower_lashes_tease', 'Ángulo superior (+26°) inmersivo sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. 3D', 'Plano medio 16:9 en relieve (tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho en 3D con lado izquierdo blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '✨ Inversiones',
+                    poses: [
+                        ['Pincha Mayurasana Arco', 'en equilibrio sobre antebrazos (pincha mayurasana) con piernas estiradas hacia arriba y ligera curva dorsal elegante mirando hacia el frente'],
+                        ['Vela Estilizada (Sarvangasana)', 'en postura de la vela sosteniendo suavemente la espalda baja con las manos mientras eleva ambas piernas juntas y estilizadas hacia lo alto'],
+                        ['Arado Fluido (Halasana)', 'en postura del arado llevando los pies por encima de la cabeza en arco controlado destacando la línea continua de espalda y piernas'],
+                        ['Pino en V (Handstand Split)', 'en equilibrio sobre manos abriendo ambas piernas en split aéreo diagonal formando una línea limpia y atlética sobre blanco puro'],
+                        ['Pino Ciervo (Stag Handstand)', 'en parada de manos flexionando una rodilla al frente y la otra atrás en forma elegante de ciervo con curva lumbar marcada'],
+                        ['Parada de Cabeza Loto', 'en parada de cabeza con soporte limpio de brazos y piernas cruzadas en postura de loto elevado con porte sereno'],
+                        ['Pino contra Plano Invisible', 'apoyando suavemente una punta del pie en un plano lateral invisible (sin pared dibujada) mientras arquea la columna en equilibrio'],
+                        ['Vela Piernas Tijera', 'en postura de la vela abriendo ambas piernas en tijera diagonal hacia los costados con brazos firmes de soporte'],
+                        ['Trípode Piernas Abiertas', 'en equilibrio de trípode con piernas rectas abiertas en V amplia manteniendo torso firme y silueta geométrica'],
+                        ['Pincha Escorpión Suave', 'en equilibrio sobre antebrazos doblando suavemente ambas rodillas por encima de la cabeza en curva atlética fluida']
+                    ],
+                    angles: [
+                        ['Lateral Entero', 'Plano entero lateral 16:9 destacando la inversión', 'editorial_high_fashion', 'Encuadre lateral limpio de inversión yoga sobre blanco puro (#FFFFFF)'],
+                        ['3/4 Contrapicado', 'Contrapicado 3/4 16:9 (-24°) desde suelo', 'feline_cat_eye', 'Cámara baja (-24°) realzando verticalidad sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 16° Aéreo', 'Plano entero diagonal 16:9 (Dutch 16°)', 'bitten_lip_shiver', 'Plano holandés (~16°) de revista fitness sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Yoga', 'Plano entero 16:9 (sujeto tercio derecho)', 'sultry_half_lidded', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Ras de Suelo', 'Plano panorámico 16:9 ras de suelo en ángulo 3/4', 'noir_femme_fatale', 'Perspectiva muy baja ras de suelo sobre blanco puro (#FFFFFF)']
+                    ]
+                },
+                {
+                    catLabel: '👑 Flow & Gala',
+                    poses: [
+                        ['Guerrero II Curva Firme', 'en postura de guerrero II (virabhadrasana II) con zancada amplia, brazos extendidos en línea horizontal y torso firme mirando sobre la mano frontal'],
+                        ['Guerrero Inverso Arco', 'en guerrero inverso (viparita virabhadrasana) inclinando el torso atrás con brazo elevado en arco elegante y cadera baja marcada'],
+                        ['Diosa Atlética (Utkata)', 'en postura de la diosa (utkata konasana) en sentadilla amplia con rodillas afuera, espalda recta y manos rozando suavemente muslos o cintura'],
+                        ['Triángulo Lateral (Trikonasana)', 'en postura del triángulo (trikonasana) con piernas largas en V inclinando el costado del torso mientras alza un brazo en línea limpia vertical'],
+                        ['Ángulo Lateral Extendido', 'en ángulo lateral extendido formando una sola diagonal impecable desde el pie trasero hasta la punta de los dedos estirados sobre la oreja'],
+                        ['Saludo al Sol Arco', 'de pie en urdhva hastasana estirando ambos brazos al cielo con suave arco dorsal y cadera ligeramente adelantada en curva S'],
+                        ['Media Diosa 3/4 Mano Cadera', 'en postura de sentadilla amplia girada en 3/4 con una mano firme en la cadera y el brazo opuesto alzado detrás del cabello'],
+                        ['Transición Lunge a Arco', 'captada en transición lenta desde zancada alta arqueando suavemente el pecho hacia arriba con cabello en movimiento natural'],
+                        ['Diosa Puntas de Pie', 'en postura de la diosa elevando suavemente ambos talones sobre las puntas de los pies marcando fuerza y elegancia en muslos y cintura'],
+                        ['Cierre Namaste Perfil 75°', 'de pie en perfil 3/4 con manos unidas suavemente frente al pecho, postura erguida impecable y hombro cercano adelantado al lente']
+                    ],
+                    angles: [
+                        ['Portada 16:9 Yoga', 'Plano entero-american 16:9 en ángulo 3/4', 'coq_smiling_eyes_smirk', 'Composición editorial fitness de lujo sobre blanco puro (#FFFFFF)'],
+                        ['Contrapicado -24°', 'Plano americano contrapicado 16:9 (-24°) en 3/4', 'ara_ara_teasing_warmth', 'Cámara baja (-24°) de gran presencia sobre blanco puro (#FFFFFF)'],
+                        ['Dutch 18° Flow', 'Plano americano diagonal 16:9 (Dutch 18°)', 'coq_eyebrow_raise_charm', 'Plano holandés (~18°) dinámico sobre blanco puro (#FFFFFF)'],
+                        ['Tercio Der. Gala', 'Plano americano 16:9 (sujeto tercio derecho)', 'coq_slow_blink_allure', 'Ubicada en el tercio derecho con lado izquierdo blanco puro (#FFFFFF)'],
+                        ['Medio 3/4 Calma', 'Plano medio-americano 16:9 en ángulo 3/4', 'coq_shushing_secret_gaze', 'Retrato editorial yoga en ángulo 3/4 sobre blanco puro (#FFFFFF)']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            disciplines.forEach(disc => {
+                disc.poses.forEach(([poseTitle, poseDesc]) => {
+                    disc.angles.forEach(([angleShort, framing, gazeId, angleLead]) => {
+                        yogaVariants.forEach(([varShort, isWet, varDesc]) => {
+                            const id = `yoga_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'yoga_3000',
+                                catLabel: disc.catLabel,
+                                isWallpaper: true,
+                                wetGloss: isWet,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • ${isWet ? '💧 ' : '🧘 '}${varShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Wallpaper yoga fitness sensual editorial 16:9 — ${angleLead}: ${poseDesc}; estilo visual: ${varDesc}, manteniendo expresión facial sutil y contenida sin exageraciones y respetando la vestimenta solicitada`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildYogaHot3000Poses());
+
+        function buildSirenaBack5000Poses() {
+            const moods = [
+                ['Dulce Ángel', 'coq_lip_press_shy_tease', 'expresión muy dulce y angelical, sonrisa sutil de labios cerrados sin mostrar dientes y rubor rosado muy tenue'],
+                ['Coqueta Sutil', 'over_shoulder_allure', 'mirada coqueta y serena por encima del hombro con media sonrisa discreta de labios cerrados y brillo cálido en los ojos'],
+                ['Soslayo Tierno', 'coq_glance_back_smile', 'mirada tierna de reojo directa al espectador con cabeza sutilmente ladeada y sonrisa pequeña sin dientes'],
+                ['Párpados Suaves', 'coq_slow_blink_allure', 'expresión femenina cálida y calmada con párpados suaves relajados, rubor delicado y sonrisa apenas insinuada'],
+                ['Picardía Dulce', 'coq_smiling_eyes_smirk', 'ojos luminosos con dulzura pícara, gesto delicado y media sonrisa ladina muy contenida sin abrir la boca']
+            ];
+
+            const angles = [
+                ['Espalda 3/4 (-20°)', 'Cuerpo completo en primer plano 16:9 (3/4 trasero, -20°)', 'cámara baja en 3/4 trasero (-20°) enfocando la espalda y llenando todo el primer plano sobre blanco puro (#FFFFFF)'],
+                ['Ras Suelo Trasero', 'Cuerpo completo horizontal 16:9 a ras de suelo (enfoque dorsal)', 'cámara a ras de suelo desde ángulo posterior destacando la silueta continua de espalda y piernas sobre blanco puro (#FFFFFF)'],
+                ['Diag. Izq→Der', 'Cuerpo completo diagonal 16:9 (cabeza izq., piernas a der.)', 'composición diagonal de izquierda a derecha ocupando todo el ancho del encuadre sobre blanco puro (#FFFFFF)'],
+                ['Diag. Der→Izq', 'Cuerpo completo diagonal 16:9 (cabeza der., piernas a izq.)', 'composición diagonal de derecha a izquierda ocupando todo el ancho del encuadre sobre blanco puro (#FFFFFF)'],
+                ['Hombro Der. 3/4', 'Cuerpo completo 16:9 (3/4 espalda, giro sobre hombro der.)', 'enfoque principal en la espalda con giro suave de cabeza por encima del hombro derecho sobre blanco puro (#FFFFFF)'],
+                ['Hombro Izq. 3/4', 'Cuerpo completo 16:9 (3/4 espalda, giro sobre hombro izq.)', 'enfoque principal en la espalda con giro suave de cabeza por encima del hombro izquierdo sobre blanco puro (#FFFFFF)'],
+                ['Picado Dorsal +18°', 'Cuerpo completo en picado dorsal suave 16:9 (+18°)', 'ángulo ligeramente elevado (+18°) desde atrás mostrando espalda arqueada, hombros y piernas recogidas sobre blanco puro (#FFFFFF)'],
+                ['Contrapicado -24°', 'Cuerpo completo en contrapicado trasero 16:9 (-24°)', 'cámara baja trasera (-24°) realzando la curva inferior y la línea de cintura sobre blanco puro (#FFFFFF)'],
+                ['Dutch Dorsal ~14°', 'Cuerpo completo diagonal dorsal 16:9 (plano holandés ~14°)', 'encuadre dinámico inclinado (~14°) enfocado en espalda, caderas y giro de rostro sobre blanco puro (#FFFFFF)'],
+                ['Full-Frame Cerca', 'Cuerpo completo muy cercano 16:9 (de borde a borde)', 'encuadre cercano de cuerpo completo donde el personaje ocupa casi todo el espacio en primer plano sobre blanco puro (#FFFFFF)']
+            ];
+
+            const disciplines = [
+                {
+                    catLabel: '🧜‍♀️ Sirena Suelo',
+                    poses: [
+                        ['Sirena Clásica Recogida', 'acostada sobre el suelo invisible en pose de sirena con ambas piernas muy juntas y recogidas lateralmente hacia atrás, curva dorsal continua y torso girado sutilmente mirando por encima del hombro'],
+                        ['Sirena Compacta Codo', 'recostada de sirena apoyada en un antebrazo con rodillas pegadas y tobillos muy juntos recogidos formando una silueta compacta y llamativa'],
+                        ['Sirena Espalda Baja Alta', 'en pose de sirena sobre el suelo arqueando suavemente la espalda baja mientras mantiene ambas piernas apretadas y dobladas hacia el mismo costado'],
+                        ['Sirena Doble Flexión', 'acostada en pose de sirena con muslos muy unidos y ambas pantorrillas recogidas cerca de las caderas, apoyando la mano libre suavemente en el costado'],
+                        ['Sirena Talones Juntos', 'en postura de sirena lateral juntando rodillas, pantorrillas y talones en una sola línea curva mientras gira hombros y mirada hacia el lente'],
+                        ['Sirena Pecho Descendido', 'en pose de sirena bajando suavemente el hombro cercano al suelo invisible para acentuar la curva lumbar y la línea continua de la espalda'],
+                        ['Sirena Mano en Suelo', 'semi-acostada en sirena apoyada con delicadeza en una palma frente al torso mientras recoge al máximo ambas piernas muy juntas atrás'],
+                        ['Sirena Brazos Cruzados', 'acostada en pose de sirena descansando el mentón cerca de sus antebrazos cruzados, espalda curvada y piernas recogidas pegadas lateralmente'],
+                        ['Sirena Cadera Elevada', 'en pose de sirena girando suavemente la cadera superior hacia arriba para enfatizar el contraste entre cintura fina y curva inferior con piernas juntas'],
+                        ['Sirena Cola Estilizada', 'acostada en sirena formando una elegante cola curvada con ambas piernas muy unidas y puntas de los pies extendidas hacia un costado']
+                    ]
+                },
+                {
+                    catLabel: '🔙 Espalda 3/4',
+                    poses: [
+                        ['Espalda Completa Suelo', 'acostada en ángulo trasero mostrando la espalda lisa y arqueada en primer plano, piernas juntas recogidas y rostro girado suavemente atrás'],
+                        ['Arco Lumbar Protagonista', 'orientada 3/4 de espaldas marcando una profunda curva entre omóplatos, cintura breve y caderas mientras mira atrás al espectador'],
+                        ['Columna Curva Lateral', 'acostada boca abajo girada en 3/4 para lucir la curva continua de la columna y la silueta compacta de las piernas recogidas juntas'],
+                        ['Hombros Suaves Trasero', 'mostrando toda la línea de hombros y espalda baja en 3/4 trasero con un hombro ligeramente caído hacia la cámara y piernas muy unidas'],
+                        ['Espalda en S Pronunciada', 'en pose de descanso en el suelo trazando una S marcada desde la nuca y espalda baja hasta las piernas dobladas y juntas atrás'],
+                        ['Omóplatos Despejados', 'echando suavemente los hombros atrás mientras se gira de espaldas para destacar omóplatos, cintura mínima y mirada tierna por encima del hombro'],
+                        ['3/4 Espalda Baja Cerca', 'enfocando el tramo de espalda baja y curva posterior en ángulo 3/4 con el torso breve recogido adelante y las piernas muy juntas'],
+                        ['Espalda Arqueada Plegada', 'recostada casi de espaldas apoyada en sus manos adelante mientras arquea la zona lumbar y mantiene rodillas y pies apretados de lado'],
+                        ['Backline Vertical 3/4', 'de pie o semi-arrodillada en 3/4 trasero inclinando levemente el torso adelante con piernas juntas y giro dulce de cabeza sobre el hombro'],
+                        ['Espalda Girada en Reposo', 'acostada en calma sobre el suelo con las caderas orientadas en ángulo dorsal y la parte alta de la espalda girada con elegancia al lente']
+                    ]
+                },
+                {
+                    catLabel: '🦵 Piernas Juntas',
+                    poses: [
+                        ['Rodillas Selladas Lado', 'recostada en pose lateral con ambas rodillas y muslos completamente juntos y doblados hacia atrás en ángulo llamativo'],
+                        ['Pies Juntos Elevados', 'acostada boca abajo en pose compacta uniendo tobillos y puntas de pies levantados suavemente detrás con espalda arqueada'],
+                        ['Pliegue Total Sirena', 'plegando ambas piernas pegadas una contra la otra en ángulo cerrado tipo sirena para crear un contorno continuo y curvilíneo'],
+                        ['Pantorrillas Paralelas', 'acostada de lado recogiendo ambas piernas juntas y paralelas con los talones cerca de la parte posterior y hombros girados atrás'],
+                        ['Torsión Piernas Pegadas', 'manteniendo muslos y rodillas fuertemente juntos en el suelo mientras gira la cintura y la espalda alta para mirar al espectador'],
+                        ['Puntas Estilizadas Juntas', 'acostada en sirena con las piernas recogidas muy juntas terminando en puntas estiradas elegantes que cierran la curva del encuadre'],
+                        ['Piernas en Z Compacta', 'dobladas muy juntas en forma de Z femenina pegadas al cuerpo sobre el suelo invisible mientras la espalda se arquea con dulzura'],
+                        ['Tobillos Cruzados Juntos', 'recostada lateralmente cruzando sutilmente los tobillos mientras conserva muslos y rodillas pegados en línea compacta'],
+                        ['Rodillas Arriba Lateral', 'en pose de sirena semi-sentada con ambas rodillas recogidas bien juntas hacia un costado y apoyo suave en la palma trasera'],
+                        ['Cierre Simétrico Atrás', 'vista desde atrás en ángulo bajo con ambas piernas estrechamente unidas y recogidas destacando la silueta en reloj de arena/pera']
+                    ]
+                },
+                {
+                    catLabel: '👀 Sobre Hombro',
+                    poses: [
+                        ['Giro Nuca y Hombro', 'cabeza girada por encima del hombro cercano mostrando la curva del cuello y la espalda mientras mantiene pose recogida en el suelo'],
+                        ['Hombro Adelantado Tierno', 'elevando sutilmente el hombro más próximo junto a la mejilla al voltear a mirar al espectador desde una pose de sirena dorsal'],
+                        ['Soslayo Desde Espalda', 'cuerpo completamente orientado en 3/4 trasero girando únicamente el cuello y hombros altos para buscar la mirada del espectador'],
+                        ['Melena Cayendo Atrás', 'echando el cabello largo hacia un costado al mirar por encima del hombro para dejar la espalda y el perfil del rostro despejados'],
+                        ['Mentón Junto al Hombro', 'apoyando suavemente la barbilla cerca del hombro mientras voltea desde el suelo con piernas muy juntas y postura dulce'],
+                        ['Giro Lento de Sirena', 'captada a medio giro por encima del hombro como si acabara de notar la cámara mientras descansa en pose de sirena'],
+                        ['Hombro Despejado 3/4', 'apartando un mechón detrás de la oreja mientras gira la cabeza sobre el hombro desde una postura trasera en el suelo'],
+                        ['Cuello Estilizado Atrás', 'alargando suavemente la línea del cuello al voltear por encima del hombro con la espalda arqueada y las piernas apretadas'],
+                        ['Mirada Atrás Recostada', 'acostada de lado casi boca abajo volteando el rostro tiernamente sobre el hombro elevado hacia el primer plano'],
+                        ['Giro Simétrico Dorsal', 'espalda baja en primer plano mientras gira hombros y mirada por encima del costado con armonía y delicadeza']
+                    ]
+                },
+                {
+                    catLabel: '🌹 Arco en Suelo',
+                    poses: [
+                        ['Prone Sirena Suave', 'boca abajo en el suelo con curva dorsal suave, piernas juntas recogidas ligeramente hacia un lado y rostro mirándonos atrás'],
+                        ['Codos Bajos Curva Alta', 'apoyada en ambos codos bajando el pecho para pronunciar el arco lumbar mientras las piernas juntas se recogen en diagonal'],
+                        ['Un Codo y Giro Dorsal', 'apoyada sobre un solo antebrazo mientras gira ligeramente el torso y deja la espalda arqueada en ángulo llamativo'],
+                        ['Pecho Pegado Cadera Alta', 'inclinando la parte alta del torso cerca del suelo invisible para acentuar el arco de espalda baja con piernas muy juntas'],
+                        ['Descanso Dorsal Lateral', 'boca abajo ladeando las caderas en 3/4 con ambos muslos apretados y doblados atrás en pose de calma y coquetería'],
+                        ['Arco Compacto en V', 'postura compacta en el suelo curvando suavemente columna y cintura con talones recogidos muy juntos cerca de la cadera'],
+                        ['Manos Juntas Adelante', 'estirando suavemente los antebrazos frente a sí en arco dorsal relajado mientras gira el rostro atrás sobre el hombro'],
+                        ['Curva Serena Boca Abajo', 'acostada boca abajo en línea fluida con las pantorrillas juntas plegadas atrás en ángulo elegante y mirada angelical'],
+                        ['Palmas Apoyadas Curva', 'elevando apenas el torso sobre sus palmas abiertas en un arco suave que resalta cintura breve y curva posterior'],
+                        ['Reposo Dorsal de Portada', 'acostada boca abajo en ángulo diagonal ocupando todo el cuadro con arco suave y piernas juntas recogidas lateralmente']
+                    ]
+                },
+                {
+                    catLabel: '🎀 Arrodillada Tierna',
+                    poses: [
+                        ['Sentada en Talones 3/4', 'arrodillada con rodillas y pies muy juntos sentada sobre sus talones en ángulo 3/4 trasero mirando sobre el hombro'],
+                        ['Sirena Semi-Arrodillada', 'apoyada de rodillas deslizando las caderas hacia un costado con ambas piernas pegadas y espalda arqueada en curva dulce'],
+                        ['Inclinada en Rodillas', 'arrodillada inclinando suavemente el torso adelante apoyada en las manos con piernas muy juntas y rostro girado atrás'],
+                        ['Manos en Muslos Atrás', 'arrodillada en 3/4 trasero descansando una mano sobre su muslo y girando el cuello con elegancia hacia el espectador'],
+                        ['Talones Pegados Curva', 'arrodillada sobre el suelo invisible manteniendo talones unidos y espalda baja curvada mientras voltea con sonrisa tierna'],
+                        ['Giro Lateral Arrodillada', 'rodillas orientadas a un costado con torso girado al espectador creando una silueta compacta y muy femenina'],
+                        ['Apoyo Mano en Suelo', 'semi-arrodillada apoyando una palma a su lado para inclinar las caderas y destacar la curva lumbar mirando atrás'],
+                        ['Postura de Estiramiento', 'arrodillada bajando suavemente hombros y antebrazos mientras mantiene piernas pegadas y una curva posterior armónica'],
+                        ['Sentada de Lado Compacta', 'con ambas piernas recogidas pegadas a un costado desde postura arrodillada, cintura definida y hombro caído hacia cámara'],
+                        ['Pausa Dulce Arrodillada', 'arrodillada con hombros relajados y manos suaves junto al frente, cuerpo en 3/4 trasero y mirada angelical sobre el hombro']
+                    ]
+                },
+                {
+                    catLabel: '🛏️ Recostada Lateral',
+                    poses: [
+                        ['Lateral Espalda al Lente', 'recostada de lado dando ligeramente la espalda a la cámara con piernas muy juntas dobladas al frente y giro dulce atrás'],
+                        ['Lateral S Compacta', 'acostada de costado hundiendo sutilmente la cintura para acentuar la curva inferior con rodillas pegadas y pies juntos'],
+                        ['Semi-Lateral Boca Abajo', 'posición intermedia entre costado y boca abajo con espalda visible en primer plano y piernas unidas recogidas atrás'],
+                        ['Cabeza en Brazo Lado', 'acostada lateralmente apoyando la mejilla sobre su propio antebrazo mientras mantiene la espalda curvada y piernas pegadas'],
+                        ['Mano Trazando Costado', 'recostada de lado dejando descansar con delicadeza la mano libre sobre la cintura mientras mira atrás al lente'],
+                        ['Rodillas Dobladas Lado', 'acostada lateralmente en curva suave con ambas rodillas muy pegadas y recogidas hacia el mismo lado del lienzo'],
+                        ['Silueta Larga Lateral', 'estirada de costado pero con las piernas recogidas juntas atrás para no perder la silueta compacta tipo sirena'],
+                        ['Lateral Torsión Dorsal', 'caderas orientadas casi boca abajo y hombros girados de costado en una espiral suave y tierna mirando sobre el hombro'],
+                        ['Antebrazo Lado Sirena', 'apoyada lateralmente en el codo con la espalda arqueada y las piernas dobladas y juntas hacia el borde del cuadro'],
+                        ['Descanso Costado Ángel', 'recostada en calma de costado enfocando la curva continua de hombro, cintura y cadera con mirada dulce sobre el hombro']
+                    ]
+                },
+                {
+                    catLabel: '🦋 Sentada Plegada',
+                    poses: [
+                        ['Sirena Sentada Clásica', 'sentada sobre el suelo en pose de sirena con piernas muy juntas dobladas a un lado, apoyada atrás en una mano mirando sobre el hombro'],
+                        ['Torsión Sentada Atrás', 'sentada con ambas piernas recogidas pegadas lateralmente girando el torso superior hacia el frente desde un ángulo dorsal'],
+                        ['Plegada Mano en Cadera', 'sentada en sirena compacta descansando la mano libre sobre la cadera mientras arquea suavemente la espalda baja'],
+                        ['Sentada Hombro Caído', 'sentada lateralmente dejando caer apenas el hombro cercano para enfatizar la línea curva del cuello y la espalda'],
+                        ['Sirena Abrazando Pierna', 'sentada recogiendo ambas piernas muy juntas y rodeando ligeramente sus muslos con un brazo en gesto dulce y coqueto'],
+                        ['Inclinada Sentada Atrás', 'sentada con piernas pegadas echando ligeramente atrás el torso apoyado en una palma mientras gira el rostro al espectador'],
+                        ['Plegada Vista Dorsal', 'vista desde atrás en postura sentada de sirena destacando la simetría de los hombros, cintura fina y piernas juntas'],
+                        ['Sentada Pies Juntos Lado', 'sentada manteniendo rodillas, tobillos y pies estrechamente juntos a un lado en silueta limpia de cuerpo completo'],
+                        ['Sirena Giro de Cabello', 'sentada en pose plegada apartando suavemente su cabello hacia un costado para lucir la espalda y mirar de reojo'],
+                        ['Reposo Sentada Dulce', 'sentada en sirena compacta sobre el suelo invisible con expresión serena angelical y líneas corporales continuas']
+                    ]
+                },
+                {
+                    catLabel: '📷 Llenado de Plano',
+                    poses: [
+                        ['Full-Frame Sirena 16:9', 'ocupando casi todo el espacio en primer plano de esquina a esquina en pose de sirena sobre el suelo con piernas muy juntas'],
+                        ['Macro Cuerpo Completo', 'encuadre muy cercano de cuerpo completo donde la silueta dorsal y las piernas recogidas dominan todo el lienzo blanco'],
+                        ['Diagonal Esquina a Esquina', 'trazando una diagonal perfecta desde la esquina superior izquierda hasta la inferior derecha en pose de sirena compacta'],
+                        ['Diagonal Invertida Llena', 'trazando una diagonal desde la esquina superior derecha hasta la inferior izquierda con enfoque en la espalda y piernas juntas'],
+                        ['Primer Plano Dorsal Total', 'cuerpo completo en primer plano enfatizando la perspectiva desde las caderas y piernas recogidas hacia el rostro mirando atrás'],
+                        ['Escorzo Compacto Suelo', 'cuerpo completo en escorzo suave desde ángulo bajo llenando todo el ancho del fotograma sobre fondo blanco puro'],
+                        ['Encuadre Íntimo Completo', 'cámara lo bastante cerca para llenar el plano con todo el cuerpo doblado en sirena sin cortar cabeza, espalda ni pies'],
+                        ['Composición Centrada Llena', 'personaje centrado ocupando el mayor volumen posible del lienzo 16:9 en pose compacta de espalda con piernas unidas'],
+                        ['Perspectiva Baja Llena', 'cámara baja pegada al suelo enmarcando de cerca todo el cuerpo recogido y el rostro girado sobre el hombro'],
+                        ['Silueta Dominante #FFFFFF', 'pose de sirena apretada destacando como silueta nítida y dominante sobre un fondo completamente blanco sin elementos extra']
+                    ]
+                },
+                {
+                    catLabel: '😇 Ángel & Coqueta',
+                    poses: [
+                        ['Ángel Sobre Hombro', 'pose dulce y coqueta en el suelo de sirena con piernas muy juntas, espalda visible y mirada angelical suave por encima del hombro'],
+                        ['Mano en Mejilla Sirena', 'acostada de sirena rozando suavemente la mejilla con una mano mientras gira el rostro tierno hacia la cámara desde la espalda'],
+                        ['Dedo en Labio Dulce', 'en pose de sirena recogida llevando con delicadeza un dedo cerca de sus labios cerrados en gesto inocente y coqueto'],
+                        ['Cabello en Abanico Ángel', 'acostada en pose de sirena dejando caer su cabello femenino sobre el hombro y espalda mientras mira con dulzura al lente'],
+                        ['Gesto Tímido Recogido', 'encogiendo sutilmente un hombro en pose de sirena compacta con piernas muy juntas y expresión dulce angelical'],
+                        ['Mano Junto a Clavícula', 'en pose de sirena mirando atrás rozando suavemente la clavícula con dedos delicados y espalda arqueada'],
+                        ['Hombros Suaves Coqueta', 'descansando sobre sus brazos en el suelo con curva dorsal natural, piernas pegadas y sonrisa contenida muy femenina'],
+                        ['Mirada Inocente Atrás', 'en pose trasera de sirena con piernas apretadas girando el rostro con dulzura angelical buscando la mirada del espectador'],
+                        ['Pausa Femenina en Suelo', 'acostada en calma sobre el suelo invisible proyectando feminidad delicada en el movimiento de su cabello y manos'],
+                        ['Sirena Final Angelical', 'pose icónica de sirena compacta con espalda en primer plano, piernas muy juntas, giro sobre el hombro y expresión angelical sutil']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            disciplines.forEach(disc => {
+                disc.poses.forEach(([poseTitle, poseDesc]) => {
+                    angles.forEach(([angleShort, framing, angleLead]) => {
+                        moods.forEach(([moodShort, gazeId, moodDesc]) => {
+                            const id = `sir_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'sirena_5000',
+                                catLabel: disc.catLabel,
+                                isWallpaper: true,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • #FFFFFF • 😇 ${moodShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Cuerpo completo ocupando todo el espacio en primer plano sobre fondo blanco puro (#FFFFFF) — ${angleLead}: ${poseDesc}; gesto facial prioritario: ${moodDesc}, conservando intactos el rostro, cabello femenino, estilo artístico y vestimenta de referencia`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildSirenaBack5000Poses());
+
+        function buildSirenaFanService8000Poses() {
+            const moods = [
+                ['Coqueta & Tierna', 'coq_lip_press_shy_tease', 'expresión coqueta y muy tierna con rubor rosado suave en mejillas y nariz, ojos brillantes mirando atrás y sonrisa dulce levemente corta sin mostrar dientes'],
+                ['Guiño & Sonrisa', 'coq_playful_side_wink', 'guiñando un ojo suavemente con el otro ojo luminoso clavado en el espectador, cabeza apenas ladeada, rubor sutil y sonrisa dulce levemente corta de labios cerrados'],
+                ['Sonrojada & Tierna', 'shy_averted_blush', 'expresión muy tierna y sonrojada con rubor rosado cálido cruzando mejillas, mirada tímida volviendo al espectador sobre el hombro y sonrisa dulce pequeña sin dientes'],
+                ['Linda & Dulce', 'coq_head_tilt_doe_seduce', 'expresión linda, femenina y angelical con cabeza inclinada suavemente hacia el hombro, ojos grandes luminosos y sonrisa dulce contenida sin abrir la boca'],
+                ['Soslayo Cómplice', 'coq_glance_back_smile', 'mirada cómplice de reojo muy femenina y tierna clavada en el lente, mejillas suavemente rosadas y media sonrisa dulce corta y discreta'],
+                ['Pícara Contenida', 'coq_smiling_eyes_smirk', 'ojos cálidos y expresivos llenos de dulzura pícara, gesto delicado y sonrisa levemente corta ladina con labios suavemente cerrados'],
+                ['Sobre Hombro Dulce', 'over_shoulder_allure', 'mirada encantadora por encima del hombro combinando dulzura inocente y coquetería suave, rubor tenue y sonrisa sutil sin mostrar dientes'],
+                ['Puchero & Rubor', 'coq_finger_cheek_pout', 'gesto lindo y coqueto con rubor tibio en las mejillas, ojos chispeantes mirando atrás y pequeño puchero tierno o sonrisa contenida delicada']
+            ];
+
+            const angles = [
+                ['Trasero Bajo -26°', 'Cuerpo completo fan-service 16:9 (cámara baja 3/4 trasera -26°)', 'cámara baja en ángulo 3/4 trasero (-26°) destacando prominentemente glúteos, caderas anchas y curva de cintura sobre blanco puro (#FFFFFF)'],
+                ['Ras Suelo Glúteos', 'Cuerpo completo horizontal 16:9 a ras de suelo (foco dorsal/glúteos)', 'perspectiva muy baja a ras de suelo desde atrás dejando ver ampliamente la curva de glúteos, espalda baja y piernas recogidas sobre blanco puro (#FFFFFF)'],
+                ['3/4 Posterior Cerca', 'Cuerpo completo cercano 16:9 (3/4 trasero llenando el cuadro)', 'encuadre cercano en ángulo 3/4 trasero donde la curva posterior y los glúteos dominan el primer plano conduciendo la vista al rostro sobre blanco puro (#FFFFFF)'],
+                ['Nadir Posterior -32°', 'Cuerpo completo en contrapicado nadir trasero 16:9 (-32°)', 'cámara nadir pegada al suelo (-32°) mirando hacia arriba desde atrás para maximizar la silueta de glúteos, muslos y cintura estrecha sobre blanco puro (#FFFFFF)'],
+                ['Diag. Llena Izq→Der', 'Cuerpo completo diagonal 16:9 (curva posterior izq. a piernas der.)', 'composición diagonal muy cercana de izquierda a derecha enfocando espalda baja, glúteos destacados y piernas muy juntas sobre blanco puro (#FFFFFF)'],
+                ['Diag. Llena Der→Izq', 'Cuerpo completo diagonal 16:9 (curva posterior der. a piernas izq.)', 'composición diagonal muy cercana de derecha a izquierda enfocando espalda baja, glúteos destacados y piernas muy juntas sobre blanco puro (#FFFFFF)'],
+                ['Picado Dorsal +20°', 'Cuerpo completo en picado dorsal 16:9 (+20°)', 'ángulo ligeramente elevado (+20°) desde atrás mostrando la espalda arqueada, curva marcada de glúteos y piernas apretadas sobre blanco puro (#FFFFFF)'],
+                ['Dutch Dorsal ~16°', 'Cuerpo completo diagonal dorsal 16:9 (plano holandés ~16°)', 'horizonte inclinado (~16°) muy fan-service centrado en la torsión entre glúteos prominentes, cintura breve y giro dulce al lente sobre blanco puro (#FFFFFF)'],
+                ['Macro Curva → Rostro', 'Cuerpo completo en escorzo cercano 16:9 (glúteos en 1er plano)', 'escorzo fan-service profundo con glúteos y caderas muy cerca del primer plano mientras gira el rostro tierno sobre el hombro sobre blanco puro (#FFFFFF)'],
+                ['Full-Frame Atrás', 'Cuerpo completo de borde a borde 16:9 (vista trasera fan-service)', 'personaje ocupando casi todo el espacio en primer plano desde ángulo trasero privilegiado resaltando glúteos, cintura y mirada atrás sobre blanco puro (#FFFFFF)']
+            ];
+
+            const disciplines = [
+                {
+                    catLabel: '🍑 Sirena Dorsal Max',
+                    poses: [
+                        ['Sirena Glúteos 1er Plano', 'acostada sobre el suelo en pose de sirena girando las caderas en 3/4 hacia atrás para dejar ver prominentemente glúteos firmes y redondeados mientras ambas piernas muy juntas se recogen lateralmente y voltea sobre el hombro'],
+                        ['Sirena Compacta Trasera', 'recostada en pose de sirena vista desde atrás con muslos, rodillas y pies muy juntos recogidos atrás, marcando al máximo el contraste entre cintura mínima y glúteos llenos'],
+                        ['Sirena Arco Lumbar Alto', 'acostada en sirena apoyada en el antebrazo delantero arqueando profundamente la espalda baja para proyectar ampliamente los glúteos hacia el lente mientras mira atrás'],
+                        ['Sirena Caderas Arriba', 'en pose de sirena elevando suavemente la cadera superior en dirección a la cámara dejando ver claramente la curva completa de glúteos y muslos gruesos muy unidos'],
+                        ['Sirena Pecho Bajo Suelo', 'en pose de sirena bajando hombros y pecho hacia el suelo invisible para elevar la línea posterior y resaltar glúteos y espalda baja en ángulo fan-service'],
+                        ['Sirena Doble Curva', 'acostada en sirena con piernas recogidas apretadas atrás dibujando una curva S exagerada entre espalda arqueada, cintura muy estrecha y glúteos prominentes'],
+                        ['Sirena Talones Atrás', 'en pose de sirena lateral acercando los talones muy juntos hacia la cadera mientras mantiene glúteos y espalda completamente orientados en 3/4 hacia cámara'],
+                        ['Sirena Mano en Glúteo', 'acostada en sirena descansando delicadamente una mano sobre la curva lateral de su cadera y glúteo mientras voltea con expresión dulce y tierna sobre el hombro'],
+                        ['Sirena Cola Recogida', 'formando una silueta muy compacta de sirena con piernas pegadas en curva atrás y cadera girada hacia el lente para máximo protagonismo de los glúteos'],
+                        ['Sirena Reposo Fan-Service', 'acostada relajadamente en sirena girando casi boca abajo en 3/4 trasero para mostrar glúteos prominentes, cintura breve y giro encantador de rostro']
+                    ]
+                },
+                {
+                    catLabel: '🔥 Arco Lumbar Fan',
+                    poses: [
+                        ['Arco Profundo en Suelo', 'boca abajo arqueando intensamente la zona lumbar para elevar glúteos y caderas hacia el lente mientras mantiene rodillas y pies muy juntos detrás'],
+                        ['Lordosis Elegante 3/4', 'en postura dorsal marcando una curva lumbar pronunciada que proyecta con fuerza los glúteos hacia atrás mientras gira hombros y mirada dulce al espectador'],
+                        ['Codos Bajos Caderas Altas', 'apoyada en ambos codos con el pecho descendido y las caderas elevadas en primer plano destacando glúteos redondeados y cintura muy estrecha'],
+                        ['Palmas Firmes Arco Alto', 'elevando el torso sobre sus palmas abiertas en arco lumbar marcado con glúteos proyectados hacia atrás y giro de cabeza sobre el hombro'],
+                        ['Puente Suave Posterior', 'inclinando el torso adelante para curvar profundamente la espalda baja y resaltar la simetría y volumen de los glúteos desde ángulo bajo'],
+                        ['Espalda Hueca Sirena', 'en pose de sirena con espalda baja marcadamente curvada y hombros relajados mientras la parte inferior domina visualmente todo el fotograma'],
+                        ['Curva S de Portada', 'trazando una S audaz desde la nuca hasta la parte posterior prominente, con piernas muy juntas recogidas y rostro mirando directo atrás'],
+                        ['Arco Dorsal Plegado', 'plegada sobre el suelo manteniendo glúteos elevados en 3/4 hacia la cámara y espalda lisa despejada hasta los hombros'],
+                        ['Cintura Mínima & Arco', 'enfatizando la transición brusca entre cintura muy fina y glúteos grandes y naturales mediante un arco suave y piernas cerradas'],
+                        ['Arco Trasero en Espera', 'en postura dorsal arqueada mirando atrás con calma como invitando al espectador mientras mantiene una silueta muy curvilínea']
+                    ]
+                },
+                {
+                    catLabel: '👀 Giro & Guiño Atrás',
+                    poses: [
+                        ['Giro Coqueto en Sirena', 'acostada de sirena con glúteos prominentes en 3/4 trasero girando alegremente el rostro sobre el hombro cercano con un gesto dulce'],
+                        ['Hombro Caído y Curva', 'bajando el hombro más cercano hacia el suelo mientras voltea a mirar atrás dejando despejada la línea de espalda hacia los glúteos'],
+                        ['Soslayo Desde Glúteos', 'orientada casi completamente de espaldas enfocando glúteos y muslos en primer plano mientras gira únicamente el cuello para buscar el lente'],
+                        ['Cabello a Un Lado Atrás', 'apartando su cabello femenino hacia el frente de un solo hombro para lucir espalda y glúteos mientras mira tiernamente atrás'],
+                        ['Mentón Junto a Hombro', 'apoyando la barbilla cerca del hombro girado hacia cámara desde una pose trasera recogida de fuerte impacto visual'],
+                        ['Vuelta Rápida Tierna', 'captada a mitad de giro por encima del hombro con mechones suaves en movimiento y glúteos destacados en primer plano'],
+                        ['Giro Doble Hombro 3/4', 'torsión delicada de la parte alta del torso al voltear desde una pose de sirena trasera manteniendo piernas muy juntas'],
+                        ['Ojos Atrás en Reposo', 'acostada casi boca abajo con glúteos redondeados en vista principal volteando el rostro con dulzura y complicidad'],
+                        ['Cuello Arqueado Atrás', 'inclinando sutilmente la cabeza atrás al girar sobre el hombro mientras la espalda baja y glúteos dominan el encuadre'],
+                        ['Mirada Dulce Sorprendida', 'pose trasera fan-service girando el rostro como si acabara de notar la cámara con postura recogida y encanto natural']
+                    ]
+                },
+                {
+                    catLabel: '🦵 Piernas Apretadas',
+                    poses: [
+                        ['Muslos Pegados Trasero', 'recostada en ángulo trasero apretando muslos y rodillas juntos para acentuar el ancho de caderas y la curva de los glúteos'],
+                        ['Rodillas Selladas Curva', 'doblando ambas piernas muy juntas hacia un costado mientras gira los glúteos prominentes hacia el ángulo bajo de cámara'],
+                        ['Talones Juntos Elevados', 'boca abajo levantando ambos pies y tobillos juntos atrás en ángulo juguetón mientras proyecta glúteos y curva lumbar'],
+                        ['Pliegue Compacto Pera', 'recogiendo ambas piernas pegadas junto a las caderas para que la parte inferior compacta y curvilínea sea el centro visual'],
+                        ['Pies Cruzados en Alto', 'boca abajo cruzando suavemente los tobillos elevados atrás con espalda curvada y vista muy clara de los glúteos'],
+                        ['Pantorrillas Paralelas', 'en pose de sirena manteniendo pantorrillas pegadas y paralelas recogidas atrás mientras la parte posterior ocupa el primer plano'],
+                        ['Piernas en Z Trasera', 'plegadas muy juntas en forma de Z femenina con caderas anchas y glúteos elevados en vista trasera 3/4'],
+                        ['Puntas Juntas Sirena', 'acostada con piernas apretadas terminando en puntas estilizadas que dirigen la mirada hacia la curva posterior'],
+                        ['Apretón Suave Rodillas', 'arrodillada-recostada manteniendo las rodillas muy unidas y los glúteos descansando redondeados hacia atrás frente al lente'],
+                        ['Cierre Compacto Inferior', 'vista trasera resaltando muslos gruesos y glúteos firmes unidos en una silueta continua muy llamativa']
+                    ]
+                },
+                {
+                    catLabel: '🌹 Boca Abajo Curva',
+                    poses: [
+                        ['Prone Glúteos Altos', 'acostada boca abajo elevando suavemente las caderas y glúteos hacia el lente con piernas juntas flexionadas atrás y rostro girado'],
+                        ['Codos Apoyados Dorsal', 'boca abajo sobre ambos antebrazos con arco lumbar profundo destacando glúteos grandes y naturales en 3/4 trasero'],
+                        ['Una Mano en Rostro Prone', 'acostada boca abajo apoyada en un codo tocando suavemente la mejilla mientras los glúteos y piernas recogidas llenan el cuadro'],
+                        ['Pies Arriba en Reposo', 'boca abajo dejando las pantorrillas juntas alzadas atrás con mirada tierna por encima del hombro hacia la cámara'],
+                        ['Torsión Cadera Boca Abajo', 'boca abajo ladeando las caderas en 3/4 para lucir simultáneamente cintura estrecha, glúteo redondeado y muslos gruesos'],
+                        ['Pecho Bajo Codos Juntos', 'bajando el pecho cerca del suelo invisible para acentuar el relieve posterior de glúteos y espalda baja en primer plano'],
+                        ['Prone Diagonal Completa', 'acostada boca abajo cruzando el encuadre en diagonal con piernas muy juntas recogidas atrás y mirada dulce hacia cámara'],
+                        ['Manos en Suelo Prone', 'apoyando ambas manos frente a sí arqueando suavemente la columna para levantar la vista y destacar glúteos detrás'],
+                        ['Prone Lateralización 3/4', 'a medio camino entre boca abajo y costado dejando ver la curva plena de los glúteos desde ángulo trasero bajo'],
+                        ['Descanso Prone Ángel', 'boca abajo en pose relajada y femenina con curva lumbar muy marcada y giro encantador de cabeza hacia el lente']
+                    ]
+                },
+                {
+                    catLabel: '🎀 Arrodillada 3/4',
+                    poses: [
+                        ['Arrodillada Arco Atrás', 'arrodillada en 3/4 trasero arqueando la espalda baja para proyectar prominentemente los glúteos mientras gira la cabeza dulce atrás'],
+                        ['Sentada Talones 3/4 Max', 'arrodillada apoyándose con suavidad cerca de sus talones juntos, resaltando el volumen de caderas y glúteos en vista trasera'],
+                        ['Inclinada Manos Adelante', 'arrodillada inclinándose adelante apoyada en ambas manos para elevar y destacar completamente la curva posterior hacia el lente'],
+                        ['Gato Felino 3/4 Dorsal', 'sobre manos y rodillas en arco felino elegante con espalda baja hundida y glúteos prominentes en primer plano trasero'],
+                        ['Estiramiento Cachorro 3/4', 'arrodillada bajando hombros y pecho al frente dejando los glúteos muy altos en vista 3/4 trasera mientras mira atrás'],
+                        ['Mano en Cadera Arrodillada', 'arrodillada en ángulo trasero apoyando una mano en su cintura estrecha y caderas anchas mientras voltea tierna al espectador'],
+                        ['Rodillas Juntas Lateral', 'arrodillada con rodillas bien pegadas y caderas desplazadas hacia cámara mostrando silueta completa de reloj de arena/pera'],
+                        ['Semi-Arrodillada Sirena', 'descansando sobre una rodilla recogida inclinando las caderas atrás en pose coqueta con piernas apretadas y mirada atrás'],
+                        ['Apoyo Un Brazo Atrás', 'arrodillada apoyando una palma junto al muslo para arquear la cintura y dar protagonismo total a los glúteos redondeados'],
+                        ['Pausa Dulce en Rodillas', 'arrodillada con postura compacta y espalda curvada girando la cara sobre el hombro con sonrisa corta y rubor']
+                    ]
+                },
+                {
+                    catLabel: '🛏️ Lateral Posterior',
+                    poses: [
+                        ['Lateral Girada Atrás', 'acostada de lado girando caderas casi boca abajo hacia el lente para dejar ver bastante los glúteos y la curva lumbar'],
+                        ['Costado Cintura Hundida', 'recostada lateralmente hundiendo al máximo la cintura para resaltar la curva poderosa de caderas y glúteos con piernas juntas'],
+                        ['Lateral Codo y Cadera', 'apoyada en un antebrazo con el hombro cercano relajado y la parte posterior elevada en vista 3/4 trasera'],
+                        ['Mano Recorriendo Cadera', 'acostada de costado deslizando suavemente la mano libre desde la cintura estrecha hacia la curva de sus glúteos'],
+                        ['Semi-Lateral Compacta', 'recostada de lado recogiendo las rodillas pegadas bien cerca del torso para crear una curva trasera muy voluptuosa'],
+                        ['Espalda al Lente Lateral', 'dando casi completamente la espalda al espectador desde posición lateral con mirada dulce regresando sobre el hombro'],
+                        ['Lateral Tobillos Unidos', 'acostada lateralmente manteniendo muslos, rodillas y tobillos apretados en línea femenina continua hacia atrás'],
+                        ['Torsión Hombro-Cadera', 'caderas orientadas hacia atrás destacando glúteos mientras gira la espalda alta con delicadeza para mirar al frente'],
+                        ['Cabeza en Brazo Dorsal', 'recostada lateralmente apoyando la mejilla sobre su brazo mientras su curva posterior ocupa todo el primer plano'],
+                        ['Silueta Costado Pera', 'recostada de costado con el torso pequeño ligeramente recogido para que caderas anchas y glúteos dominen el cuadro']
+                    ]
+                },
+                {
+                    catLabel: '🦋 Sentada Torsión',
+                    poses: [
+                        ['Sirena Sentada Dorsal', 'sentada en pose de sirena vista desde atrás con piernas muy juntas a un costado destacando curva de espalda y glúteos'],
+                        ['Apoyo Mano Trasera Twist', 'sentada girando la cadera hacia atrás y el torso hacia la cámara con una mano de apoyo en el suelo invisible'],
+                        ['Sentada Hombro Caído 3/4', 'sentada de lado dejando caer suavemente el hombro mientras la curva inferior y glúteos quedan en ángulo muy favorecedor'],
+                        ['Plegada Atrás Compacta', 'sentada recogiendo ambas piernas pegadas lateralmente con inclinación suave que resalta cintura breve y caderas anchas'],
+                        ['Sentada Mano en Muslo', 'sentada en sirena trasera rozando suavemente el muslo grueso cercano mientras voltea con sonrisa dulce y tierna'],
+                        ['Giro Coqueto Sentada', 'sentada con pies juntos girando únicamente hombros y cabeza por encima de la espalda hacia el espectador'],
+                        ['W-Sit Vista 3/4 Trasera', 'sentada en W-sit suave vista desde ángulo trasero diagonal resaltando la curva de caderas, muslos y glúteos'],
+                        ['Semi-Sentada Inclinada', 'inclinando apenas el torso adelante desde posición sentada lateral para acentuar la línea lumbar y posterior'],
+                        ['Sirena Cabello al Viento', 'sentada en postura recogida moviendo el cabello hacia un lado para dejar la espalda y parte posterior completamente visibles'],
+                        ['Reposo Sentada Angelical', 'sentada con silueta compacta y piernas cerradas girando hacia atrás con expresión dulce y tierna sin dientes']
+                    ]
+                },
+                {
+                    catLabel: '📷 Escorzo Trasero',
+                    poses: [
+                        ['Glúteos → Rostro 16:9', 'cámara muy baja en primer plano trasero donde glúteos y caderas guían la mirada a lo largo de la espalda arqueada hasta el rostro girado atrás'],
+                        ['Full-Frame Dorsal Cerca', 'ocupando casi todo el espacio en primer plano desde atrás en pose de sirena con piernas muy juntas sobre blanco puro (#FFFFFF)'],
+                        ['Diagonal Glúteos Llena', 'cruzando el encuadre en diagonal muy cerca de cámara enfatizando volumen posterior y giro tierno sobre el hombro'],
+                        ['Escorzo Piernas Recogidas', 'cámara situada detrás de los pies y piernas recogidas subiendo visualmente hacia glúteos prominentes y sonrisa dulce'],
+                        ['Curva Baja Dominante', 'encuadre agresivo de cuerpo completo donde el torso pequeño contrasta con la parte inferior ancha y curvilínea en primer plano'],
+                        ['Perspectiva Baja Pegada', 'lente casi tocando el suelo desde atrás logrando gran sensación de volumen en glúteos, muslos y arco lumbar'],
+                        ['3/4 Trasero Borde a Borde', 'silueta completa llenando todo el ancho del fotograma 16:9 en pose de sirena dorsal sobre fondo completamente blanco'],
+                        ['Enfoque Espalda→Cadera', 'plano muy cercano que abarca con total claridad desde la cabeza girada y espalda hasta glúteos y pies recogidos'],
+                        ['Escorzo Compacto Ángulo', 'combinando postura muy recogida con cámara baja inclinada para una composición fan-service dinámica y limpia'],
+                        ['Silueta Dominante Pera', 'resaltando al máximo la proporción curvilínea inferior en vista trasera cercana sin cortar extremidades']
+                    ]
+                },
+                {
+                    catLabel: '🥰 Tierna & Pícara',
+                    poses: [
+                        ['Sirena Mano en Mejilla', 'acostada de sirena con glúteos destacados en 3/4 trasero rozando suavemente su mejilla mientras mira atrás con ternura'],
+                        ['Dedo en Labio Atrás', 'pose dorsal muy fan-service llevando con inocencia un dedo cerca de sus labios cerrados al voltear sobre el hombro'],
+                        ['Encogida Coqueta Suelo', 'encogiendo suavemente un hombro al voltear desde una pose de sirena apretada combinando gran curva inferior y gesto tímido'],
+                        ['Signo V Sobre Hombro', 'acostada en sirena con vista trasera pronunciada haciendo un pequeño signo V delicado junto a la mejilla al mirar atrás'],
+                        ['Mano en Clavícula Atrás', 'pose trasera recogida tocándose suavemente la clavícula o cuello al girar con expresión muy dulce y coqueta'],
+                        ['Hombros Dulces & Curva', 'boca abajo relajada en arco dorsal con glúteos visibles en primer plano y actitud tierna y femenina en el rostro'],
+                        ['Pausa Tímida en Sirena', 'piernas muy juntas recogidas atrás girando apenas el rostro con rubor suave en contraste con la postura llamativa'],
+                        ['Cabello Enmarcando Rostro', 'dejando caer mechones suaves alrededor de las mejillas al voltear sobre el hombro desde postura trasera curvilínea'],
+                        ['Gesto Inocente Dorsal', 'pose compacta muy fan-service enfocando espalda y glúteos mientras la parte superior transmite pura dulzura angelical'],
+                        ['Sirena Suprema Fan-Service', 'pose icónica de sirena sobre el suelo con piernas muy juntas, glúteos bien visibles en primer plano, espalda enfocada y mirada tierna-coqueta atrás']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            disciplines.forEach(disc => {
+                disc.poses.forEach(([poseTitle, poseDesc]) => {
+                    angles.forEach(([angleShort, framing, angleLead]) => {
+                        moods.forEach(([moodShort, gazeId, moodDesc]) => {
+                            const id = `sfs_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'sirena_fs_8000',
+                                catLabel: disc.catLabel,
+                                isWallpaper: true,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • #FFFFFF • 🥰 ${moodShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Cuerpo completo muy fan-service ocupando todo el espacio en primer plano sobre fondo blanco puro (#FFFFFF) — ${angleLead}: ${poseDesc}; expresión prioritaria: ${moodDesc}, conservando intactos el rostro, cabello femenino, proporciones configuradas, estilo artístico y vestimenta de referencia`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildSirenaFanService8000Poses());
+
         function buildExtasis6000Poses() {
             const finishes = [
                 {
@@ -5424,7 +6101,7 @@
                 if (activePoseObj.cat === 'beach_gravure') return 'beach_shore';
                 if (activePoseObj.cat === 'caught_tease') return 'onsen_steam';
                 if (activePoseObj.cat === 'kpop_500') return 'neon_rooftop';
-                if (activePoseObj.cat === 'sweet_props') return 'sunlit_loft';
+                if (activePoseObj.cat === 'sweet_props' || activePoseObj.cat === 'yoga_3000') return 'sunlit_loft';
                 if (activePoseObj.cat === 'implied_3000') return 'boudoir_silk';
             }
             return 'penthouse_glass';
@@ -5862,6 +6539,9 @@
             const badge = document.getElementById('activePosePresetBadge');
             const isExtasis6000 = p.cat === 'extasis_6000';
             const isHot3000 = p.cat === 'hot_3000';
+            const isYoga3000 = p.cat === 'yoga_3000';
+            const isSirena5000 = p.cat === 'sirena_5000';
+            const isSirenaFs8000 = p.cat === 'sirena_fs_8000';
             const isKpop500 = p.cat === 'kpop_500';
             const isImplied3000 = p.cat === 'implied_3000';
             const isCurves2000 = p.cat === 'curves_2000';
@@ -5879,64 +6559,76 @@
                 ? `${p.catLabel}: ${p.title}`
                 : (isHot3000
                     ? `${p.catLabel}: ${p.title}`
-                    : (isKpop500
+                    : (isYoga3000
                         ? `${p.catLabel}: ${p.title}`
-                        : (isImplied3000
+                        : (isSirena5000
                             ? `${p.catLabel}: ${p.title}`
-                            : (isCurves2000
+                            : (isSirenaFs8000
                                 ? `${p.catLabel}: ${p.title}`
-                                : (isTop500
+                                : (isKpop500
                                     ? `${p.catLabel}: ${p.title}`
-                                    : (isCaughtTease
+                                    : (isImplied3000
                                         ? `${p.catLabel}: ${p.title}`
-                                        : (isBeachGravure
+                                        : (isCurves2000
                                             ? `${p.catLabel}: ${p.title}`
-                                            : (isSweetProps
+                                            : (isTop500
                                                 ? `${p.catLabel}: ${p.title}`
-                                                : (isExtraSpicy
+                                                : (isCaughtTease
                                                     ? `${p.catLabel}: ${p.title}`
-                                                    : (isCuteTsu
+                                                    : (isBeachGravure
                                                         ? `${p.catLabel}: ${p.title}`
-                                                        : (isGravureSed
+                                                        : (isSweetProps
                                                             ? `${p.catLabel}: ${p.title}`
-                                                            : (is4thWall
-                                                                ? `4ª Pared 3D: ${p.title}`
-                                                                : (isExpr
-                                                                    ? `Expresión: ${p.title}`
-                                                                    : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`)))))))))))))));
+                                                            : (isExtraSpicy
+                                                                ? `${p.catLabel}: ${p.title}`
+                                                                : (isCuteTsu
+                                                                    ? `${p.catLabel}: ${p.title}`
+                                                                    : (isGravureSed
+                                                                        ? `${p.catLabel}: ${p.title}`
+                                                                        : (is4thWall
+                                                                            ? `4ª Pared 3D: ${p.title}`
+                                                                            : (isExpr
+                                                                                ? `Expresión: ${p.title}`
+                                                                                : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`))))))))))))))))));
             badge.className = isExtasis6000
                 ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-fuchsia-500/35 to-rose-500/25 text-fuchsia-100 border border-fuchsia-400/55'
                 : (isHot3000
                     ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
-                    : (isKpop500
-                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-500/20 text-lime-200 border border-lime-400/40'
-                        : (isImplied3000
-                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
-                            : (isCurves2000
-                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                                : (isTop500
-                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
-                                    : (isCaughtTease
-                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                                        : (isBeachGravure
-                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                                            : (isSweetProps
-                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                                : (isExtraSpicy
-                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                                    : (isCuteTsu
-                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                                        : (isGravureSed
-                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                                            : (is4thWall
-                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                                : (isExpr
-                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
-                                                                    : (isYuriWp
-                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                                        : (p.isWallpaper
-                                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
-                                                                            : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35')))))))))))))));
+                    : (isYoga3000
+                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/30 to-teal-500/25 text-emerald-100 border border-emerald-400/55'
+                        : (isSirena5000
+                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-cyan-500/30 to-pink-500/25 text-cyan-100 border border-cyan-400/55'
+                            : (isSirenaFs8000
+                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-pink-500/35 to-fuchsia-500/25 text-pink-100 border border-pink-400/55'
+                                : (isKpop500
+                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                                    : (isImplied3000
+                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                                        : (isCurves2000
+                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                                            : (isTop500
+                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
+                                                : (isCaughtTease
+                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                                    : (isBeachGravure
+                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                                        : (isSweetProps
+                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                                            : (isExtraSpicy
+                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                                : (isCuteTsu
+                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                                    : (isGravureSed
+                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                                        : (is4thWall
+                                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                                            : (isExpr
+                                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
+                                                                                : (isYuriWp
+                                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                                    : (p.isWallpaper
+                                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
+                                                                                        : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'))))))))))))))))));
             renderPoseGrid();
             if (typeof syncQuickFramingControls === 'function') syncQuickFramingControls();
             showToast(
@@ -5968,6 +6660,9 @@
                 const b = document.createElement('button'); b.type = 'button';
                 const isExtasis6000 = p.cat === 'extasis_6000';
                 const isHot3000 = p.cat === 'hot_3000';
+                const isYoga3000 = p.cat === 'yoga_3000';
+                const isSirena5000 = p.cat === 'sirena_5000';
+                const isSirenaFs8000 = p.cat === 'sirena_fs_8000';
                 const isKpop500 = p.cat === 'kpop_500';
                 const isImplied3000 = p.cat === 'implied_3000';
                 const isCurves2000 = p.cat === 'curves_2000';
@@ -5985,60 +6680,72 @@
                     ? 'bg-gradient-to-r from-fuchsia-500/35 to-rose-500/25 text-fuchsia-100 border border-fuchsia-400/55'
                     : (isHot3000
                         ? 'bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
-                        : (isKpop500
-                            ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
-                            : (isImplied3000
-                                ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
-                                : (isCurves2000
-                                    ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                                    : (isTop500
-                                        ? 'bg-red-500/20 text-red-200 border border-red-400/35'
-                                        : (isCaughtTease
-                                            ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                                            : (isBeachGravure
-                                                ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                                                : (isSweetProps
-                                                    ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                                    : (isExtraSpicy
-                                                        ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                                        : (isCuteTsu
-                                                            ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                                            : (isGravureSed
-                                                                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                                                : (is4thWall
-                                                                    ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                                    : (isExpr
-                                                                        ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
-                                                                        : (isYuriWp
-                                                                            ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                                            : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200')))))))))))))));
+                        : (isYoga3000
+                            ? 'bg-gradient-to-r from-emerald-500/30 to-teal-500/25 text-emerald-100 border border-emerald-400/55'
+                            : (isSirena5000
+                                ? 'bg-gradient-to-r from-cyan-500/30 to-pink-500/25 text-cyan-100 border border-cyan-400/55'
+                                : (isSirenaFs8000
+                                    ? 'bg-gradient-to-r from-pink-500/35 to-fuchsia-500/25 text-pink-100 border border-pink-400/55'
+                                    : (isKpop500
+                                        ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                                        : (isImplied3000
+                                            ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                                            : (isCurves2000
+                                                ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                                                : (isTop500
+                                                    ? 'bg-red-500/20 text-red-200 border border-red-400/35'
+                                                    : (isCaughtTease
+                                                        ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                                        : (isBeachGravure
+                                                            ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                                            : (isSweetProps
+                                                                ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                                                : (isExtraSpicy
+                                                                    ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                                    : (isCuteTsu
+                                                                        ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                                        : (isGravureSed
+                                                                            ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                                            : (is4thWall
+                                                                                ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                                                : (isExpr
+                                                                                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                                                                                    : (isYuriWp
+                                                                                        ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                                        : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200'))))))))))))))))));
                 const subCls = isExtasis6000
                     ? 'text-fuchsia-200/95'
                     : (isHot3000
                         ? 'text-rose-200/95'
-                        : (isKpop500
-                            ? 'text-lime-200/90'
-                            : (isImplied3000
-                                ? 'text-indigo-200/90'
-                                : (isCurves2000
-                                    ? 'text-pink-200/90'
-                                    : (isTop500
-                                        ? 'text-red-200/90'
-                                        : (isCaughtTease
-                                            ? 'text-purple-200/90'
-                                            : (isBeachGravure
-                                                ? 'text-teal-200/90'
-                                                : (isSweetProps
-                                                    ? 'text-yellow-200/90'
-                                                    : (isExtraSpicy
-                                                        ? 'text-orange-200/90'
-                                                        : (isCuteTsu
-                                                            ? 'text-sky-200/90'
-                                                            : (isGravureSed
-                                                                ? 'text-rose-200/90'
-                                                                : (is4thWall
-                                                                    ? 'text-fuchsia-200/90'
-                                                                    : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90')))))))))))))));
+                        : (isYoga3000
+                            ? 'text-emerald-200/95'
+                            : (isSirena5000
+                                ? 'text-cyan-200/95'
+                                : (isSirenaFs8000
+                                    ? 'text-pink-200/95'
+                                    : (isKpop500
+                                        ? 'text-lime-200/90'
+                                        : (isImplied3000
+                                            ? 'text-indigo-200/90'
+                                            : (isCurves2000
+                                                ? 'text-pink-200/90'
+                                                : (isTop500
+                                                    ? 'text-red-200/90'
+                                                    : (isCaughtTease
+                                                        ? 'text-purple-200/90'
+                                                        : (isBeachGravure
+                                                            ? 'text-teal-200/90'
+                                                            : (isSweetProps
+                                                                ? 'text-yellow-200/90'
+                                                                : (isExtraSpicy
+                                                                    ? 'text-orange-200/90'
+                                                                    : (isCuteTsu
+                                                                        ? 'text-sky-200/90'
+                                                                        : (isGravureSed
+                                                                            ? 'text-rose-200/90'
+                                                                            : (is4thWall
+                                                                                ? 'text-fuchsia-200/90'
+                                                                                : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90'))))))))))))))))));
                 b.className = `${selectedPoseId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} w-full text-left rounded-xl p-2.5 border flex flex-col gap-1`;
                 b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] ${subCls} truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
                 b.onclick = () => applyPosePreset(p); w.appendChild(b);
