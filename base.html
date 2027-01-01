@@ -5092,6 +5092,261 @@
         }
         POSE_LIBRARY_PRESETS.push(...buildUltraHot3000Poses());
 
+        function buildExtasis6000Poses() {
+            const finishes = [
+                {
+                    variants: [
+                        ['Éxtasis Clásico', 'ecst_santa_teresa_classic', 'gesto clásico de éxtasis sublime estilo Bernini con cabeza suavemente atrás, párpados caídos mirando arriba, cejas elevadas y labios entreabiertos en suspiro profundo'],
+                        ['Petit Mort', 'ecst_petit_mort_painterly', 'gesto pictórico de petit mort con párpados semicerrados, mirada nublada perdida hacia arriba, rubor cálido en mejillas y boca entreabierta sin aliento']
+                    ],
+                    isWet: false,
+                    wetClause: ''
+                },
+                {
+                    variants: [
+                        ['Petit Mort', 'ecst_petit_mort_painterly', 'expresión artística de petit mort de arrebato sensorial con mirada húmeda elevada, cejas curvadas vulnerables, rubor tibio y labios entreabiertos']
+                    ],
+                    isWet: false,
+                    wetClause: ''
+                },
+                {
+                    variants: [
+                        ['Okubi-e Shunga', 'ecst_shunga_okubie_closeup', 'gesto okubi-e clásico con rostro ladeado, ojos entornados de comisuras húmedas desviados arriba, cejas expresivas y boca entreabierta en suspiro profundo'],
+                        ['Okubi-e Pasión', 'ecst_shunga_passionate_glance', 'expresión okubi-e apasionada de medio lado con cuello despejado, párpados pesados, rubor extendido hasta las orejas y labios entreabiertos']
+                    ],
+                    isWet: false,
+                    wetClause: ''
+                },
+                {
+                    variants: [
+                        ['O-Face Íntima', 'ecst_oface_intimate_portrait', 'gesto íntimo O-face con ojos entornados brillantes, cejas suavemente fruncidas de intensidad, rubor marcado y boca entreabierta en forma de "O" suave'],
+                        ['O-Face Arriba', 'ecst_oface_breathless_upward', 'expresión O-face contenida mirando arriba con mentón elevado, párpados pesados, iris desenfocados llenos de calor y labios exhalando un suspiro']
+                    ],
+                    isWet: false,
+                    wetClause: ''
+                },
+                {
+                    variants: [
+                        ['Ahegao Anime', 'ecst_ahegao_classic_anime', 'gesto ahegao estilizado anime con ojos girados hacia arriba y párpados pesados, rubor rosado intenso cruzando mejillas y nariz, y boca entreabierta asomando apenas la punta de la lengua'],
+                        ['Ahegao Bizco', 'ecst_ahegao_crossed_daze', 'gesto ahegao clásico anime con mirada ligeramente convergente/bizca desenfocada, cejas arqueadas vulnerables, rubor denso en mejillas y orejas y boca entreabierta con lengua ligeramente asomada']
+                    ],
+                    isWet: false,
+                    wetClause: ''
+                },
+                {
+                    variants: [
+                        ['Ahegao Torori', 'ecst_ahegao_torori_melt', 'gesto ahegao derretido ("torori") con iris acuosos mirando arriba, párpados caídos sin fuerza, rubor cálido por mejillas y cuello y labios entreabiertos relajados']
+                    ],
+                    isWet: true,
+                    wetClause: '; estilo visual: acabado wet-look de piel húmeda aceitosa satinada con finas gotitas de agua sobre hombros y clavículas y partículas luminosas de rocío en suspensión'
+                }
+            ];
+
+            const angles = [
+                ['Primer Plano', 'Primer plano cercano 16:9 (rostro, cuello y hombros)', 'Encuadre íntimo centrado en rostro, cuello y hombros sobre blanco puro (#FFFFFF)'],
+                ['Macro Cerrado', 'Primerísimo primer plano 16:9 (expresión y clavículas)', 'Primerísimo plano de alto impacto emocional sobre blanco puro (#FFFFFF)'],
+                ['Picado +26°', 'Acercamiento picado 16:9 (+26°) en ángulo 3/4', 'Cámara elevada en ángulo picado (+26°) mirando hacia el sujeto sobre blanco puro (#FFFFFF)'],
+                ['Contrapicado -24°', 'Plano americano contrapicado 16:9 (-24°) en 3/4', 'Cámara baja en contrapicado (-24°) estilizando silueta y presencia sobre blanco puro (#FFFFFF)'],
+                ['Dutch 18°', 'Plano medio-americano diagonal 16:9 (Dutch 18°)', 'Encuadre dinámico en plano holandés (~18°) sobre blanco puro (#FFFFFF)'],
+                ['3/4 Espalda', 'Plano medio-largo 3/4 trasero 16:9', 'Ángulo 3/4 trasero resaltando curva de espalda, cuello y mirada sobre blanco puro (#FFFFFF)'],
+                ['Ras de Suelo', 'Plano horizontal 16:9 ras de suelo', 'Perspectiva muy baja ras de suelo sobre blanco puro (#FFFFFF), sin cama ni piso'],
+                ['Cenital 85°', 'Plano cenital diagonal 16:9 (top-down 85°)', 'Vista cenital perpendicular mirando hacia abajo sobre blanco puro (#FFFFFF), cero muebles'],
+                ['Tercio Der. VIP', 'Plano medio 16:9 (sujeto tercio derecho)', 'Ubicada en el tercio derecho dejando todo el lado izquierdo blanco puro (#FFFFFF)'],
+                ['Escorzo 3D', 'Primer plano medio 16:9 en escorzo frontal', 'Efecto de profundidad tridimensional rompiendo distancia sobre blanco puro (#FFFFFF)']
+            ];
+
+            const disciplines = [
+                {
+                    catLabel: '💋 Éxtasis Clásico',
+                    poses: [
+                        ['Cabeza Atrás Sublime', 'inclinando suavemente la cabeza hacia atrás despejando cuello, garganta y clavículas con hombros relajados y torso arqueado'],
+                        ['Suspiro en Clavícula', 'echando el torso levemente atrás mientras lleva las yemas de una mano a la clavícula con expresión vulnerable intensa'],
+                        ['Hombros Elevados Arrebato', 'elevando sutilmente los hombros en un suspiro profundo con ambas manos cerca del pecho y cabeza ladeada'],
+                        ['Cuello Arqueado Perfil', 'girando el cuerpo en ángulo 3/4 con el cuello completamente arqueado hacia arriba y brazos abiertos con delicadeza'],
+                        ['Manos en Pecho Entrega', 'apoyando suavemente una mano abierta sobre el pecho y la otra en la cintura arqueando la espalda en entrega emocional'],
+                        ['Recostada Arrebato Atrás', 'reclinando suavemente el torso atrás apoyada en un brazo mientras la cabeza cae de lado con cabello suelto'],
+                        ['Manos Tras Nuca Éxtasis', 'entrelazando las manos detrás de la nuca abriendo los codos para proyectar hombros, clavículas y expresión intensa'],
+                        ['Brazos Enmarcando Rostro', 'llevando ambas manos cerca de sus sienes y mejillas en gesto dramático de sobrecogimiento emocional'],
+                        ['Giro Emocional Suave', 'girando suavemente el torso en ángulo 3/4 mientras apoya la mano opuesta en el hombro despejado mirando arriba'],
+                        ['Inclinada Sin Aliento', 'inclinándose levemente hacia adelante apoyando las palmas sobre sus muslos con hombros tensos y mirada elevada']
+                    ]
+                },
+                {
+                    catLabel: '🔥 Curva VIP',
+                    poses: [
+                        ['Contrapposto VIP', 'de pie apoyando el peso en una pierna sacando pronunciadamente la cadera en curva S con mano firme en cintura'],
+                        ['Reloj de Arena 3/4', 'presionando suavemente ambas manos a los costados de su cintura estrecha enfatizando pecho y caderas'],
+                        ['Hip-Pop Sensual', 'desplazando la cadera lateralmente en arco pronunciado mientras pasa el brazo opuesto detrás del cabello'],
+                        ['Manos Espalda Baja', 'uniendo ambas manos detrás de la espalda baja echando los hombros atrás para proyectar su silueta'],
+                        ['Talón Alzado Curva', 'de pie en 3/4 levantando suavemente un talón sobre la punta del pie estilizando muslos, cintura y cadera'],
+                        ['Zancada VIP 3/4', 'adelantando una pierna en zancada estilizada con rodilla flexionada, torso en torsión y mano en muslo'],
+                        ['Estiramiento Lateral S', 'elevando un brazo sobre la cabeza para alargar toda la línea lateral del torso y la cadera opuesta'],
+                        ['Perfil 75° VIP', 'girada casi de perfil (75°) arqueando la espalda baja para resaltar silueta continua de pecho, cintura y cadera'],
+                        ['Torso Atrás Dominio', 'inclinando suavemente el torso hacia atrás con cadera adelantada y presencia magnética hacia el lente'],
+                        ['Giro de Cadera Live2D', 'captada en medio de un balanceo lateral de cadera con melena en movimiento y mirada fija intensa']
+                    ]
+                },
+                {
+                    catLabel: '🌹 Arco Dorsal',
+                    poses: [
+                        ['Boca Abajo Codos Arco', 'recostada boca abajo apoyada en sus codos arqueando profundamente la espalda baja con piernas flexionadas atrás'],
+                        ['Pecho Bajo Curva VIP', 'recostada boca abajo bajando los hombros para acentuar el arco dorsal y la curva de caderas en ángulo 3/4'],
+                        ['Giro Cadera Prone', 'recostada boca abajo girando las caderas en 3/4 lateral con una rodilla flexionada y mirada directa atrás'],
+                        ['Una Pierna Alta Prone', 'recostada boca abajo sobre antebrazos con una pierna estirada y la otra doblada elevada atrás'],
+                        ['Brazos Adelante Arco', 'estirando suavemente ambos brazos adelante mientras eleva pecho y cabeza en arco dorsal elegante'],
+                        ['Antebrazos Cruzados Prone', 'apoyando suavemente la barbilla cerca de sus antebrazos cruzados con espalda arqueada y mirada acalorada'],
+                        ['Codos Juntos Clavículas', 'juntando los codos frente al pecho para proyectar hombros y clavículas con piernas cruzadas atrás'],
+                        ['Mano en Cadera Prone', 'apoyada en un antebrazo mientras lleva la mano libre atrás rozando la curva de su cadera'],
+                        ['Estiramiento Felino VIP', 'sobre manos y rodillas en arco felino pronunciado con hombros bajos y espalda curvada hacia el lente'],
+                        ['Asomada Arco Dorsal', 'asomando hombros, clavículas y rostro por el primer plano con la columna arqueada detrás']
+                    ]
+                },
+                {
+                    catLabel: '🌙 Cenital & Descanso',
+                    poses: [
+                        ['Boca Arriba Brazos Arriba', 'recostada boca arriba estirando ambos brazos por encima de la cabeza con el cabello desplegado en abanico'],
+                        ['Codos Pecho Alto', 'recostada boca arriba apoyándose atrás sobre sus codos para elevar pecho, cuello y hombros'],
+                        ['Rodilla Alta Cintura', 'recostada boca arriba con una rodilla doblada en alto y una mano reposando suavemente en su cintura'],
+                        ['Torsión Cadera Arriba', 'recostada boca arriba manteniendo hombros abiertos al lente y caderas giradas en 3/4 lateral'],
+                        ['Rodillas a Un Costado', 'recostada boca arriba inclinando ambas rodillas juntas hacia un costado marcando curva de cintura y caderas'],
+                        ['Mano en Clavícula', 'recostada boca arriba deslizando las yemas por su clavícula mientras el otro brazo se estira atrás'],
+                        ['Puente Dorsal Suave', 'despegando suavemente la espalda baja en un arco elegante con brazos relajados a los costados'],
+                        ['Piernas Cruzadas Diag.', 'cruzando una pierna flexionada sobre la otra en diagonal larga con una mano descansando sobre el muslo'],
+                        ['Manos en Sienes', 'llevando ambas manos suavemente cerca de sus sienes y cabello suelto enmarcando la expresión'],
+                        ['Estiramiento Diagonal', 'estirada en línea diagonal estilizada proyectando brazos arriba y silueta completa']
+                    ]
+                },
+                {
+                    catLabel: '✨ 3/4 Espalda',
+                    poses: [
+                        ['Arco Lumbar Trasero', 'de espaldas en 3/4 arqueando la espalda baja para marcar cintura fina y caderas mientras mira sobre el hombro'],
+                        ['Recogiendo Melena Nuca', 'alzando ambos brazos detrás de la cabeza para despejar nuca, cuello y espalda completa mirando atrás'],
+                        ['Hombro Caído Espalda', 'bajando el hombro cercano hacia cámara en 3/4 trasero despejando espalda alta y perfil'],
+                        ['Mano en Cadera Trasera', 'descansando una mano con gracia sobre la curva lateral de la cadera en ángulo 3/4 trasero'],
+                        ['Inclinada Manos Rodillas', 'inclinada adelante apoyando ambas manos en sus rodillas en 3/4 trasero mirando atrás sobre el hombro'],
+                        ['Paso Alejándose Giro', 'dando un paso suave alejándose en 3/4 con el cabello siguiendo el giro de cabeza hacia cámara'],
+                        ['Contratorsión Dorsal', 'caderas orientadas 3/4 de espaldas mientras gira cintura y hombros hacia el lente en espiral'],
+                        ['Brazo Arriba Curva S', 'elevando un brazo en arco elegante mientras la cadera opuesta se desplaza en curva pronunciada'],
+                        ['Mano Invitando Atrás', 'en 3/4 de espaldas extendiendo una mano hacia el espectador invitándolo a acercarse'],
+                        ['Perfil Dorsal 70°', 'en ángulo trasero 70° destacando la línea continua de cuello, espalda baja y cadera']
+                    ]
+                },
+                {
+                    catLabel: '🎭 Okubi-e Retrato',
+                    poses: [
+                        ['Rostro Ladeado Nuca', 'ladeando pronunciadamente el rostro para despejar cuello y oreja con mano rozando la mejilla'],
+                        ['Dedo en Labio Inferior', 'llevando delicadamente la yema del índice al labio inferior entreabierto en primer plano íntimo'],
+                        ['Melena a Un Hombro', 'pasando toda su melena hacia un costado dejando despejados hombro opuesto y clavícula'],
+                        ['Manos en Mejillas Rubor', 'apoyando suavemente ambas palmas sobre sus mejillas calientes en retrato cercano expresivo'],
+                        ['Mechón Entre Dedos', 'sosteniendo un mechón suelto cerca de su mejilla y cuello mientras gira la mirada al lente'],
+                        ['Hombro Junto a Mejilla', 'elevando suavemente el hombro cercano hacia la mejilla ladeada con gran proximidad visual'],
+                        ['Dedos en Garganta/Cuello', 'rozando suavemente la línea lateral del cuello y clavícula con dedos finos estilizados'],
+                        ['Cabeza Apoyada Atrás', 'apoyando la nuca levemente hacia atrás con párpados pesados y cuello completamente despejado'],
+                        ['Marco de Manos Facial', 'enmarcando su barbilla y pómulos con ambas manos de 5 dedos mirando fijo al espectador'],
+                        ['Asomando Tras Hombro', 'muy cerca en 3/4 trasero asomando el rostro ruborizado por encima del hombro cercano']
+                    ]
+                },
+                {
+                    catLabel: '💎 Sentada VIP',
+                    poses: [
+                        ['Triángulo Diagonal', 'sentada apoyada atrás en una mano con rodilla doblada alta en triángulo y otra pierna estirada larga'],
+                        ['Ambas Manos Atrás', 'sentada apoyando ambas palmas atrás para arquear la espalda y proyectar cuello y pecho arriba'],
+                        ['Pierna Cruzada Alta', 'sentada en postura lounge cruzando una pierna alta en escorzo con mano descansando en el muslo'],
+                        ['Sirena Lateral VIP', 'sentada en postura de sirena con piernas dobladas a un costado apoyada atrás en una palma'],
+                        ['W-Sit Inclinada', 'sentada en postura W-sit inclinando hombros y torso hacia el lente con manos en los muslos'],
+                        ['Abrazando Una Rodilla', 'sentada lateralmente rodeando una rodilla elevada mientras inclina el torso suavemente atrás'],
+                        ['Giro Espalda Sentada', 'sentada con piernas a un lado girando cintura y hombros hacia el lente marcando curva dorsal'],
+                        ['Antebrazo Atrás Curva', 'semi-sentada reclinada sobre su antebrazo trasero curvando la cintura al frente en diagonal'],
+                        ['Codo en Rodilla Cerca', 'sentada inclinándose hacia adelante apoyando un codo en la rodilla y acercando la barbilla a su mano'],
+                        ['Mano en Tobillo Arco', 'sentada de lado inclinando el brazo libre para rozar suavemente el tobillo de su pierna flexionada']
+                    ]
+                },
+                {
+                    catLabel: '🦋 Arrodillada VIP',
+                    poses: [
+                        ['Talones Arco Atrás', 'arrodillada echando el torso atrás con manos apoyadas en sus talones proyectando pecho y garganta'],
+                        ['Manos en Muslos Arco', 'arrodillada erguida con espalda arqueada y ambas manos presionando suavemente sus muslos'],
+                        ['Inclinada Palmas Frente', 'arrodillada inclinándose adelante apoyada en ambas palmas proyectando clavículas y mirada'],
+                        ['Lateral Plegada 3/4', 'arrodillada de costado con piernas plegadas sacando la cadera lateral y una mano en la nuca'],
+                        ['Torsión Arrodillada', 'rodillas orientadas a un costado girando cintura y hombros hacia el lente en contratorsión'],
+                        ['Avanzando Rodillas POV', 'avanzando lentamente sobre manos y rodillas en dirección al lente en escorzo profundo'],
+                        ['Una Rodilla Alta VIP', 'con una rodilla apoyada y la otra flexionada alta al frente descansando el brazo sobre el muslo'],
+                        ['Mano Cadera Brazo Alto', 'arrodillada elevando un brazo sobre la cabeza estirando el lateral del torso y mano en cadera'],
+                        ['Sentada Talones Cintura', 'arrodillada descansando sobre los talones marcando con ambas manos los costados de su cintura'],
+                        ['3/4 Trasero Arrodillada', 'arrodillada en 3/4 trasero con arco lumbar marcado girando la cabeza atrás sobre el hombro']
+                    ]
+                },
+                {
+                    catLabel: '🎬 3D / 4ª Pared',
+                    poses: [
+                        ['Inclinada Sobre Ti POV', 'inclinándose decididamente hacia el lente proyectando hombros, clavículas y expresión intensa'],
+                        ['Palmas Plano Frontal', 'apoyando suavemente ambas palmas contra el plano invisible frontal (sin vidrio ni marco)'],
+                        ['Llamándote Ven Aquí', 'adelantando una mano en escorzo doblando suavemente el índice invitando al espectador a acercarse'],
+                        ['Rodilla en Primer Plano', 'sentada proyectando una rodilla flexionada muy cerca del lente hacia su cintura y rostro detrás'],
+                        ['A Milímetros del Lente', 'acercando rostro y hombro adelantado casi tocando el plano frontal en máxima intimidad visual'],
+                        ['Sujetando Borde Inferior', 'inclinada sujetando el borde inferior invisible con ambas manos como emergiendo de la pantalla'],
+                        ['Jalándote Hacia Ella', 'en ángulo 3/4 extendiendo una mano hacia el frente en gesto de atraer al espectador'],
+                        ['Paso Firme al Lente', 'avanzando directo hacia la cámara con muslo adelantado en escorzo vertical y curva marcada'],
+                        ['Melena al Frente 3D', 'inclinándose adelante dejando caer mechones sueltos en primer plano enmarcando rostro y hombros'],
+                        ['Dedo en Labios 3D', 'adelantando hombro y mano en relieve 3D llevando el índice suavemente a sus labios entreabiertos']
+                    ]
+                },
+                {
+                    catLabel: '🌺 Emoción & Rubor',
+                    poses: [
+                        ['Abrazo Propio Cálido', 'abrazándose suavemente por los hombros encogiéndolos apenas con expresión ruborizada intensa'],
+                        ['Manos Juntas al Pecho', 'llevando ambas manos entrelazadas cerca del pecho conteniendo el aliento con cabeza inclinada'],
+                        ['Abanicando Cuello Calor', 'despejando el cuello con una mano como sintiendo calor mientras ladea el rostro mirando arriba'],
+                        ['Dedos en Hombro Libre', 'deslizando suavemente las yemas por el hombro opuesto con postura vulnerable y hombros relajados'],
+                        ['Pecho Elevado Suspiro', 'inspirando profundo elevando el pecho con hombros ligeramente atrás y ojos húmedos brillantes'],
+                        ['Inclinada Escondida 3/4', 'girada en 3/4 encogiendo un hombro hacia la mejilla en gesto tímido intenso de gran cercanía'],
+                        ['Ambas Manos en Cintura', 'sujetándose ambos costados de la cintura inclinada ligeramente adelante mirando directo hacia arriba'],
+                        ['Cabeza en Hombro Propio', 'dejando caer la cabeza suavemente hacia su hombro adelantado con cabello enmarcando el rostro'],
+                        ['Palmas Cubriendo Mejillas', 'llevando el dorso de ambas manos cerca de sus mejillas encendidas de rubor con mirada brillante'],
+                        ['Entrega Serena Final', 'postura relajada con brazos suaves a los costados, mentón ligeramente alto y cuello despejado']
+                    ]
+                }
+            ];
+
+            const result = [];
+            let seq = 1;
+            disciplines.forEach(disc => {
+                disc.poses.forEach(([poseTitle, poseDesc]) => {
+                    angles.forEach(([angleShort, framing, angleLead], angleIdx) => {
+                        finishes.forEach(fin => {
+                            const [finShort, gazeId, exprDesc] = fin.variants[(angleIdx + seq) % fin.variants.length];
+                            const id = `ext_${String(seq).padStart(4, '0')}`;
+                            result.push({
+                                id,
+                                cat: 'extasis_6000',
+                                catLabel: disc.catLabel,
+                                isWallpaper: true,
+                                wetGloss: fin.isWet,
+                                aspectRatio: '16:9',
+                                background: WALLPAPER_PURE_WHITE_BG,
+                                gazeId,
+                                title: `#${seq} ${poseTitle} • ${angleShort}`,
+                                tags: `16:9 • ${fin.isWet ? '💧 ' : '💋 '}${finShort} • ${angleShort}`,
+                                framing,
+                                prompt: `Wallpaper expresivo VIP 16:9 — ${angleLead}: ${poseDesc}; gesto facial prioritario: ${exprDesc}${fin.wetClause}, manteniendo la identidad facial y la vestimenta de referencia`
+                            });
+                            seq++;
+                        });
+                    });
+                });
+            });
+            return result;
+        }
+        POSE_LIBRARY_PRESETS.push(...buildExtasis6000Poses());
+
+        function isEcstasyOrIntenseExpressionActive() {
+            if (selectedGazeId) {
+                const gazeObj = FEMALE_GAZE_PRESETS.find(g => g.id === selectedGazeId);
+                return Boolean(gazeObj?.intenseExpr || /^ecst_/.test(selectedGazeId));
+            }
+            return Boolean(selectedPoseId && /^ext_/.test(selectedPoseId) && !poseGazeManualOverride);
+        }
+
         const CUSTOM_POSES_KEY = 'nanoBananaCustomPosesV1', SCENE_PROFILES_KEY = 'nanoBananaSceneProfilesV1';
         let activeGazeCat = 'all', selectedGazeId = null, activeGazeText = '';
         let activePoseCat = 'all', selectedPoseId = null, activePoseRawText = '', activePoseText = '';
@@ -5191,7 +5446,7 @@
             let t = String(rawText || '');
             if (!t) return '';
             t = t.replace(/;\s*acabado\s+wet-look\s+obligatorio\s*:[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, '');
-            t = t.replace(/;\s*estilo\s+visual\s*:\s*(?=[^,;]*(?:aceitos|wet-look|h[úu]med|gotit|part[íi]culas\s+de\s+agua|roc[íi]o))[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, '');
+            t = t.replace(/;\s*estilo\s+visual\s*:\s*(?=[^,;]*(?:aceitos|wet-look|h[úu]med|gotit|part[íi]culas\s+de\s+agua|roc[íi]o))[\s\S]*?(?=,\s*manteniendo\s+(?:expresi[óo]n|la\s+identidad)|\s*$)/gi, '');
             t = t.replace(/;\s*tratamiento\s+visual\s*:\s*(?=[^,;]*(?:aceitos|wet-look|h[úu]med|gotit|agua))[\s\S]*?(?=,\s*manteniendo\s+expresi[óo]n|\s*$)/gi, ', manteniendo toda zona íntima 100% cubierta por la postura');
             t = t.replace(/\b(?:con\s+)?piel\s+(?:h[úu]meda|aceitosa)(?:\s+(?:y\s+)?(?:aceitosa|h[úu]meda|satinada|reluciente|luminosa))*[^,.;|]*/gi, '');
             t = t.replace(/\b(?:y\s+)?(?:finas\s+|ligeras\s+)?got(?:as?|itas?)\s+(?:finas?\s+|brillantes?\s+|cristalinas?\s+)?de\s+(?:agua|roc[íi]o|humedad)[^,.;|]*/gi, '');
@@ -5425,6 +5680,7 @@
             const sel = document.getElementById('poseQuickGazeSelect');
             if (!sel) return;
             const catNames = {
+                ecstasy: 'Éxtasis / Clímax / Okubi-e / Ahegao',
                 coqueta: 'Coquetas / Pícaras',
                 provocative: 'Provocativas / Seductoras',
                 heated: 'Acaloradas / Emotivas',
@@ -5604,6 +5860,7 @@
             }
             syncPoseAndGazeToCell();
             const badge = document.getElementById('activePosePresetBadge');
+            const isExtasis6000 = p.cat === 'extasis_6000';
             const isHot3000 = p.cat === 'hot_3000';
             const isKpop500 = p.cat === 'kpop_500';
             const isImplied3000 = p.cat === 'implied_3000';
@@ -5618,64 +5875,68 @@
             const is4thWall = p.cat === 'break_4th_wall';
             const isYuriWp = p.cat === 'wallpaper_yuri';
             const isExpr = p.cat === 'expression';
-            badge.textContent = isHot3000
+            badge.textContent = isExtasis6000
                 ? `${p.catLabel}: ${p.title}`
-                : (isKpop500
+                : (isHot3000
                     ? `${p.catLabel}: ${p.title}`
-                    : (isImplied3000
+                    : (isKpop500
                         ? `${p.catLabel}: ${p.title}`
-                        : (isCurves2000
+                        : (isImplied3000
                             ? `${p.catLabel}: ${p.title}`
-                            : (isTop500
+                            : (isCurves2000
                                 ? `${p.catLabel}: ${p.title}`
-                                : (isCaughtTease
+                                : (isTop500
                                     ? `${p.catLabel}: ${p.title}`
-                                    : (isBeachGravure
+                                    : (isCaughtTease
                                         ? `${p.catLabel}: ${p.title}`
-                                        : (isSweetProps
+                                        : (isBeachGravure
                                             ? `${p.catLabel}: ${p.title}`
-                                            : (isExtraSpicy
+                                            : (isSweetProps
                                                 ? `${p.catLabel}: ${p.title}`
-                                                : (isCuteTsu
+                                                : (isExtraSpicy
                                                     ? `${p.catLabel}: ${p.title}`
-                                                    : (isGravureSed
+                                                    : (isCuteTsu
                                                         ? `${p.catLabel}: ${p.title}`
-                                                        : (is4thWall
-                                                            ? `4ª Pared 3D: ${p.title}`
-                                                            : (isExpr
-                                                                ? `Expresión: ${p.title}`
-                                                                : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`))))))))))))));
-            badge.className = isHot3000
-                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
-                : (isKpop500
-                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-500/20 text-lime-200 border border-lime-400/40'
-                    : (isImplied3000
-                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
-                        : (isCurves2000
-                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                            : (isTop500
-                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
-                                : (isCaughtTease
-                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                                    : (isBeachGravure
-                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                                        : (isSweetProps
-                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                            : (isExtraSpicy
-                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                                : (isCuteTsu
-                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                                    : (isGravureSed
-                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                                        : (is4thWall
-                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                            : (isExpr
-                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
-                                                                : (isYuriWp
-                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                                    : (p.isWallpaper
-                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
-                                                                        : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35'))))))))))))));
+                                                        : (isGravureSed
+                                                            ? `${p.catLabel}: ${p.title}`
+                                                            : (is4thWall
+                                                                ? `4ª Pared 3D: ${p.title}`
+                                                                : (isExpr
+                                                                    ? `Expresión: ${p.title}`
+                                                                    : (isYuriWp ? `Yuri 16:9: ${p.title}` : (p.isWallpaper ? `Wallpaper: ${p.title}` : `Pose: ${p.title}`)))))))))))))));
+            badge.className = isExtasis6000
+                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-fuchsia-500/35 to-rose-500/25 text-fuchsia-100 border border-fuchsia-400/55'
+                : (isHot3000
+                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
+                    : (isKpop500
+                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                        : (isImplied3000
+                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                            : (isCurves2000
+                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                                : (isTop500
+                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-red-500/20 text-red-200 border border-red-400/35'
+                                    : (isCaughtTease
+                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                        : (isBeachGravure
+                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                            : (isSweetProps
+                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                                : (isExtraSpicy
+                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                    : (isCuteTsu
+                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                        : (isGravureSed
+                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                            : (is4thWall
+                                                                ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                                : (isExpr
+                                                                    ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/35'
+                                                                    : (isYuriWp
+                                                                        ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                        : (p.isWallpaper
+                                                                            ? 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-200 border border-cyan-400/35'
+                                                                            : 'text-[10px] font-mono px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-200 border border-violet-400/35')))))))))))))));
             renderPoseGrid();
             if (typeof syncQuickFramingControls === 'function') syncQuickFramingControls();
             showToast(
@@ -5705,6 +5966,7 @@
             visibleList.forEach(p => {
                 const w = document.createElement('div'); w.className = 'relative';
                 const b = document.createElement('button'); b.type = 'button';
+                const isExtasis6000 = p.cat === 'extasis_6000';
                 const isHot3000 = p.cat === 'hot_3000';
                 const isKpop500 = p.cat === 'kpop_500';
                 const isImplied3000 = p.cat === 'implied_3000';
@@ -5719,60 +5981,64 @@
                 const is4thWall = p.cat === 'break_4th_wall';
                 const isYuriWp = p.cat === 'wallpaper_yuri';
                 const isExpr = p.cat === 'expression';
-                const tagCls = isHot3000
-                    ? 'bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
-                    : (isKpop500
-                        ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
-                        : (isImplied3000
-                            ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
-                            : (isCurves2000
-                                ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
-                                : (isTop500
-                                    ? 'bg-red-500/20 text-red-200 border border-red-400/35'
-                                    : (isCaughtTease
-                                        ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                                        : (isBeachGravure
-                                            ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
-                                            : (isSweetProps
-                                                ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
-                                                : (isExtraSpicy
-                                                    ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
-                                                    : (isCuteTsu
-                                                        ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                                                        : (isGravureSed
-                                                            ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
-                                                            : (is4thWall
-                                                                ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
-                                                                : (isExpr
-                                                                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
-                                                                    : (isYuriWp
-                                                                        ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
-                                                                        : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200'))))))))))))));
-                const subCls = isHot3000
-                    ? 'text-rose-200/95'
-                    : (isKpop500
-                        ? 'text-lime-200/90'
-                        : (isImplied3000
-                            ? 'text-indigo-200/90'
-                            : (isCurves2000
-                                ? 'text-pink-200/90'
-                                : (isTop500
-                                    ? 'text-red-200/90'
-                                    : (isCaughtTease
-                                        ? 'text-purple-200/90'
-                                        : (isBeachGravure
-                                            ? 'text-teal-200/90'
-                                            : (isSweetProps
-                                                ? 'text-yellow-200/90'
-                                                : (isExtraSpicy
-                                                    ? 'text-orange-200/90'
-                                                    : (isCuteTsu
-                                                        ? 'text-sky-200/90'
-                                                        : (isGravureSed
-                                                            ? 'text-rose-200/90'
-                                                            : (is4thWall
-                                                                ? 'text-fuchsia-200/90'
-                                                                : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90'))))))))))))));
+                const tagCls = isExtasis6000
+                    ? 'bg-gradient-to-r from-fuchsia-500/35 to-rose-500/25 text-fuchsia-100 border border-fuchsia-400/55'
+                    : (isHot3000
+                        ? 'bg-gradient-to-r from-rose-500/30 to-amber-500/25 text-rose-100 border border-rose-400/55'
+                        : (isKpop500
+                            ? 'bg-lime-500/20 text-lime-200 border border-lime-400/40'
+                            : (isImplied3000
+                                ? 'bg-indigo-500/25 text-indigo-100 border border-indigo-400/45'
+                                : (isCurves2000
+                                    ? 'bg-pink-500/25 text-pink-100 border border-pink-400/45'
+                                    : (isTop500
+                                        ? 'bg-red-500/20 text-red-200 border border-red-400/35'
+                                        : (isCaughtTease
+                                            ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                                            : (isBeachGravure
+                                                ? 'bg-teal-500/20 text-teal-200 border border-teal-400/35'
+                                                : (isSweetProps
+                                                    ? 'bg-yellow-500/20 text-yellow-200 border border-yellow-400/35'
+                                                    : (isExtraSpicy
+                                                        ? 'bg-orange-500/20 text-orange-200 border border-orange-400/35'
+                                                        : (isCuteTsu
+                                                            ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                                                            : (isGravureSed
+                                                                ? 'bg-rose-500/20 text-rose-200 border border-rose-400/35'
+                                                                : (is4thWall
+                                                                    ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/35'
+                                                                    : (isExpr
+                                                                        ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                                                                        : (isYuriWp
+                                                                            ? 'bg-pink-500/20 text-pink-200 border border-pink-400/35'
+                                                                            : (p.isWallpaper ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30' : 'bg-violet-500/15 text-violet-200')))))))))))))));
+                const subCls = isExtasis6000
+                    ? 'text-fuchsia-200/95'
+                    : (isHot3000
+                        ? 'text-rose-200/95'
+                        : (isKpop500
+                            ? 'text-lime-200/90'
+                            : (isImplied3000
+                                ? 'text-indigo-200/90'
+                                : (isCurves2000
+                                    ? 'text-pink-200/90'
+                                    : (isTop500
+                                        ? 'text-red-200/90'
+                                        : (isCaughtTease
+                                            ? 'text-purple-200/90'
+                                            : (isBeachGravure
+                                                ? 'text-teal-200/90'
+                                                : (isSweetProps
+                                                    ? 'text-yellow-200/90'
+                                                    : (isExtraSpicy
+                                                        ? 'text-orange-200/90'
+                                                        : (isCuteTsu
+                                                            ? 'text-sky-200/90'
+                                                            : (isGravureSed
+                                                                ? 'text-rose-200/90'
+                                                                : (is4thWall
+                                                                    ? 'text-fuchsia-200/90'
+                                                                    : (isExpr ? 'text-amber-200/90' : (isYuriWp ? 'text-pink-200/90' : (p.isWallpaper ? 'text-cyan-200/90' : 'text-blue-200/90')))))))))))))));
                 b.className = `${selectedPoseId === p.id ? 'aero-pill-active-f1' : 'aero-pill-idle-f1'} w-full text-left rounded-xl p-2.5 border flex flex-col gap-1`;
                 b.innerHTML = `<div class="flex justify-between gap-2 w-full"><span class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</span><span class="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded ${tagCls}">${escapeHtml(p.catLabel)}</span></div><span class="text-[10px] ${subCls} truncate">${escapeHtml(p.tags || p.framing || '')}</span>`;
                 b.onclick = () => applyPosePreset(p); w.appendChild(b);
@@ -6603,7 +6869,7 @@
             const lockLighting = !useImmersionBg && identityLockMode === 'strict' && !lightingEdited;
             const lockArtStyle = identityLockMode !== 'off' && !artStyleEdited;
             const hasFemaleBodyOverride = !isDual && state.femaleBody.enabled;
-            const allowIntenseExpression = typeof selectedGazeId === 'string' && /^ecst_/.test(selectedGazeId);
+            const allowIntenseExpression = isEcstasyOrIntenseExpressionActive();
             const identityFidelityLockBlock = buildReferenceFidelityLockBlock({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, hasFemaleBodyOverride, allowWetGloss, allowIntenseExpression, allowAtmosphericRain });
             const compactFidelityLock = buildCompactFidelityLockForTier({ lockMode: identityLockMode, lockLighting, lockArtStyle, isDual, allowWetGloss, allowIntenseExpression, allowAtmosphericRain });
 
