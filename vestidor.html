@@ -3496,8 +3496,8 @@
                 hasScaleMismatch = scaleDrift > 0.10;
             }
 
-            // FASE B: Alineación geométrica elástica acotada por franjas (con ventana taper anti-ondulación y garantía monotónica)
-            if (isStudioUniform && genRes && !hasScaleMismatch) {
+            // FASE B: Alineación geométrica elástica acotada por franjas (solo si la pose coincide ≥ 78%)
+            if (isStudioUniform && genRes && !hasScaleMismatch && report.postIoU >= 0.78) {
                 const bMask = baseRes.mask;
                 const gMask = genRes.mask;
                 const curIoU = computeMaskIoU(bMask, gMask);
@@ -3608,9 +3608,9 @@
                 }
             }
 
-            // FASE C: Bloqueo de espacio negativo exterior (solo cuando la escala coincide y respetando bordes recortados)
+            // FASE C: Bloqueo de espacio negativo exterior (solo si escala y pose coinciden ≥ 84% y el área a limpiar es ≤ 3.2%)
             const patchAlpha = new Uint8Array(pxCount);
-            if (isStudioUniform && genRes && !hasScaleMismatch) {
+            if (isStudioUniform && genRes && !hasScaleMismatch && report.postIoU >= 0.84) {
                 const bMask = baseRes.mask;
                 const gMask = genRes.mask;
                 const outDist = computeChamferDistGrid(bMask, mW, mH, 1);
@@ -3621,6 +3621,7 @@
                 const edgeGuardX = Math.round(mW * 0.08);
                 const fb = hasFace ? faceProfile.faceBox : null;
                 const bgR = baseRes.bgR, bgG = baseRes.bgG, bgB = baseRes.bgB;
+                const extTempAlpha = new Uint8Array(pxCount);
                 let cleanedPx = 0;
 
                 for (let y = 0; y < mH; y++) {
@@ -3647,47 +3648,55 @@
                         if (gMask[i] || diff > 12) {
                             const t = clampNum((d - safeDist) / Math.max(1, featherDist), 0, 1);
                             const w = Math.round((0.5 - 0.5 * Math.cos(Math.PI * t)) * 255);
-                            if (w > patchAlpha[i]) patchAlpha[i] = w;
+                            if (w > extTempAlpha[i]) extTempAlpha[i] = w;
                             if (gMask[i]) cleanedPx++;
                         }
                     }
                 }
-                report.exteriorCleanedPct = Number(((cleanedPx / Math.max(1, pxCount)) * 100).toFixed(2));
-            }
-
-            // FASE D: Parcheo selectivo de píxeles invariantes (piel, manos, cabello y fondo HD sin tocar ropa nueva)
-            const bLuma = computeRgbaLumaArray(bRgba, pxCount);
-            const gLuma = computeRgbaLumaArray(gRgba, pxCount);
-            const smB = boxBlurFloat2D(bLuma, mW, mH, 1);
-            const smG = boxBlurFloat2D(gLuma, mW, mH, 1);
-            const bGrad = computeSobelGradientArray(bLuma, mW, mH);
-            const gGrad = computeSobelGradientArray(gLuma, mW, mH);
-            const changedMask = new Uint8Array(pxCount);
-            let changedPx = 0;
-
-            for (let i = 0, p = 0; i < pxCount; i++, p += 4) {
-                const dr = Math.abs(bRgba[p] - gRgba[p]);
-                const dg = Math.abs(bRgba[p + 1] - gRgba[p + 1]);
-                const db = Math.abs(bRgba[p + 2] - gRgba[p + 2]);
-                const cDist = Math.max(dr, dg, db) * 0.55 + ((dr + dg + db) / 3) * 0.45;
-                const lDist = Math.abs(smB[i] - smG[i]);
-                const gDist = Math.abs(bGrad[i] - gGrad[i]);
-                if (cDist >= 20 || lDist >= 18 || gDist >= 16) {
-                    changedMask[i] = 255;
-                    changedPx++;
+                const cleanedRatio = cleanedPx / Math.max(1, pxCount);
+                if (cleanedRatio <= 0.032) {
+                    for (let i = 0; i < pxCount; i++) {
+                        if (extTempAlpha[i] > patchAlpha[i]) patchAlpha[i] = extTempAlpha[i];
+                    }
+                    report.exteriorCleanedPct = Number((cleanedRatio * 100).toFixed(2));
                 }
             }
 
-            if (changedPx / pxCount < 0.78) {
-                const protectDilated = dilateMask2D(changedMask, mW, mH, Math.max(6, Math.round(Math.min(mW, mH) * 0.020)));
-                let invCount = 0;
-                for (let i = 0; i < pxCount; i++) {
-                    if (protectDilated[i] === 0 && patchAlpha[i] < 235) {
-                        patchAlpha[i] = 255;
-                        invCount++;
+            // FASE D: Parcheo selectivo de píxeles invariantes (en estudio solo si la pose coincide ≥ 82%)
+            if (!isStudioUniform || report.postIoU >= 0.82) {
+                const bLuma = computeRgbaLumaArray(bRgba, pxCount);
+                const gLuma = computeRgbaLumaArray(gRgba, pxCount);
+                const smB = boxBlurFloat2D(bLuma, mW, mH, 1);
+                const smG = boxBlurFloat2D(gLuma, mW, mH, 1);
+                const bGrad = computeSobelGradientArray(bLuma, mW, mH);
+                const gGrad = computeSobelGradientArray(gLuma, mW, mH);
+                const changedMask = new Uint8Array(pxCount);
+                let changedPx = 0;
+
+                for (let i = 0, p = 0; i < pxCount; i++, p += 4) {
+                    const dr = Math.abs(bRgba[p] - gRgba[p]);
+                    const dg = Math.abs(bRgba[p + 1] - gRgba[p + 1]);
+                    const db = Math.abs(bRgba[p + 2] - gRgba[p + 2]);
+                    const cDist = Math.max(dr, dg, db) * 0.55 + ((dr + dg + db) / 3) * 0.45;
+                    const lDist = Math.abs(smB[i] - smG[i]);
+                    const gDist = Math.abs(bGrad[i] - gGrad[i]);
+                    if (cDist >= 20 || lDist >= 18 || gDist >= 16) {
+                        changedMask[i] = 255;
+                        changedPx++;
                     }
                 }
-                report.invariantPatchedPct = Number(((invCount / Math.max(1, pxCount)) * 100).toFixed(2));
+
+                if (changedPx / pxCount < 0.78) {
+                    const protectDilated = dilateMask2D(changedMask, mW, mH, Math.max(6, Math.round(Math.min(mW, mH) * 0.020)));
+                    let invCount = 0;
+                    for (let i = 0; i < pxCount; i++) {
+                        if (protectDilated[i] === 0 && patchAlpha[i] < 235) {
+                            patchAlpha[i] = 255;
+                            invCount++;
+                        }
+                    }
+                    report.invariantPatchedPct = Number(((invCount / Math.max(1, pxCount)) * 100).toFixed(2));
+                }
             }
 
             let hasAnyPatch = false;
