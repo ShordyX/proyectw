@@ -4211,6 +4211,108 @@
             return null;
         }
 
+        function swapAspectRatioFor90Deg(aspectStr) {
+            const m = { '16:9': '9:16', '9:16': '16:9', '4:3': '3:4', '3:4': '4:3', '1:1': '1:1' };
+            return m[String(aspectStr || '1:1')] || String(aspectStr || '1:1');
+        }
+
+        function detectBaseSidewaysRotationDeg(faceProfile, imgW = 1, imgH = 1) {
+            if (!faceProfile || !faceProfile.faceVisible || !faceProfile.faceBox) return 0;
+            const w = Math.max(1, Number(imgW) || 1);
+            const h = Math.max(1, Number(imgH) || 1);
+            const le = faceProfile.leftEye;
+            const re = faceProfile.rightEye;
+            const target = faceProfile.chin || faceProfile.mouth || null;
+
+            // Caso 1 (exacto): vector ojos → mentón/boca en píxeles reales (sin distorsión de aspecto)
+            if (le && re && target) {
+                const midX = (le.x + re.x) * 0.5;
+                const midY = (le.y + re.y) * 0.5;
+                const vxPx = (target.x - midX) * w;
+                const vyPx = (target.y - midY) * h;
+                if (Math.hypot(vxPx, vyPx) >= Math.min(w, h) * 0.015 && Math.abs(vxPx) > Math.abs(vyPx) * 1.15) {
+                    // Si el mentón apunta a la derecha (+X), la cabeza está a la izquierda → rotar +90° horario
+                    // Si el mentón apunta a la izquierda (-X), la cabeza está a la derecha → rotar -90° antihorario
+                    return vxPx > 0 ? 90 : -90;
+                }
+                return 0;
+            }
+
+            // Caso 2 (respaldo si falta mentón/boca): ojos apilados verticalmente en imagen horizontal
+            if (le && re && w > h * 1.15) {
+                const dxPx = Math.abs(re.x - le.x) * w;
+                const dyPx = Math.abs(re.y - le.y) * h;
+                if (dyPx > dxPx * 1.35) {
+                    const cx = faceProfile.faceBox.x + faceProfile.faceBox.w * 0.5;
+                    if (cx < 0.45) return 90;
+                    if (cx > 0.55) return -90;
+                }
+            }
+            return 0;
+        }
+
+        function rotateImageBase64Exact90(base64Data, mimeType, deg, expectPortraitBeforeUnrotate = null) {
+            return new Promise((resolve) => {
+                const normDeg = ((Number(deg) || 0) % 360 + 360) % 360;
+                if (!base64Data || normDeg === 0 || (normDeg !== 90 && normDeg !== 270 && normDeg !== 180)) {
+                    resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                    return;
+                }
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const w = img.naturalWidth || 0;
+                        const h = img.naturalHeight || 0;
+                        if (!w || !h) { resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false }); return; }
+                        // Guarda de seguridad al des-rotar: no girar si la API ya devolvió la orientación original
+                        if (expectPortraitBeforeUnrotate === true && w >= h) {
+                            resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                            return;
+                        }
+                        if (expectPortraitBeforeUnrotate === false && h >= w) {
+                            resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                            return;
+                        }
+                        const canvas = document.createElement('canvas');
+                        if (normDeg === 90 || normDeg === 270) {
+                            canvas.width = h;
+                            canvas.height = w;
+                        } else {
+                            canvas.width = w;
+                            canvas.height = h;
+                        }
+                        const ctx = canvas.getContext('2d', { alpha: true });
+                        ctx.imageSmoothingEnabled = false;
+                        if (normDeg === 90) {
+                            ctx.translate(h, 0);
+                            ctx.rotate(Math.PI / 2);
+                        } else if (normDeg === 270) {
+                            ctx.translate(0, w);
+                            ctx.rotate(-Math.PI / 2);
+                        } else {
+                            ctx.translate(w, h);
+                            ctx.rotate(Math.PI);
+                        }
+                        ctx.drawImage(img, 0, 0);
+                        const prefersPng = !/jpe?g/i.test(mimeType || '');
+                        let outMime = prefersPng ? 'image/png' : 'image/jpeg';
+                        let dataUrl = prefersPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.96);
+                        if (outMime === 'image/png' && dataUrl.length > 6200000) {
+                            outMime = 'image/jpeg';
+                            dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+                        }
+                        canvas.width = 0; canvas.height = 0;
+                        const encoded = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+                        resolve(encoded ? { mimeType: outMime, data: encoded, rotated: true } : { mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                    } catch {
+                        resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                    }
+                };
+                img.onerror = () => resolve({ mimeType: mimeType || 'image/png', data: base64Data, rotated: false });
+                img.src = `data:${mimeType || 'image/png'};base64,${base64Data}`;
+            });
+        }
+
         function buildOrientationAndOcclusionRules(framingProfile) {
             const rules = [];
             const viewNames = { front: 'vista frontal', three_quarter_front: 'vista 3/4 frontal', side_profile: 'perfil lateral', three_quarter_back: 'vista 3/4 trasera', back: 'vista trasera', unknown: 'ángulo exacto de la Imagen 1' };
@@ -4339,6 +4441,7 @@
             const strictLineEs = strictPosePatchMode ? 'Mantén fijos la postura, extremidades, inclinación de cabeza, escala y fondo de la Imagen 1; modifica únicamente el vestuario.' : '';
             const noShoeEn = !allowFootwear ? 'Keep the exact cropped camera framing of Image 1 without zooming out or adding out-of-frame footwear.' : '';
             const noShoeEs = !allowFootwear ? 'Conserva exactamente el encuadre recortado y la escala de la Imagen 1 sin alejar la cámara ni agregar calzado fuera de cuadro.' : '';
+            if (tier >= 5 && safeSpecs.length > 0) return [`Single-image wardrobe edit on Image 1: change the character's current clothing to ${safeSpecs.join(', ')}.`, strictLineEn, noShoeEn, 'Keep the exact face, hairstyle, pose, camera framing, soft diffused lighting, rendering style, and clean white background of Image 1 unchanged.'].filter(Boolean).join(' ');
             if (tier >= 4) return [`Virtual fashion try-on edit of Image 1: dress the exact character from Image 1 in the clothing item(s) shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(', ') : 'matching outfit'}).`, strictLineEn, noShoeEn, 'Match the original face, hairstyle, pose, framing, lighting, rendering style, and background of Image 1 faithfully.'].filter(Boolean).join(' ');
             if (tier >= 3) return [`Virtual try-on styling edit for Image 1: replace the current clothing with the apparel shown in Image 2 (${safeSpecs.length > 0 ? safeSpecs.join(' | ') : 'matching outfit'}).`, strictLineEn, noShoeEn, 'Match the exact garment cut and hemline length from Image 2 while preserving the exact face, hair, pose, framing, soft lighting, and background of Image 1.'].filter(Boolean).join(' ');
             return [`EDICIÓN DE VESTUARIO SOBRE LA IMAGEN 1: Sustituye la ropa del personaje en la Imagen 1 por ${scopeDesc} de la Imagen 2.`, strictLineEs, noShoeEs, safeAnchor ? `Postura a conservar: ${safeAnchor}.` : 'Mantén la postura y escala exactas de la Imagen 1.', poseZoneGuideText || '', 'Conserva exactamente el rostro, cabello, estilo visual, iluminación suave y fondo de la Imagen 1.', safeSpecs.length > 0 ? `Prendas: ${safeSpecs.join(' | ')}.` : '', safeMismatchReason ? `Ajuste técnico: ${safeMismatchReason}.` : '', styleLockEnabled ? 'Mantén el mismo acabado artístico y fondo de la Imagen 1.' : ''].filter(Boolean).join('\n');
@@ -5120,7 +5223,29 @@
                     const framingProfile = baseSnapshot.framingProfile;
                     const faceProfile = baseSnapshot.faceProfile || null;
                     const canIncludeFootwear = canBaseIncludeFootwear(framingProfile);
-                    const poseZoneGuideText = loadedBaseImg ? computePoseZoneConstraintText(loadedBaseImg) : '';
+                    const baseWidthPx = loadedBaseImg?.naturalWidth || baseSnapshot.width || 1;
+                    const baseHeightPx = loadedBaseImg?.naturalHeight || baseSnapshot.height || 1;
+                    const autoRotateDeg = detectBaseSidewaysRotationDeg(faceProfile, baseWidthPx, baseHeightPx);
+                    const apiAspectRatio = autoRotateDeg !== 0 ? swapAspectRatioFor90Deg(requestedAspectRatio) : requestedAspectRatio;
+                    let apiBaseData = baseBase64;
+                    let apiBaseMime = baseMimeType;
+                    let apiFaceAnchorPayload = faceAnchorPayload;
+                    if (autoRotateDeg !== 0) {
+                        currentStatusLabel = `Enderezando base (${autoRotateDeg > 0 ? '+' : ''}${autoRotateDeg}°) para alinear con el outfit...`;
+                        updateLiveProgressText();
+                        const rotBase = await rotateImageBase64Exact90(baseBase64, baseMimeType, autoRotateDeg);
+                        if (rotBase.rotated) {
+                            apiBaseData = rotBase.data;
+                            apiBaseMime = rotBase.mimeType;
+                        }
+                        if (faceAnchorPayload?.data) {
+                            const rotAnchor = await rotateImageBase64Exact90(faceAnchorPayload.data, faceAnchorPayload.mimeType, autoRotateDeg);
+                            if (rotAnchor.rotated) {
+                                apiFaceAnchorPayload = { mimeType: rotAnchor.mimeType, data: rotAnchor.data };
+                            }
+                        }
+                    }
+                    const poseZoneGuideText = (loadedBaseImg && autoRotateDeg === 0) ? computePoseZoneConstraintText(loadedBaseImg) : '';
                     const needsBackViewRef = Boolean(!auxAuthRejected && isAutoBackHelperEnabled() && isBackOrSideBaseProfile(framingProfile));
                     let usedBackViewRef = false;
                     let usedNoFootwearRef = false;
@@ -5245,8 +5370,9 @@
                             const useFaceAnchorNow = Boolean(!forceSkipFaceAnchor && faceAnchorPayload && inpaintAdaptiveTier <= 3);
                             const faceAnchorImgIndex = useFaceAnchorNow ? (outfitSnapshot.length + 2) : 0;
                             const framingTag = framingProfile ? (framingProfile.isFullBody ? 'Pose fija • Cuerpo' : 'Pose + Encuadre fijo') : 'Pose fija';
+                            const useTextOnlyNow = Boolean(inpaintAdaptiveTier >= 5 && outfitSpecsList.some(Boolean));
                             const cleanTag = inpaintAdaptiveTier > 0
-                                ? `Adapt N${inpaintAdaptiveTier}${useOriginalOutfitFallback ? ' • Ref Orig' : ''}`
+                                ? `Adapt N${inpaintAdaptiveTier}${useTextOnlyNow ? ' • Solo texto' : (useOriginalOutfitFallback ? ' • Ref Orig' : '')}`
                                 : (outfitSnapshot.every(o => o.isolated || !o.hadMannequin) ? 'Prenda aislada' : 'Directo');
                             currentStatusLabel = `${cleanTag} • ${framingTag} • C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE})`;
                             updateLiveProgressText();
@@ -5276,9 +5402,9 @@
                             const inpaintParts = [
                                 { text: inpaintPrompt },
                                 { text: baseLabelTag },
-                                { inlineData: { mimeType: baseMimeType, data: baseBase64 } }
+                                { inlineData: { mimeType: apiBaseMime, data: apiBaseData } }
                             ];
-                            if (outfitSnapshot.length > 0) {
+                            if (outfitSnapshot.length > 0 && !useTextOnlyNow) {
                                 outfitSnapshot.forEach((outfit, idx) => {
                                     const outfitLabel = (activeOutfits[idx]?.name || `Outfit_${idx + 1}`).trim();
                                     let activeData = outfit.data, activeMime = outfit.mimeType;
@@ -5299,15 +5425,15 @@
                                     inpaintParts.push({ inlineData: { mimeType: activeMime, data: activeData } });
                                 });
                             }
-                            if (useFaceAnchorNow) {
+                            if (useFaceAnchorNow && apiFaceAnchorPayload?.data) {
                                 inpaintParts.push({ text: `[IMAGEN ${faceAnchorImgIndex} — GUÍA HD DEL ROSTRO ORIGINAL DE LA IMAGEN 1 (COPIAR OJOS, NARIZ, PIEL SUAVE Y LUZ; NO CAMBIAR ENCUADRE)]:` });
-                                inpaintParts.push({ inlineData: { mimeType: faceAnchorPayload.mimeType, data: faceAnchorPayload.data } });
+                                inpaintParts.push({ inlineData: { mimeType: apiFaceAnchorPayload.mimeType, data: apiFaceAnchorPayload.data } });
                             }
 
                             activeAttemptRes = apiSizeOverride || chosenResolution;
                             const sessionGenConfig = {
                                 responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'],
-                                imageConfig: { aspectRatio: requestedAspectRatio, imageSize: activeAttemptRes }
+                                imageConfig: { aspectRatio: apiAspectRatio, imageSize: activeAttemptRes }
                             };
                             if (allowThinking) sessionGenConfig.thinkingConfig = { thinkingLevel: activeThinkingLevel };
                             if (allowSamplingTuning) { if (inpaintAdaptiveTier === 0) sessionGenConfig.seed = sessionSeed; sessionGenConfig.temperature = currentTemp; }
@@ -5382,6 +5508,14 @@
 
                                     let winnerData = imagePart.inlineData.data;
                                     let winnerMime = imagePart.inlineData.mimeType;
+                                    if (autoRotateDeg !== 0) {
+                                        const expectPortrait = apiAspectRatio === '9:16' || apiAspectRatio === '3:4';
+                                        const unrot = await rotateImageBase64Exact90(winnerData, winnerMime, -autoRotateDeg, expectPortrait);
+                                        if (unrot.rotated) {
+                                            winnerData = unrot.data;
+                                            winnerMime = unrot.mimeType;
+                                        }
+                                    }
                                     const lastSilCheck = await detectStudioPoseSilhouetteShift(baseAuditJpeg, winnerData, winnerMime, faceProfile);
                                     if (lastSilCheck.checked) {
                                         const curScore = lastSilCheck.minZoneIoU * 0.65 + lastSilCheck.iou * 0.35;
@@ -5535,8 +5669,9 @@
                                         ? ` • ${chosenResolution} nativo`
                                         : ` • ${activeAttemptRes}→${chosenResolution}`;
                                     const backBadgeTag = usedBackViewRef ? ' • Trasera 1K' : '';
+                                    const rotBadgeTag = autoRotateDeg !== 0 ? ` • Enderezada ${autoRotateDeg > 0 ? '+' : ''}${autoRotateDeg}°` : '';
                                     const noFootBadgeTag = usedNoFootwearRef ? ' • Sin calzado' : (!canIncludeFootwear ? ' • Encuadre sin pies' : '');
-                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${backBadgeTag}${noFootBadgeTag}${restoreTag}`;
+                                    ui.metricsBadge.textContent = `⏱ ${elapsedText} • ${formatAttemptsLabel(totalAttempts)}${resBadgeTag}${rotBadgeTag}${backBadgeTag}${noFootBadgeTag}${restoreTag}`;
                                     ui.metricsBadge.classList.remove('hidden');
 
                                     postToBase('VESTIDOR_JOB_COMPLETE', {
@@ -5554,15 +5689,28 @@
                                     const isEmptyOrOther = /IMAGE_OTHER|OTHER|NO_IMAGE|MAX_TOKENS|FINISH_REASON_UNSPECIFIED/i.test(finishReason);
                                     const reasonLabel = isTextRefusal ? `Solo texto: "${textPart.text.trim().slice(0, 40)}"` : `Sin imagen (${finishReason})`;
                                     setLastReasonBanner(`C${cycleNumber} (${cycleAttempt}/${MAX_ATTEMPTS_PER_CYCLE}): ${reasonLabel}`);
-                                    if (isPolicyBlock) {
-                                        policyBlockHitsInCycle++;
-                                        job._policyBlocks = (job._policyBlocks || 0) + 1;
+                                    if (isPolicyBlock) policyBlockHitsInCycle++;
+                                    if (isPolicyBlock || isEmptyOrOther) {
+                                        job._noImageBlocks = (job._noImageBlocks || 0) + 1;
                                         lastPoseMismatchReason = '';
-                                        if (job._policyBlocks >= 10) {
-                                            stopReasonSummary = `Detenida tras ${job._policyBlocks} bloqueos de política`;
-                                            setLastReasonBanner(`${reasonLabel} — Límite de reintentos alcanzado para proteger tu cuota.`);
+                                        if (job._noImageBlocks >= 8) {
+                                            stopReasonSummary = `Detenida tras ${job._noImageBlocks} respuestas sin imagen (${finishReason})`;
+                                            setLastReasonBanner(`${reasonLabel} — El modelo rechazó o no pudo combinar ambas imágenes. Prueba una foto del outfit solo sobre fondo liso (flat-lay).`);
                                             break;
                                         }
+                                    }
+                                    if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
+                                        const allIsolated = outfitSnapshot.every(o => o.isolated);
+                                        if (!isStrictResolutionEnabled() && inpaintAdaptiveTier >= 3 && (chosenResolution === '4K' || chosenResolution === '2K')) {
+                                            apiSizeOverride = chosenResolution === '4K' && !apiSizeOverride ? '2K' : '1K';
+                                        }
+                                        if (inpaintAdaptiveTier === 0) { inpaintAdaptiveTier = 1; forceSkipFaceAnchor = true; currentTemp = 0.42; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 1) { inpaintAdaptiveTier = 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; activeThinkingLevel = 'MINIMAL'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 2) { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 3) { inpaintAdaptiveTier = 4; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = true; }
+                                        else if (inpaintAdaptiveTier === 4) { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = true; }
+                                        else { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; preferImageOnly = !preferImageOnly; safetyThresholdMode = 'OMIT'; }
+                                    }
                                     }
                                     if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
                                         const allIsolated = outfitSnapshot.every(o => o.isolated);
