@@ -5711,18 +5711,6 @@
                                         else if (inpaintAdaptiveTier === 4) { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = true; }
                                         else { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; preferImageOnly = !preferImageOnly; safetyThresholdMode = 'OMIT'; }
                                     }
-                                    }
-                                    if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
-                                        const allIsolated = outfitSnapshot.every(o => o.isolated);
-                                        if (!isStrictResolutionEnabled() && inpaintAdaptiveTier >= 3 && (chosenResolution === '4K' || chosenResolution === '2K')) {
-                                            apiSizeOverride = chosenResolution === '4K' && !apiSizeOverride ? '2K' : '1K';
-                                        }
-                                        if (inpaintAdaptiveTier === 0) { inpaintAdaptiveTier = 1; forceSkipFaceAnchor = true; currentTemp = 0.42; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 1) { inpaintAdaptiveTier = 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; activeThinkingLevel = 'MINIMAL'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 2) { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 3) { inpaintAdaptiveTier = 4; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
-                                        else { inpaintAdaptiveTier = inpaintAdaptiveTier === 4 ? 3 : 4; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated && inpaintAdaptiveTier === 3; allowSamplingTuning = false; allowThinking = false; preferImageOnly = !preferImageOnly; safetyThresholdMode = 'OMIT'; }
-                                    }
                                     const hitCycleCap = (isPolicyBlock && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE;
                                     if (hitCycleCap) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
                                     pendingRetryDelayMs = (isPolicyBlock ? 5500 : 2800) + randomJitterMs(300, 900);
