@@ -954,7 +954,7 @@
         Sin assets manuales. Si no subes ninguno, se generará un Escenario Maestro 16:9 vacío con tu descripción.
       </div>
       <label>Descripción fija del escenario y luz
-        <input id="bgDesc" type="text" placeholder="Ej: cabaña de madera, ventana grande izquierda, luz dorada de atardecer" />
+        <input id="bgDesc" type="text" autocomplete="off" placeholder="Ej: cabaña de madera, ventana grande izquierda, luz dorada de atardecer" />
       </label>
       <label class="check-row">
         <input id="autoEnvLock" type="checkbox" checked />
@@ -976,13 +976,16 @@
 
     <!-- 3. Historia -->
     <div class="section">
-      <div class="section-title"><span>3. Guion del Capítulo</span></div>
+      <div class="section-title">
+        <span>3. Guion del Capítulo</span>
+        <button id="resetMemoryBtn" class="btn-danger" type="button" title="Borra capítulo, escena y caché temporal en memoria para empezar de cero">🧹 Limpiar</button>
+      </div>
       <label>Idea o diálogos del capítulo
-        <textarea id="storyInput" rows="5" placeholder="Ej: Elsa está en su cabaña pensando en él junto a la ventana. Encuentra una carta vieja sobre la mesa y se sorprende."></textarea>
+        <textarea id="storyInput" rows="5" autocomplete="off" placeholder="Ej: Elsa está en su cabaña pensando en él junto a la ventana. Encuentra una carta vieja sobre la mesa y se sorprende."></textarea>
       </label>
       <div class="row">
         <label>N.º de viñetas
-          <input id="panelCount" type="number" min="2" max="10" value="5" />
+          <input id="panelCount" type="number" min="2" max="10" value="5" autocomplete="off" />
         </label>
         <label>Formato base
           <select id="defaultRatio">
@@ -1009,7 +1012,7 @@
         </label>
       </div>
       <label>Estilo visual por defecto
-        <input id="styleText" type="text" value="Webtoon coreano (manhwa) moderno, líneas finas y limpias, sombreado cel-shading suave, iluminación cinematográfica cálida" />
+        <input id="styleText" type="text" autocomplete="off" value="Webtoon coreano (manhwa) moderno, líneas finas y limpias, sombreado cel-shading suave, iluminación cinematográfica cálida" />
       </label>
 
       <label class="check-row">
@@ -1045,9 +1048,35 @@
         </div>
       </details>
 
-      <button id="generateAllBtn" class="btn" type="button">✨ Generar Capítulo Completo (4 fases)</button>
+      <button id="generateAllBtn" class="btn" type="button">✨ Generar Capítulo Nuevo (4 fases)</button>
       <button id="buildEnvBtn" class="btn-ghost" type="button">1. Analizar luz y generar Escenario</button>
-      <button id="storyboardOnlyBtn" class="btn-ghost" type="button">2. Solo crear Storyboard</button>
+      <button id="storyboardOnlyBtn" class="btn-ghost" type="button">2. Solo crear Storyboard nuevo</button>
+
+      <div id="continueBox" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <strong style="font-size:12px;color:#6ee7b7;">⏩ Continuar Historia (Infinito)</strong>
+          <span id="continueCountBadge" style="font-size:10.5px;color:var(--muted);">0 viñetas</span>
+        </div>
+        <label>Dirección de lo que sigue (giro, diálogo o cambio de entorno)
+          <textarea id="continueInput" rows="3" autocomplete="off" placeholder="Ej: Salen de la cabaña hacia un sendero nevado bajo la luna llena; alguien los observa desde los árboles... (déjalo vacío para que el Director siga solo)"></textarea>
+        </label>
+        <div class="row">
+          <label>Añadir viñetas
+            <input id="continueCount" type="number" min="1" max="8" value="3" autocomplete="off" />
+          </label>
+          <label>Entorno al continuar
+            <select id="continueEnvMode">
+              <option value="auto" selected>Auto (heredar o cambiar)</option>
+              <option value="inherit">Heredar entorno actual</option>
+              <option value="new">Cambiar a entorno nuevo</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="continueStoryboardBtn" class="btn-ghost" type="button" disabled>+ Storyboard</button>
+          <button id="continueChapterBtn" class="btn" type="button" style="background:#059669;" disabled>⏩ Continuar</button>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -1253,6 +1282,7 @@
       bgRef: null,
       bgSource: null,
       envBible: null,
+      _lastEnvSignature: '',
       chapter: null,
       isRunning: false,
       editingIdx: -1
@@ -2317,10 +2347,39 @@
       }
     };
 
+    const getEnvSignature = () => {
+      const uploadedKey = getUploadedBgAssets().map((a) => `${a.id}:${a.name}:${a.desc}:${a.base64 ? a.base64.slice(0, 24) : ''}`).join('|');
+      const propsKey = state.props.map((p) => `${p.id}:${p.name}:${p.storyRole}:${p.desc}`).join('|');
+      return JSON.stringify({
+        story: $('storyInput').value.trim(),
+        bgDesc: $('bgDesc').value.trim(),
+        styleText: $('styleText').value.trim(),
+        strictBgNoExtras: Boolean($('strictBgNoExtras')?.checked),
+        styleRef: state.styleRef?.base64 ? state.styleRef.base64.slice(0, 32) : '',
+        bgInspoRef: state.bgInspoRef?.base64 ? state.bgInspoRef.base64.slice(0, 32) : '',
+        uploadedKey,
+        propsKey
+      });
+    };
+
+    const resetChapterMemory = () => {
+      state.chapter = null;
+      state.envBible = null;
+      state._lastEnvSignature = '';
+      if (state.bgSource !== 'user') {
+        state.bgRef = null;
+        state.bgSource = null;
+      }
+      if ($('continueInput')) $('continueInput').value = '';
+      updateBgPreviewUI();
+      renderEnvBanner();
+      renderStrip();
+    };
+
     // FASE 1: ANÁLISIS EXHAUSTIVO DE ENTORNO, ARQUITECTURA, ILUMINACIÓN Y PROGRESIÓN
-    const analyzeEnvironmentAndLighting = async ({ useUploadedBg = false } = {}) => {
-      const story = $('storyInput').value.trim();
-      const bgDesc = $('bgDesc').value.trim();
+    const analyzeEnvironmentAndLighting = async ({ useUploadedBg = false, overrideStory = null, overrideBgDesc = null } = {}) => {
+      const story = (overrideStory !== null ? overrideStory : $('storyInput').value).trim();
+      const bgDesc = (overrideBgDesc !== null ? overrideBgDesc : $('bgDesc').value).trim();
       const styleText = $('styleText').value.trim();
 
       // Esperar cualquier auto-análisis pendiente de assets de fondo
@@ -2466,6 +2525,7 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = parseJsonSafe(raw);
       state.envBible = parsed;
+      state._lastEnvSignature = getEnvSignature();
       updateBgPreviewUI();
       renderEnvBanner();
       return parsed;
@@ -2852,10 +2912,12 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
 
     const matchBgAssets = (panel, panelIndex = 0) => {
       const uploaded = getUploadedBgAssets();
+      const plateRef = panel?.panelBgRef?.base64 ? panel.panelBgRef : state.bgRef;
+      const plateLabel = panel?.panelBgLabel || (state.bgSource === 'user' ? 'Fondo manual' : 'Escenario Maestro 16:9');
       if (uploaded.length === 0) {
-        if (state.bgRef?.base64) {
+        if (plateRef?.base64) {
           return {
-            primary: { id: 'auto_master', name: state.bgSource === 'user' ? 'Fondo manual' : 'Escenario Maestro 16:9', mimeType: state.bgRef.mimeType, base64: state.bgRef.base64, dataUrl: state.bgRef.dataUrl },
+            primary: { id: 'auto_master', name: plateLabel, mimeType: plateRef.mimeType, base64: plateRef.base64, dataUrl: plateRef.dataUrl },
             secondary: null,
             isAutoPlate: true
           };
@@ -2863,9 +2925,9 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         return { primary: null, secondary: null, isAutoPlate: false };
       }
 
-      if (panel?.selected_bg_asset_id === 'auto_master' && state.bgRef?.base64) {
+      if (panel?.selected_bg_asset_id === 'auto_master' && plateRef?.base64) {
         return {
-          primary: { id: 'auto_master', name: state.bgSource === 'user' ? 'Fondo manual' : 'Escenario Maestro 16:9', mimeType: state.bgRef.mimeType, base64: state.bgRef.base64, dataUrl: state.bgRef.dataUrl },
+          primary: { id: 'auto_master', name: plateLabel, mimeType: plateRef.mimeType, base64: plateRef.base64, dataUrl: plateRef.dataUrl },
           secondary: null,
           isAutoPlate: true
         };
@@ -2924,8 +2986,9 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const uploadedAssets = getUploadedBgAssets();
       const hasAnyUserAssets = uploadedAssets.length > 0;
       const hasSingleUserBg = Boolean(state.bgRef?.base64 && state.bgSource === 'user');
+      const signatureChanged = getEnvSignature() !== state._lastEnvSignature;
 
-      if (!state.envBible || forceAnalyze) {
+      if (!state.envBible || forceAnalyze || signatureChanged) {
         setStatus(
           hasAnyUserAssets
             ? `Fase 1/4: Analizando ${uploadedAssets.length} asset(s) de entorno y su luz...`
@@ -2938,7 +3001,7 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       }
 
       // Si hay assets manuales, NO se sobrescriben ni se genera un fondo extra salvo petición explícita
-      const shouldAutoGeneratePlate = (!hasAnyUserAssets && (!state.bgRef?.base64 || (forceRegenerateBg && !hasSingleUserBg)))
+      const shouldAutoGeneratePlate = (!hasAnyUserAssets && (!state.bgRef?.base64 || ((forceRegenerateBg || signatureChanged) && !hasSingleUserBg)))
         || (forceRegenerateBg && !hasAnyUserAssets);
 
       if (shouldAutoGeneratePlate) {
@@ -2950,11 +3013,28 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       renderEnvBanner();
     };
 
-    $('bgDesc').addEventListener('input', () => {
-      if (getUploadedBgAssets().length === 0 && !state.bgRef && state.envBible) {
+    const markEnvDirtyNotice = () => {
+      if (!state.chapter && state.envBible) {
+        state.envBible = null;
+        state._lastEnvSignature = '';
+        if (state.bgSource !== 'user') {
+          state.bgRef = null;
+          state.bgSource = null;
+        }
+        updateBgPreviewUI();
+        renderEnvBanner();
+      } else if (state.envBible) {
         $('bgStatusHint').className = 'env-status-pill';
-        $('bgStatusHint').textContent = 'Descripción editada. Pulsa "↻ Re-analizar" o "1. Analizar luz y generar Escenario" para actualizar la Biblia.';
+        $('bgStatusHint').textContent = 'Cambios detectados: se recalcularán automáticamente al generar o continuar.';
       }
+    };
+
+    $('bgDesc').addEventListener('input', markEnvDirtyNotice);
+    $('storyInput').addEventListener('input', () => {
+      if (!state.chapter && state._lastEnvSignature) markEnvDirtyNotice();
+    });
+    $('styleText').addEventListener('input', () => {
+      if (!state.chapter && state._lastEnvSignature) markEnvDirtyNotice();
     });
 
     renderBgAssetsList();
@@ -2975,9 +3055,9 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       return 'medium';
     };
 
-    const enforceShotVariety = (parsed, hasProps = false) => {
+    const enforceShotVariety = (parsed, hasProps = false, prevPanelSeed = null) => {
       const panels = parsed?.panels || [];
-      if (panels.length < 2) return parsed;
+      if (panels.length === 0 || (panels.length < 2 && !prevPanelSeed)) return parsed;
 
       const isStaticInterior = state.envBible?.scene_mode === 'estatico_interior';
       const defaultOpenAnchor = isStaticInterior ? 'arquitectura_fija' : 'bioma_y_luz';
@@ -2997,8 +3077,8 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       ];
 
       let deckIdx = 0;
-      let prevBucket = '';
-      let prevAngle = '';
+      let prevBucket = prevPanelSeed ? classifyShotBucket(prevPanelSeed.shot_type) : '';
+      let prevAngle = prevPanelSeed ? String(prevPanelSeed.camera_angle || '').trim().toLowerCase() : '';
 
       panels.forEach((p) => {
         let bucket = classifyShotBucket(p.shot_type);
@@ -3315,6 +3395,353 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       state.chapter = parsed;
       renderStrip();
       return parsed;
+    };
+
+    const snapshotExistingPanelsEnvironment = () => {
+      if (!state.chapter?.panels?.length) return;
+      state.chapter.panels.forEach((p) => {
+        if (!p.panelEnvBible && state.envBible) p.panelEnvBible = state.envBible;
+        if (!p.panelBgRef && state.bgRef?.base64) {
+          p.panelBgRef = state.bgRef;
+          p.panelBgLabel = state.bgSource === 'user'
+            ? 'Fondo manual'
+            : (state.envBible?.primary_location_name || 'Escenario Maestro 16:9');
+        }
+      });
+    };
+
+    const evaluateAndPrepareContinuationEnv = async (directionText, envMode) => {
+      const ch = state.chapter;
+      const lastPanels = ch.panels.slice(-3);
+      const uploadedAssets = getUploadedBgAssets();
+      const bgDesc = $('bgDesc').value.trim();
+
+      if (envMode === 'inherit' && state.envBible) {
+        return {
+          env_transition: 'same_environment',
+          matching_uploaded_asset: '',
+          updated_time_or_lighting: '',
+          new_location_description: '',
+          reason: 'Entorno heredado de las viñetas previas.',
+          needsAutoMaster: false
+        };
+      }
+
+      if (!state.envBible) {
+        await buildEnvironmentPipeline({
+          forceAnalyze: true,
+          forceRegenerateBg: uploadedAssets.length === 0 && !state.bgRef?.base64
+        });
+      }
+
+      const prevEnvSummary = formatEnvBibleText(state.envBible);
+      const recentSummary = lastPanels.map((p) =>
+        `#${p.panel_number} [${p.location_name || state.envBible?.primary_location_name || 'Escena'}] (${p.shot_type}): ${p.visual_action}${p.time_of_day_shift ? ` | Luz/hora: ${p.time_of_day_shift}` : ''}`
+      ).join('\n');
+      const assetsListText = uploadedAssets.length
+        ? uploadedAssets.map((a, i) => `- ${a.name.trim() || `Entorno_${i + 1}`}: ${a.desc || ''}`).join('\n')
+        : '(Sin assets manuales cargados)';
+
+      const evalPrompt = [
+        `Eres supervisor de continuidad y dirección artística de webtoon.`,
+        `ENTORNO ACTUAL HEREDADO:\n${prevEnvSummary}`,
+        `ÚLTIMAS VIÑETAS DEL CAPÍTULO:\n${recentSummary}`,
+        `ASSETS DE ENTORNO DISPONIBLES:\n${assetsListText}`,
+        `DESCRIPCIÓN FIJA ACTUAL DEL USUARIO: ${bgDesc || '(ninguna)'}`,
+        `NUEVA DIRECCIÓN DEL USUARIO PARA CONTINUAR:\n${directionText || '(continuar naturalmente la misma escena)'}`,
+        `MODO SOLICITADO: ${envMode === 'new' ? 'FORZAR CAMBIO A NUEVO ENTORNO/ESCENA' : 'AUTO (heredar si sigue en el mismo lugar o cambiar si viajan/entran a un lugar nuevo)'}.`,
+        `Decide con precisión:
+- "same_environment": siguen en el mismo lugar y momento lumínico (heredar todo el fondo).
+- "lighting_or_time_shift": siguen en el mismo lugar pero avanzó el tiempo/clima/iluminación.
+- "new_location": la historia avanza a una locación o entorno claramente diferente (ej. salen al exterior, entran a otro edificio/habitación distinta, llegan a un lugar nuevo).
+Si hay un asset en ASSETS DE ENTORNO DISPONIBLES que corresponda al entorno que sigue, copia su nombre EXACTO en "matching_uploaded_asset"; si no, deja "".
+Si es "new_location", redacta en "new_location_description" una descripción visual completa del nuevo lugar, clima, hora y luz.`
+      ].join('\n\n');
+
+      const evalSchema = {
+        type: 'OBJECT',
+        properties: {
+          env_transition: { type: 'STRING', enum: ['same_environment', 'lighting_or_time_shift', 'new_location'] },
+          matching_uploaded_asset: { type: 'STRING' },
+          updated_time_or_lighting: { type: 'STRING' },
+          new_location_description: { type: 'STRING' },
+          reason: { type: 'STRING' }
+        },
+        required: ['env_transition', 'matching_uploaded_asset', 'updated_time_or_lighting', 'new_location_description', 'reason']
+      };
+
+      const evalData = await callGemini($('textModel').value, {
+        contents: [{ role: 'user', parts: [{ text: evalPrompt }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: evalSchema, temperature: 0.25 }
+      });
+
+      const decision = parseJsonSafe(evalData.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '');
+      if (envMode === 'new') decision.env_transition = 'new_location';
+
+      let matchedAsset = null;
+      if (decision.matching_uploaded_asset && uploadedAssets.length > 0) {
+        const key = normalizeMatchKey(decision.matching_uploaded_asset);
+        matchedAsset = uploadedAssets.find((a) => {
+          const ak = normalizeMatchKey(a.name);
+          return ak && (ak === key || key.includes(ak) || ak.includes(key));
+        }) || null;
+      }
+
+      if (decision.env_transition === 'same_environment') {
+        decision.needsAutoMaster = false;
+        return decision;
+      }
+
+      if (decision.env_transition === 'lighting_or_time_shift') {
+        if (decision.updated_time_or_lighting && state.envBible) {
+          state.envBible = {
+            ...state.envBible,
+            time_and_weather: decision.updated_time_or_lighting,
+            time_progression_arc: `${state.envBible.time_progression_arc || ''} -> ${decision.updated_time_or_lighting}`.trim()
+          };
+          renderEnvBanner();
+        }
+        decision.needsAutoMaster = false;
+        return decision;
+      }
+
+      // new_location: actualizar Biblia de Entorno para la nueva escena y generar nuevo Escenario Maestro si no hay asset coincidente
+      setStatus(`Transición de entorno detectada: ${decision.reason || 'nuevo escenario'}...`, 14);
+      const newDesc = [decision.new_location_description, bgDesc].filter(Boolean).join('. ');
+      await analyzeEnvironmentAndLighting({
+        useUploadedBg: Boolean(matchedAsset),
+        overrideStory: directionText || $('storyInput').value.trim(),
+        overrideBgDesc: newDesc
+      });
+
+      if (!matchedAsset && $('autoEnvLock').checked) {
+        setStatus('Generando nuevo Escenario Maestro 16:9 para la nueva escena...', 22);
+        await generateMasterBackground(state.envBible);
+        decision.needsAutoMaster = true;
+      } else {
+        decision.needsAutoMaster = false;
+      }
+
+      return decision;
+    };
+
+    const generateContinuationStoryboard = async (addCount, directionText, envDecision) => {
+      const ch = state.chapter;
+      if (!ch || !ch.panels?.length) throw new Error('Primero genera un capítulo base para poder continuar.');
+
+      const charSnapshot = [...state.characters];
+      for (const c of charSnapshot) {
+        if (!isCharAlive(c.id)) continue;
+        if (c._describePromise) await c._describePromise;
+        if (isCharAlive(c.id) && c.base64 && !c.desc.trim() && !c._manualDesc) {
+          await autoDescribeSheet(c);
+        }
+      }
+
+      const propSnapshot = [...state.props];
+      for (const prop of propSnapshot) {
+        if (!isPropAlive(prop.id)) continue;
+        if (prop._describePromise) await prop._describePromise;
+        if (isPropAlive(prop.id) && prop.base64 && !prop.desc.trim() && !prop._manualDesc) {
+          await autoDescribeProp(prop);
+        }
+      }
+
+      const assetSnapshot = [...state.bgAssets];
+      for (const asset of assetSnapshot) {
+        if (!isBgAssetAlive(asset.id)) continue;
+        if (asset._describePromise) await asset._describePromise;
+        if (isBgAssetAlive(asset.id) && asset.base64 && !asset.desc.trim() && !asset._manualDesc) {
+          await autoDescribeBgAsset(asset);
+        }
+      }
+
+      const startNumber = ch.panels.length + 1;
+      const lastPanel = ch.panels[ch.panels.length - 1];
+      const bgDesc = $('bgDesc').value.trim();
+      const styleText = $('styleText').value.trim();
+      const envBibleText = formatEnvBibleText(state.envBible);
+      const uploadedBgAssets = getUploadedBgAssets();
+
+      const roster = state.characters.length
+        ? state.characters.map((c, i) => {
+            const cm = normalizeHeightCm(c.heightCm);
+            const hNote = cm ? ` | ESTATURA OFICIAL: ${cm} cm` : '';
+            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${hNote}`;
+          }).join('\n')
+        : '- Sin personajes fijos declarados.';
+
+      const activeProps = state.props.filter((p) => p.name.trim() || p.desc.trim() || p.storyRole.trim() || p.base64);
+      const propsRoster = activeProps.length
+        ? activeProps.map((p, i) => {
+            const pName = p.name.trim() || `Objeto_${i + 1}`;
+            const pDesc = p.desc.trim() || '(usar apariencia EXACTA de su imagen adjunta)';
+            const pRole = p.storyRole.trim() ? ` | ROL NARRATIVO CLAVE: ${p.storyRole.trim()}` : '';
+            return `- ${pName}: ${pDesc}${pRole}`;
+          }).join('\n')
+        : '- Sin objetos clave declarados.';
+
+      const bgAssetsRoster = uploadedBgAssets.length
+        ? uploadedBgAssets.map((a, i) => `- ${a.name.trim() || `Entorno_${i + 1}`}: ${a.desc || '(usar ángulo y luz de la imagen)'}`).join('\n')
+        : '- (Sin assets manuales; usar Escenario Maestro actual.)';
+
+      const priorTimeline = ch.panels.map((p) =>
+        `#${p.panel_number} [${p.shot_type} | ${p.camera_angle}] (${p.location_name || 'Escena'}): ${p.visual_action} | Emoción: ${p.facial_emotion || '—'} | Diálogos: ${(p.dialogues || []).map((d) => `${d.speaker}: "${d.text}"`).join(' / ') || 'silencio'}`
+      ).join('\n');
+
+      const actingProfilesText = (ch.character_acting_profiles || []).map((ap) =>
+        `- ${ap.name} (${ap.power_status}): ${ap.personality_and_attitude} | ${ap.signature_body_language}`
+      ).join('\n');
+
+      const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en CONTINUIDAD INFINITA, DRAMATURGIA, ACTUACIÓN FACIAL EXPRESIVA y montaje cinematográfico.
+Debes generar exactamente ${addCount} viñetas NUEVAS (numeradas desde la #${startNumber} hasta la #${startNumber + addCount - 1}) que continúen sin cortes ni reinicios la historia inmediatamente después de la viñeta #${lastPanel.panel_number}.
+
+REGLAS DE CONTINUIDAD Y ENTORNO:
+1. NUNCA repitas ni resumas acciones ya dibujadas en las viñetas previas; avanza la trama siguiendo la nueva dirección del usuario.
+2. El último plano fue "${lastPanel.shot_type}" con ángulo "${lastPanel.camera_angle}" y emoción "${lastPanel.facial_emotion || 'N/A'}". PROHIBIDO repetir ese mismo plano o ángulo en la viñeta #${startNumber}.
+3. Transición de entorno actual: ${envDecision.env_transition} (${envDecision.reason || ''}).
+   - Si es "same_environment": hereda el escenario, iluminación y eje 180° de las viñetas anteriores.
+   - Si es "lighting_or_time_shift": mantén la arquitectura/bioma pero refleja el cambio de luz/hora.
+   - Si es "new_location": muestra la llegada o transición al nuevo lugar coherente con la nueva Biblia de Entorno.
+4. EMOCIÓN FACIAL OBLIGATORIA: en CADA nueva viñeta rellena "facial_emotion" con mecánica muscular concreta (cejas, ojos, boca) e "emotion_intensity" ("sutil"|"moderada"|"intensa"|"extrema"); prohibido dejar rostros neutros cuando hay conflicto o sentimiento.
+5. En "selected_bg_asset", si existen assets subidos y uno coincide con la escena, copia su nombre exacto; si la escena cambió a un entorno nuevo sin asset manual, deja "".
+6. En "characters_present" y "props_present", usa los nombres exactos de REPARTO FIJO / OBJETOS CLAVE.`;
+
+      const userParts = [];
+      if (state.bgRef?.base64) {
+        userParts.push({ text: '[ESCENARIO MAESTRO ACTUAL DE REFERENCIA PARA ESTA CONTINUACIÓN]' });
+        userParts.push({ inlineData: { mimeType: state.bgRef.mimeType, data: state.bgRef.base64 } });
+      }
+      if (state.bgInspoRef?.base64) {
+        userParts.push({ text: '[FONDO DE INSPIRACIÓN PREVIO — PARA INSPIRAR TOMAS Y ÁNGULOS NUEVOS]' });
+        userParts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
+      }
+
+      userParts.push({
+        text: [
+          `TÍTULO DEL CAPÍTULO: ${ch.chapter_title}`,
+          `REPARTO FIJO:\n${roster}`,
+          `PERFILES ACTORALES YA ESTABLECIDOS:\n${actingProfilesText || '(mantener coherencia)'}`,
+          `OBJETOS / PROPS CLAVE:\n${propsRoster}`,
+          `ASSETS DE ENTORNO DISPONIBLES:\n${bgAssetsRoster}`,
+          `BIBLIA DE ENTORNO ACTUAL:\n${envBibleText || bgDesc}`,
+          `HISTORIAL PREVIO COMPLETO (#1 a #${lastPanel.panel_number}):\n${priorTimeline}`,
+          `ESTILO VISUAL: ${styleText}`,
+          `DIRECCIÓN PARA LAS SIGUIENTES ${addCount} VIÑETAS (#${startNumber} a #${startNumber + addCount - 1}):\n${directionText || 'Continúa de forma orgánica, emotiva y tensa la acción inmediatamente siguiente.'}`
+        ].join('\n\n')
+      });
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          updated_lighting_lock: { type: 'STRING' },
+          updated_axis_180_rule: { type: 'STRING' },
+          panels: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                panel_number: { type: 'INTEGER' },
+                characters_present: { type: 'ARRAY', items: { type: 'STRING' } },
+                props_present: { type: 'ARRAY', items: { type: 'STRING' } },
+                selected_bg_asset: { type: 'STRING' },
+                tension_level: { type: 'STRING', enum: ['baja', 'media', 'alta', 'maxima'] },
+                blocking_layout: { type: 'STRING' },
+                facial_emotion: { type: 'STRING' },
+                emotion_intensity: { type: 'STRING', enum: ['sutil', 'moderada', 'intensa', 'extrema'] },
+                character_acting_notes: { type: 'STRING' },
+                shot_type: { type: 'STRING' },
+                camera_angle: { type: 'STRING' },
+                background_mode: { type: 'STRING', enum: ['escenario_completo', 'fondo_desenfocado_zoom', 'gradiente_emocional'] },
+                bg_anchor_strength: { type: 'STRING', enum: ['arquitectura_fija', 'bioma_y_luz', 'solo_luz_y_paleta'] },
+                location_name: { type: 'STRING' },
+                is_secondary_location: { type: 'BOOLEAN' },
+                world_progression: { type: 'STRING' },
+                foreground_elements: { type: 'STRING' },
+                time_of_day_shift: { type: 'STRING' },
+                camera_movement_from_prev: { type: 'STRING' },
+                light_cue: { type: 'STRING' },
+                visual_action: { type: 'STRING' },
+                gutter_after_px: { type: 'INTEGER' },
+                dialogues: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      speaker: { type: 'STRING' },
+                      text: { type: 'STRING' },
+                      bubble_type: { type: 'STRING', enum: ['speech', 'thought', 'shout', 'narration'] },
+                      position: { type: 'STRING', enum: ['top-left', 'top-right', 'top-center', 'bottom-left', 'bottom-right'] }
+                    },
+                    required: ['speaker', 'text', 'bubble_type', 'position']
+                  }
+                }
+              },
+              required: [
+                'panel_number', 'characters_present', 'props_present', 'selected_bg_asset',
+                'tension_level', 'blocking_layout', 'facial_emotion', 'emotion_intensity', 'character_acting_notes',
+                'shot_type', 'camera_angle', 'background_mode', 'bg_anchor_strength',
+                'location_name', 'is_secondary_location', 'world_progression',
+                'foreground_elements', 'time_of_day_shift', 'camera_movement_from_prev',
+                'light_cue', 'visual_action', 'gutter_after_px', 'dialogues'
+              ]
+            }
+          }
+        },
+        required: ['updated_lighting_lock', 'updated_axis_180_rule', 'panels']
+      };
+
+      const data = await callGemini($('textModel').value, {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: userParts }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.65 }
+      });
+
+      const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      const parsed = parseJsonSafe(raw);
+      enforceShotVariety(parsed, activeProps.length > 0, lastPanel);
+
+      const newPanels = (parsed.panels || []).map((p, idx) => {
+        const matchedChars = matchCharacters(p.characters_present).chars;
+        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
+        const useNewAutoPlate = envDecision.needsAutoMaster || (envDecision.env_transition === 'new_location' && !p.selected_bg_asset);
+        const matchedBg = useNewAutoPlate ? null : matchBgAssets(p, startNumber - 1 + idx).primary;
+        return {
+          ...p,
+          panel_number: startNumber + idx,
+          props_present: Array.isArray(p.props_present) ? p.props_present : [],
+          character_ids: matchedChars.map((c) => c.id),
+          prop_ids: matchedProps.map((pr) => pr.id),
+          selected_bg_asset_id: useNewAutoPlate && state.bgRef?.base64 ? 'auto_master' : (matchedBg?.id || null),
+          panelEnvBible: state.envBible || null,
+          panelBgRef: state.bgRef?.base64 ? state.bgRef : null,
+          panelBgLabel: state.bgSource === 'user'
+            ? 'Fondo manual'
+            : (state.envBible?.primary_location_name || 'Escenario Maestro 16:9'),
+          imageDataUrl: null,
+          imageMime: null,
+          imageBase64: null,
+          loading: false,
+          error: null,
+          usedRefs: [],
+          usedProps: [],
+          usedBgAssets: [],
+          usedBgInspo: false,
+          usedBgModeLabel: '',
+          usedPrevLight: false,
+          usedTimeTag: '',
+          missingRefNames: [],
+          heightAudit: null
+        };
+      });
+
+      if (parsed.updated_lighting_lock) ch.lighting_lock = parsed.updated_lighting_lock;
+      if (parsed.updated_axis_180_rule) ch.axis_180_rule = parsed.updated_axis_180_rule;
+
+      const startIdx = ch.panels.length;
+      ch.panels.push(...newPanels);
+      renderStrip();
+      return { startIdx, endIdx: ch.panels.length - 1, newIndices: newPanels.map((_, i) => startIdx + i) };
     };
 
     // =========================================================================
@@ -3730,7 +4157,7 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           }
         }
 
-        const env = state.envBible;
+        const env = panel.panelEnvBible || state.envBible;
         const bgLockedManual = Boolean(panel.bgLockedByUser);
         const isCloseShot = isTightCrop || framing.bucket === 'ots';
         const reduceBgPriority = !bgLockedManual && isCloseShot && panel.background_mode !== 'escenario_completo';
@@ -4097,7 +4524,19 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
       renderEnvBanner();
 
+      if ($('continueCountBadge')) {
+        $('continueCountBadge').textContent = ch?.panels?.length ? `${ch.panels.length} viñetas` : '0 viñetas';
+      }
+      if ($('continueChapterBtn')) $('continueChapterBtn').disabled = !ch?.panels?.length || state.isRunning;
+      if ($('continueStoryboardBtn')) $('continueStoryboardBtn').disabled = !ch?.panels?.length || state.isRunning;
+
       if (!ch) {
+        strip.innerHTML = `
+          <div class="empty-state">
+            <strong>Vista previa vertical de Webtoon</strong><br /><br />
+            Aquí verás tus viñetas con un mini-indicador de qué <em>design sheets</em> fueron enviadas realmente en cada cuadro.
+          </div>
+        `;
         $('exportBtn').disabled = true;
         $('exportIndividualBtn').disabled = true;
         $('renderMissingBtn').style.display = 'none';
@@ -4250,6 +4689,21 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
           state.isRunning = false; toggleBusy(false);
         };
       });
+
+      const footerCta = document.createElement('div');
+      footerCta.style.cssText = 'padding:14px 16px 22px;background:#f8fafc;border-top:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+      footerCta.innerHTML = `
+        <span style="font-size:11.5px;color:#475569;"><strong>Viñeta #${ch.panels.length}</strong> · ¿Qué pasa después?</span>
+        <button id="stripQuickContinueBtn" type="button" class="tool-btn" style="background:#059669;border-color:#047857;padding:6px 12px;font-size:12px;font-weight:600;">⏩ Dirigir continuación (+viñetas)</button>
+      `;
+      strip.appendChild(footerCta);
+      const quickContinueBtn = $('stripQuickContinueBtn');
+      if (quickContinueBtn) {
+        quickContinueBtn.onclick = () => {
+          $('continueInput').focus();
+          $('continueBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+      }
 
       $('exportBtn').disabled = !hasAnyImage;
       $('exportIndividualBtn').disabled = !hasAnyImage;
@@ -4783,6 +5237,9 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       $('buildEnvBtn').disabled = busy;
       $('storyboardOnlyBtn').disabled = busy;
       $('renderMissingBtn').disabled = busy;
+      if ($('resetMemoryBtn')) $('resetMemoryBtn').disabled = busy;
+      if ($('continueChapterBtn')) $('continueChapterBtn').disabled = busy || !state.chapter?.panels?.length;
+      if ($('continueStoryboardBtn')) $('continueStoryboardBtn').disabled = busy || !state.chapter?.panels?.length;
       if ($('reanalyzeEnvBtn')) $('reanalyzeEnvBtn').disabled = busy;
       if ($('regenEnvBtn')) $('regenEnvBtn').disabled = busy;
     };
@@ -4799,6 +5256,12 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
     };
 
     const hasAnyEnvironmentImage = () => getUploadedBgAssets().length > 0 || Boolean(state.bgRef?.base64);
+
+    $('resetMemoryBtn').onclick = () => {
+      if (state.isRunning) return;
+      resetChapterMemory();
+      setStatus('Memoria temporal limpiada: capítulo, entorno y guion listos para empezar de cero.', 0);
+    };
 
     $('buildEnvBtn').onclick = async () => {
       if (state.isRunning) return;
@@ -4826,13 +5289,16 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       if (state.isRunning) return;
       state.isRunning = true; toggleBusy(true);
       try {
-        if ($('autoEnvLock').checked && (!state.envBible || !hasAnyEnvironmentImage())) {
+        state.chapter = null;
+        renderStrip();
+        const envChanged = getEnvSignature() !== state._lastEnvSignature;
+        if ($('autoEnvLock').checked && (!state.envBible || !hasAnyEnvironmentImage() || envChanged)) {
           await buildEnvironmentPipeline({
-            forceAnalyze: !state.envBible,
-            forceRegenerateBg: !hasAnyEnvironmentImage()
+            forceAnalyze: !state.envBible || envChanged,
+            forceRegenerateBg: !hasAnyEnvironmentImage() || (envChanged && state.bgSource !== 'user')
           });
         }
-        setStatus('Fase 3/4: Director diseñando actuación, tensión y storyboard...', 26);
+        setStatus('Fase 3/4: Director diseñando actuación, tensión y storyboard nuevo...', 26);
         await generateStoryboard();
         setStatus('Storyboard listo con actuación y selección de entorno. Pulsa "Dibujar pendientes".', 100);
       } catch (err) {
@@ -4846,13 +5312,16 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
       if (state.isRunning) return;
       state.isRunning = true; toggleBusy(true);
       try {
-        if ($('autoEnvLock').checked && (!state.envBible || !hasAnyEnvironmentImage())) {
+        state.chapter = null;
+        renderStrip();
+        const envChanged = getEnvSignature() !== state._lastEnvSignature;
+        if ($('autoEnvLock').checked && (!state.envBible || !hasAnyEnvironmentImage() || envChanged)) {
           await buildEnvironmentPipeline({
-            forceAnalyze: !state.envBible,
-            forceRegenerateBg: !hasAnyEnvironmentImage()
+            forceAnalyze: !state.envBible || envChanged,
+            forceRegenerateBg: !hasAnyEnvironmentImage() || (envChanged && state.bgSource !== 'user')
           });
         }
-        setStatus('Fase 3/4: Director diseñando actuación, tensión y storyboard...', 26);
+        setStatus('Fase 3/4: Director diseñando actuación, tensión y storyboard nuevo...', 26);
         const ch = await generateStoryboard();
         await renderQueue(ch.panels.map((_, i) => i));
       } catch (err) {
@@ -4861,6 +5330,38 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
         state.isRunning = false; toggleBusy(false);
       }
     };
+
+    const runContinuePipeline = async ({ renderImages = true } = {}) => {
+      if (state.isRunning || !state.chapter?.panels?.length) return;
+      state.isRunning = true; toggleBusy(true);
+      try {
+        const addCount = Math.max(1, Math.min(8, parseInt($('continueCount').value, 10) || 3));
+        const directionText = $('continueInput').value.trim();
+        const envMode = $('continueEnvMode').value;
+
+        snapshotExistingPanelsEnvironment();
+        setStatus('Evaluando herencia o cambio de entorno para continuar...', 10);
+        const envDecision = await evaluateAndPrepareContinuationEnv(directionText, envMode);
+
+        setStatus(`Director planificando ${addCount} viñetas nuevas (continuación)...`, 28);
+        const { newIndices } = await generateContinuationStoryboard(addCount, directionText, envDecision);
+        $('continueInput').value = '';
+
+        if (renderImages) {
+          await renderQueue(newIndices);
+          setStatus(`Continuación completada (+${newIndices.length} viñetas). Total: ${state.chapter.panels.length}.`, 100);
+        } else {
+          setStatus(`Storyboard continuado (+${newIndices.length} viñetas). Pulsa "Dibujar pendientes".`, 100);
+        }
+      } catch (err) {
+        setStatus('Error al continuar historia: ' + err.message, 0);
+      } finally {
+        state.isRunning = false; toggleBusy(false);
+      }
+    };
+
+    $('continueStoryboardBtn').onclick = () => runContinuePipeline({ renderImages: false });
+    $('continueChapterBtn').onclick = () => runContinuePipeline({ renderImages: true });
 
     $('renderMissingBtn').onclick = async () => {
       if (state.isRunning || !state.chapter) return;
