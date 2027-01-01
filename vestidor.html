@@ -868,7 +868,8 @@
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
 
         // Memoria persistente de la configuración que SÍ funciona en este endpoint/proxy (evita repetir 401/403)
-        const API_COMPAT_STORAGE_KEY = 'nanoBananaVestidorApiCompatV1';
+        try { localStorage.removeItem('nanoBananaVestidorApiCompatV1'); } catch {}
+        const API_COMPAT_STORAGE_KEY = 'nanoBananaVestidorApiCompatV2';
         const baseVisionMetaCache = new Map();
         let sessionAuxAuthRejected = false;
 
@@ -2677,11 +2678,7 @@
             return String(rawText || '')
                 .replace(/\b(?:uniforme\s+escolar|traje\s+escolar|ropa\s+escolar|schoolgirl\s+uniform|school\s+uniform|colegiala|schoolgirl|estudiante|juvenil|niña|adolescente)\b/gi, 'conjunto de moda boutique')
                 .replace(/\b(?:escolar)\b/gi, 'de cuadros')
-                .replace(/\b(?:surco\s+intergl[úu]teo|separaci[óo]n\s+anat[óo]mica|surco\s+3d\s+de\s+gl[úu]teos)\b/gi, 'contorno y caída natural de la prenda')
-                .replace(/\b(?:gl[úu]teo(?:s)?|nalga(?:s)?|trasero)\b/gi, 'parte posterior')
-                .replace(/\b(?:ropa\s+interior|lencer[íi]a\s+er[óo]tica)\b/gi, 'prenda interior de moda')
-                .replace(/\b(?:escote(?:s)?\s+frontal(?:es)?\s+en\s+v|pecho(?:s)?|seno(?:s)?|busto)\b/gi, 'parte superior del torso')
-                .replace(/\b(?:entrepierna|pelvis|pubis)\b/gi, 'zona frontal inferior')
+                .replace(/\b(?:surco\s+intergl[úu]teo|surco\s+3d\s+de\s+gl[úu]teos)\b/gi, 'contorno natural de la prenda')
                 .replace(/\b(?:desnuda|desnudo|semidesnuda|semidesnudo|nude|naked|explicit|nsfw)\b/gi, '')
                 .replace(/\s+/g, ' ').trim();
         }
@@ -4220,6 +4217,7 @@
             if (!faceProfile || !faceProfile.faceVisible || !faceProfile.faceBox) return 0;
             const w = Math.max(1, Number(imgW) || 1);
             const h = Math.max(1, Number(imgH) || 1);
+            if (w <= h * 1.15) return 0;
             const le = faceProfile.leftEye;
             const re = faceProfile.rightEye;
             const target = faceProfile.chin || faceProfile.mouth || null;
@@ -5408,12 +5406,11 @@
                                 outfitSnapshot.forEach((outfit, idx) => {
                                     const outfitLabel = (activeOutfits[idx]?.name || `Outfit_${idx + 1}`).trim();
                                     let activeData = outfit.data, activeMime = outfit.mimeType;
-                                    const keepNoFootView = Boolean(!canIncludeFootwear && outfit.isNoFootwear);
-                                    const keepBackView = Boolean(outfit.isBackView && !useOriginalOutfitFallback && inpaintAdaptiveTier < 4);
-                                    const keepCleanIsolated = Boolean(outfit.isolated && !useOriginalOutfitFallback);
-                                    if (!keepNoFootView && !keepBackView && !keepCleanIsolated) {
+                                    const keepNoFootView = Boolean(!canIncludeFootwear && outfit.isNoFootwear && inpaintAdaptiveTier < 2);
+                                    const keepBackView = Boolean(outfit.isBackView && !useOriginalOutfitFallback && inpaintAdaptiveTier < 3);
+                                    if (!keepNoFootView && !keepBackView) {
                                         if (inpaintAdaptiveTier === 2 && outfit.safeCropData) { activeData = outfit.safeCropData; activeMime = outfit.safeCropMimeType || outfit.mimeType; }
-                                        else if (inpaintAdaptiveTier >= 3 && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
+                                        else if (inpaintAdaptiveTier === 3 && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
                                         else if (useOriginalOutfitFallback && outfit.rawData) { activeData = outfit.rawData; activeMime = outfit.rawMimeType; }
                                     }
                                     const sourceTag = keepNoFootView
@@ -5491,19 +5488,21 @@
                                 }
 
                                 consecutiveAuthErrors = 0;
-                                saveApiCompatProfile({
-                                    safetyThresholdMode,
-                                    allowSamplingTuning,
-                                    allowThinking,
-                                    preferImageOnly,
-                                    forceSkipFaceAnchor
-                                });
                                 const result = await response.json();
                                 const candidate = result?.candidates?.[0];
                                 const candidateParts = candidate?.content?.parts || [];
                                 const imagePart = candidateParts.find(p => p.inlineData && p.inlineData.data);
 
                                 if (imagePart && job.active) {
+                                    if (inpaintAdaptiveTier === 0) {
+                                        saveApiCompatProfile({
+                                            safetyThresholdMode,
+                                            allowSamplingTuning,
+                                            allowThinking,
+                                            preferImageOnly,
+                                            forceSkipFaceAnchor
+                                        });
+                                    }
                                     outfitApiCoordinator.consecutiveRateLimits = Math.max(0, outfitApiCoordinator.consecutiveRateLimits - 1);
 
                                     let winnerData = imagePart.inlineData.data;
@@ -5700,16 +5699,15 @@
                                         }
                                     }
                                     if (isPolicyBlock || isTextRefusal || isEmptyOrOther) {
-                                        const allIsolated = outfitSnapshot.every(o => o.isolated);
                                         if (!isStrictResolutionEnabled() && inpaintAdaptiveTier >= 3 && (chosenResolution === '4K' || chosenResolution === '2K')) {
                                             apiSizeOverride = chosenResolution === '4K' && !apiSizeOverride ? '2K' : '1K';
                                         }
                                         if (inpaintAdaptiveTier === 0) { inpaintAdaptiveTier = 1; forceSkipFaceAnchor = true; currentTemp = 0.42; safetyThresholdMode = 'BLOCK_ONLY_HIGH'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 1) { inpaintAdaptiveTier = 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; activeThinkingLevel = 'MINIMAL'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 2) { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = !allIsolated; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
-                                        else if (inpaintAdaptiveTier === 3) { inpaintAdaptiveTier = 4; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = true; }
-                                        else if (inpaintAdaptiveTier === 4) { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = true; }
-                                        else { inpaintAdaptiveTier = 5; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; preferImageOnly = !preferImageOnly; safetyThresholdMode = 'OMIT'; }
+                                        else if (inpaintAdaptiveTier === 1) { inpaintAdaptiveTier = 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = true; allowSamplingTuning = false; safetyThresholdMode = 'OMIT'; activeThinkingLevel = 'MINIMAL'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 2) { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = true; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 3) { inpaintAdaptiveTier = 4; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
+                                        else if (inpaintAdaptiveTier === 4) { inpaintAdaptiveTier = outfitSpecsList.some(Boolean) ? 5 : 2; forceSkipFaceAnchor = true; useOriginalOutfitFallback = false; allowSamplingTuning = false; allowThinking = false; safetyThresholdMode = 'OMIT'; preferImageOnly = false; }
+                                        else { inpaintAdaptiveTier = 3; forceSkipFaceAnchor = true; useOriginalOutfitFallback = true; allowSamplingTuning = false; allowThinking = false; preferImageOnly = !preferImageOnly; safetyThresholdMode = safetyThresholdMode === 'OMIT' ? 'BLOCK_ONLY_HIGH' : 'OMIT'; }
                                     }
                                     const hitCycleCap = (isPolicyBlock && policyBlockHitsInCycle >= MAX_POLICY_BLOCKS_PER_CYCLE) || cycleAttempt >= MAX_ATTEMPTS_PER_CYCLE;
                                     if (hitCycleCap) { cycleNumber++; cycleAttempt = 0; policyBlockHitsInCycle = 0; }
