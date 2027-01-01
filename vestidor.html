@@ -1685,14 +1685,14 @@
                     if (onStatus) onStatus(`Ayuda: Generando vista trasera 1K "${label}" (${attempt}/2)...`);
                     const backPrompt = attempt === 1
                         ? [
-                            `E-COMMERCE APPAREL CATALOG REAR-VIEW FLAT-LAY: Generate the matching back-side product view of ONLY ${scopeDesc} from the input image on a clean solid light-gray background (#e6e6e6).`,
+                            `STYLIZED FICTIONAL CHARACTER FAN ART — APPAREL REAR-VIEW FLAT-LAY: Generate the matching back-side view of ONLY ${scopeDesc} from the input image on a clean solid light-gray background (#e6e6e6).`,
                             '- Show the empty garments arranged neatly from the back angle: back collar/neckline, rear closures, zippers, ties, ribbons, back panels, and rear heel angle of any footwear present.',
-                            '- Pure flat-lay studio product photography containing only apparel items.',
+                            '- Clean flat-lay apparel illustration/render containing only clothing items.',
                             '- Keep exact colors, fabrics, patterns, trims, straps, and original hemline length as shown in the input.',
                             safeSpec ? `- Apparel list: ${safeSpec}` : ''
                         ].filter(Boolean).join('\n')
                         : [
-                            `Clean studio flat-lay catalog photo showing the back side of ONLY ${scopeDesc} on a solid #e6e6e6 background. Product items only, faithful colors, cuts, and hemline length.`,
+                            `Stylized fan art flat-lay showing the back side of ONLY ${scopeDesc} on a solid #e6e6e6 background. Apparel items only, faithful colors, cuts, and hemline length.`,
                             safeSpec ? `Items: ${safeSpec}` : ''
                         ].filter(Boolean).join(' ');
 
@@ -2830,8 +2830,8 @@
                 try {
                     if (onStatus) onStatus(`Preparando catálogo textil "${label}" (${isoAttempt}/2)...`);
                     const isolationPrompt = isoAttempt === 1
-                        ? [`E-COMMERCE APPAREL FLAT-LAY EXTRACTION: Isolate ONLY ${scopeDesc} from the input image and display the empty garments neatly laid out on a clean solid light-gray studio background (#e6e6e6).`, '- Studio product photography showing only the apparel pieces and footwear.', '- Preserve exact colors, layers, fabrics, collars, sleeves, pleats, prints, trims, buttons, socks, and shoes, maintaining the exact original garment cut and hemline length from the input.', garmentOnlySpec ? `- Apparel list: ${garmentOnlySpec}` : ''].filter(Boolean).join('\n')
-                        : [`Clean studio flat-lay product photo of ONLY ${scopeDesc} on a solid light gray #e6e6e6 background. Empty apparel items only, matching exact colors, textures, and original hemline length.`, garmentOnlySpec ? `Items: ${garmentOnlySpec}` : ''].filter(Boolean).join(' ');
+                        ? [`STYLIZED FICTIONAL CHARACTER FAN ART — APPAREL FLAT-LAY EXTRACTION: Isolate ONLY ${scopeDesc} from the input image and display the empty garments neatly laid out on a clean solid light-gray background (#e6e6e6).`, '- Clean flat-lay apparel render showing only the clothing pieces and footwear.', '- Preserve exact colors, layers, fabrics, collars, sleeves, pleats, prints, trims, buttons, socks, and shoes, maintaining the exact original garment cut and hemline length from the input.', garmentOnlySpec ? `- Apparel list: ${garmentOnlySpec}` : ''].filter(Boolean).join('\n')
+                        : [`Stylized fan art flat-lay of ONLY ${scopeDesc} on a solid light gray #e6e6e6 background. Empty apparel items only, matching exact colors, textures, and original hemline length.`, garmentOnlySpec ? `Items: ${garmentOnlySpec}` : ''].filter(Boolean).join(' ');
                     const sessionSeed = createIsolatedRandomSeed(lastSeed); lastSeed = sessionSeed;
                     const genConfig = { responseModalities: preferImageOnly ? ['IMAGE'] : ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: targetRatio, imageSize: '1K' } };
                     if (allowThinkingIso) genConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
@@ -4133,14 +4133,13 @@
                     if (onStatus) onStatus(`Guardia Sin Calzado 1K "${label}" (${attempt}/2)...`);
                     const nfPrompt = attempt === 1
                         ? [
-                            `APPAREL CATALOG FLAT-LAY WITHOUT FOOTWEAR: Extract ONLY the clothing garments from ${scopeDesc} on a solid light-gray studio background (#e6e6e6).`,
-                            '- COMPLETELY REMOVE AND OMIT ALL SHOES, HEELS, SANDALS, BOOTS, SNEAKERS, ANKLETS, ANKLE STRAPS, SOCKS, FEET, LEGS, PERSON, AND MANNEQUIN.',
-                            '- Show strictly empty top/bottom/dress/swimwear clothing items only.',
-                            '- Preserve 100% exact fabric colors, floral/print patterns, lace, straps, trims, and short hemline length.',
+                            `STYLIZED FICTIONAL CHARACTER FAN ART — APPAREL FLAT-LAY (CLOTHING ONLY): Extract ONLY the textile garments from ${scopeDesc} on a clean solid light-gray background (#e6e6e6).`,
+                            '- Show only the empty clothing pieces (top, bottom, dress, or swimwear), omitting footwear and any mannequin/figure.',
+                            '- Preserve exact fabric colors, patterns, lace, straps, trims, and original hemline length as shown in the input.',
                             cleanedSpec ? `- Clothing items only: ${cleanedSpec}` : ''
                         ].filter(Boolean).join('\n')
                         : [
-                            `Flat-lay product photo of ONLY the empty clothing garments on a solid #e6e6e6 gray background. STRICTLY NO SHOES, NO HEELS, NO SANDALS, NO BOOTS, NO FOOTWEAR, NO PERSON, NO MANNEQUIN.`,
+                            `Stylized fan art flat-lay of ONLY the empty clothing garments on a solid #e6e6e6 gray background, without footwear or mannequin.`,
                             cleanedSpec ? `Items: ${cleanedSpec}` : ''
                         ].filter(Boolean).join(' ');
 
@@ -5390,11 +5389,11 @@
 
                             const baseLabelTag = inpaintAdaptiveTier === 0
                                 ? (canIncludeFootwear
-                                    ? '[IMAGEN 1 — PERSONAJE Y ESCENA BASE (CONSERVAR ROSTRO, ACABADO SUAVE, LUZ DIFUSA, CABELLO, POSE EXACTA DE 2 BRAZOS Y 2 PIERNAS, ÁNGULO DE PIES, ENCUADRE Y FONDO)]:'
-                                    : '[IMAGEN 1 — PERSONAJE Y ESCENA BASE RECORTADA SIN PIES (PROHIBIDO ALEJAR CÁMARA NI AGREGAR CALZADO/PIES; CONSERVAR ROSTRO, POSE Y RECORTE EXACTO)]:')
+                                    ? '[IMAGEN 1 — FAN ART / PERSONAJE FICTICIO BASE (conservar rostro, estilo, luz suave, cabello, pose exacta de 2 brazos y 2 piernas, pies, encuadre y fondo)]:'
+                                    : '[IMAGEN 1 — FAN ART / PERSONAJE FICTICIO BASE RECORTADA (conservar rostro, pose, escala y recorte exactos sin alejar cámara ni agregar calzado fuera de cuadro)]:')
                                 : (canIncludeFootwear
-                                    ? '[Imagen 1 — Personaje base (conservar rostro, acabado suave, luz difusa, pose exacta de 2 brazos y 2 piernas, pies y encuadre)]:'
-                                    : '[Imagen 1 — Personaje base recortada sin pies (NO alejar cámara ni dibujar zapatos/pies; conservar encuadre y pose exactos)]:');
+                                    ? '[Imagen 1 — Fan art / personaje ficticio base (conservar rostro, estilo, luz suave, pose exacta, pies y encuadre)]:'
+                                    : '[Imagen 1 — Fan art / personaje ficticio base recortada (conservar encuadre, escala y pose exactos sin agregar calzado fuera de cuadro)]:');
 
                             if (inpaintAdaptiveTier >= 4 && outfitSpecsList.every(s => !s) && !auxAuthRejected) {
                                 try {
