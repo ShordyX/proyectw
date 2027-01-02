@@ -4470,7 +4470,7 @@ REGLAS MAESTRAS DE ESPACIO, NARRATIVA VISUAL Y RITMO WEBTOON:
    - La ÚLTIMA viñeta del capítulo DEBE cerrar como CLIFFHANGER (pregunta inquietante, revelación visual o tensión suspendida que enganche al lector).
 8. CANDADOS ESTRICTOS DE CÁMARA DEL AUTOR (PROHIBICIONES DURAS):
    - PROHIBIDO usar "primerísimo primer plano" (ECU) al rostro o a los ojos. El "plano detalle" / macro se usa EXCLUSIVAMENTE para manos, pies u objetos (pistas visuales / Show, don't tell). Para picos emocionales faciales usa "primer plano" o "plano medio corto".
-   - PROHIBIDO mostrar "plano entero" o cuerpo completo DE FRENTE ("frontal"). Todo "plano entero" o cuerpo completo debe verse DE ESPALDAS ("de espaldas"), en "tres cuartos" oblicuo, "perfil lateral", "picado" o "contrapicado" — jamás de frente mirando hacia el lector.
+   - PROHIBIDO mostrar "plano entero" o cuerpo completo DE FRENTE ("frontal") o caminando hacia la cámara. Todo "plano entero" o "plano general" con cuerpo completo debe mostrar a los personajes DE ESPALDAS alejándose ("de espaldas") o en "perfil lateral" cruzando de izquierda a derecha, jamás caminando de frente hacia el lector.
    - Alterna escalas y ángulos entre viñetas vecinas (OTS, primer plano picado/contrapicado, plano detalle de manos/objeto, plano medio holandés, plano entero de espaldas, two-shot lateral); máximo 1 ángulo "frontal" en todo el capítulo (y nunca en cuerpo entero).
 9. COBERTURA 360° ("camera_zone_and_direction" y "forbidden_bg_elements"): indica hacia qué pared/dirección 3D apunta cada toma y qué elementos quedan fuera de cuadro para no reciclar la misma pared.
 10. En "visual_action", describe SOLO ese único objetivo visible dentro del recorte del plano.
@@ -5211,13 +5211,14 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
         { inlineData: { mimeType: panel.imageMime || 'image/png', data: panel.imageBase64 } }
       ];
 
-      // Priorizar Rostro HD en el auditor QA para comparar identidad facial 1:1 con precisión real
+      // Enviar tanto Rostro HD como Design Sheet (ropa/cuerpo) de cada personaje visible para auditar cara Y vestuario real
       activeChars.filter((c) => c.faceBase64 || c.base64).slice(0, 2).forEach((c) => {
         if (c.faceBase64) {
           parts.push({ text: `[ROSTRO HD OFICIAL DE "${c.name || 'Personaje'}"]` });
           parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
-        } else {
-          parts.push({ text: `[REFERENCIA OFICIAL DE "${c.name || 'Personaje'}"]` });
+        }
+        if (c.base64) {
+          parts.push({ text: `[DESIGN SHEET OFICIAL (VESTUARIO Y PROPORCIONES) DE "${c.name || 'Personaje'}"]` });
           parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
         }
       });
@@ -5304,8 +5305,8 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
         medium: 'medium shot (waist-up)',
         american: 'three-quarter cowboy shot (knees-up)',
         ots: 'over-the-shoulder shot',
-        wide: 'wide establishing shot',
-        full: 'full-body shot seen from behind or dynamic three-quarter oblique angle'
+        wide: 'wide establishing shot (characters seen from behind walking away into the scene or in lateral side profile)',
+        full: 'full-body shot (characters seen strictly from behind or in lateral side profile)'
       };
 
       let angleEn = 'three-quarter angle';
@@ -5315,7 +5316,9 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
         perspectiveHint = 'Camera points downward: the blurred background consists purely of the ground/floor surface below, never a horizontal horizon line behind the ears.';
       } else if (/picado/.test(ang)) {
         angleEn = 'gentle high-angle downward camera';
-        perspectiveHint = 'Camera looks downward from slightly above: the blurred background must show the sloped ground/floor/water surface below, not a straight eye-level horizon line behind the shoulders.';
+        perspectiveHint = (primaryBucket === 'full' || primaryBucket === 'wide')
+          ? 'Camera looks downward from behind/side as characters move away or sideways along the ground (never walking front-on toward the viewer).'
+          : 'Camera looks downward from slightly above: the blurred background must show the sloped ground/floor/water surface below, not a straight eye-level horizon line behind the shoulders.';
       } else if (/nadir/.test(ang)) {
         angleEn = 'extreme low-angle upward shot';
         perspectiveHint = 'Camera points upward toward the sky/ceiling above.';
@@ -5325,14 +5328,16 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
       } else if (/holand[eé]s|inclinado/.test(ang)) {
         angleEn = 'dutch tilt angle';
       } else if (/tres cuartos|3\/4/.test(ang)) {
-        angleEn = 'three-quarter angle';
+        angleEn = (primaryBucket === 'full' || primaryBucket === 'wide')
+          ? 'three-quarter rear-oblique angle from behind'
+          : 'three-quarter angle';
       } else if (/perfil/.test(ang)) {
         angleEn = 'side profile angle';
       } else if (/espaldas/.test(ang)) {
         angleEn = 'rear view from behind';
       } else if (/frontal|normal/.test(ang)) {
         if (primaryBucket === 'full' || primaryBucket === 'wide') {
-          angleEn = 'rear view from behind or oblique three-quarter angle (characters turned away or angled obliquely, never standing straight-on facing the camera)';
+          angleEn = 'rear view from behind walking away into the depth';
         } else {
           angleEn = 'eye-level three-quarter angle';
         }
@@ -5512,7 +5517,7 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
 
         const framing = buildShotFramingDirective(panel.shot_type, panel.camera_angle, activeProps.length > 0);
         const isTightCrop = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'detail' || framing.bucket === 'mcu';
-        const includeFaceHd = framing.bucket !== 'detail' && framing.bucket !== 'wide';
+        const includeFaceHd = framing.bucket !== 'detail';
         const includeBodySheet = framing.bucket !== 'ecu' && framing.bucket !== 'detail';
 
         const env = panel.panelEnvBible || state.envBible;
@@ -5536,23 +5541,19 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
 
         const { primary: bgPrimary } = matchBgAssets(panel, index);
         const cleanSetActiveEnv = Boolean($('cleanSymmetricSet')?.checked);
-        // En Set Simétrico Limpio o en planos escenario_completo abiertos/OTS (incluyendo 2 personajes), SIEMPRE adjuntar el fondo oficial para fijar la orientación de paredes/tablones
         const shouldAttachBgImage = Boolean(bgPrimary?.base64) && (
           bgLockedManual ||
           ((panel.background_mode === 'escenario_completo' || (cleanSetActiveEnv && framing.bucket === 'ots')) && !isTightCrop && !isSecondaryLoc)
         );
 
-        // Presupuesto inteligente: reservar 1 slot para Prop Maestro y 1 slot para Escenario Maestro para que nunca se pierdan la mesa/vela ni el fondo
-        const effectiveMaxRefs = isGemini3 ? 6 : 5;
+        // Gemini 3 soporta hasta 14 refs: usamos 8 para que TODOS los personajes tengan Rostro HD + Design Sheet + Prop + Fondo sin amputar a nadie
+        const effectiveMaxRefs = isGemini3 ? 8 : 5;
         const reservedForProps = activeProps.some((p) => p.base64) ? 1 : 0;
         const reservedForBg = shouldAttachBgImage ? 1 : 0;
         const charImageBudget = Math.max(2, effectiveMaxRefs - reservedForProps - reservedForBg);
 
-        // PRIORIDAD #1: Referencias de personajes (optimizando OTS: quien está de espaldas usa solo Design Sheet)
         const femaleCharsPresent = [];
-        let charImagesUsed = 0;
-        for (let i = 0; i < activeChars.length; i++) {
-          const c = activeChars[i];
+        const charMetaList = activeChars.map((c, i) => {
           const labelName = c.name.trim() || panel.characters_present[i] || 'Protagonista';
           const cKey = normalizeMatchKey(labelName);
           const isOtsBack = framing.bucket === 'ots' && cKey && new RegExp(`(sobre el hombro de|espalda(?:s)? de|nuca de|primer plano desenfocado de).{0,16}${cKey}`).test(actionAndBlocking);
@@ -5565,29 +5566,59 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
           const faceTextCue = c.faceDesc?.trim() ? ` Rasgos faciales fijos: ${c.faceDesc.trim()}` : '';
           const bodyTextCue = c.desc?.trim() ? ` Vestuario/cuerpo fijo: ${c.desc.trim()}` : '';
           if (isFemaleCharacter(c)) femaleCharsPresent.push(labelName);
+          charLines.push(`- "${labelName}"${heightLabel}:${eyeLockCue}${hairLockCue}${faceTextCue}${bodyTextCue}`);
+          return { c, labelName, isOtsBack, heightLabel, usedSheet: false, usedFace: false };
+        });
 
-          if (c.faceBase64 && includeFaceHd && !isOtsBack && charImagesUsed < charImageBudget) {
+        let charImagesUsed = 0;
+        // PASADA 1 (GARANTIZADA): 1 imagen primaria para CADA personaje primero (así ningún personaje pierde jamás su ropa o identidad)
+        for (const m of charMetaList) {
+          if (charImagesUsed >= charImageBudget) break;
+          const { c, labelName, isOtsBack, heightLabel } = m;
+          const preferBodyFirst = Boolean(c.base64) && (includeBodySheet || !c.faceBase64 || isOtsBack);
+          if (preferBodyFirst) {
+            const roleHint = isOtsBack
+              ? `Usa este Design Sheet de "${labelName}" únicamente para el cabello trasero, oreja/aretes y ropa exacta de su hombro de espaldas.`
+              : `CLONA EXACTAMENTE de este Design Sheet de "${labelName}"${heightLabel} su vestimenta completa (colores, prendas, cuello, cinturón, pantalón, calzado), proporciones adultas y complexión; el estilo facial sigue a sus referencias sin convertirlo en anime chibi.`;
+            parts.push({ text: `[IMG #${refIdx++} — DESIGN SHEET OFICIAL (ROPA Y CUERPO) DE "${labelName}"]\n${roleHint}` });
+            parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
+            attachedImagesCount++;
+            charImagesUsed++;
+            m.usedSheet = true;
+          } else if (c.faceBase64 && includeFaceHd) {
             parts.push({
-              text: `[IMG #${refIdx++} — ROSTRO OFICIAL DE "${labelName}"]\nReplica exactamente esta identidad facial (color exacto del iris${c.eyeColor ? ` ${c.eyeColor}` : ''}, flequillo, mandíbula, aretes, piel limpia mate y estilo de trazo), animando cejas y boca para expresar: "${panel.facial_emotion || 'emoción viva'}".`
+              text: `[IMG #${refIdx++} — ROSTRO HD OFICIAL DE "${labelName}"]\nClona exactamente esta identidad facial (iris${c.eyeColor ? ` ${c.eyeColor}` : ''}, flequillo, mandíbula, aretes y proporciones), animando cejas y boca para expresar: "${panel.facial_emotion || 'emoción viva'}".`
             });
             parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
             attachedImagesCount++;
             charImagesUsed++;
+            m.usedFace = true;
           }
+        }
 
-          if (c.base64 && (includeBodySheet || !c.faceBase64 || isOtsBack) && charImagesUsed < charImageBudget) {
-            const roleHint = isOtsBack
-              ? `Usa este Design Sheet de "${labelName}" únicamente para el cabello trasero, oreja/aretes y ropa de su hombro de espaldas en primer plano.`
-              : (c.faceBase64 && includeFaceHd
-                  ? `Usa este Design Sheet de "${labelName}"${heightLabel} para vestuario, cuerpo y proporciones; el rostro y el color de iris${c.eyeColor ? ` (${c.eyeColor})` : ''} siguen exactamente a su retrato HD.`
-                  : `Usa este Design Sheet de "${labelName}"${heightLabel} para conservar su rostro exacto (color de iris${c.eyeColor ? ` ${c.eyeColor}` : ''}, flequillo, aretes), complexión y vestimenta, animando cejas y boca según la emoción.`);
-            parts.push({ text: `[IMG #${refIdx++} — DESIGN SHEET DE "${labelName}"]\n${roleHint}` });
+        // PASADA 2: Añadir Rostro HD (o Design Sheet faltante) de cada personaje mientras quede presupuesto
+        for (const m of charMetaList) {
+          if (charImagesUsed >= charImageBudget) break;
+          const { c, labelName, isOtsBack, heightLabel } = m;
+          if (!m.usedFace && c.faceBase64 && includeFaceHd && !isOtsBack) {
+            parts.push({
+              text: `[IMG #${refIdx++} — ROSTRO HD OFICIAL DE "${labelName}"]\nEl rostro, ojos${c.eyeColor ? ` (${c.eyeColor})` : ''}, flequillo, mandíbula y aretes de "${labelName}" siguen 1:1 a este retrato HD, animando cejas y boca para expresar: "${panel.facial_emotion || 'emoción viva'}".`
+            });
+            parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
+            attachedImagesCount++;
+            charImagesUsed++;
+            m.usedFace = true;
+          }
+          if (charImagesUsed >= charImageBudget) break;
+          if (!m.usedSheet && c.base64 && includeBodySheet) {
+            parts.push({
+              text: `[IMG #${refIdx++} — DESIGN SHEET OFICIAL (ROPA Y CUERPO) DE "${labelName}"]\nClona exactamente su vestimenta completa y proporciones${heightLabel}.`
+            });
             parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
             attachedImagesCount++;
             charImagesUsed++;
+            m.usedSheet = true;
           }
-
-          charLines.push(`- "${labelName}"${heightLabel}:${eyeLockCue}${hairLockCue}${faceTextCue}${bodyTextCue}`);
         }
 
         // PRIORIDAD #2: Props / Muebles pre-renderizados (siempre entran gracias al slot reservado)
@@ -5676,9 +5707,9 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
           ? '\n- ENCUADRE DE 1 SOLO PERSONAJE: dibuja únicamente a este personaje solo en cuadro, sin hombros, nucas ni siluetas de terceros en primer plano.'
           : '\n- IMPORTANTE: cada personaje conserva su propio rostro distinto, flequillo exacto y vestuario sin mezclar caras ni prendas.';
         const cleanSetBgCue = !allowSceneObjects
-          ? `entorno/horizonte limpio y despejado fiel al fondo oficial, con cero objetos ni muebles añadidos${!allowFgPanel ? ' y primer plano completamente libre' : ''}`
+          ? `open unobstructed environment path and clean terrain/walls strictly faithful to the reference background, with continuous clear grass/ground or uniform architectural surfaces only${!allowFgPanel ? ' and open uncluttered foreground' : ''}`
           : (cleanSetActive
-            ? 'pared simétrica limpia y uniforme de arquitectura pura, despejada de camas, estanterías, cuadros o adornos; solo existen los objetos de Props adjuntos'
+            ? 'pared simétrica limpia y uniforme de arquitectura pura, solo con los objetos de Props adjuntos'
             : (panel.forbidden_bg_elements ? `coherente con la dirección 3D (fuera de cuadro: ${panel.forbidden_bg_elements})` : 'escenario coherente con el plano de posiciones'));
 
         const chosenRatio = panel.aspect_ratio_override || $('defaultRatio').value;
@@ -5707,22 +5738,22 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
           ? ' Vertical scroll-camera reveal composition: use the upper third for atmospheric sky, ceiling, or light leading the eye downward to the character/action below.'
           : '';
         const noFrontFullBodyNote = (framing.bucket === 'full' || framing.bucket === 'wide')
-          ? ' Characters must be shown from behind (rear view) or in dynamic three-quarter oblique angle, never standing straight-on facing the camera.'
+          ? ' Strictly show the full-body characters from behind (rear view walking deeper into the scene) or in lateral side-profile moving across frame — never facing straight toward the camera.'
           : '';
         const axisLockLine = panel.screen_axis_direction
           ? `- EJE DE 180° OBLIGATORIO (NO INVERTIR MIRADAS): ${panel.screen_axis_direction}`
           : '';
 
-        const masterKeyframeLead = `A cinematic theatrical anime movie keyframe, ${ratioComposition}. ${panel.panel_narrative_beat ? `Single visual beat: ${panel.panel_narrative_beat}. ` : ''}${actionSummary} Set in ${setDescription}. Shot from a ${cinShot.shotEn} (${panel.shot_type} | ${panel.camera_angle}) with a ${cinShot.dofPhrase}.${cinShot.perspectiveHint ? ` ${cinShot.perspectiveHint}` : ''}${cinShot.comboNote ? ` ${cinShot.comboNote}` : ''}${scrollRevealNote}${noFrontFullBodyNote}`;
+        const masterKeyframeLead = `A cinematic theatrical feature-film keyframe, ${ratioComposition}. ${panel.panel_narrative_beat ? `Single visual beat: ${panel.panel_narrative_beat}. ` : ''}${actionSummary} Set in ${setDescription}. Shot from a ${cinShot.shotEn} (${panel.shot_type} | ${panel.camera_angle}) with a ${cinShot.dofPhrase}.${cinShot.perspectiveHint ? ` ${cinShot.perspectiveHint}` : ''}${cinShot.comboNote ? ` ${cinShot.comboNote}` : ''}${scrollRevealNote}${noFrontFullBodyNote}`;
 
-        const masterProductionFooter = `Masterpiece feature-film production quality: clean lineart with soft cel shading on the characters, integrated seamlessly into a lush, highly detailed painted background (${$('styleText').value}). Dramatic volumetric lighting, strong rim light outlining the characters naturally without cutout sticker edges, floating dust particles in the air, subtle bloom effect, cinematic color grading, and a faint 35mm film grain texture. High emotional atmosphere, no flat TV anime shading, ${bubbleMode === 'ai' && panel.dialogues?.length ? 'clean legible overlaid speech bubbles only as specified' : 'no text'}, full bleed edge-to-edge.`;
+        const masterProductionFooter = `Masterpiece feature-film lighting and environment quality: keep the characters drawn 100% faithfully to their attached Design Sheets and HD Face references (exact adult manhwa proportions, exact facial structure, exact eye iris color, exact garments — never stylize or simplify characters into generic chibi anime), rendered with clean lineart and soft cel shading integrated seamlessly into a lush, highly detailed painted background (${$('styleText').value}). Dramatic volumetric lighting, natural rim light, subtle floating dust particles, subtle bloom effect, cinematic color grading, and faint 35mm film grain texture. High emotional atmosphere, ${bubbleMode === 'ai' && panel.dialogues?.length ? 'clean legible overlaid speech bubbles only as specified' : 'no text'}, full bleed edge-to-edge.`;
 
         const prompt = [
-          masterKeyframeLead,
-          `[1. IDENTIDAD EXACTA — CADA PERSONAJE CONSERVA SUS RASGOS ÚNICOS]\n${charLines.join('\n')}${soloGuardNote}\n${cleanSkinNote}`,
+          `[1. IDENTIDAD Y VESTUARIO INMUTABLE — CLONAR 1:1 DE LAS IMÁGENES ADJUNTAS]\n${charLines.join('\n')}${soloGuardNote}\n${cleanSkinNote}`,
           propLines.length ? `[OBJETOS / MUEBLES DE LA TOMA]\n${propLines.join('\n')}` : '',
           heightLockBlock,
-          `[2. RECORTE DE CÁMARA, EJE 180° Y ESPACIO 3D]\n- ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Keep full hair headroom above the head and seamless depth-of-field blend with the background.' : ''}\n${axisLockLine}\n${floorplanText ? floorplanText + '\n' : ''}${strictNoExtrasPanel ? '- Mantén el fondo fiel y despejado sin muebles añadidos.' : ''}`.trim(),
+          `[2. ESCENA CINEMATOGRÁFICA]\n${masterKeyframeLead}`,
+          `[3. RECORTE DE CÁMARA, EJE 180° Y ESPACIO 3D]\n- ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Keep full hair headroom above the head and seamless depth-of-field blend with the background.' : ''}\n${axisLockLine}\n${floorplanText ? floorplanText + '\n' : ''}${strictNoExtrasPanel ? '- Mantén el fondo fiel y despejado sin objetos adicionales.' : ''}`.trim(),
           panel.extra_prompt?.trim() ? `[INSTRUCCIÓN EXTRA]\n${panel.extra_prompt.trim()}` : '',
           textBlock,
           masterProductionFooter
@@ -5741,7 +5772,7 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: `You are a lead theatrical anime feature-film keyframe illustrator. Every frame must achieve feature-film production quality: clean lineart with soft cel shading on characters, seamlessly integrated into lush detailed painted backgrounds, dramatic volumetric lighting, natural rim light, subtle bloom, floating dust particles, cinematic color grading, and faint 35mm film grain (never flat TV anime shading, never pasted cutout look). Strictly preserve each character's exact identity (eye iris color, bangs, jawline, earrings, outfit) from the reference images while delivering strong, unmistakable facial emotion and perspective-matched bokeh on close-ups.` }]
+            parts: [{ text: `You are a lead theatrical manhwa/anime feature-film illustrator. RULE #1 (CHARACTERS): You MUST clone each character's exact mature facial proportions, eye iris color, bangs, jawline, earrings, and EXACT clothing garments/colors from the attached Design Sheet and Face HD reference images without turning them into generic anime or changing outfits. RULE #2 (WORLD & LIGHTING): Integrate those exact characters into a lush painted feature-film background with volumetric lighting, subtle bloom, floating dust particles, cinematic color grading, and faint 35mm film grain. RULE #3 (CAMERA): Obey the exact framing crop and never place full-body characters facing front-on toward the viewer.` }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -6519,9 +6550,11 @@ REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
       p.foreground_elements = $('editForeground').value.trim();
       p.extra_prompt = $('editExtraPrompt').value.trim();
       p.visual_action = $('editAction').value.trim();
+      p.panel_narrative_beat = p.visual_action;
       p.facial_emotion = $('editFacialEmotion').value.trim();
       p.emotion_intensity = $('editEmotionIntensity').value;
       p.gutter_after_px = parseInt($('editGutter').value, 10) || 0;
+      p.heightAudit = null;
       const typeMap = { habla: 'speech', pensamiento: 'thought', grito: 'shout', narracion: 'narration' };
       p.dialogues = $('editDialogues').value.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
         const [rawType = 'habla', rawPos = 'top-center', ...rest] = line.split('|');
