@@ -933,6 +933,10 @@
       <div class="section-title" style="flex-wrap:wrap;gap:6px;">
         <span>1. Design Sheets</span>
         <div class="char-header-actions">
+          <label class="btn-ghost" style="padding:5px 8px;font-size:11px;margin:0;flex-direction:row;display:inline-flex;align-items:center;gap:4px;cursor:pointer;border-color:rgba(16,185,129,0.45);color:#6ee7b7;" title="Importar personaje(s) guardados desde .zip, .rar o .json sin gastar tokens">
+            📥 Importar
+            <input id="importCharArchiveInput" type="file" accept=".zip,.rar,.json,application/zip,application/x-rar-compressed,application/vnd.rar,application/json" multiple style="display:none;" />
+          </label>
           <label class="btn-ghost" style="padding:5px 8px;font-size:11px;margin:0;flex-direction:row;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
             + Lote
             <input id="batchCharInput" type="file" accept="image/*" multiple style="display:none;" />
@@ -942,7 +946,7 @@
       </div>
       <div id="charsList" class="chars-list"></div>
       <div style="font-size:11px;color:var(--muted);">
-        Usa <strong>+ Lote</strong> o arrastra varias imágenes aquí. Se tomará el nombre del archivo (editable). Pon el <strong>mismo nombre</strong> que en tu guion (ej: <em>Elsa</em>).
+        Usa <strong>💾</strong> para guardar un personaje con sus descripciones e imágenes en <code>.zip</code>, y <strong>📥 Importar</strong> (o arrastra <code>.zip</code>/<code>.rar</code>) para reutilizarlo sin gastar tokens.
       </div>
     </div>
 
@@ -1003,13 +1007,33 @@
       <label>Descripción fija del escenario y luz
         <input id="bgDesc" type="text" autocomplete="off" placeholder="Ej: cabaña de madera, ventana grande izquierda, luz dorada de atardecer" />
       </label>
+      <div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <strong style="font-size:11.5px;color:#c7d2fe;">🎨 Prompt del Fondo Base</strong>
+          <select id="masterBgRatio" style="width:auto;padding:3px 6px;font-size:10.5px;" title="Proporción del Escenario Maestro">
+            <option value="16:9" selected>16:9</option>
+            <option value="3:4">3:4</option>
+            <option value="1:1">1:1</option>
+          </select>
+        </div>
+        <textarea id="customBgPrompt" rows="3" autocomplete="off" placeholder="Escribe aquí el prompt exacto para generar o editar tu fondo base (o deja que se llene al analizar)..."></textarea>
+        <button id="genCustomBgBtn" class="btn-ghost" type="button" style="padding:6px 8px;font-size:11px;border-color:rgba(99,102,241,0.45);color:#c7d2fe;">🎨 Generar / Cambiar fondo con este prompt</button>
+      </div>
       <label class="check-row">
         <input id="autoEnvLock" type="checkbox" checked />
         <span>Auto-analizar luz y generar Escenario Maestro antes del storyboard</span>
       </label>
       <label class="check-row">
+        <input id="allowSceneObjects" type="checkbox" checked />
+        <span>Permitir objetos y muebles en la escena (desmarcar = fondo puro sin objetos)</span>
+      </label>
+      <label class="check-row">
         <input id="autoSceneAssets" type="checkbox" checked />
         <span>Pre-producir plano 3D (blocking) y renderizar objetos/muebles de la idea</span>
+      </label>
+      <label class="check-row">
+        <input id="allowForegroundClutter" type="checkbox" checked />
+        <span>Permitir elementos en primer plano (ramas, rocas, marcos)</span>
       </label>
       <label class="check-row">
         <input id="cleanSymmetricSet" type="checkbox" checked />
@@ -1044,8 +1068,8 @@
         </label>
         <label>Formato base
           <select id="defaultRatio">
-            <option value="9:16">9:16 (Vertical alto)</option>
-            <option value="3:4" selected>3:4 (Webtoon clásico)</option>
+            <option value="9:16" selected>9:16 (Vertical alto)</option>
+            <option value="3:4">3:4 (Webtoon clásico)</option>
             <option value="4:5">4:5 (Compacto)</option>
           </select>
         </label>
@@ -1053,8 +1077,8 @@
       <div class="row">
         <label>Texto y nubes
           <select id="bubbleMode">
-            <option value="ai" selected>Dibujados por la IA</option>
-            <option value="svg">Editables encima</option>
+            <option value="ai">Dibujados por la IA</option>
+            <option value="svg" selected>Editables encima</option>
           </select>
         </label>
         <label>Espaciado vertical
@@ -1095,8 +1119,8 @@
           <label>Resolución nativa de viñetas (serie 3.x)
             <select id="imageSize">
               <option value="0.5K">0.5K (borrador rápido)</option>
-              <option value="1K" selected>1K (equilibrado y rápido)</option>
-              <option value="2K">2K (alta nitidez nativa)</option>
+              <option value="1K">1K (equilibrado y rápido)</option>
+              <option value="2K" selected>2K (alta nitidez nativa)</option>
               <option value="4K">4K (ultra nitidez nativa)</option>
             </select>
           </label>
@@ -1344,6 +1368,8 @@
       bgSource: null,
       envBible: null,
       sceneProduction: null,
+      _manualCustomBgPrompt: false,
+      _customMasterBgLocked: false,
       _lastEnvSignature: '',
       chapter: null,
       isRunning: false,
@@ -1782,6 +1808,434 @@
     };
 
     // =========================================================================
+    // EXPORTAR / IMPORTAR PERSONAJES (.ZIP / .RAR / .JSON) — CERO TOKENS
+    // =========================================================================
+    let _crcTable = null;
+    const getCrcTable = () => {
+      if (_crcTable) return _crcTable;
+      _crcTable = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        _crcTable[n] = c >>> 0;
+      }
+      return _crcTable;
+    };
+
+    const crc32Bytes = (bytes) => {
+      const table = getCrcTable();
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    };
+
+    const base64ToUint8 = (b64) => {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    };
+
+    const uint8ToBase64 = (bytes) => {
+      const chunkSize = 0x8000;
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(bin);
+    };
+
+    const detectImageMime = (bytes, pathHint = '') => {
+      if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
+      if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg';
+      if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[8] === 0x57 && bytes[9] === 0x45) return 'image/webp';
+      if (bytes.length >= 3 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+      const lower = pathHint.toLowerCase();
+      if (lower.endsWith('.png')) return 'image/png';
+      if (lower.endsWith('.webp')) return 'image/webp';
+      return 'image/jpeg';
+    };
+
+    const extFromMime = (mime) => {
+      if (mime === 'image/png') return 'png';
+      if (mime === 'image/webp') return 'webp';
+      return 'jpg';
+    };
+
+    const buildZipBlob = (entries) => {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.data;
+        const crc = crc32Bytes(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x5421, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x5421, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+
+        localParts.push(local, data);
+        centralParts.push(central);
+        offset += local.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    };
+
+    const parseZipArchive = async (arrayBuffer) => {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      const dec = new TextDecoder('utf-8');
+
+      let eocdOff = -1;
+      const minOff = Math.max(0, bytes.length - 65558);
+      for (let i = bytes.length - 22; i >= minOff; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocdOff = i;
+          break;
+        }
+      }
+      if (eocdOff < 0) throw new Error('Archivo .zip inválido o dañado.');
+
+      const totalEntries = view.getUint16(eocdOff + 10, true);
+      let cdOff = view.getUint32(eocdOff + 16, true);
+      const results = [];
+
+      for (let i = 0; i < totalEntries; i++) {
+        if (view.getUint32(cdOff, true) !== 0x02014b50) break;
+        const method = view.getUint16(cdOff + 10, true);
+        const compSize = view.getUint32(cdOff + 20, true);
+        const nameLen = view.getUint16(cdOff + 28, true);
+        const extraLen = view.getUint16(cdOff + 30, true);
+        const commentLen = view.getUint16(cdOff + 32, true);
+        const localOff = view.getUint32(cdOff + 42, true);
+        const name = dec.decode(bytes.subarray(cdOff + 46, cdOff + 46 + nameLen));
+        cdOff += 46 + nameLen + extraLen + commentLen;
+
+        if (name.endsWith('/')) continue;
+        if (view.getUint32(localOff, true) !== 0x04034b50) continue;
+        const lNameLen = view.getUint16(localOff + 26, true);
+        const lExtraLen = view.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+        let fileBytes;
+        if (method === 0) {
+          fileBytes = new Uint8Array(compSlice);
+        } else if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') {
+            throw new Error('Tu navegador no soporta DecompressionStream para descomprimir DEFLATE.');
+          }
+          const ds = new DecompressionStream('deflate-raw');
+          const ab = await new Response(new Blob([compSlice]).stream().pipeThrough(ds)).arrayBuffer();
+          fileBytes = new Uint8Array(ab);
+        } else {
+          throw new Error(`Método de compresión ZIP no soportado (${method}) en "${name}".`);
+        }
+
+        results.push({ path: name.replace(/\\/g, '/'), bytes: fileBytes });
+      }
+      return results;
+    };
+
+    let _unrarModCache = null;
+    let _unrarWasmCache = null;
+    const parseRarArchive = async (arrayBuffer) => {
+      const head = new Uint8Array(arrayBuffer, 0, Math.min(4, arrayBuffer.byteLength));
+      // Si el usuario renombró un .zip a .rar, leerlo con el lector ZIP nativo sin red
+      if (head.length >= 2 && head[0] === 0x50 && head[1] === 0x4b) {
+        return parseZipArchive(arrayBuffer);
+      }
+      try {
+        if (!_unrarModCache) {
+          _unrarModCache = await import('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/dist/index.esm.js')
+            .catch(() => import('https://esm.sh/node-unrar-js@2.0.2'));
+        }
+        if (!_unrarWasmCache) {
+          const wasmRes = await fetch('https://cdn.jsdelivr.net/npm/node-unrar-js@2.0.2/dist/js/unrar.wasm');
+          if (!wasmRes.ok) throw new Error(`HTTP ${wasmRes.status}`);
+          _unrarWasmCache = await wasmRes.arrayBuffer();
+        }
+        const createExtractor = _unrarModCache.createExtractorFromData || _unrarModCache.default?.createExtractorFromData;
+        if (!createExtractor) throw new Error('Extractor RAR no disponible.');
+        const extractor = await createExtractor({ wasmBinary: _unrarWasmCache, data: arrayBuffer });
+        const extracted = extractor.extract();
+        const results = [];
+        for (const f of extracted.files) {
+          if (f.fileHeader?.flags?.directory || !f.extraction) continue;
+          results.push({
+            path: String(f.fileHeader.name || '').replace(/\\/g, '/'),
+            bytes: new Uint8Array(f.extraction)
+          });
+        }
+        return results;
+      } catch (err) {
+        throw new Error(`No se pudo descomprimir el .rar en este navegador (${err.message}). Reempácalo como .zip (funciona 100% sin internet ni dependencias).`);
+      }
+    };
+
+    const exportCharacterZip = async (charId) => {
+      const ch = findCharById(charId);
+      if (!ch) return;
+      if (ch._describePromise) await ch._describePromise;
+      if (ch._faceDescribePromise) await ch._faceDescribePromise;
+
+      if (!ch.base64 && !ch.faceBase64 && !ch.desc.trim() && !ch.faceDesc.trim()) {
+        setStatus('Este personaje aún no tiene imágenes ni descripciones para exportar.');
+        return;
+      }
+
+      const enc = new TextEncoder();
+      const entries = [];
+      const filesMeta = { sheet: null, face: null };
+
+      if (ch.base64) {
+        const sheetName = `design_sheet.${extFromMime(ch.mimeType)}`;
+        filesMeta.sheet = sheetName;
+        entries.push({ name: sheetName, data: base64ToUint8(ch.base64) });
+      }
+      if (ch.faceBase64) {
+        const faceName = `rostro_hd.${extFromMime(ch.faceMimeType)}`;
+        filesMeta.face = faceName;
+        entries.push({ name: faceName, data: base64ToUint8(ch.faceBase64) });
+      }
+
+      const payload = {
+        format: 'webtoon_studio_character_v1',
+        exportedAt: new Date().toISOString(),
+        name: ch.name || 'Personaje',
+        heightCm: ch.heightCm || '',
+        gender: ch.gender || 'auto',
+        eyeColor: ch.eyeColor || '',
+        hairColor: ch.hairColor || '',
+        desc: ch.desc || '',
+        faceDesc: ch.faceDesc || '',
+        files: filesMeta
+      };
+
+      entries.unshift({ name: 'character.json', data: enc.encode(JSON.stringify(payload, null, 2)) });
+      const zipBlob = buildZipBlob(entries);
+      const safeName = String(ch.name || 'personaje')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'personaje';
+      const fileName = `${safeName}_personaje.zip`;
+      triggerBlobDownload(zipBlob, fileName);
+      setStatus(`Personaje "${ch.name || 'personaje'}" exportado (${fileName}). Impórtalo luego sin gastar tokens.`);
+    };
+
+    const loadImageBytesToCharSlot = async (bytes, pathHint = '') => {
+      const mime = detectImageMime(bytes, pathHint);
+      const b64 = uint8ToBase64(bytes);
+      return { mimeType: mime, base64: b64, dataUrl: `data:${mime};base64,${b64}` };
+    };
+
+    const buildCharFromArchiveGroup = async (filesInGroup, groupLabel = '') => {
+      const dec = new TextDecoder('utf-8');
+      const jsonEntry = filesInGroup.find((f) => /(^|\/)character\.json$/i.test(f.path))
+        || filesInGroup.find((f) => f.path.toLowerCase().endsWith('.json'));
+
+      const findEntryByRef = (refName) => {
+        if (!refName) return null;
+        const base = refName.split('/').pop().toLowerCase();
+        return filesInGroup.find((f) => f.path.toLowerCase() === refName.toLowerCase())
+          || filesInGroup.find((f) => f.path.split('/').pop().toLowerCase() === base)
+          || null;
+      };
+
+      const imageEntries = filesInGroup.filter((f) => /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.path));
+
+      if (jsonEntry) {
+        const meta = JSON.parse(dec.decode(jsonEntry.bytes));
+        const sheetEntry = findEntryByRef(meta.files?.sheet)
+          || imageEntries.find((f) => /design|sheet|cuerpo|body/i.test(f.path))
+          || (!meta.files?.face && imageEntries.length ? imageEntries[0] : null);
+        const faceEntry = findEntryByRef(meta.files?.face)
+          || imageEntries.find((f) => f !== sheetEntry && /rostro|face|cara|portrait/i.test(f.path))
+          || null;
+
+        let sheetImg = null;
+        let faceImg = null;
+        if (sheetEntry) sheetImg = await loadImageBytesToCharSlot(sheetEntry.bytes, sheetEntry.path);
+        else if (meta.sheetBase64) sheetImg = { mimeType: meta.sheetMimeType || 'image/jpeg', base64: meta.sheetBase64, dataUrl: `data:${meta.sheetMimeType || 'image/jpeg'};base64,${meta.sheetBase64}` };
+
+        if (faceEntry) faceImg = await loadImageBytesToCharSlot(faceEntry.bytes, faceEntry.path);
+        else if (meta.faceBase64) faceImg = { mimeType: meta.faceMimeType || 'image/jpeg', base64: meta.faceBase64, dataUrl: `data:${meta.faceMimeType || 'image/jpeg'};base64,${meta.faceBase64}` };
+
+        const ch = createCharObj({
+          name: String(meta.name || groupLabel || 'Personaje').trim(),
+          heightCm: String(meta.heightCm ?? '').trim(),
+          gender: meta.gender || 'auto',
+          eyeColor: String(meta.eyeColor || '').trim(),
+          hairColor: String(meta.hairColor || '').trim(),
+          desc: String(meta.desc || '').trim(),
+          faceDesc: String(meta.faceDesc || '').trim(),
+          mimeType: sheetImg?.mimeType || null,
+          base64: sheetImg?.base64 || null,
+          dataUrl: sheetImg?.dataUrl || '',
+          faceMimeType: faceImg?.mimeType || null,
+          faceBase64: faceImg?.base64 || null,
+          faceDataUrl: faceImg?.dataUrl || '',
+          _manualDesc: Boolean(meta.desc && meta.desc.trim()),
+          _manualFaceDesc: Boolean(meta.faceDesc && meta.faceDesc.trim()),
+          _manualEyeColor: Boolean(meta.eyeColor && meta.eyeColor.trim()),
+          _manualHairColor: Boolean(meta.hairColor && meta.hairColor.trim())
+        });
+        state.characters.push(ch);
+        return ch;
+      }
+
+      // Archivo .zip/.rar manual sin character.json: emparejar imagen principal + rostro si existen por nombre
+      const created = [];
+      if (imageEntries.length === 2 && imageEntries.some((f) => /rostro|face|cara/i.test(f.path))) {
+        const faceEntry = imageEntries.find((f) => /rostro|face|cara/i.test(f.path));
+        const sheetEntry = imageEntries.find((f) => f !== faceEntry);
+        const sheetImg = sheetEntry ? await loadImageBytesToCharSlot(sheetEntry.bytes, sheetEntry.path) : null;
+        const faceImg = faceEntry ? await loadImageBytesToCharSlot(faceEntry.bytes, faceEntry.path) : null;
+        const ch = createCharObj({
+          name: filenameToCharName((sheetEntry || faceEntry).path.split('/').pop()),
+          mimeType: sheetImg?.mimeType || null,
+          base64: sheetImg?.base64 || null,
+          dataUrl: sheetImg?.dataUrl || '',
+          faceMimeType: faceImg?.mimeType || null,
+          faceBase64: faceImg?.base64 || null,
+          faceDataUrl: faceImg?.dataUrl || ''
+        });
+        state.characters.push(ch);
+        created.push(ch);
+      } else {
+        for (const imgEntry of imageEntries) {
+          const loaded = await loadImageBytesToCharSlot(imgEntry.bytes, imgEntry.path);
+          const ch = createCharObj({
+            name: filenameToCharName(imgEntry.path.split('/').pop()),
+            mimeType: loaded.mimeType,
+            base64: loaded.base64,
+            dataUrl: loaded.dataUrl
+          });
+          state.characters.push(ch);
+          created.push(ch);
+        }
+      }
+      return created;
+    };
+
+    const isCharArchiveFile = (file) => Boolean(file && /\.(zip|rar|json)$/i.test(file.name || ''));
+
+    const importCharacterPackages = async (fileList) => {
+      const files = Array.from(fileList || []).filter(isCharArchiveFile);
+      if (!files.length) return 0;
+
+      // Eliminar tarjetas vacías antes de importar
+      state.characters = state.characters.filter((c) => {
+        const isBlank = !c.name.trim() && !c.desc.trim() && !c.faceDesc.trim() && !c.base64 && !c.faceBase64;
+        if (isBlank) {
+          cancelCharDescribe(c);
+          cancelFaceDescribe(c);
+        }
+        return !isBlank;
+      });
+
+      let importedCount = 0;
+      const needDescribeChars = [];
+
+      for (const file of files) {
+        const lower = (file.name || '').toLowerCase();
+        setStatus(`Importando "${file.name}"...`);
+        const ab = await file.arrayBuffer();
+
+        if (lower.endsWith('.json')) {
+          const res = await buildCharFromArchiveGroup([{ path: file.name, bytes: new Uint8Array(ab) }], filenameToCharName(file.name));
+          const list = Array.isArray(res) ? res : (res ? [res] : []);
+          importedCount += list.length;
+        } else {
+          const entries = lower.endsWith('.rar') ? await parseRarArchive(ab) : await parseZipArchive(ab);
+          const jsonDirs = entries
+            .filter((e) => /(^|\/)character\.json$/i.test(e.path))
+            .map((e) => {
+              const idx = e.path.lastIndexOf('/');
+              return idx >= 0 ? e.path.slice(0, idx + 1) : '';
+            });
+
+          if (jsonDirs.length > 1) {
+            for (const dirPrefix of jsonDirs) {
+              const groupFiles = entries.filter((e) => e.path.startsWith(dirPrefix));
+              const res = await buildCharFromArchiveGroup(groupFiles, filenameToCharName(dirPrefix.replace(/\/$/, '')));
+              if (res) {
+                const list = Array.isArray(res) ? res : [res];
+                importedCount += list.length;
+              }
+            }
+          } else {
+            const res = await buildCharFromArchiveGroup(entries, filenameToCharName(file.name));
+            const list = Array.isArray(res) ? res : (res ? [res] : []);
+            importedCount += list.length;
+            list.forEach((c) => {
+              if (c.base64 && !c.desc.trim() && !c._manualDesc) needDescribeChars.push(c);
+            });
+          }
+        }
+      }
+
+      renderCharsList();
+      renderEnvBanner();
+      if (importedCount > 0) {
+        setStatus(`${importedCount} personaje(s) importado(s) con sus descripciones e imágenes (0 tokens gastados).`);
+      }
+      if (needDescribeChars.length) {
+        await describeCharsSequentially(needDescribeChars);
+      }
+      return importedCount;
+    };
+
+    // =========================================================================
     // DESIGN SHEETS CRUD
     // =========================================================================
     const EMPTY_THUMB_SVG = `
@@ -1827,6 +2281,7 @@
               <input type="number" step="0.01" min="0.4" max="300" value="${escapeHtml(ch.heightCm)}" placeholder="cm" data-id="${ch.id}" class="char-height" />
               <span>cm</span>
             </div>
+            <button type="button" class="btn-ghost char-export" data-id="${ch.id}" style="padding:4px 7px;font-size:11px;color:#a5b4fc;border-color:rgba(99,102,241,0.4);" title="Descargar personaje (.zip con imágenes y descripciones para ahorrar tokens)">💾</button>
             <button type="button" class="btn-danger char-del" data-id="${ch.id}" title="Eliminar personaje">✕</button>
           </div>
           <div class="char-media-pair">
@@ -1991,6 +2446,15 @@
           }
         };
       });
+      container.querySelectorAll('.char-export').forEach((el) => {
+        el.onclick = async (e) => {
+          try {
+            await exportCharacterZip(e.currentTarget.dataset.id);
+          } catch (err) {
+            setStatus('Error al exportar personaje: ' + err.message);
+          }
+        };
+      });
       container.querySelectorAll('.char-del').forEach((el) => {
         el.onclick = (e) => {
           deleteCharacter(e.currentTarget.dataset.id);
@@ -2029,10 +2493,32 @@
     charsDropZone.addEventListener('drop', async (e) => {
       e.preventDefault();
       charsDropZone.classList.remove('drag-over');
-      if (e.dataTransfer?.files?.length) {
-        await handleBatchFiles(e.dataTransfer.files, { removeBlank: true });
+      const dropped = Array.from(e.dataTransfer?.files || []);
+      if (!dropped.length) return;
+      const archives = dropped.filter(isCharArchiveFile);
+      const images = dropped.filter(isImageFile);
+      if (archives.length) {
+        try {
+          await importCharacterPackages(archives);
+        } catch (err) {
+          setStatus('Error al importar paquete de personaje: ' + err.message);
+        }
+      }
+      if (images.length) {
+        await handleBatchFiles(images, { removeBlank: archives.length === 0 });
       }
     });
+
+    $('importCharArchiveInput').onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      try {
+        await importCharacterPackages(files);
+      } catch (err) {
+        setStatus('Error al importar paquete de personaje: ' + err.message);
+      }
+    };
 
     $('batchCharInput').onchange = async (e) => {
       const files = Array.from(e.target.files || []);
@@ -2597,6 +3083,7 @@
         <div class="env-banner-head">
           <strong>Biblia de Entorno, Luz y Línea de Tiempo</strong>
           <div class="env-banner-actions">
+            <button id="editBgPromptBtn" type="button" class="env-banner-btn" ${state.isRunning ? 'disabled' : ''}>✏️ Editar prompt</button>
             <button id="reanalyzeEnvBtn" type="button" class="env-banner-btn" ${state.isRunning ? 'disabled' : ''}>↻ Re-analizar</button>
             <button id="regenEnvBtn" type="button" class="env-banner-btn" ${state.isRunning ? 'disabled' : ''}>🎨 Regenerar fondo</button>
           </div>
@@ -2609,12 +3096,26 @@
         ${floorplanHtml}
       `;
 
+      const editPromptBtn = $('editBgPromptBtn');
+      if (editPromptBtn) {
+        editPromptBtn.onclick = () => {
+          const box = $('customBgPrompt');
+          if (!box) return;
+          if (!box.value.trim() && state.envBible?.background_generation_prompt) {
+            box.value = state.envBible.background_generation_prompt;
+          }
+          box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          box.focus();
+        };
+      }
+
       const reanalyzeBtn = $('reanalyzeEnvBtn');
       if (reanalyzeBtn) {
         reanalyzeBtn.onclick = async () => {
           if (state.isRunning) return;
           state.isRunning = true; toggleBusy(true);
           try {
+            state._customMasterBgLocked = false;
             await buildEnvironmentPipeline({ forceAnalyze: true, forceRegenerateBg: state.bgSource !== 'user' });
             setStatus('Biblia de luz y progresión espacial actualizadas.', 100);
           } catch (err) {
@@ -2629,15 +3130,7 @@
       if (regenBtn) {
         regenBtn.onclick = async () => {
           if (state.isRunning) return;
-          state.isRunning = true; toggleBusy(true);
-          try {
-            await buildEnvironmentPipeline({ forceAnalyze: !state.envBible, forceRegenerateBg: true });
-            setStatus('Nuevo Escenario Maestro generado. Vuelve a generar el storyboard para re-anclar la línea de tiempo.', 100);
-          } catch (err) {
-            setStatus('Error regenerando escenario: ' + err.message, 0);
-          } finally {
-            state.isRunning = false; toggleBusy(false);
-          }
+          await runCustomBackgroundGeneration();
         };
       }
     };
@@ -2652,6 +3145,10 @@
         story: $('storyInput').value.trim(),
         bgDesc: $('bgDesc').value.trim(),
         styleText: $('styleText').value.trim(),
+        customBgPrompt: state._manualCustomBgPrompt ? ($('customBgPrompt')?.value.trim() || '') : '',
+        masterBgRatio: $('masterBgRatio')?.value || '16:9',
+        allowSceneObjects: Boolean($('allowSceneObjects')?.checked),
+        allowForegroundClutter: Boolean($('allowForegroundClutter')?.checked),
         strictBgNoExtras: Boolean($('strictBgNoExtras')?.checked),
         autoSceneAssets: Boolean($('autoSceneAssets')?.checked),
         cleanSymmetricSet: Boolean($('cleanSymmetricSet')?.checked),
@@ -2675,12 +3172,15 @@
       state.chapter = null;
       state.envBible = null;
       state.sceneProduction = null;
+      state._manualCustomBgPrompt = false;
+      state._customMasterBgLocked = false;
       state._lastEnvSignature = '';
       clearAutoSceneProps();
       if (state.bgSource !== 'user') {
         state.bgRef = null;
         state.bgSource = null;
       }
+      if ($('customBgPrompt')) $('customBgPrompt').value = '';
       if ($('continueInput')) $('continueInput').value = '';
       updateBgPreviewUI();
       renderEnvBanner();
@@ -2690,7 +3190,8 @@
     // FASE 1: ANÁLISIS EXHAUSTIVO DE ENTORNO, ARQUITECTURA, ILUMINACIÓN Y PROGRESIÓN
     const analyzeEnvironmentAndLighting = async ({ useUploadedBg = false, overrideStory = null, overrideBgDesc = null } = {}) => {
       const story = (overrideStory !== null ? overrideStory : $('storyInput').value).trim();
-      const bgDesc = (overrideBgDesc !== null ? overrideBgDesc : $('bgDesc').value).trim();
+      const customBgText = $('customBgPrompt')?.value.trim() || '';
+      const bgDesc = (overrideBgDesc !== null ? overrideBgDesc : ($('bgDesc').value.trim() || (state._manualCustomBgPrompt ? customBgText : ''))).trim();
       const styleText = $('styleText').value.trim();
 
       // Esperar cualquier auto-análisis pendiente de assets de fondo
@@ -2704,13 +3205,21 @@
       }
 
       const uploadedAssets = getUploadedBgAssets();
-      if (!story && !bgDesc && !state.bgRef?.base64 && uploadedAssets.length === 0 && !state.bgInspoRef?.base64) {
-        throw new Error('Escribe una idea/guion, describe el escenario o sube al menos una imagen de fondo.');
+      if (!story && !bgDesc && !customBgText && !state.bgRef?.base64 && uploadedAssets.length === 0 && !state.bgInspoRef?.base64) {
+        throw new Error('Escribe una idea/guion, describe el escenario, escribe un prompt de fondo o sube al menos una imagen.');
       }
 
       const strictNoExtrasEnv = Boolean(useUploadedBg && $('strictBgNoExtras')?.checked);
       const useCleanSymmetricSet = Boolean(!useUploadedBg && $('cleanSymmetricSet')?.checked);
-      const strictEnvRule = strictNoExtrasEnv
+      const disallowObjects = !$('allowSceneObjects')?.checked;
+      const noObjectsEnvRule = disallowObjects
+        ? `\nREGLA CERO OBJETOS NI MUEBLES (ACTIVADA POR EL USUARIO):
+- El usuario NO quiere muebles ni objetos inventados en la escena (ej. horizonte limpio, paisaje abierto o espacio despejado).
+- En "fixed_props_detailed" y "spatial_map.foreground" escribe "Ninguno — escena limpia sin objetos ni muebles".
+- PROHIBIDO añadir mesas, sillas, lámparas, árboles decorativos en primer plano, rocas sueltas ni props en "background_generation_prompt".`
+        : '';
+
+      const strictEnvRule = (strictNoExtrasEnv
         ? `\nREGLA ABSOLUTA ANTI-RELLENO (FONDOS SUBIDOS POR EL USUARIO):
 - PROHIBIDO inventar o sugerir muebles, mesas, sillas, camas, sofás, alfombras, cortinas, cuadros, libros, estanterías, lámparas, velas, macetas, plantas, decoración ni desorden que NO estén claramente visibles en las imágenes subidas.
 - Si el fondo subido está vacío o despejado, en "fixed_props_detailed" y "reverse_view_guidance" escribe explícitamente "Ninguno — mantener espacio vacío y minimalista fiel al fondo de referencia" (solo menciona puertas, ventanas, suelo o paredes que sí existan).`
@@ -2719,7 +3228,7 @@
 - Diseña el escenario como una CARCASA ARQUITECTÓNICA PURA, SIMÉTRICA Y DESPEJADA: paredes uniformes con la MISMA orientación exacta de material en TODAS las 4 paredes (por ejemplo: "tablones HORIZONTALES de roble medio en todas las 4 paredes, manteniendo siempre dirección horizontal en cualquier ángulo"), suelo uniforme, techo simétrico e iluminación homogénea.
 - PROHIBIDO incluir camas, estanterías, frascos, utensilios colgados, cuadros, mesas, sillas, chimeneas asimétricas, lámparas ni decoración dentro de "architectural_layout", "spatial_map", "fixed_props_detailed", "reverse_view_guidance" o "background_generation_prompt".
 - En "fixed_props_detailed" escribe literalmente "Ninguno — set simétrico limpio aislado; los muebles/objetos van por separado en Props".`
-          : '');
+          : '')) + noObjectsEnvRule;
 
       const systemPrompt = `Eres un director de arte, color script y supervisor de iluminación/continuidad profesional para webtoon/manhwa coreano.
 Tu objetivo es producir una BIBLIA DE ENTORNO, ILUMINACIÓN Y LÍNEA DE TIEMPO exhaustiva, concreta y visualmente consistente para todo el capítulo, en español.
@@ -2842,6 +3351,9 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = parseJsonSafe(raw);
       state.envBible = parsed;
+      if ($('customBgPrompt') && !state._manualCustomBgPrompt && parsed.background_generation_prompt) {
+        $('customBgPrompt').value = parsed.background_generation_prompt;
+      }
       state._lastEnvSignature = getEnvSignature();
       updateBgPreviewUI();
       renderEnvBanner();
@@ -2946,15 +3458,15 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
       const manualProps = state.props.filter((p) => !p.autoGenerated && (p.name.trim() || p.desc.trim() || p.base64));
       const charList = state.characters.map((c, i) => `- ${c.name.trim() || `Personaje_${i + 1}`}: ${c.desc || c.faceDesc || '(ver referencia)'}`).join('\n');
 
-            const cleanSet = Boolean($('cleanSymmetricSet')?.checked);
+            const allowObjects = Boolean($('allowSceneObjects')?.checked);
+      const cleanSet = Boolean($('cleanSymmetricSet')?.checked);
       const sysPrompt = `Eres supervisor de pre-producción y continuidad espacial de un estudio de webtoon/manhwa.
-Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
-1. Define en "blocking_floorplan" un PLANO DE PUESTOS Y MOBILIARIO INMUTABLE:
-   - Si es conversación en una mesa ("conversacion_mesa"), ubica OBLIGATORIAMENTE a los personajes FRENTE A FRENTE en lados OPUESTOS de la mesa (ej. "Personaje A sentado en el extremo OESTE mirando hacia el ESTE; Personaje B sentado enfrente en el extremo ESTE mirando hacia el OESTE"), jamás sentados juntos en el mismo lado mirando al frente.
-   ${cleanSet ? '- MODO SET SIMÉTRICO LIMPIO: Las 4 paredes y el suelo alrededor son arquitectura limpia, uniforme y simétrica (ej. "4 paredes simétricas de tablones uniformes sin camas, estanterías, cuadros ni utensilios"). Todo objeto o mueble de la escena existe SOLO en "anchor_furniture_positions" y "needed_assets".' : '- Describe las 4 paredes del entorno por puntos cardinales para orientar las tomas.'}
-   - Describe la geometría de los muebles SIEMPRE de forma POSITIVA y exacta (ej. "mesa rectangular de madera con 4 esquinas rectas a 90 grados y vela encendida al centro; 2 sillas simples frente a frente").
-2. En "needed_assets", lista 1 (o máximo 2) objetos o muebles clave que la idea necesita mantener consistentes (NO repitas los PROPS MANUALES DEL USUARIO).
-   ${strictNoExtras ? '- IMPORTANTE: El usuario activó NO inventar muebles extra sobre fondos subidos; incluye únicamente objetos explícitos en la historia o ya visibles en los fondos subidos.' : '- Si es una conversación en mesa, condensa el mueble central + objeto lumínico en 1 solo asset limpio ("Mesa rectangular de madera con vela encendida") con geometría clara.'}`;
+Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
+1. Define en "blocking_floorplan" un PLANO DE PUESTOS INMUTABLE:
+   - Si es conversación en una mesa ("conversacion_mesa"), ubica OBLIGATORIAMENTE a los personajes FRENTE A FRENTE en lados OPUESTOS (ej. "Personaje A en el lado OESTE mirando hacia el ESTE; Personaje B en el lado ESTE mirando hacia el OESTE").
+   ${allowObjects ? (cleanSet ? '- MODO SET SIMÉTRICO LIMPIO: Las 4 paredes y el suelo son arquitectura limpia y uniforme. Todo objeto/mueble existe SOLO en "anchor_furniture_positions" y "needed_assets".' : '- Describe las 4 paredes del entorno por puntos cardinales para orientar las tomas.') : '- MODO CERO OBJETOS ACTIVADO: El usuario desactivó los objetos/muebles. En "anchor_furniture_positions" escribe LITERALMENTE "Ninguno — escena pura sin muebles ni objetos". NO inventes mesas, sillas, armas, cartas ni rocas.'}
+   ${allowObjects ? '- Describe la geometría de los muebles SIEMPRE de forma POSITIVA y exacta.' : ''}
+2. ${allowObjects ? `En "needed_assets", lista 1 (o máximo 2) objetos o muebles clave que la idea necesita mantener consistentes (NO repitas los PROPS MANUALES DEL USUARIO).\n   ${strictNoExtras ? '- IMPORTANTE: El usuario activó NO inventar muebles extra sobre fondos subidos; incluye únicamente objetos explícitos en la historia o ya visibles en los fondos subidos.' : '- Si es una conversación en mesa, condensa el mueble central + objeto lumínico en 1 solo asset limpio con geometría clara.'}` : 'En "needed_assets" devuelve OBLIGATORIAMENTE una lista vacía [] (0 objetos, porque el usuario desactivó objetos en escena).'}`;
 
       const parts = [];
       if (uploadedAssets.length > 0) {
@@ -3023,10 +3535,16 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
       });
 
       const plan = parseJsonSafe(data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '');
+      if (!allowObjects) {
+        plan.needed_assets = [];
+        if (plan.blocking_floorplan) {
+          plan.blocking_floorplan.anchor_furniture_positions = 'Ninguno — escena limpia sin objetos ni muebles';
+        }
+      }
       state.sceneProduction = plan;
       clearAutoSceneProps();
 
-      const rawAssets = (plan.needed_assets || []).filter((a) => a.should_render && a.name);
+      const rawAssets = allowObjects ? (plan.needed_assets || []).filter((a) => a.should_render && a.name) : [];
       // Limitar a máximo 1 mueble central unificado + 1 prop de mano para no saturar referencias en planos de 2 personajes
       let furnitureCount = 0;
       const toRender = rawAssets.filter((a) => {
@@ -3064,25 +3582,25 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
       return plan;
     };
 
-    // FASE 3: GENERACIÓN DEL ESCENARIO MAESTRO VACÍO (16:9 FULL BLEED, CON OBJETOS YA RENDERIZADOS)
-    const generateMasterBackground = async (envBible) => {
+    // FASE 3: GENERACIÓN DEL ESCENARIO MAESTRO VACÍO (CON SOPORTE DE PROMPT EDITABLE POR EL USUARIO)
+    const generateMasterBackground = async (envBible = null, { customPromptOverride = '', aspectRatioOverride = '' } = {}) => {
       const imgModel = $('imageModel').value;
       const isGemini3 = imgModel.includes('3.');
       const styleText = $('styleText').value.trim();
-      const l = envBible.lighting || {};
-      const sm = envBible.spatial_map || {};
-      const palette = Array.isArray(envBible.color_palette_hex) ? envBible.color_palette_hex.join(', ') : '';
+      const customBoxText = $('customBgPrompt')?.value.trim() || '';
+      const userPrompt = (customPromptOverride || (state._manualCustomBgPrompt ? customBoxText : '')).trim();
+      const allowObjects = Boolean($('allowSceneObjects')?.checked);
       const cleanSet = Boolean($('cleanSymmetricSet')?.checked);
-      const floorplanText = cleanSet ? '' : formatSceneProductionText(state.sceneProduction);
+      const targetRatio = aspectRatioOverride || $('masterBgRatio')?.value || '16:9';
 
       const parts = [];
       if (state.bgInspoRef?.base64) {
         parts.push({
-          text: '[REFERENCIA VISUAL — FONDO DE INSPIRACIÓN PREVIO]\nInspírate en los materiales, paleta de luz y atmósfera de esta imagen para construir un set limpio y simétrico:'
+          text: '[REFERENCIA VISUAL — FONDO DE INSPIRACIÓN PREVIO]\nInspírate en los materiales, paleta de luz y atmósfera de esta imagen para construir el fondo:'
         });
         parts.push({ inlineData: { mimeType: state.bgInspoRef.mimeType, data: state.bgInspoRef.base64 } });
       }
-      if (!cleanSet) {
+      if (!cleanSet && allowObjects && !userPrompt) {
         const renderedSceneProps = state.props.filter((p) => p.base64).slice(0, 2);
         renderedSceneProps.forEach((p, idx) => {
           parts.push({
@@ -3098,33 +3616,53 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
         parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
       }
 
-      const prompt = [
-        cleanSet
-          ? '[SET ARQUITECTÓNICO PURO, SIMÉTRICO Y COMPLETAMENTE VACÍO — CERO MUEBLES NI OBJETOS — 16:9]'
-          : '[ESCENARIO MAESTRO VACÍO — BACKGROUND PLATE 16:9 PARA WEBTOON]',
-        `Estilo visual: ${styleText}.`,
-        `Locación principal: ${envBible.primary_location_name} (${envBible.location_type}). ${envBible.time_and_weather}.`,
-        cleanSet
-          ? `Encuadre: vista frontal totalmente simétrica y limpia de la arquitectura vacía (paredes uniformes con orientación idéntica continua de tablones/material en todo el cuarto, suelo despejado y luz homogénea), sin muebles ni adornos para usarla como patrón arquitectónico único en cualquier ángulo.`
-          : `Encuadre: plano general de establecimiento (establishing shot) horizontal 16:9 a altura natural de ojos, perspectiva de dos puntos clara y limpia que muestre sin recortes el espacio izquierdo, central y derecho.`,
-        `Arquitectura: ${envBible.architectural_layout}`,
-        cleanSet ? '' : `Distribución espacial exacta:\n- Izquierda: ${sm.left}\n- Centro: ${sm.center}\n- Derecha: ${sm.right}\n- Primer plano: ${sm.foreground}\n- Fondo/profundidad: ${sm.background_depth}`,
-        floorplanText,
-        cleanSet ? '' : `Objetos fijos: ${envBible.fixed_props_detailed}`,
-        `Materiales y texturas: ${envBible.materials_and_textures}`,
-        `Iluminación estricta:\n- Fuente y dirección de luz clave: ${l.key_light_source} desde ${l.key_light_direction}, color ${l.key_light_color_hex}\n- Color de luz de relleno y sombras: ${l.fill_light_color_hex}\n- Luz de borde: ${l.rim_light_description}\n- Sombras: ${l.shadow_style_and_direction}\n- Temperatura y contraste: ${l.color_temperature_summary}, ${l.contrast_level}\n- Atmósfera: ${l.atmosphere_effects}`,
-        `Paleta cromática dominante (HEX): ${palette}`,
-        cleanSet ? '' : `Dirección artística adicional: ${envBible.background_generation_prompt}`,
-        cleanSet
-          ? '[REGLAS ABSOLUTAS DE SET SIMÉTRICO LIMPIO]\n- CERO mesas, CERO sillas, CERO camas, CERO estanterías, CERO lámparas, CERO velas, CERO utensilios, CERO cuadros, CERO alfombras.\n- CERO personajes, CERO texto, CERO globos.\n- Solo arquitectura limpia simétrica FULL BLEED de borde a borde.'
-          : '[REGLAS ABSOLUTAS]\n- CERO personajes, CERO personas, CERO siluetas humanas, CERO animales.\n- CERO texto, CERO globos de diálogo, CERO marcas de agua.\n- Ilustración FULL BLEED de borde a borde sin marcos ni márgenes.'
-      ].filter(Boolean).join('\n\n');
+      let prompt = '';
+      if (userPrompt) {
+        const bgDescExtra = $('bgDesc').value.trim();
+        prompt = [
+          `[ESCENARIO MAESTRO PERSONALIZADO — BACKGROUND PLATE ${targetRatio} PARA WEBTOON]`,
+          `Prompt del usuario (PRIORIDAD ABSOLUTA): ${userPrompt}`,
+          bgDescExtra ? `Notas adicionales de luz/entorno: ${bgDescExtra}` : '',
+          `Estilo visual: ${styleText}.`,
+          !allowObjects
+            ? '[MODO SIN OBJETOS NI MUEBLES]\n- Escena totalmente limpia y despejada (CERO muebles, CERO objetos sueltos, CERO elementos decorativos no pedidos en el prompt).'
+            : (cleanSet ? '[SET SIMÉTRICO LIMPIO]\n- Prioriza arquitectura/entorno limpio y simétrico sin adornos innecesarios.' : ''),
+          '[REGLAS ABSOLUTAS]\n- CERO personajes, CERO personas, CERO siluetas humanas, CERO animales.\n- CERO texto, CERO globos de diálogo, CERO marcas de agua.\n- Ilustración FULL BLEED de borde a borde sin marcos ni márgenes.'
+        ].filter(Boolean).join('\n\n');
+      } else {
+        const l = envBible?.lighting || {};
+        const sm = envBible?.spatial_map || {};
+        const palette = Array.isArray(envBible?.color_palette_hex) ? envBible.color_palette_hex.join(', ') : '';
+        const floorplanText = (cleanSet || !allowObjects) ? '' : formatSceneProductionText(state.sceneProduction);
+
+        prompt = [
+          (!allowObjects || cleanSet)
+            ? `[SET DE FONDO PURO Y COMPLETAMENTE VACÍO — CERO MUEBLES NI OBJETOS — ${targetRatio}]`
+            : `[ESCENARIO MAESTRO VACÍO — BACKGROUND PLATE ${targetRatio} PARA WEBTOON]`,
+          `Estilo visual: ${styleText}.`,
+          `Locación principal: ${envBible?.primary_location_name || 'Escenario'} (${envBible?.location_type || 'mixto'}). ${envBible?.time_and_weather || ''}.`,
+          cleanSet
+            ? `Encuadre: vista frontal totalmente simétrica y limpia del entorno vacío (paredes uniformes con orientación idéntica continua de tablones/material o horizonte limpio, suelo despejado y luz homogénea), sin muebles ni adornos.`
+            : `Encuadre: plano general de establecimiento (establishing shot) ${targetRatio} a altura natural de ojos, perspectiva clara y limpia que muestre sin recortes el espacio izquierdo, central y derecho.`,
+          `Arquitectura / entorno: ${envBible?.architectural_layout || $('bgDesc').value.trim()}`,
+          cleanSet ? '' : `Distribución espacial exacta:\n- Izquierda: ${sm.left || ''}\n- Centro: ${sm.center || ''}\n- Derecha: ${sm.right || ''}\n- Primer plano: ${sm.foreground || ''}\n- Fondo/profundidad: ${sm.background_depth || ''}`,
+          floorplanText,
+          (!allowObjects || cleanSet) ? '' : `Objetos fijos: ${envBible?.fixed_props_detailed || 'Ninguno'}`,
+          `Materiales y texturas: ${envBible?.materials_and_textures || ''}`,
+          `Iluminación estricta:\n- Fuente y dirección de luz clave: ${l.key_light_source || ''} desde ${l.key_light_direction || ''}, color ${l.key_light_color_hex || ''}\n- Color de luz de relleno y sombras: ${l.fill_light_color_hex || ''}\n- Luz de borde: ${l.rim_light_description || ''}\n- Sombras: ${l.shadow_style_and_direction || ''}\n- Temperatura y contraste: ${l.color_temperature_summary || ''}, ${l.contrast_level || ''}\n- Atmósfera: ${l.atmosphere_effects || ''}`,
+          palette ? `Paleta cromática dominante (HEX): ${palette}` : '',
+          (cleanSet || !allowObjects) ? '' : `Dirección artística adicional: ${envBible?.background_generation_prompt || ''}`,
+          (!allowObjects || cleanSet)
+            ? '[REGLAS ABSOLUTAS DE FONDO PURO]\n- CERO mesas, CERO sillas, CERO camas, CERO estanterías, CERO lámparas, CERO velas, CERO utensilios, CERO cuadros, CERO alfombras, CERO objetos sueltos.\n- CERO personajes, CERO texto, CERO globos.\n- Solo entorno limpio FULL BLEED de borde a borde.'
+            : '[REGLAS ABSOLUTAS]\n- CERO personajes, CERO personas, CERO siluetas humanas, CERO animales.\n- CERO texto, CERO globos de diálogo, CERO marcas de agua.\n- Ilustración FULL BLEED de borde a borde sin marcos ni márgenes.'
+        ].filter(Boolean).join('\n\n');
+      }
 
       parts.push({ text: prompt });
 
       const genConfig = {
         responseModalities: ['IMAGE'],
-        imageConfig: { aspectRatio: '16:9' }
+        imageConfig: { aspectRatio: targetRatio }
       };
       if (isGemini3) {
         genConfig.imageConfig.imageSize = $('imageSize').value;
@@ -3537,19 +4075,23 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
       const uploadedAssets = getUploadedBgAssets();
       const hasAnyUserAssets = uploadedAssets.length > 0;
       const hasSingleUserBg = Boolean(state.bgRef?.base64 && state.bgSource === 'user');
+      const hasLockedCustomBg = Boolean(state._customMasterBgLocked && state.bgRef?.base64 && !forceRegenerateBg);
       const signatureChanged = getEnvSignature() !== state._lastEnvSignature;
 
       if (!state.envBible || forceAnalyze || signatureChanged) {
         setStatus(
           hasAnyUserAssets
             ? `Fase 1/5: Analizando ${uploadedAssets.length} asset(s) de entorno y su luz...`
-            : hasSingleUserBg
+            : (hasSingleUserBg || hasLockedCustomBg)
               ? 'Fase 1/5: Analizando píxeles de tu fondo para extraer Biblia de Luz...'
               : 'Fase 1/5: Analizando entorno, arquitectura e iluminación...',
           8
         );
-        await analyzeEnvironmentAndLighting({ useUploadedBg: hasAnyUserAssets || hasSingleUserBg });
+        await analyzeEnvironmentAndLighting({ useUploadedBg: hasAnyUserAssets || hasSingleUserBg || hasLockedCustomBg });
       }
+
+      const allowObjects = Boolean($('allowSceneObjects')?.checked);
+      if (!allowObjects) clearAutoSceneProps();
 
       if ($('autoSceneAssets')?.checked && (!state.sceneProduction || forceAnalyze || signatureChanged)) {
         await buildSceneProductionPipeline({ forceRebuild: true });
@@ -3559,17 +4101,70 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
         clearAutoSceneProps();
       }
 
-      // Si hay assets manuales, NO se sobrescriben ni se genera un fondo extra salvo petición explícita
-      const shouldAutoGeneratePlate = (!hasAnyUserAssets && (!state.bgRef?.base64 || ((forceRegenerateBg || signatureChanged) && !hasSingleUserBg)))
+      // Si hay assets manuales o un fondo personalizado fijado por el usuario, NO se sobrescribe salvo petición explícita
+      const shouldAutoGeneratePlate = (!hasAnyUserAssets && !hasLockedCustomBg && (!state.bgRef?.base64 || ((forceRegenerateBg || signatureChanged) && !hasSingleUserBg)))
         || (forceRegenerateBg && !hasAnyUserAssets);
 
       if (shouldAutoGeneratePlate) {
-        setStatus('Fase 3/5: Generando Escenario Maestro vacío (16:9) con los objetos pre-renderizados...', 22);
+        setStatus('Fase 3/5: Generando Escenario Maestro vacío...', 22);
         await generateMasterBackground(state.envBible);
       }
 
       updateBgPreviewUI();
       renderEnvBanner();
+    };
+
+    const runCustomBackgroundGeneration = async () => {
+      if (state.isRunning) return;
+      state.isRunning = true; toggleBusy(true);
+      try {
+        let customText = $('customBgPrompt')?.value.trim() || '';
+        const bgDesc = $('bgDesc')?.value.trim() || '';
+        const story = $('storyInput')?.value.trim() || '';
+
+        if (!customText && state.envBible?.background_generation_prompt) {
+          customText = state.envBible.background_generation_prompt;
+          $('customBgPrompt').value = customText;
+        }
+        if (!customText && !bgDesc && !story && !state.bgInspoRef?.base64) {
+          throw new Error('Escribe primero un prompt en "Prompt del Fondo Base" o una descripción del escenario.');
+        }
+
+        if (!customText && !state.envBible) {
+          setStatus('Analizando descripción para construir el prompt del fondo...', 15);
+          await analyzeEnvironmentAndLighting({ useUploadedBg: false });
+          customText = $('customBgPrompt')?.value.trim() || state.envBible?.background_generation_prompt || bgDesc;
+        }
+
+        setStatus(`Generando fondo base personalizado (${$('masterBgRatio')?.value || '16:9'})...`, 45);
+        await generateMasterBackground(state.envBible, {
+          customPromptOverride: customText,
+          aspectRatioOverride: $('masterBgRatio')?.value || '16:9'
+        });
+
+        state._customMasterBgLocked = true;
+        setStatus('Extrayendo Biblia de Luz del nuevo fondo base generado...', 80);
+        await analyzeEnvironmentAndLighting({
+          useUploadedBg: true,
+          overrideBgDesc: customText || bgDesc
+        });
+
+        if (state.chapter?.panels?.length) {
+          state.chapter.panels.forEach((p) => {
+            if (!p.imageDataUrl || p.panelEnvBible === state.envBible || !p.panelBgRef) {
+              p.panelBgRef = state.bgRef;
+              p.panelEnvBible = state.envBible;
+              p.panelBgLabel = state.envBible?.primary_location_name || 'Fondo personalizado';
+            }
+          });
+          renderStrip();
+        }
+        setStatus('Nuevo fondo base generado y sincronizado con la Biblia de Luz.', 100);
+      } catch (err) {
+        setStatus('Error generando fondo personalizado: ' + err.message, 0);
+      } finally {
+        state.isRunning = false; toggleBusy(false);
+      }
     };
 
     const markEnvDirtyNotice = () => {
@@ -3792,14 +4387,27 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
         ? `\nREGLA NARRATIVA DE OBJETOS CLAVE (OBLIGATORIA):\n- Narra el capítulo apoyándote en los objetos de OBJETOS / PROPS CLAVE según su ROL NARRATIVO.\n- Incluye al menos 1 o 2 "plano detalle" o "primerísimo primer plano" dedicados al objeto.\n- En "props_present", copia EXACTAMENTE el nombre del objeto cuando sea visible; deja [] si no aparece.`
         : '';
 
+      const allowObjectsStory = Boolean($('allowSceneObjects')?.checked);
+      const allowFgStory = Boolean($('allowForegroundClutter')?.checked);
+      const noObjStoryRule = !allowObjectsStory
+        ? `\nREGLA CERO OBJETOS INVENTADOS (ACTIVADA):
+- El usuario NO quiere muebles ni objetos en esta escena (ej. paisaje/horizonte puro).
+- Deja "props_present": [] (salvo si hay objetos manuales explícitos en OBJETOS / PROPS CLAVE).
+- En "fixed_props" escribe "Ninguno". PROHIBIDO mencionar mesas, sillas, lámparas, cartas, armas o muebles en "visual_action" o "blocking_layout".`
+        : '';
+      const noFgStoryRule = !allowFgStory
+        ? `\nREGLA PRIMER PLANO DESPEJADO (ACTIVADA):
+- En "foreground_elements" de TODAS las viñetas escribe literalmente "Ninguno". PROHIBIDO añadir ramas, rocas, arbustos, marcos o elementos delante de la cámara.`
+        : '';
+
       const strictNoExtrasStory = Boolean($('strictBgNoExtras')?.checked && (uploadedBgAssets.length > 0 || state.bgSource === 'user'));
       const strictStoryRule = strictNoExtrasStory
         ? `\nREGLA ABSOLUTA ANTI-MUEBLES Y ANTI-OBJETOS EXTRA:\n- Tus fondos ya fueron subidos por el usuario. PROHIBIDO inventar o añadir en "fixed_props", "foreground_elements", "visual_action" o "blocking_layout" muebles u objetos que NO se vean en los assets subidos (NO añadas mesas, sillas, camas, sofás, alfombras, cortinas, cuadros, estanterías, libros, lámparas, velas, macetas, plantas ni objetos decorativos).\n- En "foreground_elements" escribe "Ninguno (fondo limpio fiel al asset subido)" salvo que en primer plano aparezca un personaje u objeto registrado en OBJETOS / PROPS CLAVE.\n- En "fixed_props" lista SOLO lo realmente visible en los assets subidos (o escribe "Ninguno").`
         : '';
 
-      const bgSelectionRule = uploadedBgAssets.length
+      const bgSelectionRule = (uploadedBgAssets.length
         ? `\nREGLA DE SELECCIÓN DE ASSETS DE ENTORNO (${uploadedBgAssets.length} disponibles):\n- En "selected_bg_asset" de CADA viñeta, copia EXACTAMENTE el nombre del asset de fondo que mejor coincida con el ángulo, contraplano o lugar de ese plano.\n- Varía entre los distintos assets disponibles para que el capítulo se sienta cinematográfico y no se quede atascado en la misma pared/puerta.${strictStoryRule}`
-        : `${strictStoryRule}\n- Si no hay assets manuales, deja "selected_bg_asset" vacío ("").`;
+        : `${strictStoryRule}\n- Si no hay assets manuales, deja "selected_bg_asset" vacío ("").`) + noObjStoryRule + noFgStoryRule;
 
       const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en DRAMATURGIA, ACTUACIÓN, DINÁMICA DE PODER, montaje cinematográfico y continuidad espacial.
 Debes convertir la historia en exactamente ${count} viñetas secuenciales en español.
@@ -3958,13 +4566,19 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
 
       const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const parsed = parseJsonSafe(raw);
+      if (!allowObjectsStory) parsed.fixed_props = 'Ninguno';
+      const manualPropsOnly = state.props.filter((pr) => !pr.autoGenerated && (pr.base64 || pr.name.trim()));
       parsed.panels = (parsed.panels || []).map((p, idx) => {
+        const cleanPropsPresent = !allowObjectsStory
+          ? (Array.isArray(p.props_present) ? p.props_present.filter((nm) => manualPropsOnly.some((mp) => normalizeMatchKey(mp.name) === normalizeMatchKey(nm))) : [])
+          : (Array.isArray(p.props_present) ? p.props_present : []);
         const matchedChars = matchCharacters(p.characters_present).chars;
-        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
+        const matchedProps = matchPropsByIdsOrNames(cleanPropsPresent).props;
         const matchedBg = matchBgAssets(p, idx).primary;
         return {
           ...p,
-          props_present: Array.isArray(p.props_present) ? p.props_present : [],
+          foreground_elements: allowFgStory ? p.foreground_elements : 'Ninguno',
+          props_present: cleanPropsPresent,
           character_ids: matchedChars.map((c) => c.id),
           prop_ids: matchedProps.map((pr) => pr.id),
           selected_bg_asset_id: matchedBg?.id || null,
@@ -4221,7 +4835,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
 4. EMOCIÓN FACIAL OBLIGATORIA: en CADA nueva viñeta rellena "facial_emotion" con mecánica muscular concreta (cejas, ojos, boca) e "emotion_intensity" ("sutil"|"moderada"|"intensa"|"extrema"); prohibido dejar rostros neutros cuando hay conflicto o sentimiento.
 5. Rellena en CADA viñeta "camera_zone_and_direction" (pared/dirección 3D distinta a la anterior) y "forbidden_bg_elements" (elementos del fondo que NO deben verse desde ese ángulo) para evitar reciclar el mismo fondo en viñetas vecinas.
 6. En "selected_bg_asset", si existen assets subidos y uno coincide con la escena, copia su nombre exacto; si la escena cambió a un entorno nuevo sin asset manual, deja "".
-7. LEY MATEMÁTICA DE "characters_present" Y "props_present": si se ve aunque sea el hombro/espalda de otro personaje ("OTS" o "two-shot"), pon OBLIGATORIAMENTE a AMBOS en "characters_present"; si pones SOLO 1 personaje ("primer plano"/"MCU"/"ECU"), PROHIBIDO mostrar hombros o siluetas de nadie más en el cuadro. Pon muebles ("mesa") en "props_present" solo en planos donde la mesa entre en cuadro (no en primeros planos/ECU).`;
+7. LEY MATEMÁTICA DE "characters_present" Y "props_present": si se ve aunque sea el hombro/espalda de otro personaje ("OTS" o "two-shot"), pon OBLIGATORIAMENTE a AMBOS en "characters_present"; si pones SOLO 1 personaje ("primer plano"/"MCU"/"ECU"), PROHIBIDO mostrar hombros o siluetas de nadie más en el cuadro. Pon muebles ("mesa") en "props_present" solo en planos donde la mesa entre en cuadro (no en primeros planos/ECU).${!$('allowSceneObjects')?.checked ? '\n8. MODO CERO OBJETOS ACTIVADO: Deja "props_present": [] (salvo props manuales existentes) y NO inventes mesas, sillas ni objetos en "visual_action".' : ''}${!$('allowForegroundClutter')?.checked ? '\n9. PRIMER PLANO DESPEJADO: En "foreground_elements" escribe "Ninguno" y NO agregues ramas, rocas ni adornos en primer plano.' : ''}`;
 
       const userParts = [];
       if (state.bgRef?.base64) {
@@ -4321,15 +4935,22 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       const parsed = parseJsonSafe(raw);
       enforceShotVariety(parsed, activeProps.length > 0, lastPanel);
 
+      const allowObjCont = Boolean($('allowSceneObjects')?.checked);
+      const allowFgCont = Boolean($('allowForegroundClutter')?.checked);
+      const manualPropsCont = state.props.filter((pr) => !pr.autoGenerated && (pr.base64 || pr.name.trim()));
       const newPanels = (parsed.panels || []).map((p, idx) => {
+        const cleanPropsPresent = !allowObjCont
+          ? (Array.isArray(p.props_present) ? p.props_present.filter((nm) => manualPropsCont.some((mp) => normalizeMatchKey(mp.name) === normalizeMatchKey(nm))) : [])
+          : (Array.isArray(p.props_present) ? p.props_present : []);
         const matchedChars = matchCharacters(p.characters_present).chars;
-        const matchedProps = matchPropsByIdsOrNames(p.props_present).props;
+        const matchedProps = matchPropsByIdsOrNames(cleanPropsPresent).props;
         const useNewAutoPlate = envDecision.needsAutoMaster || (envDecision.env_transition === 'new_location' && !p.selected_bg_asset);
         const matchedBg = useNewAutoPlate ? null : matchBgAssets(p, startNumber - 1 + idx).primary;
         return {
           ...p,
           panel_number: startNumber + idx,
-          props_present: Array.isArray(p.props_present) ? p.props_present : [],
+          foreground_elements: allowFgCont ? p.foreground_elements : 'Ninguno',
+          props_present: cleanPropsPresent,
           character_ids: matchedChars.map((c) => c.id),
           prop_ids: matchedProps.map((pr) => pr.id),
           selected_bg_asset_id: useNewAutoPlate && state.bgRef?.base64 ? 'auto_master' : (matchedBg?.id || null),
@@ -4748,9 +5369,12 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           .filter((c) => !c.base64 && !c.faceBase64)
           .map((c) => c.name || 'Personaje sin foto');
 
+        const allowSceneObjects = Boolean($('allowSceneObjects')?.checked);
         const isFacialClose = framingPre.bucket === 'ecu' || framingPre.bucket === 'close';
         let { props: activeProps, usedFallback: propFallback } = matchPropsByIdsOrNames(panel.props_present, panel.prop_ids);
-        if (isFacialClose) {
+        if (!allowSceneObjects) {
+          activeProps = activeProps.filter((pr) => !pr.autoGenerated);
+        } else if (isFacialClose) {
           // En primeros planos/ECU faciales no adjuntar muebles grandes (mesa/silla/cama) para no meter velas/tableros bajo la barbilla
           activeProps = activeProps.filter((pr) => !/\b(mesa|silla|cama|escritorio|sofa|sofá|taburete|banco)\b/i.test(normalizeMatchKey(`${pr.name} ${pr.desc}`)));
         } else if (framingPre.bucket !== 'detail') {
@@ -4928,12 +5552,15 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           : '[DIÁLOGOS]\nSin texto ni globos en la imagen.';
 
         const cleanSetActive = Boolean($('cleanSymmetricSet')?.checked);
+        const allowFgPanel = Boolean($('allowForegroundClutter')?.checked);
         const soloGuardNote = activeChars.length === 1
           ? '\n- ENCUADRE DE 1 SOLO PERSONAJE: dibuja únicamente a este personaje solo en cuadro, sin hombros, nucas ni siluetas de terceros en primer plano.'
           : '\n- IMPORTANTE: cada personaje conserva su propio rostro distinto, flequillo exacto y vestuario sin mezclar caras ni prendas.';
-        const cleanSetBgCue = cleanSetActive
-          ? 'pared simétrica limpia y uniforme de arquitectura pura, despejada de camas, estanterías, cuadros o adornos; solo existen los objetos de Props adjuntos'
-          : (panel.forbidden_bg_elements ? `coherente con la dirección 3D (fuera de cuadro: ${panel.forbidden_bg_elements})` : 'escenario coherente con el plano de posiciones');
+        const cleanSetBgCue = !allowSceneObjects
+          ? `entorno/horizonte limpio y despejado fiel al fondo oficial, con cero objetos ni muebles añadidos${!allowFgPanel ? ' y primer plano completamente libre' : ''}`
+          : (cleanSetActive
+            ? 'pared simétrica limpia y uniforme de arquitectura pura, despejada de camas, estanterías, cuadros o adornos; solo existen los objetos de Props adjuntos'
+            : (panel.forbidden_bg_elements ? `coherente con la dirección 3D (fuera de cuadro: ${panel.forbidden_bg_elements})` : 'escenario coherente con el plano de posiciones'));
 
         const prompt = [
           `[1. IDENTIDAD EXACTA — CADA PERSONAJE CONSERVA SUS RASGOS ÚNICOS]\n${charLines.join('\n')}${soloGuardNote}\n${cleanSkinNote}`,
@@ -5740,12 +6367,43 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       $('buildEnvBtn').disabled = busy;
       $('storyboardOnlyBtn').disabled = busy;
       $('renderMissingBtn').disabled = busy;
+      if ($('genCustomBgBtn')) $('genCustomBgBtn').disabled = busy;
       if ($('resetMemoryBtn')) $('resetMemoryBtn').disabled = busy;
       if ($('continueChapterBtn')) $('continueChapterBtn').disabled = busy || !state.chapter?.panels?.length;
       if ($('continueStoryboardBtn')) $('continueStoryboardBtn').disabled = busy || !state.chapter?.panels?.length;
+      if ($('editBgPromptBtn')) $('editBgPromptBtn').disabled = busy;
       if ($('reanalyzeEnvBtn')) $('reanalyzeEnvBtn').disabled = busy;
       if ($('regenEnvBtn')) $('regenEnvBtn').disabled = busy;
     };
+
+    const syncSceneObjectCheckboxesUI = () => {
+      const allowObj = Boolean($('allowSceneObjects')?.checked);
+      if ($('autoSceneAssets')) {
+        $('autoSceneAssets').disabled = !allowObj;
+        $('autoSceneAssets').parentElement.style.opacity = allowObj ? '1' : '0.55';
+      }
+      if (!allowObj) clearAutoSceneProps();
+    };
+    if ($('allowSceneObjects')) {
+      $('allowSceneObjects').onchange = () => {
+        syncSceneObjectCheckboxesUI();
+        markEnvDirtyNotice();
+      };
+      syncSceneObjectCheckboxesUI();
+    }
+    if ($('allowForegroundClutter')) {
+      $('allowForegroundClutter').onchange = markEnvDirtyNotice;
+    }
+    if ($('customBgPrompt')) {
+      $('customBgPrompt').addEventListener('input', () => {
+        const hasText = Boolean($('customBgPrompt').value.trim());
+        state._manualCustomBgPrompt = hasText;
+        if (!hasText) state._customMasterBgLocked = false;
+      });
+    }
+    if ($('genCustomBgBtn')) {
+      $('genCustomBgBtn').onclick = () => runCustomBackgroundGeneration();
+    }
     $('spacingMode').onchange = () => { if (state.chapter) renderStrip(); };
     $('bubbleMode').onchange = () => { if (state.chapter) renderStrip(); };
 
