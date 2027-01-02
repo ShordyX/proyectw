@@ -1334,6 +1334,9 @@
           <label>Progresión / desplazamiento espacial
             <input id="editWorldProg" type="text" placeholder="Ej: Avanzó 40 metros bordeando el río" />
           </label>
+          <label>Eje 180° en pantalla (quién está a izq/der y hacia dónde mira)
+            <input id="editScreenAxis" type="text" placeholder="Ej: Elsa izquierda mirando → | Jade derecha mirando ←" />
+          </label>
           <label>Zona y dirección 3D de cámara (hacia qué pared/lado mira)
             <input id="editCameraZone" type="text" placeholder="Ej: Contraplano 180° hacia la pared sur de la puerta; sin chimenea detrás" />
           </label>
@@ -4212,14 +4215,14 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
       const maxFullShots = panels.length <= 6 ? 1 : 2;
       let fullCount = 0;
 
-      // Baraja orientada a montaje dramático de webtoon (evita standoffs planos de perfil)
+      // Baraja cinematográfica: PROHIBIDO ECU facial y PROHIBIDO plano completo frontal (de espaldas / 3-4 / picado / contrapicado sí)
       const varietyDeck = [
         { shot: 'plano sobre el hombro', angle: 'tres cuartos', bucket: 'ots', bg: 'escenario_completo', anchor: defaultOpenAnchor },
         { shot: 'primer plano', angle: 'contrapicado', bucket: 'close', bg: 'fondo_desenfocado_zoom', anchor: 'solo_luz_y_paleta' },
         { shot: 'primer plano', angle: 'picado', bucket: 'close', bg: 'fondo_desenfocado_zoom', anchor: 'solo_luz_y_paleta' },
         { shot: 'plano medio corto', angle: 'ángulo holandés / inclinado', bucket: 'mcu', bg: 'fondo_desenfocado_zoom', anchor: defaultOpenAnchor },
-        { shot: 'primerísimo primer plano', angle: 'frontal', bucket: 'ecu', bg: 'gradiente_emocional', anchor: 'solo_luz_y_paleta' },
         { shot: 'plano detalle', angle: 'picado', bucket: 'detail', bg: 'fondo_desenfocado_zoom', anchor: 'solo_luz_y_paleta' },
+        { shot: 'plano entero', angle: 'de espaldas', bucket: 'full', bg: 'escenario_completo', anchor: defaultOpenAnchor },
         { shot: 'dos planos (two-shot)', angle: 'tres cuartos', bucket: 'medium', bg: 'escenario_completo', anchor: defaultOpenAnchor },
         { shot: 'plano general', angle: 'contrapicado', bucket: 'wide', bg: 'escenario_completo', anchor: defaultOpenAnchor }
       ];
@@ -4230,11 +4233,36 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
       let prevAngle = prevPanelSeed ? String(prevPanelSeed.camera_angle || '').trim().toLowerCase() : '';
       let frontalCount = prevAngle === 'frontal' ? 1 : 0;
 
-      panels.forEach((p) => {
+      panels.forEach((p, idx) => {
         let bucket = classifyShotBucket(p.shot_type);
-        const angleLower = String(p.camera_angle || '').trim().toLowerCase();
+        let angleLower = String(p.camera_angle || '').trim().toLowerCase();
+        const actionLower = normalizeMatchKey(p.visual_action || '');
+
+        // 1) Candado estricto: PROHIBIDO primerísimo primer plano (ECU) al rostro
+        if (bucket === 'ecu') {
+          const isHandsOrObjectOnly = /\b(mano|manos|puno|punos|dedos|pie|pies|objeto|llave|carta|daga|reloj|arma)\b/.test(actionLower)
+            && !/\b(rostro|cara|ojo|ojos|boca|labios|ceja|frente)\b/.test(actionLower);
+          if (isHandsOrObjectOnly) {
+            p.shot_type = 'plano detalle';
+            bucket = 'detail';
+          } else {
+            p.shot_type = 'primer plano';
+            bucket = 'close';
+            if (angleLower === 'frontal') p.camera_angle = 'tres cuartos';
+          }
+          p.background_mode = 'fondo_desenfocado_zoom';
+          p.bg_anchor_strength = 'solo_luz_y_paleta';
+        }
+
+        // 2) Candado estricto: PROHIBIDO plano completo (o general) de frente; de espaldas o 3/4 está permitido
+        angleLower = String(p.camera_angle || '').trim().toLowerCase();
+        if ((bucket === 'full' || bucket === 'wide') && /^(frontal|normal|de frente)/.test(angleLower)) {
+          p.camera_angle = idx === 0 ? 'tres cuartos' : 'de espaldas';
+          angleLower = p.camera_angle;
+        }
+
         const isOverFull = bucket === 'full' && fullCount >= maxFullShots;
-        const isOverFrontal = angleLower === 'frontal' && frontalCount >= 1 && bucket !== 'ecu';
+        const isOverFrontal = angleLower === 'frontal' && frontalCount >= 1;
         const isRepeatedBucket = bucket === prevBucket || (bucket === prev2Bucket && (bucket === 'mcu' || bucket === 'medium' || bucket === 'close'));
         const isRepeatedAngle = Boolean(prevAngle) && angleLower === prevAngle;
         const isFlatTwoCharProfile = (p.characters_present?.length || 0) >= 2 && /perfil lateral|frontal amplio/i.test(angleLower);
@@ -4244,6 +4272,7 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
           for (let tries = 0; tries < varietyDeck.length; tries++) {
             const candidate = varietyDeck[(deckIdx + tries) % varietyDeck.length];
             const candAngle = candidate.angle.toLowerCase();
+            if (candidate.bucket === 'full' && fullCount >= maxFullShots) continue;
             if (candidate.bucket !== prevBucket && candAngle !== prevAngle && !(candAngle === 'frontal' && frontalCount >= 1)) {
               chosen = candidate;
               deckIdx = (deckIdx + tries + 1) % varietyDeck.length;
@@ -4264,7 +4293,7 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
             p.shot_type = chosen.shot;
             p.camera_angle = chosen.angle;
             bucket = chosen.bucket;
-            if (chosen.bucket === 'close' || chosen.bucket === 'ecu' || chosen.bucket === 'detail') {
+            if (chosen.bucket === 'close' || chosen.bucket === 'detail') {
               p.background_mode = chosen.bg;
               p.bg_anchor_strength = 'solo_luz_y_paleta';
             } else {
@@ -4278,6 +4307,12 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
           }
         } else if (isStaticInterior && p.bg_anchor_strength === 'bioma_y_luz') {
           p.bg_anchor_strength = 'arquitectura_fija';
+        }
+
+        // 3) Jerarquía de lectura vertical: si hay 2+ diálogos, ordenar posición de arriba hacia abajo (top -> bottom)
+        if (Array.isArray(p.dialogues) && p.dialogues.length >= 2) {
+          p.dialogues[0].position = p.dialogues[0].position?.startsWith('bottom') ? 'top-left' : (p.dialogues[0].position || 'top-left');
+          p.dialogues[1].position = p.dialogues[1].position?.startsWith('top') ? 'bottom-right' : (p.dialogues[1].position || 'bottom-right');
         }
 
         if (bucket === 'full') fullCount++;
@@ -4420,25 +4455,32 @@ REGLA SUPREMA DE ACTUACIÓN, PERSONALIDAD Y TENSIÓN (NO NEGOCIABLE):
      * "blocking_layout": puesta en escena asimétrica y con profundidad (ej. "Elsa desenfocada en primer plano derecho invadiendo el tercio derecho; Jade enfocada en plano medio izquierdo ligeramente más baja y tensa", "Diagonal desde esquina inferior izquierda hacia superior derecha").
      * "character_acting_notes": micro-actuación EXACTA para cada personaje visible (expresión exacta de ojos/cejas/boca, inclinación de cabeza, acción concreta de manos/dedos, tensión de hombros y dirección de mirada).
 
-REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
-4. Si "scene_mode" es "recorrido_progresivo" o "mixto", avanza físicamente el mundo ("world_progression"), cambia "foreground_elements" y refleja el avance temporal en "time_of_day_shift".
-5. Si "scene_mode" es "estatico_interior", usa "bg_anchor_strength": "arquitectura_fija" en planos medios/abiertos (cambiando SIEMPRE ángulo, profundidad y pared/asset!) y "solo_luz_y_paleta" en primeros planos/ECU/detalle. NUNCA uses "bioma_y_luz" en un interior cerrado.
-6. PROHIBIDO encadenar planos de cuerpo entero. Máximo 1 "plano entero" en capítulos de 2-6 viñetas, máximo 2 en 7-10 viñetas.
-7. Alterna dramáticamente la escala entre viñetas vecinas: plano sobre el hombro (OTS) → primer plano contrapicado (dominante) → primer plano picado (desafiante) → plano detalle de manos/puños/gesto → primerísimo primer plano de ojos chocando → ángulo holandés tenso → two-shot en diagonal → plano general de cierre.
-8. Prohibido repetir el mismo "shot_type" o "camera_angle" en dos viñetas consecutivas, y máximo 1 ángulo "frontal" en todo el capítulo.
-9. REGLA DE COBERTURA ESPACIAL 360° (PROHIBIDO RECICLAR LA MISMA PARED/FONDO):
-   - En cada viñeta rellena "camera_zone_and_direction" indicando hacia qué pared, esquina o dirección opuesta (Norte/Sur/Este/Oeste, contraplano 180°, techo o suelo) apunta la cámara.
-   - En "forbidden_bg_elements" lista explícitamente los objetos/muebles del fondo maestro que QUEDAN FUERA DE CÁMARA en esa toma (ej. "NO mostrar chimenea ni lámpara de aceite porque la cámara mira hacia la puerta opuesta o hacia el suelo").
-   - Nunca repitas exactamente los mismos elementos de fondo (ej. lámpara a la izquierda + chimenea a la derecha) en viñetas seguidas cuando cambias de ángulo o contraplano.
-9. En "visual_action", describe SOLO lo visible dentro del recorte del plano y con actuación física real.
-10. En "dialogues" pon frases CORTAS y filosas acordes a la personalidad de quien habla (máx 12 palabras por nube).
-11. En "gutter_after_px" usa 24-36 para réplicas rápidas/tensión, 56-76 para pausa, 96-120 para silencio dramático.
+REGLAS MAESTRAS DE ESPACIO, NARRATIVA VISUAL Y RITMO WEBTOON:
+4. REGLA DE LOS 180° ("screen_axis_direction"): Si Personaje A está a la izquierda mirando hacia la derecha (→) y Personaje B está a la derecha mirando hacia la izquierda (←), MANTÉN ese eje exacto en TODAS las viñetas de la escena (en "screen_axis_direction" escribe explícitamente quién va a la izquierda/derecha y hacia qué lado mira). Nunca los inviertas sin un plano puente de desplazamiento.
+5. ESTABLECER EL LUGAR Y PROGRESIÓN:
+   - La Viñeta #1 (o el inicio de un lugar nuevo) DEBE ser un "plano general" o "gran plano general" (en ángulo "tres cuartos", "de espaldas", "picado" o "contrapicado", NUNCA de frente) para situar dónde están parados antes de cerrar a planos cercanos.
+   - Si "scene_mode" es "recorrido_progresivo" o "mixto", avanza el mundo ("world_progression") y el momento ("time_of_day_shift").
+   - Si "scene_mode" es "estatico_interior", usa "arquitectura_fija" en planos medios/abiertos y "solo_luz_y_paleta" en primeros planos/detalle.
+6. UN OBJETIVO POR VIÑETA + SHOW, DON'T TELL ("panel_narrative_beat"):
+   - Cada viñeta comunica UNA SOLA acción o emoción clara (nunca 3 acciones juntas).
+   - Muestra antes que explicar: prefiere viñetas mudas o con un "plano detalle" de manos apretadas, sudor, pasos o un objeto clave antes que un globo que explique lo que siente el personaje.
+7. RITMO VERTICAL WEBTOON ("gutter_after_px", "scroll_reveal_composition" y CLIFFHANGER):
+   - "gutter_after_px" controla el tiempo: usa 18-30 para velocidad/pelea/réplica rápida; 44-60 para diálogo normal; 96-135 para silencio pesado, pausa dramática o cambio de lugar/hora.
+   - Usa "scroll_reveal_composition": true en 1 viñeta clave (ej. apertura o revelación) para usar el scroll vertical como cámara (arriba cielo/techo/luces bajando hacia el personaje abajo).
+   - La ÚLTIMA viñeta del capítulo DEBE cerrar como CLIFFHANGER (pregunta inquietante, revelación visual o tensión suspendida que enganche al lector).
+8. CANDADOS ESTRICTOS DE CÁMARA DEL AUTOR (PROHIBICIONES DURAS):
+   - PROHIBIDO usar "primerísimo primer plano" (ECU) al rostro o a los ojos. El "plano detalle" / macro se usa EXCLUSIVAMENTE para manos, pies u objetos (pistas visuales / Show, don't tell). Para picos emocionales faciales usa "primer plano" o "plano medio corto".
+   - PROHIBIDO mostrar "plano entero" o cuerpo completo DE FRENTE ("frontal"). Todo "plano entero" o cuerpo completo debe verse DE ESPALDAS ("de espaldas"), en "tres cuartos" oblicuo, "perfil lateral", "picado" o "contrapicado" — jamás de frente mirando hacia el lector.
+   - Alterna escalas y ángulos entre viñetas vecinas (OTS, primer plano picado/contrapicado, plano detalle de manos/objeto, plano medio holandés, plano entero de espaldas, two-shot lateral); máximo 1 ángulo "frontal" en todo el capítulo (y nunca en cuerpo entero).
+9. COBERTURA 360° ("camera_zone_and_direction" y "forbidden_bg_elements"): indica hacia qué pared/dirección 3D apunta cada toma y qué elementos quedan fuera de cuadro para no reciclar la misma pared.
+10. En "visual_action", describe SOLO ese único objetivo visible dentro del recorte del plano.
+11. JERARQUÍA DE LECTURA DE GLOBOS ("dialogues"): frases CORTAS y naturales (máx. 12 palabras). Si hay 2 globos en la misma viñeta, coloca el primero arriba ("top-left" o "top-center") y el segundo más abajo ("bottom-right" o "bottom-left") para guiar el ojo de arriba hacia abajo hacia la siguiente viñeta.
 12. LEY MATEMÁTICA DE "characters_present" (CERO PERSONAJES INVENTADOS):
-   - Si en el encuadre se ve aunque sea un hombro, nuca, cabello o brazo de otro personaje (ej. "plano sobre el hombro / OTS", "two-shot", "plano medio conjunto"), ES OBLIGATORIO poner a AMBOS nombres en "characters_present".
-   - Si en "characters_present" pones SOLO 1 personaje (ej. "primer plano", "plano medio corto", "ECU"), está PROHIBIDO mencionar o mostrar en "visual_action" y "blocking_layout" el hombro, cabello o silueta de otra persona dentro del encuadre (solo se ve al personaje enfocado contra la pared simétrica limpia).
-   - En conversaciones alterna 60-70% primeros planos/MCU puros (1 solo personaje en cuadro) con 30-40% OTS / two-shot lateral frente a frente (2 personajes en "characters_present", izquierda vs derecha).
-13. RESPETO ABSOLUTO AL PLANO DE POSICIONES (BLOCKING MAESTRO): mantén a cada personaje en su extremo/asiento asignado (Oeste vs Este) y el fondo simétrico limpio sin adornos extra.
-14. En "props_present", incluye muebles (mesa/silla) SOLO en planos abiertos o medios donde se ve la mesa ("plano medio", "plano americano", "plano entero", "OTS", "two-shot"); en "primer plano" facial o "ECU" deja "props_present": [] salvo objetos de mano. Nunca describas colores de pelo/ropa distintos a REPARTO FIJO.${propNarrativeRule}${bgSelectionRule}`;
+   - Si en el encuadre se ve aunque sea un hombro, nuca, cabello o brazo de otro personaje ("OTS", "two-shot", "plano medio conjunto"), pon OBLIGATORIAMENTE a AMBOS en "characters_present".
+   - Si pones SOLO 1 personaje ("primer plano", "plano medio corto"), está PROHIBIDO mencionar o mostrar hombros, cabello o siluetas de nadie más dentro del encuadre.
+   - En conversaciones alterna 60-70% primeros planos/MCU puros (1 personaje) con 30-40% OTS / two-shot lateral frente a frente (2 personajes).
+13. RESPETO ABSOLUTO AL PLANO DE POSICIONES (BLOCKING MAESTRO): mantén a cada personaje en su lado asignado y el fondo simétrico limpio.
+14. En "props_present", incluye muebles (mesa/silla) SOLO en planos abiertos o medios donde se ve la mesa ("plano medio", "plano americano", "plano entero", "OTS", "two-shot"); en "primer plano" facial deja "props_present": [] salvo objetos de mano.${propNarrativeRule}${bgSelectionRule}`;
 
       const userParts = [];
       if (uploadedBgAssets.length > 0) {
@@ -4513,6 +4555,9 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
                 camera_angle: { type: 'STRING' },
                 background_mode: { type: 'STRING', enum: ['escenario_completo', 'fondo_desenfocado_zoom', 'gradiente_emocional'] },
                 bg_anchor_strength: { type: 'STRING', enum: ['arquitectura_fija', 'bioma_y_luz', 'solo_luz_y_paleta'] },
+                panel_narrative_beat: { type: 'STRING' },
+                screen_axis_direction: { type: 'STRING' },
+                scroll_reveal_composition: { type: 'BOOLEAN' },
                 location_name: { type: 'STRING' },
                 camera_zone_and_direction: { type: 'STRING' },
                 forbidden_bg_elements: { type: 'STRING' },
@@ -4540,7 +4585,8 @@ REGLAS DE PROGRESIÓN ESPACIAL, VARIEDAD Y CÁMARA:
               },
               required: [
                 'panel_number', 'characters_present', 'props_present', 'selected_bg_asset',
-                'tension_level', 'blocking_layout', 'facial_emotion', 'emotion_intensity', 'character_acting_notes',
+                'tension_level', 'blocking_layout', 'panel_narrative_beat', 'screen_axis_direction', 'scroll_reveal_composition',
+                'facial_emotion', 'emotion_intensity', 'character_acting_notes',
                 'shot_type', 'camera_angle', 'background_mode', 'bg_anchor_strength',
                 'location_name', 'camera_zone_and_direction', 'forbidden_bg_elements', 'is_secondary_location', 'world_progression',
                 'foreground_elements', 'time_of_day_shift', 'camera_movement_from_prev',
@@ -4819,17 +4865,16 @@ Si es "new_location", redacta en "new_location_description" una descripción vis
       const systemPrompt = `Eres un director profesional de webtoon/manhwa coreano experto en CONTINUIDAD INFINITA, DRAMATURGIA, ACTUACIÓN FACIAL EXPRESIVA y montaje cinematográfico.
 Debes generar exactamente ${addCount} viñetas NUEVAS (numeradas desde la #${startNumber} hasta la #${startNumber + addCount - 1}) que continúen sin cortes ni reinicios la historia inmediatamente después de la viñeta #${lastPanel.panel_number}.
 
-REGLAS DE CONTINUIDAD Y ENTORNO:
-1. NUNCA repitas ni resumas acciones ya dibujadas en las viñetas previas; avanza la trama siguiendo la nueva dirección del usuario.
-2. El último plano fue "${lastPanel.shot_type}" con ángulo "${lastPanel.camera_angle}" y emoción "${lastPanel.facial_emotion || 'N/A'}". PROHIBIDO repetir ese mismo plano o ángulo en la viñeta #${startNumber}.
-3. Transición de entorno actual: ${envDecision.env_transition} (${envDecision.reason || ''}).
-   - Si es "same_environment": hereda el escenario, iluminación y eje 180° de las viñetas anteriores.
-   - Si es "lighting_or_time_shift": mantén la arquitectura/bioma pero refleja el cambio de luz/hora.
-   - Si es "new_location": muestra la llegada o transición al nuevo lugar coherente con la nueva Biblia de Entorno.
-4. EMOCIÓN FACIAL OBLIGATORIA: en CADA nueva viñeta rellena "facial_emotion" con mecánica muscular concreta (cejas, ojos, boca) e "emotion_intensity" ("sutil"|"moderada"|"intensa"|"extrema"); prohibido dejar rostros neutros cuando hay conflicto o sentimiento.
-5. Rellena en CADA viñeta "camera_zone_and_direction" (pared/dirección 3D distinta a la anterior) y "forbidden_bg_elements" (elementos del fondo que NO deben verse desde ese ángulo) para evitar reciclar el mismo fondo en viñetas vecinas.
-6. En "selected_bg_asset", si existen assets subidos y uno coincide con la escena, copia su nombre exacto; si la escena cambió a un entorno nuevo sin asset manual, deja "".
-7. LEY MATEMÁTICA DE "characters_present" Y "props_present": si se ve aunque sea el hombro/espalda de otro personaje ("OTS" o "two-shot"), pon OBLIGATORIAMENTE a AMBOS en "characters_present"; si pones SOLO 1 personaje ("primer plano"/"MCU"/"ECU"), PROHIBIDO mostrar hombros o siluetas de nadie más en el cuadro. Pon muebles ("mesa") en "props_present" solo en planos donde la mesa entre en cuadro (no en primeros planos/ECU).${!$('allowSceneObjects')?.checked ? '\n8. MODO CERO OBJETOS ACTIVADO: Deja "props_present": [] (salvo props manuales existentes) y NO inventes mesas, sillas ni objetos en "visual_action".' : ''}${!$('allowForegroundClutter')?.checked ? '\n9. PRIMER PLANO DESPEJADO: En "foreground_elements" escribe "Ninguno" y NO agregues ramas, rocas ni adornos en primer plano.' : ''}`;
+REGLAS DE CONTINUIDAD, NARRATIVA WEBTOON Y CÁMARA:
+1. NUNCA repitas ni resumas acciones ya dibujadas; avanza con UN SOLO objetivo claro por viñeta ("panel_narrative_beat") y aplica "Show, don't tell" (muestra manos apretadas, sudor, tensión o detalles visuales antes que explicar emociones con texto).
+2. REGLA DE LOS 180° ("screen_axis_direction"): El eje previo fue "${lastPanel.screen_axis_direction || ch.axis_180_rule}". MANTÉN exactamente quién está a izquierda/derecha y su dirección de mirada (→ vs ←) salvo que ocurra un cambio de lugar o plano puente explícito.
+3. El último plano fue "${lastPanel.shot_type}" con ángulo "${lastPanel.camera_angle}" y emoción "${lastPanel.facial_emotion || 'N/A'}". PROHIBIDO repetir ese mismo plano o ángulo en la viñeta #${startNumber}. Si cambió de locación ("new_location"), abre la viñeta #${startNumber} con un "plano general" (en ángulo "tres cuartos", "de espaldas", "picado" o "contrapicado") para establecer el nuevo lugar.
+4. CANDADOS DE CÁMARA DEL AUTOR:
+   - PROHIBIDO "primerísimo primer plano" (ECU) al rostro/ojos (solo "plano detalle" de manos/pies/objeto, y "primer plano" / "plano medio corto" para el rostro).
+   - PROHIBIDO "plano entero" o cuerpo completo DE FRENTE ("frontal"): usa siempre "de espaldas", "tres cuartos", "perfil", "picado" o "contrapicado".
+5. RITMO Y CLIFFHANGER: usa "gutter_after_px" dinámico (18-30 acción rápida, 44-60 normal, 96-135 silencio/transición), ordena múltiples globos de arriba hacia abajo ("top-left" -> "bottom-right"), usa "scroll_reveal_composition": true si hay revelación vertical, y cierra la última viñeta (#${startNumber + addCount - 1}) con un CLIFFHANGER tenso o revelador.
+6. Transición de entorno actual: ${envDecision.env_transition} (${envDecision.reason || ''}). Rellena "camera_zone_and_direction" y "forbidden_bg_elements" en cada viñeta; y en "facial_emotion" especifica mecánica muscular concreta.
+7. LEY MATEMÁTICA DE "characters_present" Y "props_present": si se ve aunque sea el hombro/espalda de otro personaje ("OTS" o "two-shot"), pon OBLIGATORIAMENTE a AMBOS en "characters_present"; si pones SOLO 1 personaje ("primer plano"/"MCU"), PROHIBIDO mostrar hombros o siluetas de nadie más en el cuadro. Pon muebles ("mesa") en "props_present" solo en planos donde la mesa entre en cuadro (no en primeros planos).${!$('allowSceneObjects')?.checked ? '\n8. MODO CERO OBJETOS ACTIVADO: Deja "props_present": [] (salvo props manuales existentes) y NO inventes mesas, sillas ni objetos en "visual_action".' : ''}${!$('allowForegroundClutter')?.checked ? '\n9. PRIMER PLANO DESPEJADO: En "foreground_elements" escribe "Ninguno" y NO agregues ramas, rocas ni adornos en primer plano.' : ''}`;
 
       const userParts = [];
       if (state.bgRef?.base64) {
@@ -4880,6 +4925,9 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
                 camera_angle: { type: 'STRING' },
                 background_mode: { type: 'STRING', enum: ['escenario_completo', 'fondo_desenfocado_zoom', 'gradiente_emocional'] },
                 bg_anchor_strength: { type: 'STRING', enum: ['arquitectura_fija', 'bioma_y_luz', 'solo_luz_y_paleta'] },
+                panel_narrative_beat: { type: 'STRING' },
+                screen_axis_direction: { type: 'STRING' },
+                scroll_reveal_composition: { type: 'BOOLEAN' },
                 location_name: { type: 'STRING' },
                 camera_zone_and_direction: { type: 'STRING' },
                 forbidden_bg_elements: { type: 'STRING' },
@@ -4907,7 +4955,8 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
               },
               required: [
                 'panel_number', 'characters_present', 'props_present', 'selected_bg_asset',
-                'tension_level', 'blocking_layout', 'facial_emotion', 'emotion_intensity', 'character_acting_notes',
+                'tension_level', 'blocking_layout', 'panel_narrative_beat', 'screen_axis_direction', 'scroll_reveal_composition',
+                'facial_emotion', 'emotion_intensity', 'character_acting_notes',
                 'shot_type', 'camera_angle', 'background_mode', 'bg_anchor_strength',
                 'location_name', 'camera_zone_and_direction', 'forbidden_bg_elements', 'is_secondary_location', 'world_progression',
                 'foreground_elements', 'time_of_day_shift', 'camera_movement_from_prev',
@@ -5188,7 +5237,8 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       const qaFloorplan = formatSceneProductionText(panel.panelSceneProduction || state.sceneProduction);
       const prompt = [
         `Eres supervisor de control de calidad (QA) de continuidad y actuación en un estudio de webtoon.`,
-        `Plano pedido: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.${panel.camera_zone_and_direction ? ` | Zona 3D: ${panel.camera_zone_and_direction}` : ''}${panel.forbidden_bg_elements ? ` | Prohibido en fondo: ${panel.forbidden_bg_elements}` : ''}`,
+        `Plano pedido: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.${panel.screen_axis_direction ? ` | Eje 180° esperado: ${panel.screen_axis_direction}` : ''}${panel.camera_zone_and_direction ? ` | Zona 3D: ${panel.camera_zone_and_direction}` : ''}${panel.forbidden_bg_elements ? ` | Prohibido en fondo: ${panel.forbidden_bg_elements}` : ''}`,
+        `RESTRICCIONES DE CÁMARA DEL AUTOR: 1) Si salió un primerísimo primer plano extremo solo de ojos/rostro o un plano completo de cuerpo entero DE FRENTE mirando a cámara, marca "spatial_status": "error". 2) Si los personajes violaron el eje 180° mirando al lado opuesto al esperado, marca "spatial_status": "error".`,
         qaFloorplan ? `PLANO DE POSICIONES Y MUEBLES DE LA ESCENA:\n${qaFloorplan}` : '',
         `AUDITORÍA ESPACIAL Y DE OBJETOS (OBLIGATORIA):
 - Compara las paredes de la viñeta contra el [FONDO / PARED OFICIAL] adjunto: ¿tienen EXACTAMENTE la misma orientación de tablones/textura (ej. horizontales vs verticales) y color de madera? Si cambió la orientación de tablones o se inventaron muebles/camas/utensilios no pedidos, marca "spatial_status": "error".
@@ -5247,18 +5297,18 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       const ang = String(cameraAngle || 'normal').toLowerCase();
 
       const shotEnMap = {
-        ecu: 'extreme close-up on the eyes and upper face',
-        detail: 'macro detail insert shot',
+        ecu: 'cinematic close-up portrait (head and shoulders with full headroom; never crop into eyes only)',
+        detail: 'macro detail shot focusing strictly on hands, footsteps, or prop',
         close: 'cinematic close-up portrait (head and shoulders, full hair headroom at top)',
         mcu: 'medium close-up (chest-up)',
         medium: 'medium shot (waist-up)',
         american: 'three-quarter cowboy shot (knees-up)',
         ots: 'over-the-shoulder shot',
         wide: 'wide establishing shot',
-        full: 'full-body shot'
+        full: 'full-body shot seen from behind or dynamic three-quarter oblique angle'
       };
 
-      let angleEn = 'eye-level angle';
+      let angleEn = 'three-quarter angle';
       let perspectiveHint = '';
       if (/cenital/.test(ang)) {
         angleEn = 'top-down overhead angle';
@@ -5280,6 +5330,12 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         angleEn = 'side profile angle';
       } else if (/espaldas/.test(ang)) {
         angleEn = 'rear view from behind';
+      } else if (/frontal|normal/.test(ang)) {
+        if (primaryBucket === 'full' || primaryBucket === 'wide') {
+          angleEn = 'rear view from behind or oblique three-quarter angle (characters turned away or angled obliquely, never standing straight-on facing the camera)';
+        } else {
+          angleEn = 'eye-level three-quarter angle';
+        }
       }
 
       const isCloseOrShallow = primaryBucket === 'close' || primaryBucket === 'ecu' || primaryBucket === 'mcu' || primaryBucket === 'detail' || primaryBucket === 'ots';
@@ -5647,7 +5703,17 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           panel.blocking_layout || ''
         ].filter(Boolean).join(' ');
 
-        const masterKeyframeLead = `A cinematic theatrical anime movie keyframe, ${ratioComposition}. ${actionSummary} Set in ${setDescription}. Shot from a ${cinShot.shotEn} (${panel.shot_type} | ${panel.camera_angle}) with a ${cinShot.dofPhrase}.${cinShot.perspectiveHint ? ` ${cinShot.perspectiveHint}` : ''}${cinShot.comboNote ? ` ${cinShot.comboNote}` : ''}`;
+        const scrollRevealNote = panel.scroll_reveal_composition && chosenRatio !== '16:9'
+          ? ' Vertical scroll-camera reveal composition: use the upper third for atmospheric sky, ceiling, or light leading the eye downward to the character/action below.'
+          : '';
+        const noFrontFullBodyNote = (framing.bucket === 'full' || framing.bucket === 'wide')
+          ? ' Characters must be shown from behind (rear view) or in dynamic three-quarter oblique angle, never standing straight-on facing the camera.'
+          : '';
+        const axisLockLine = panel.screen_axis_direction
+          ? `- EJE DE 180° OBLIGATORIO (NO INVERTIR MIRADAS): ${panel.screen_axis_direction}`
+          : '';
+
+        const masterKeyframeLead = `A cinematic theatrical anime movie keyframe, ${ratioComposition}. ${panel.panel_narrative_beat ? `Single visual beat: ${panel.panel_narrative_beat}. ` : ''}${actionSummary} Set in ${setDescription}. Shot from a ${cinShot.shotEn} (${panel.shot_type} | ${panel.camera_angle}) with a ${cinShot.dofPhrase}.${cinShot.perspectiveHint ? ` ${cinShot.perspectiveHint}` : ''}${cinShot.comboNote ? ` ${cinShot.comboNote}` : ''}${scrollRevealNote}${noFrontFullBodyNote}`;
 
         const masterProductionFooter = `Masterpiece feature-film production quality: clean lineart with soft cel shading on the characters, integrated seamlessly into a lush, highly detailed painted background (${$('styleText').value}). Dramatic volumetric lighting, strong rim light outlining the characters naturally without cutout sticker edges, floating dust particles in the air, subtle bloom effect, cinematic color grading, and a faint 35mm film grain texture. High emotional atmosphere, no flat TV anime shading, ${bubbleMode === 'ai' && panel.dialogues?.length ? 'clean legible overlaid speech bubbles only as specified' : 'no text'}, full bleed edge-to-edge.`;
 
@@ -5656,7 +5722,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           `[1. IDENTIDAD EXACTA — CADA PERSONAJE CONSERVA SUS RASGOS ÚNICOS]\n${charLines.join('\n')}${soloGuardNote}\n${cleanSkinNote}`,
           propLines.length ? `[OBJETOS / MUEBLES DE LA TOMA]\n${propLines.join('\n')}` : '',
           heightLockBlock,
-          `[2. RECORTE DE CÁMARA Y ESPACIO 3D]\n- ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Keep full hair headroom above the head and seamless depth-of-field blend with the background.' : ''}\n${floorplanText ? floorplanText + '\n' : ''}${strictNoExtrasPanel ? '- Mantén el fondo fiel y despejado sin muebles añadidos.' : ''}`.trim(),
+          `[2. RECORTE DE CÁMARA, EJE 180° Y ESPACIO 3D]\n- ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Keep full hair headroom above the head and seamless depth-of-field blend with the background.' : ''}\n${axisLockLine}\n${floorplanText ? floorplanText + '\n' : ''}${strictNoExtrasPanel ? '- Mantén el fondo fiel y despejado sin muebles añadidos.' : ''}`.trim(),
           panel.extra_prompt?.trim() ? `[INSTRUCCIÓN EXTRA]\n${panel.extra_prompt.trim()}` : '',
           textBlock,
           masterProductionFooter
@@ -6390,6 +6456,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       $('editTimeShift').value = p.time_of_day_shift || '';
       $('editLightCue').value = p.light_cue || '';
       $('editWorldProg').value = p.world_progression || '';
+      $('editScreenAxis').value = p.screen_axis_direction || '';
       $('editCameraZone').value = p.camera_zone_and_direction || '';
       $('editForbiddenBg').value = p.forbidden_bg_elements || '';
       $('editForeground').value = p.foreground_elements || '';
@@ -6446,6 +6513,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       p.time_of_day_shift = $('editTimeShift').value.trim();
       p.light_cue = $('editLightCue').value.trim();
       p.world_progression = $('editWorldProg').value.trim();
+      p.screen_axis_direction = $('editScreenAxis').value.trim();
       p.camera_zone_and_direction = $('editCameraZone').value.trim();
       p.forbidden_bg_elements = $('editForbiddenBg').value.trim();
       p.foreground_elements = $('editForeground').value.trim();
