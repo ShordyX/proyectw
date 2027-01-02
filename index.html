@@ -1091,7 +1091,7 @@
         </label>
       </div>
       <label>Estilo visual por defecto
-        <input id="styleText" type="text" autocomplete="off" value="Webtoon coreano (manhwa) moderno, líneas finas y limpias, sombreado cel-shading suave, iluminación cinematográfica cálida" />
+        <input id="styleText" type="text" autocomplete="off" value="Theatrical anime feature-film production quality, clean lineart with soft cel shading on characters integrated into a lush highly detailed painted background, volumetric lighting, rim light, floating dust particles, subtle bloom, cinematic color grading, faint 35mm film grain, no flat TV anime shading" />
       </label>
 
       <label class="check-row">
@@ -1247,6 +1247,7 @@
               <button type="button" class="shot-chip" data-s1="dos planos (two-shot)" data-s2="plano medio corto" data-ang="tres cuartos">Two-shot + Medio corto</button>
             </div>
           </div>
+          <div id="shotConflictHint" style="display:none;font-size:10.5px;color:#fcd34d;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:5px 8px;line-height:1.35;"></div>
           <div class="shot-menu-footer">
             <span id="shotPreviewText" class="shot-preview-text">plano medio | normal</span>
             <button id="shotMenuDoneBtn" class="btn-ghost" type="button" style="padding:4px 10px;font-size:11px;">Listo</button>
@@ -3397,15 +3398,8 @@ En "background_generation_prompt", redacta un prompt para dibujar un plano gener
         }
 
         const prompt = [
-          `[HOJA DE DISEÑO DE OBJETO / MOBILIARIO DE ESCENA — REFERENCIA 1:1 PARA WEBTOON]`,
-          `Objeto/Mueble exacto a dibujar: "${propObj.name}".`,
-          `Especificación física estricta: ${propObj.desc}`,
-          propObj.storyRole ? `Uso en la escena: ${propObj.storyRole}` : '',
-          `Estilo artístico: ${styleText}.`,
-          l.key_light_color_hex ? `Paleta e iluminación compatible con: luz clave ${l.key_light_color_hex}, sombras ${l.fill_light_color_hex || ''}, paleta ${palette}.` : '',
-          `[REGLAS OBLIGATORIAS DEL ASSET]
-- Dibuja ÚNICAMENTE este objeto o mueble centrado y completo en vista tres cuartos clara sobre un fondo neutro limpio liso (gris oscuro suave o pergamino neutro sin otros muebles alrededor).
-- CERO personajes, CERO manos, CERO texto, CERO etiquetas, CERO vistas divididas múltiples: una sola vista principal nítida y coherente para usarla como referencia 1:1 en todas las viñetas.`
+          `A cinematic theatrical anime movie keyframe prop sheet, square 1:1 composition. Single centered three-quarter view of the exact object/furniture: "${propObj.name}". Physical design specification: ${propObj.desc}.${propObj.storyRole ? ` Scene role: ${propObj.storyRole}.` : ''} Set against a clean neutral solid dark-slate studio background with zero clutter.`,
+          `Masterpiece feature-film production quality: clean lineart with soft cel shading and lush painted material texture matching "${styleText}". Dramatic volumetric lighting, subtle rim light, subtle bloom effect, cinematic color grading, and a faint 35mm film grain texture. No flat TV anime shading, no characters, no hands, no text.${l.key_light_color_hex ? ` Color palette harmony: key ${l.key_light_color_hex}, shadow ${l.fill_light_color_hex || ''}, palette ${palette}.` : ''}`
         ].filter(Boolean).join('\n\n');
 
         parts.push({ text: prompt });
@@ -3616,18 +3610,18 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
         parts.push({ inlineData: { mimeType: state.styleRef.mimeType, data: state.styleRef.base64 } });
       }
 
+      const ratioTag = targetRatio === '16:9' ? 'widescreen 16:9' : `vertical ${targetRatio}`;
+      const theatricalBgFooter = `Masterpiece feature-film production quality: lush, highly detailed painted background matching "${styleText}". Dramatic volumetric lighting, floating dust particles in the air, subtle bloom effect, cinematic color grading, and a faint 35mm film grain texture. High emotional atmosphere, no flat TV anime shading, zero characters, zero human silhouettes, no text, full bleed edge-to-edge.`;
+
       let prompt = '';
       if (userPrompt) {
         const bgDescExtra = $('bgDesc').value.trim();
         prompt = [
-          `[ESCENARIO MAESTRO PERSONALIZADO — BACKGROUND PLATE ${targetRatio} PARA WEBTOON]`,
-          `Prompt del usuario (PRIORIDAD ABSOLUTA): ${userPrompt}`,
-          bgDescExtra ? `Notas adicionales de luz/entorno: ${bgDescExtra}` : '',
-          `Estilo visual: ${styleText}.`,
+          `A cinematic theatrical anime movie background keyframe, ${ratioTag} composition. Set in: ${userPrompt}.${bgDescExtra ? ` Lighting and environment notes: ${bgDescExtra}.` : ''} Shot from an eye-level wide establishing shot.`,
           !allowObjects
-            ? '[MODO SIN OBJETOS NI MUEBLES]\n- Escena totalmente limpia y despejada (CERO muebles, CERO objetos sueltos, CERO elementos decorativos no pedidos en el prompt).'
+            ? '[MODO SIN OBJETOS NI MUEBLES]\n- Escena totalmente limpia y despejada (cero muebles, cero objetos sueltos, cero elementos decorativos no pedidos en el prompt).'
             : (cleanSet ? '[SET SIMÉTRICO LIMPIO]\n- Prioriza arquitectura/entorno limpio y simétrico sin adornos innecesarios.' : ''),
-          '[REGLAS ABSOLUTAS]\n- CERO personajes, CERO personas, CERO siluetas humanas, CERO animales.\n- CERO texto, CERO globos de diálogo, CERO marcas de agua.\n- Ilustración FULL BLEED de borde a borde sin marcos ni márgenes.'
+          theatricalBgFooter
         ].filter(Boolean).join('\n\n');
       } else {
         const l = envBible?.lighting || {};
@@ -3636,25 +3630,20 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
         const floorplanText = (cleanSet || !allowObjects) ? '' : formatSceneProductionText(state.sceneProduction);
 
         prompt = [
-          (!allowObjects || cleanSet)
-            ? `[SET DE FONDO PURO Y COMPLETAMENTE VACÍO — CERO MUEBLES NI OBJETOS — ${targetRatio}]`
-            : `[ESCENARIO MAESTRO VACÍO — BACKGROUND PLATE ${targetRatio} PARA WEBTOON]`,
-          `Estilo visual: ${styleText}.`,
-          `Locación principal: ${envBible?.primary_location_name || 'Escenario'} (${envBible?.location_type || 'mixto'}). ${envBible?.time_and_weather || ''}.`,
+          `A cinematic theatrical anime movie background keyframe, ${ratioTag} composition. Set in ${envBible?.primary_location_name || 'Escenario'} (${envBible?.location_type || 'mixto'}), ${envBible?.time_and_weather || ''}.`,
           cleanSet
-            ? `Encuadre: vista frontal totalmente simétrica y limpia del entorno vacío (paredes uniformes con orientación idéntica continua de tablones/material o horizonte limpio, suelo despejado y luz homogénea), sin muebles ni adornos.`
-            : `Encuadre: plano general de establecimiento (establishing shot) ${targetRatio} a altura natural de ojos, perspectiva clara y limpia que muestre sin recortes el espacio izquierdo, central y derecho.`,
-          `Arquitectura / entorno: ${envBible?.architectural_layout || $('bgDesc').value.trim()}`,
-          cleanSet ? '' : `Distribución espacial exacta:\n- Izquierda: ${sm.left || ''}\n- Centro: ${sm.center || ''}\n- Derecha: ${sm.right || ''}\n- Primer plano: ${sm.foreground || ''}\n- Fondo/profundidad: ${sm.background_depth || ''}`,
+            ? `Shot from a symmetrical wide establishing angle of the completely empty architectural shell (uniform continuous walls with identical plank/material direction across the room, clean unobstructed floor, zero furniture, zero props).`
+            : `Shot from a clean wide establishing shot showing left, center, and right space clearly.`,
+          `Architecture & materials: ${envBible?.architectural_layout || $('bgDesc').value.trim()}. ${envBible?.materials_and_textures || ''}`,
+          cleanSet ? '' : `Spatial layout: Left [${sm.left || ''}] | Center [${sm.center || ''}] | Right [${sm.right || ''}] | Foreground [${sm.foreground || ''}] | Depth [${sm.background_depth || ''}].`,
           floorplanText,
-          (!allowObjects || cleanSet) ? '' : `Objetos fijos: ${envBible?.fixed_props_detailed || 'Ninguno'}`,
-          `Materiales y texturas: ${envBible?.materials_and_textures || ''}`,
-          `Iluminación estricta:\n- Fuente y dirección de luz clave: ${l.key_light_source || ''} desde ${l.key_light_direction || ''}, color ${l.key_light_color_hex || ''}\n- Color de luz de relleno y sombras: ${l.fill_light_color_hex || ''}\n- Luz de borde: ${l.rim_light_description || ''}\n- Sombras: ${l.shadow_style_and_direction || ''}\n- Temperatura y contraste: ${l.color_temperature_summary || ''}, ${l.contrast_level || ''}\n- Atmósfera: ${l.atmosphere_effects || ''}`,
-          palette ? `Paleta cromática dominante (HEX): ${palette}` : '',
-          (cleanSet || !allowObjects) ? '' : `Dirección artística adicional: ${envBible?.background_generation_prompt || ''}`,
+          (!allowObjects || cleanSet) ? '' : `Fixed scene props: ${envBible?.fixed_props_detailed || 'None'}`,
+          `Lighting: key light ${l.key_light_source || ''} from ${l.key_light_direction || ''} (${l.key_light_color_hex || ''}), fill/shadows ${l.fill_light_color_hex || ''}, ${l.shadow_style_and_direction || ''}, atmosphere ${l.atmosphere_effects || ''}.${palette ? ` Palette HEX: ${palette}.` : ''}`,
+          (cleanSet || !allowObjects) ? '' : `Art direction: ${envBible?.background_generation_prompt || ''}`,
           (!allowObjects || cleanSet)
-            ? '[REGLAS ABSOLUTAS DE FONDO PURO]\n- CERO mesas, CERO sillas, CERO camas, CERO estanterías, CERO lámparas, CERO velas, CERO utensilios, CERO cuadros, CERO alfombras, CERO objetos sueltos.\n- CERO personajes, CERO texto, CERO globos.\n- Solo entorno limpio FULL BLEED de borde a borde.'
-            : '[REGLAS ABSOLUTAS]\n- CERO personajes, CERO personas, CERO siluetas humanas, CERO animales.\n- CERO texto, CERO globos de diálogo, CERO marcas de agua.\n- Ilustración FULL BLEED de borde a borde sin marcos ni márgenes.'
+            ? '[ZERO CLUTTER RULE] Zero tables, zero chairs, zero beds, zero shelves, zero lamps, zero candles, zero utensils, zero loose props. Pure empty background only.'
+            : '',
+          theatricalBgFooter
         ].filter(Boolean).join('\n\n');
       }
 
@@ -4193,9 +4182,9 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
 
     renderBgAssetsList();
 
-    // Clasificador de distancia de cámara + validador automático de variedad cinematográfica
-    const classifyShotBucket = (shotType) => {
-      const s = String(shotType || '').toLowerCase();
+    // Clasificador de distancia de cámara (en planos combinados con "+", prioriza el plano principal para no romper primeros planos)
+    const classifySingleShotBucket = (singleShot) => {
+      const s = String(singleShot || '').toLowerCase();
       if (/gran plano general|paisaje/.test(s)) return 'wide';
       if (/plano general/.test(s)) return 'wide';
       if (/primer[ií]simo primer plano|ojos/.test(s)) return 'ecu';
@@ -4207,6 +4196,11 @@ Tu trabajo es evitar que el dibujante improvise a ciegas posiciones o elementos:
       if (/plano americano|rodillas|3\/4/.test(s)) return 'american';
       if (/plano entero|cuerpo completo/.test(s)) return 'full';
       return 'medium';
+    };
+
+    const classifyShotBucket = (shotType) => {
+      const primary = String(shotType || '').split('+')[0].trim();
+      return classifySingleShotBucket(primary || shotType);
     };
 
     const enforceShotVariety = (parsed, hasProps = false, prevPanelSeed = null) => {
@@ -5246,60 +5240,129 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       }
     };
 
-    // Candado duro de recorte por distancia de cámara (impide que el img2img convierta primeros planos en cuerpo entero)
+    const buildCinematicShotPrompt = (shotType, cameraAngle) => {
+      const tokens = String(shotType || '').split('+').map((t) => t.trim()).filter(Boolean);
+      const primaryBucket = classifySingleShotBucket(tokens[0] || shotType);
+      const secondaryBucket = tokens[1] ? classifySingleShotBucket(tokens[1]) : '';
+      const ang = String(cameraAngle || 'normal').toLowerCase();
+
+      const shotEnMap = {
+        ecu: 'extreme close-up on the eyes and upper face',
+        detail: 'macro detail insert shot',
+        close: 'cinematic close-up portrait (head and shoulders, full hair headroom at top)',
+        mcu: 'medium close-up (chest-up)',
+        medium: 'medium shot (waist-up)',
+        american: 'three-quarter cowboy shot (knees-up)',
+        ots: 'over-the-shoulder shot',
+        wide: 'wide establishing shot',
+        full: 'full-body shot'
+      };
+
+      let angleEn = 'eye-level angle';
+      let perspectiveHint = '';
+      if (/cenital/.test(ang)) {
+        angleEn = 'top-down overhead angle';
+        perspectiveHint = 'Camera points downward: the blurred background consists purely of the ground/floor surface below, never a horizontal horizon line behind the ears.';
+      } else if (/picado/.test(ang)) {
+        angleEn = 'gentle high-angle downward camera';
+        perspectiveHint = 'Camera looks downward from slightly above: the blurred background must show the sloped ground/floor/water surface below, not a straight eye-level horizon line behind the shoulders.';
+      } else if (/nadir/.test(ang)) {
+        angleEn = 'extreme low-angle upward shot';
+        perspectiveHint = 'Camera points upward toward the sky/ceiling above.';
+      } else if (/contrapicado/.test(ang)) {
+        angleEn = 'dramatic low-angle upward shot';
+        perspectiveHint = 'Camera looks upward from below; background shows upper walls/canopy/sky.';
+      } else if (/holand[eé]s|inclinado/.test(ang)) {
+        angleEn = 'dutch tilt angle';
+      } else if (/tres cuartos|3\/4/.test(ang)) {
+        angleEn = 'three-quarter angle';
+      } else if (/perfil/.test(ang)) {
+        angleEn = 'side profile angle';
+      } else if (/espaldas/.test(ang)) {
+        angleEn = 'rear view from behind';
+      }
+
+      const isCloseOrShallow = primaryBucket === 'close' || primaryBucket === 'ecu' || primaryBucket === 'mcu' || primaryBucket === 'detail' || primaryBucket === 'ots';
+      const dofPhrase = isCloseOrShallow
+        ? 'shallow depth of field with creamy optical bokeh background (f/1.8)'
+        : 'cinematic atmospheric depth of field';
+
+      let comboNote = '';
+      if (secondaryBucket) {
+        if ((primaryBucket === 'close' || primaryBucket === 'ecu') && (secondaryBucket === 'wide' || secondaryBucket === 'full' || secondaryBucket === 'american' || secondaryBucket === 'medium')) {
+          comboNote = `Primary close-up framing takes precedence with the distant setting rendered purely as soft out-of-focus bokeh depth (avoid sticker-like pasted cutout edges; integrate lighting and color seamlessly).`;
+        } else if (secondaryBucket === 'detail' || /inserto|partida/i.test(tokens[1] || '')) {
+          comboNote = `Clean cinematic panel-within-panel insert or natural foreground-to-subject depth focus combining ${shotEnMap[primaryBucket]} with ${shotEnMap[secondaryBucket]}.`;
+        } else {
+          comboNote = `Seamless cinematic transition combining ${shotEnMap[primaryBucket] || tokens[0]} and ${shotEnMap[secondaryBucket] || tokens[1]}.`;
+        }
+      }
+
+      return {
+        shotEn: `${angleEn} ${shotEnMap[primaryBucket] || 'medium shot'}`,
+        dofPhrase,
+        perspectiveHint,
+        comboNote,
+        primaryBucket,
+        secondaryBucket
+      };
+    };
+
+    // Candado duro de recorte por distancia de cámara (protege primeros planos y combinaciones)
     const buildShotFramingDirective = (shotType, cameraAngle, hasProps) => {
-      const bucket = classifyShotBucket(shotType);
+      const cin = buildCinematicShotPrompt(shotType, cameraAngle);
+      const bucket = cin.primaryBucket;
       const map = {
         ecu: {
-          crop: 'RECORTE EXTREMO (PRIMERÍSIMO PRIMER PLANO): muestra SOLO ojos, cejas y puente nasal (o el detalle puntual del rostro/emoción) llenando el 70-90% del encuadre. PROHIBIDO mostrar hombros, torso, brazos, cintura, piernas o botas.',
+          crop: 'RECORTE EXTREMO (PRIMERÍSIMO PRIMER PLANO): muestra SOLO ojos, cejas y puente nasal llenando el 70-90% del encuadre. Sin hombros ni torso.',
           allowLegs: false,
           poseCue: 'Cejas y párpados muy expresivos, mechones de cabello enmarcando el rostro y color sólido natural del iris fiel a la referencia.'
         },
         detail: {
           crop: hasProps
-            ? 'RECORTE MACRO (PLANO DETALLE): el objeto clave (y/o las manos que lo sostienen o interactúan con él) llena el 60-85% del cuadro con poca profundidad de campo. PROHIBIDO mostrar cuerpo completo o rostro entero salvo un leve desenfoque de fondo.'
-            : 'RECORTE MACRO (PLANO DETALLE): enfócate exclusivamente en manos, botas pisando terreno, prenda o detalle narrativo llenando el 60-85% del cuadro. PROHIBIDO mostrar la figura completa.',
+            ? 'RECORTE MACRO (PLANO DETALLE): el objeto clave (y/o las manos que lo sostienen) llena el 60-85% del cuadro con poca profundidad de campo.'
+            : 'RECORTE MACRO (PLANO DETALLE): enfócate exclusivamente en manos, pisada o detalle narrativo llenando el 60-85% del cuadro.',
           allowLegs: false,
           poseCue: 'Gesto preciso de dedos/manos, texturas nítidas y sombras dramáticas a escala cercana.'
         },
         close: {
-          crop: 'RECORTE CERRADO (PRIMER PLANO / BUSTO): encuadra estrictamente de clavículas/hombros hacia arriba. El rostro ocupa entre 45% y 65% de la altura del lienzo. PROHIBIDO mostrar pecho inferior, cintura, piernas o botas.',
+          crop: 'RECORTE CERRADO (PRIMER PLANO / BUSTO): encuadra estrictamente de hombros/clavículas hacia arriba dejando aire cinematográfico arriba para que no se corte la coronilla ni la barbilla. El fondo debe quedar en fuerte desenfoque óptico (bokeh) acorde al ángulo de cámara para integrar naturalmente al personaje sin efecto pegatina.',
           allowLegs: false,
-          poseCue: 'Leve inclinación de cabeza, micro-expresión viva en boca/ojos, cuello y hombros en ángulo 3/4 o perfil, cabello con movimiento natural de brisa.'
+          poseCue: 'Leve giro de hombros y cabeza en 3/4, expresión viva en boca y ojos, integración atmosférica de luz y cabello fluido.'
         },
         mcu: {
-          crop: 'RECORTE PECHO-ARRIBA (PLANO MEDIO CORTO): el borde inferior del lienzo corta estrictamente a la altura del pecho o estómago superior. PROHIBIDO mostrar caderas, muslos, piernas o botas.',
+          crop: 'RECORTE PECHO-ARRIBA (PLANO MEDIO CORTO): corta a la altura del pecho dejando aire superior sobre la cabeza. Fondo suavemente desenfocado acorde a la perspectiva.',
           allowLegs: false,
-          poseCue: 'Torso en 3/4 o perfil, brazos/manos activos cerca del pecho/rostro/hombro, cabeza girada siguiendo la acción o el diálogo.'
+          poseCue: 'Torso en 3/4 o perfil, brazos/manos activos cerca del pecho o rostro, cabeza girada siguiendo la acción.'
         },
         medium: {
-          crop: 'RECORTE CINTURA-ARRIBA (PLANO MEDIO): el borde inferior del lienzo corta estrictamente a la altura de la cintura/cinturón. PROHIBIDO mostrar muslos, rodillas, piernas completas o botas.',
+          crop: 'RECORTE CINTURA-ARRIBA (PLANO MEDIO): corta a la altura de la cintura/cinturón.',
           allowLegs: false,
-          poseCue: 'Torso asimétrico en 3/4 o perfil, codos doblados con manos activas o interactuando con el entorno/objeto, pliegues dinámicos en la ropa.'
+          poseCue: 'Torso asimétrico en 3/4 o perfil, codos doblados con manos activas, pliegues dinámicos en la ropa.'
         },
         american: {
-          crop: 'RECORTE MUSLOS/RODILLAS-ARRIBA (PLANO AMERICANO): el borde inferior corta a la mitad del muslo o rodillas. PROHIBIDO mostrar tobillos o botas.',
+          crop: 'RECORTE MUSLOS/RODILLAS-ARRIBA (PLANO AMERICANO): corta a mitad del muslo o rodillas.',
           allowLegs: false,
-          poseCue: 'Postura en diagonal o paso interrumpido, hombros inclinados de forma natural, manos expresivas o sosteniendo el objeto clave.'
+          poseCue: 'Postura en diagonal o paso interrumpido, hombros inclinados de forma natural.'
         },
         ots: {
-          crop: 'ENCUADRE SOBRE EL HOMBRO / POV: incluye en primer plano desenfocado el hombro/lateral de la nuca o las manos del personaje ocupando un borde del cuadro, mirando hacia el horizonte, interlocutor u objeto.',
+          crop: 'ENCUADRE SOBRE EL HOMBRO / POV: hombro/nuca desenfocado en primer plano ocupando un borde del cuadro mirando hacia el sujeto o entorno enfocado.',
           allowLegs: false,
-          poseCue: 'Profundidad marcada entre el primer plano desenfocado y el sujeto/entorno enfocado al fondo.'
+          poseCue: 'Profundidad marcada entre primer plano desenfocado y sujeto enfocado.'
         },
         wide: {
-          crop: 'PLANO GENERAL / MUY ABIERTO: el paisaje/entorno domina el 80-90% de la imagen; el personaje se ve pequeño (entre 15% y 35% de la altura total) integrado en la inmensidad del mundo.',
+          crop: 'PLANO GENERAL / MUY ABIERTO: el paisaje/entorno domina el 80-90% de la imagen; personaje pequeño integrado en el mundo.',
           allowLegs: true,
-          poseCue: 'Silueta clara en escala pequeña sobre el camino/terreno, con sombras largas proyectadas y atmósfera envolvente.'
+          poseCue: 'Silueta clara en escala pequeña sobre el terreno con sombras largas proyectadas.'
         },
         full: {
           crop: 'PLANO ENTERO (CUERPO COMPLETO): personaje visible de pies a cabeza ocupando 60-80% de la altura con aire superior e inferior.',
           allowLegs: true,
-          poseCue: 'Postura viva y asimétrica: peso apoyado en una pierna, codos doblados con manos activas, torso orientado en 3/4 o perfil y zancada natural.'
+          poseCue: 'Postura viva y asimétrica con peso apoyado de forma natural.'
         }
       };
 
-      return { bucket, ...(map[bucket] || map.medium), angleNote: `Ángulo de cámara obligatorio: ${cameraAngle || 'normal'}.` };
+      return { bucket, cin, ...(map[bucket] || map.medium), angleNote: `Ángulo de cámara obligatorio: ${cameraAngle || 'normal'}.` };
     };
 
     const isFemaleCharacter = (c) => {
@@ -5562,21 +5625,45 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
             ? 'pared simétrica limpia y uniforme de arquitectura pura, despejada de camas, estanterías, cuadros o adornos; solo existen los objetos de Props adjuntos'
             : (panel.forbidden_bg_elements ? `coherente con la dirección 3D (fuera de cuadro: ${panel.forbidden_bg_elements})` : 'escenario coherente con el plano de posiciones'));
 
+        const chosenRatio = panel.aspect_ratio_override || $('defaultRatio').value;
+        const ratioComposition = chosenRatio === '16:9'
+          ? 'widescreen 16:9 composition'
+          : (chosenRatio === '1:1' ? 'square 1:1 composition' : `vertical ${chosenRatio} theatrical webtoon composition`);
+        const cinShot = framing.cin || buildCinematicShotPrompt(panel.shot_type, panel.camera_angle);
+        const setDescription = [
+          panel.camera_zone_and_direction || panel.location_name || env?.primary_location_name || 'current scene',
+          panel.background_mode === 'gradiente_emocional'
+            ? 'dramatic atmospheric color gradient matching the lighting palette'
+            : (panel.background_mode === 'fondo_desenfocado_zoom' || framing.bucket === 'close' || framing.bucket === 'ecu')
+              ? `${cleanSetActive ? 'clean symmetrical architectural backdrop' : 'environment'} rendered in smooth optical bokeh matching camera angle (${cinShot.perspectiveHint || 'natural perspective'})`
+              : cleanSetBgCue,
+          `${panel.time_of_day_shift || env?.time_and_weather || ''}, ${l.key_light_source || ''} (${l.key_light_color_hex || ''}) ${panel.light_cue || ''}`
+        ].filter(Boolean).join('; ');
+
+        const actionSummary = [
+          panel.visual_action,
+          `Facial emotion (${emotionIntensity.toUpperCase()}): ${panel.facial_emotion || 'expressive emotion'} (${intensityNote}).`,
+          panel.character_acting_notes || '',
+          panel.blocking_layout || ''
+        ].filter(Boolean).join(' ');
+
+        const masterKeyframeLead = `A cinematic theatrical anime movie keyframe, ${ratioComposition}. ${actionSummary} Set in ${setDescription}. Shot from a ${cinShot.shotEn} (${panel.shot_type} | ${panel.camera_angle}) with a ${cinShot.dofPhrase}.${cinShot.perspectiveHint ? ` ${cinShot.perspectiveHint}` : ''}${cinShot.comboNote ? ` ${cinShot.comboNote}` : ''}`;
+
+        const masterProductionFooter = `Masterpiece feature-film production quality: clean lineart with soft cel shading on the characters, integrated seamlessly into a lush, highly detailed painted background (${$('styleText').value}). Dramatic volumetric lighting, strong rim light outlining the characters naturally without cutout sticker edges, floating dust particles in the air, subtle bloom effect, cinematic color grading, and a faint 35mm film grain texture. High emotional atmosphere, no flat TV anime shading, ${bubbleMode === 'ai' && panel.dialogues?.length ? 'clean legible overlaid speech bubbles only as specified' : 'no text'}, full bleed edge-to-edge.`;
+
         const prompt = [
+          masterKeyframeLead,
           `[1. IDENTIDAD EXACTA — CADA PERSONAJE CONSERVA SUS RASGOS ÚNICOS]\n${charLines.join('\n')}${soloGuardNote}\n${cleanSkinNote}`,
           propLines.length ? `[OBJETOS / MUEBLES DE LA TOMA]\n${propLines.join('\n')}` : '',
           heightLockBlock,
-          `[2. EXPRESIÓN Y ACTUACIÓN (${emotionIntensity.toUpperCase()})]\n- Emoción: ${panel.facial_emotion || 'expresión viva'} (${intensityNote}).\n- Actuación y poses: ${panel.character_acting_notes || ''} ${panel.blocking_layout || ''}`.trim(),
-          `[3. CÁMARA Y ENCUADRE]\n- Plano: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.\n- Recorte estricto: ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Llena el lienzo vertical acercando cabeza y hombros.' : ''}\n- Acción: ${panel.visual_action}`,
-          `[4. ESCENARIO, POSICIONES Y LUZ]\n${floorplanText ? floorplanText + '\n' : ''}- Dirección 3D: ${panel.camera_zone_and_direction || panel.location_name || env?.primary_location_name || 'Escena actual'}.\n- Fondo: ${panel.background_mode === 'gradiente_emocional' ? 'degradado dramático acorde a la paleta' : panel.background_mode === 'fondo_desenfocado_zoom' ? `fondo suavemente desenfocado (bokeh) de ${cleanSetActive ? 'pared simétrica limpia y luz uniforme' : 'la pared correspondiente'}` : cleanSetBgCue}.\n- Luz: ${panel.time_of_day_shift || env?.time_and_weather || ''} | ${l.key_light_source || ''} (${l.key_light_color_hex || ''}) | ${panel.light_cue || ''}${strictNoExtrasPanel ? '\n- Mantén el fondo fiel y despejado sin muebles añadidos.' : ''}`.trim(),
-          `[5. ESTILO]\n${$('styleText').value}. Ilustración FULL BLEED de borde a borde, sin márgenes.`,
+          `[2. RECORTE DE CÁMARA Y ESPACIO 3D]\n- ${framing.crop}${(framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'mcu') ? ' Keep full hair headroom above the head and seamless depth-of-field blend with the background.' : ''}\n${floorplanText ? floorplanText + '\n' : ''}${strictNoExtrasPanel ? '- Mantén el fondo fiel y despejado sin muebles añadidos.' : ''}`.trim(),
           panel.extra_prompt?.trim() ? `[INSTRUCCIÓN EXTRA]\n${panel.extra_prompt.trim()}` : '',
-          textBlock
+          textBlock,
+          masterProductionFooter
         ].filter(Boolean).join('\n\n');
 
         parts.push({ text: prompt });
 
-        const chosenRatio = panel.aspect_ratio_override || $('defaultRatio').value;
         const genConfig = {
           responseModalities: ['IMAGE'],
           imageConfig: { aspectRatio: chosenRatio }
@@ -5588,7 +5675,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
 
         const data = await callGemini(imgModel, {
           systemInstruction: {
-            parts: [{ text: `Eres ilustrador principal de manhwa/webtoon coreano. Conservas al 100% la identidad única de cada personaje (flequillo exacto, ojos, mandíbula, aretes y ropa) desde sus imágenes de referencia sin clonar caras entre personajes, con piel limpia mate natural y actuación facial muy expresiva. Respetas estrictamente las posiciones frente a frente y los muebles pre-renderizados en perspectiva cinematográfica. Llenas el 100% del lienzo de borde a borde.` }]
+            parts: [{ text: `You are a lead theatrical anime feature-film keyframe illustrator. Every frame must achieve feature-film production quality: clean lineart with soft cel shading on characters, seamlessly integrated into lush detailed painted backgrounds, dramatic volumetric lighting, natural rim light, subtle bloom, floating dust particles, cinematic color grading, and faint 35mm film grain (never flat TV anime shading, never pasted cutout look). Strictly preserve each character's exact identity (eye iris color, bangs, jawline, earrings, outfit) from the reference images while delivering strong, unmistakable facial emotion and perspective-matched bokeh on close-ups.` }]
           },
           contents: [{ role: 'user', parts }],
           generationConfig: genConfig
@@ -5988,11 +6075,35 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       };
     };
 
+    const updateShotConflictHint = (s1, s2) => {
+      const hint = $('shotConflictHint');
+      if (!hint) return;
+      if (!s2) {
+        hint.style.display = 'none';
+        hint.textContent = '';
+        return;
+      }
+      const b1 = classifySingleShotBucket(s1);
+      const b2 = classifySingleShotBucket(s2);
+      const isClose1 = b1 === 'close' || b1 === 'ecu';
+      const isDistant2 = b2 === 'wide' || b2 === 'full' || b2 === 'american' || b2 === 'medium';
+      const isClose2 = b2 === 'close' || b2 === 'ecu';
+      const isDistant1 = b1 === 'wide' || b1 === 'full' || b1 === 'american';
+      if ((isClose1 && isDistant2) || (isDistant1 && isClose2)) {
+        hint.style.display = 'block';
+        hint.textContent = '⚠️ Combinación de escalas opuestas: para evitar efecto pegatina en primer plano, deja Plano 2 en "— Ninguno —" o usa "plano detalle" / "plano inserto / viñeta partida".';
+      } else {
+        hint.style.display = 'none';
+        hint.textContent = '';
+      }
+    };
+
     const syncShotMenuFromInput = () => {
       const { shot1, shot2, angle } = parseShotField($('editShot').value);
       setSelectValueWithCustom($('editShot1'), shot1, 'plano medio');
       setSelectValueWithCustom($('editShot2'), shot2, '');
       setSelectValueWithCustom($('editAngle'), angle, 'normal');
+      updateShotConflictHint($('editShot1').value, $('editShot2').value);
       $('shotPreviewText').textContent = $('editShot').value.trim() || 'plano medio | normal';
     };
 
@@ -6005,6 +6116,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
       if (s2 && s2.toLowerCase() !== s1.toLowerCase()) shots.push(s2);
       const combined = [shots.join(' + '), ang].filter(Boolean).join(' | ');
       $('editShot').value = combined;
+      updateShotConflictHint(s1, s2);
       $('shotPreviewText').textContent = combined || 'plano medio | normal';
     };
 
