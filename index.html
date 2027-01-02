@@ -1434,6 +1434,8 @@
       name: '',
       desc: '',
       faceDesc: '',
+      eyeColor: '',
+      hairColor: '',
       heightCm: '',
       gender: 'auto',
       mimeType: null,
@@ -1447,6 +1449,8 @@
       _describing: false,
       _describePromise: null,
       _manualDesc: false,
+      _manualEyeColor: false,
+      _manualHairColor: false,
       _faceReqToken: 0,
       _faceAbort: null,
       _faceDescribing: false,
@@ -1504,6 +1508,14 @@
       if (faceDescEl && !ch._manualFaceDesc && document.activeElement !== faceDescEl) {
         faceDescEl.value = ch.faceDesc || '';
       }
+      const eyeEl = card.querySelector('.char-eye-color');
+      if (eyeEl && !ch._manualEyeColor && document.activeElement !== eyeEl) {
+        eyeEl.value = ch.eyeColor || '';
+      }
+      const hairEl = card.querySelector('.char-hair-color');
+      if (hairEl && !ch._manualHairColor && document.activeElement !== hairEl) {
+        hairEl.value = ch.hairColor || '';
+      }
     };
 
     // AUTO-DESCRIPCIÓN VISUAL DE HOJA DE DISEÑO (cuerpo, complexión, ropa y rasgos base)
@@ -1525,19 +1537,32 @@
               role: 'user',
               parts: [
                 { inlineData: { mimeType: charObj.mimeType, data: charObj.base64 } },
-                { text: 'Describe en una sola frase densa y precisa en español la apariencia FIJA de este personaje para mantener consistencia 1:1 en un cómic: edad aproximada, complexión física, estilo exacto de flequillo (recto, partido o de lado) y largo/color de cabello, forma/color de ojos, aretes/joyería visible, tono de piel limpio y vestimenta EXACTA pieza por pieza (prendas, mangas, cuello, cinturón, pantalón/falda, calzado, reloj). Describe solo rasgos visibles sin mencionar el fondo ni poses múltiples.' }
+                { text: 'Extrae en JSON la apariencia FIJA de este personaje en español: 1) "eye_color": color exacto y literal del iris (ej. "azul claro", "azul acero", "marrón oscuro", "ámbar dorado", "verde esmeralda"); 2) "hair_color": color exacto del cabello (ej. "negro", "castaño oscuro"); 3) "summary": una sola frase densa y precisa con edad aproximada, complexión, flequillo exacto (recto, partido o de lado), largo de cabello, aretes/joyería visible, tono de piel y vestimenta EXACTA pieza por pieza (prendas, mangas, cuello, cinturón, pantalón/falda, calzado, reloj), sin mencionar fondo ni poses múltiples.' }
               ]
             }],
-            generationConfig: { temperature: 0.2 }
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  eye_color: { type: 'STRING' },
+                  hair_color: { type: 'STRING' },
+                  summary: { type: 'STRING' }
+                },
+                required: ['eye_color', 'hair_color', 'summary']
+              },
+              temperature: 0.15
+            }
           }, 2, controller.signal);
 
-          if (!isCharAlive(charObj.id) || charObj._reqToken !== token || charObj._manualDesc) return;
-          const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
-          if (text) {
-            charObj.desc = text;
-            updateCharCardDOM(charObj);
-            setStatus(`Design sheet analizado para ${charObj.name || 'tu personaje'}.`);
-          }
+          if (!isCharAlive(charObj.id) || charObj._reqToken !== token) return;
+          const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+          const parsed = parseJsonSafe(raw);
+          if (!charObj._manualDesc && parsed?.summary) charObj.desc = parsed.summary.trim();
+          if (!charObj._manualEyeColor && !charObj.faceBase64 && parsed?.eye_color) charObj.eyeColor = parsed.eye_color.trim();
+          if (!charObj._manualHairColor && !charObj.faceBase64 && parsed?.hair_color) charObj.hairColor = parsed.hair_color.trim();
+          updateCharCardDOM(charObj);
+          setStatus(`Design sheet analizado para ${charObj.name || 'tu personaje'}.`);
         } catch (err) {
           if (err?.name === 'AbortError' || controller.signal.aborted || !isCharAlive(charObj.id) || charObj._reqToken !== token) return;
           setStatus(`Hoja de ${charObj.name || 'personaje'} cargada (puedes escribir la descripción física manualmente).`);
@@ -1555,7 +1580,7 @@
       return promise;
     };
 
-    // AUTO-EXTRACCIÓN GEOMÉTRICA DEL ROSTRO HD (para consistencia facial 1:1)
+    // AUTO-EXTRACCIÓN GEOMÉTRICA DEL ROSTRO HD (prioridad máxima para color real de iris y rasgos)
     const autoDescribeFace = (charObj) => {
       if (!charObj || !charObj.faceBase64 || !isCharAlive(charObj.id)) return Promise.resolve();
       cancelFaceDescribe(charObj);
@@ -1568,25 +1593,38 @@
 
       const promise = (async () => {
         try {
-          setStatus(`Extrayendo geometría facial exacta de ${charObj.name || 'personaje'}...`);
+          setStatus(`Extrayendo color real de ojos y geometría facial de ${charObj.name || 'personaje'}...`);
           const data = await callGemini($('textModel').value, {
             contents: [{
               role: 'user',
               parts: [
                 { inlineData: { mimeType: charObj.faceMimeType, data: charObj.faceBase64 } },
-                { text: 'Extrae en español en un párrafo compacto y exacto los RASGOS FACIALES INMUTABLES de este retrato HD: 1) Tipo exacto de flequillo sobre la frente (ej. recto tupido, abierto al centro, mechones laterales largos) y color de pelo; 2) Forma exacta, tamaño e inclinación de ojos, color de iris y cejas; 3) Contorno de mandíbula y mentón; 4) Forma exacta de nariz y labios naturales; 5) Aretes, lunares, cicatrices; 6) Estilo de trazo facial (ej. manhwa estilizado maduro, línea fina limpia). Omite cualquier expresión pasajera.' }
+                { text: 'Analiza este retrato HD y devuelve JSON en español con precisión forense: 1) "eye_color": color exacto y literal del iris visible en los píxeles (ej. "azul claro", "azul cielo", "azul acero", "ámbar dorado", "verde", "marrón"; NO inventes violeta ni morado si es azul); 2) "hair_color": color exacto del cabello; 3) "summary": párrafo compacto con tipo exacto de flequillo, forma/tamaño/inclinación de ojos, cejas, mandíbula y mentón, nariz, labios naturales, aretes/lunares y estilo de trazo facial.' }
               ]
             }],
-            generationConfig: { temperature: 0.15 }
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  eye_color: { type: 'STRING' },
+                  hair_color: { type: 'STRING' },
+                  summary: { type: 'STRING' }
+                },
+                required: ['eye_color', 'hair_color', 'summary']
+              },
+              temperature: 0.1
+            }
           }, 2, controller.signal);
 
-          if (!isCharAlive(charObj.id) || charObj._faceReqToken !== token || charObj._manualFaceDesc) return;
-          const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
-          if (text) {
-            charObj.faceDesc = text;
-            updateCharCardDOM(charObj);
-            setStatus(`Rasgos faciales HD bloqueados para ${charObj.name || 'tu personaje'}.`);
-          }
+          if (!isCharAlive(charObj.id) || charObj._faceReqToken !== token) return;
+          const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+          const parsed = parseJsonSafe(raw);
+          if (!charObj._manualFaceDesc && parsed?.summary) charObj.faceDesc = parsed.summary.trim();
+          if (!charObj._manualEyeColor && parsed?.eye_color) charObj.eyeColor = parsed.eye_color.trim();
+          if (!charObj._manualHairColor && parsed?.hair_color) charObj.hairColor = parsed.hair_color.trim();
+          updateCharCardDOM(charObj);
+          setStatus(`Rostro HD bloqueado (${charObj.eyeColor || 'ojos analizados'}) para ${charObj.name || 'tu personaje'}.`);
         } catch (err) {
           if (err?.name === 'AbortError' || controller.signal.aborted || !isCharAlive(charObj.id) || charObj._faceReqToken !== token) return;
           setStatus(`Rostro HD de ${charObj.name || 'personaje'} cargado.`);
@@ -1623,6 +1661,8 @@
       ch.name = '';
       ch.desc = '';
       ch.faceDesc = '';
+      ch.eyeColor = '';
+      ch.hairColor = '';
       ch.mimeType = null;
       ch.base64 = null;
       ch.dataUrl = '';
@@ -1630,6 +1670,8 @@
       ch.faceBase64 = null;
       ch.faceDataUrl = '';
       ch._manualDesc = false;
+      ch._manualEyeColor = false;
+      ch._manualHairColor = false;
       ch._manualFaceDesc = false;
 
       state.characters.splice(idx, 1);
@@ -1827,12 +1869,16 @@
             </div>
           </div>
           <div class="char-fields">
-            <select data-id="${ch.id}" class="char-gender" style="padding:4px 6px;font-size:10.5px;">
-              <option value="auto" ${ch.gender === 'auto' ? 'selected' : ''}>Trazo: Auto</option>
-              <option value="femenino" ${ch.gender === 'femenino' ? 'selected' : ''}>Femenino</option>
-              <option value="masculino" ${ch.gender === 'masculino' ? 'selected' : ''}>Masculino</option>
-              <option value="neutro" ${ch.gender === 'neutro' ? 'selected' : ''}>Neutro</option>
-            </select>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+              <select data-id="${ch.id}" class="char-gender" style="padding:4px 6px;font-size:10.5px;">
+                <option value="auto" ${ch.gender === 'auto' ? 'selected' : ''}>Trazo: Auto</option>
+                <option value="femenino" ${ch.gender === 'femenino' ? 'selected' : ''}>Femenino</option>
+                <option value="masculino" ${ch.gender === 'masculino' ? 'selected' : ''}>Masculino</option>
+                <option value="neutro" ${ch.gender === 'neutro' ? 'selected' : ''}>Neutro</option>
+              </select>
+              <input type="text" value="${escapeHtml(ch.eyeColor)}" placeholder="Ojos (ej: azul claro)" data-id="${ch.id}" class="char-eye-color" style="padding:4px 6px;font-size:10.5px;" title="Color exacto de ojos (bloqueado en todas las viñetas)" />
+              <input type="text" value="${escapeHtml(ch.hairColor)}" placeholder="Pelo (ej: negro)" data-id="${ch.id}" class="char-hair-color" style="padding:4px 6px;font-size:10.5px;" title="Color exacto de cabello" />
+            </div>
             <textarea rows="2" placeholder="Ropa y complexión del Design Sheet (auto-llenado)" data-id="${ch.id}" class="char-desc">${escapeHtml(ch.desc)}</textarea>
             <textarea rows="2" placeholder="Rasgos faciales exactos del Rostro HD (ojos, nariz, labios, flequillo...)" data-id="${ch.id}" class="char-face-desc">${escapeHtml(ch.faceDesc)}</textarea>
           </div>
@@ -1862,6 +1908,22 @@
         el.onchange = (e) => {
           const ch = findCharById(e.target.dataset.id);
           if (ch) ch.gender = e.target.value;
+        };
+      });
+      container.querySelectorAll('.char-eye-color').forEach((el) => {
+        el.oninput = (e) => {
+          const ch = findCharById(e.target.dataset.id);
+          if (!ch) return;
+          ch.eyeColor = e.target.value;
+          ch._manualEyeColor = true;
+        };
+      });
+      container.querySelectorAll('.char-hair-color').forEach((el) => {
+        el.oninput = (e) => {
+          const ch = findCharById(e.target.dataset.id);
+          if (!ch) return;
+          ch.hairColor = e.target.value;
+          ch._manualHairColor = true;
         };
       });
       container.querySelectorAll('.char-face-file').forEach((el) => {
@@ -1992,6 +2054,7 @@
       name: '',
       desc: '',
       storyRole: '',
+      category: '',
       autoGenerated: false,
       _rendering: false,
       mimeType: null,
@@ -2653,7 +2716,7 @@
 - Si el fondo subido está vacío o despejado, en "fixed_props_detailed" y "reverse_view_guidance" escribe explícitamente "Ninguno — mantener espacio vacío y minimalista fiel al fondo de referencia" (solo menciona puertas, ventanas, suelo o paredes que sí existan).`
         : (useCleanSymmetricSet
           ? `\nREGLA DE SET SIMÉTRICO LIMPIO (OBLIGATORIA):
-- Diseña el escenario como una CARCASA ARQUITECTÓNICA PURA, SIMÉTRICA Y DESPEJADA: únicamente paredes simétricas uniformes (ej. tablones verticales u horizontales regulares), suelo uniforme, vigas/techo simétrico o entorno natural uniforme y la iluminación atmosférica.
+- Diseña el escenario como una CARCASA ARQUITECTÓNICA PURA, SIMÉTRICA Y DESPEJADA: paredes uniformes con la MISMA orientación exacta de material en TODAS las 4 paredes (por ejemplo: "tablones HORIZONTALES de roble medio en todas las 4 paredes, manteniendo siempre dirección horizontal en cualquier ángulo"), suelo uniforme, techo simétrico e iluminación homogénea.
 - PROHIBIDO incluir camas, estanterías, frascos, utensilios colgados, cuadros, mesas, sillas, chimeneas asimétricas, lámparas ni decoración dentro de "architectural_layout", "spatial_map", "fixed_props_detailed", "reverse_view_guidance" o "background_generation_prompt".
 - En "fixed_props_detailed" escribe literalmente "Ninguno — set simétrico limpio aislado; los muebles/objetos van por separado en Props".`
           : '');
@@ -2963,7 +3026,17 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
       state.sceneProduction = plan;
       clearAutoSceneProps();
 
-      const toRender = (plan.needed_assets || []).filter((a) => a.should_render && a.name).slice(0, 3);
+      const rawAssets = (plan.needed_assets || []).filter((a) => a.should_render && a.name);
+      // Limitar a máximo 1 mueble central unificado + 1 prop de mano para no saturar referencias en planos de 2 personajes
+      let furnitureCount = 0;
+      const toRender = rawAssets.filter((a) => {
+        if (a.category === 'mueble_central') {
+          if (furnitureCount >= 1) return false;
+          furnitureCount++;
+        }
+        return true;
+      }).slice(0, 2);
+
       for (let i = 0; i < toRender.length; i++) {
         const asset = toRender[i];
         const alreadyExists = state.props.some((p) => normalizeMatchKey(p.name) === normalizeMatchKey(asset.name));
@@ -2974,6 +3047,7 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
           name: asset.name,
           desc: asset.visual_design_spec,
           storyRole: asset.story_role,
+          category: asset.category || 'prop_mano',
           autoGenerated: true,
           _manualDesc: true
         });
@@ -3031,7 +3105,7 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
         `Estilo visual: ${styleText}.`,
         `Locación principal: ${envBible.primary_location_name} (${envBible.location_type}). ${envBible.time_and_weather}.`,
         cleanSet
-          ? `Encuadre: vista frontal totalmente simétrica y limpia de la arquitectura vacía (paredes uniformes, suelo despejado, vigas/techo simétrico), sin muebles ni adornos para poder superponer props por separado.`
+          ? `Encuadre: vista frontal totalmente simétrica y limpia de la arquitectura vacía (paredes uniformes con orientación idéntica continua de tablones/material en todo el cuarto, suelo despejado y luz homogénea), sin muebles ni adornos para usarla como patrón arquitectónico único en cualquier ángulo.`
           : `Encuadre: plano general de establecimiento (establishing shot) horizontal 16:9 a altura natural de ojos, perspectiva de dos puntos clara y limpia que muestre sin recortes el espacio izquierdo, central y derecho.`,
         `Arquitectura: ${envBible.architectural_layout}`,
         cleanSet ? '' : `Distribución espacial exacta:\n- Izquierda: ${sm.left}\n- Centro: ${sm.center}\n- Derecha: ${sm.right}\n- Primer plano: ${sm.foreground}\n- Fondo/profundidad: ${sm.background_depth}`,
@@ -3693,8 +3767,10 @@ Tu trabajo es evitar que el dibujante improvise a ciegas muebles o posiciones:
         ? state.characters.map((c, i) => {
             const cm = normalizeHeightCm(c.heightCm);
             const hNote = cm ? ` | ESTATURA OFICIAL: ${cm} cm` : '';
+            const eyeNote = c.eyeColor?.trim() ? ` | COLOR DE OJOS FIJO: ${c.eyeColor.trim()}` : '';
+            const hairNote = c.hairColor?.trim() ? ` | CABELLO: ${c.hairColor.trim()}` : '';
             const faceNote = c.faceDesc?.trim() ? ` | ROSTRO HD EXACTO: ${c.faceDesc.trim()}` : '';
-            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${faceNote}${hNote}`;
+            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${eyeNote}${hairNote}${faceNote}${hNote}`;
           }).join('\n')
         : '- Sin personajes fijos declarados.';
 
@@ -3731,7 +3807,7 @@ Debes convertir la historia en exactamente ${count} viñetas secuenciales en esp
 REGLA SUPREMA DE ACTUACIÓN, PERSONALIDAD Y TENSIÓN (NO NEGOCIABLE):
 1. Antes de planificar las viñetas, extrae en "character_acting_profiles" la psicología, estatus de poder ("dominante" | "igual" | "en_desventaja_resistente" | "vulnerable"), actitud, lenguaje corporal distintivo y regla de contacto visual de CADA personaje según la historia.
    - Si un personaje es confiado/burlón/superior: mentón levemente alto, sonrisa ladeada o ceja arqueada, postura relajada pero invasiva, brazos cruzados / mano en cadera / paso al frente dominando el encuadre, cámara en CONTRAPICADO para engrandecerlo.
-   - Si un personaje está en desventaja o nervioso pero desafía/no baja la mirada: hombros tensos, mandíbula firme, puños apretados o dedos aferrados a la tela/prop, torso ligeramente en retirada o guardia, cejas fruncidas, mirada sostenida directa y ardiente SIN agachar la cabeza, cámara en PICADO suave para subrayar la presión que siente.
+   - Si un personaje está en desventaja o nervioso pero desafía/no baja la mirada: hombros tensos, mandíbula firme, puños apretados o dedos aferrados a la tela/prop, torso ligeramente en retirada o guardia, cejas fruncidas, mirada sostenida firme y directa SIN agachar la cabeza, cámara en PICADO suave para subrayar la presión que siente.
 2. PROHIBIDO escribir escenas donde dos personajes se queden parados simétricamente de perfil con los brazos caídos a los lados frente a una puerta o pared centrada ("standoff de videojuego").
 3. REGLA CRÍTICA DE EMOCIONES FACIALES EXPRESIVAS (OBLIGATORIA):
    - PROHIBIDO dejar rostros neutros, inexpresivos o planos cuando el guion o situación describe una emoción (miedo, rabia, tristeza, sorpresa, alivio, burla, dolor, vergüenza, determinación, ternura).
@@ -4103,8 +4179,10 @@ Si es "new_location", redacta en "new_location_description" una descripción vis
         ? state.characters.map((c, i) => {
             const cm = normalizeHeightCm(c.heightCm);
             const hNote = cm ? ` | ESTATURA OFICIAL: ${cm} cm` : '';
+            const eyeNote = c.eyeColor?.trim() ? ` | COLOR DE OJOS FIJO: ${c.eyeColor.trim()}` : '';
+            const hairNote = c.hairColor?.trim() ? ` | CABELLO: ${c.hairColor.trim()}` : '';
             const faceNote = c.faceDesc?.trim() ? ` | ROSTRO HD EXACTO: ${c.faceDesc.trim()}` : '';
-            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${faceNote}${hNote}`;
+            return `- ${c.name.trim() || `Protagonista_${i + 1}`}: ${c.desc || '(usar apariencia EXACTA de su hoja de diseño)'}${eyeNote}${hairNote}${faceNote}${hNote}`;
           }).join('\n')
         : '- Sin personajes fijos declarados.';
 
@@ -4480,21 +4558,36 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         }
       });
 
+      const { primary: qaBg } = matchBgAssets(panel, index);
+      const { props: qaProps } = matchPropsByIdsOrNames(panel.props_present, panel.prop_ids);
+      if (qaBg?.base64) {
+        parts.push({ text: `[FONDO / PARED OFICIAL DE LA ESCENA: "${qaBg.name || 'Escenario'}"]` });
+        parts.push({ inlineData: { mimeType: qaBg.mimeType, data: qaBg.base64 } });
+      }
+      if (qaProps[0]?.base64) {
+        parts.push({ text: `[OBJETO / MUEBLE OFICIAL DE LA ESCENA: "${qaProps[0].name}"]` });
+        parts.push({ inlineData: { mimeType: qaProps[0].mimeType, data: qaProps[0].base64 } });
+      }
+
       const expectedEmotion = [panel.facial_emotion, panel.character_acting_notes].filter(Boolean).join(' — ');
       const qaFloorplan = formatSceneProductionText(panel.panelSceneProduction || state.sceneProduction);
       const prompt = [
         `Eres supervisor de control de calidad (QA) de continuidad y actuación en un estudio de webtoon.`,
         `Plano pedido: ${panel.shot_type} | Ángulo: ${panel.camera_angle}.${panel.camera_zone_and_direction ? ` | Zona 3D: ${panel.camera_zone_and_direction}` : ''}${panel.forbidden_bg_elements ? ` | Prohibido en fondo: ${panel.forbidden_bg_elements}` : ''}`,
-        qaFloorplan ? `PLANO DE POSICIONES Y MUEBLES DE LA ESCENA:\n${qaFloorplan}\nVerifica que ningún mueble haya cambiado de forma (ej. cuadrada vs redonda) ni un personaje haya saltado al lado equivocado.` : '',
+        qaFloorplan ? `PLANO DE POSICIONES Y MUEBLES DE LA ESCENA:\n${qaFloorplan}` : '',
+        `AUDITORÍA ESPACIAL Y DE OBJETOS (OBLIGATORIA):
+- Compara las paredes de la viñeta contra el [FONDO / PARED OFICIAL] adjunto: ¿tienen EXACTAMENTE la misma orientación de tablones/textura (ej. horizontales vs verticales) y color de madera? Si cambió la orientación de tablones o se inventaron muebles/camas/utensilios no pedidos, marca "spatial_status": "error".
+- Si la mesa/mueble u objeto oficial ("[OBJETO / MUEBLE OFICIAL]") es visible en el plano (${panel.shot_type}), verifica que conserve su diseño exacto (mismo tipo de madera/tablones y la misma vela/candelabro presente en el centro, sin desaparecer ni mutar). Si desapareció un objeto central visible en ese plano o cambió de forma, marca "spatial_status": "error".`,
         sizedCount >= 2
           ? `ALTURAS OFICIALES A VERIFICAR:\n${heightBlock}\nRevisa si la diferencia de altura entre los personajes en la imagen es coherente con las referencias anatómicas (descontando si uno está claramente más cerca de la cámara).`
           : `Solo hay ${sizedCount} personaje(s) con estatura numérica en este cuadro; marca "height_status": "na" si no se puede comparar estatura entre 2 personajes.`,
-        `IDENTIDAD VS. EXPRESIÓN: Compara cada rostro generado contra su ROSTRO HD OFICIAL adjunto: verifica que conserve su flequillo exacto (recto/abierto/lateral), forma de ojos/iris, ancho de mandíbula, aretes y estilo de dibujo. Si hay 2 personajes visibles y salieron con caras idénticas/clonadas o cambió el flequillo/ojos/ropa, marca "identity_status": "error". NO marques error de identidad por abrir la boca o fruncir el ceño por la emoción.`,
+        `COLOREADO OFICIAL DE OJOS Y CABELLO A AUDITAR: ${activeChars.map((c) => `${c.name || 'Personaje'} (ojos: ${c.eyeColor || 'igual a referencia'}, pelo: ${c.hairColor || 'igual a referencia'})`).join(' | ')}.`,
+        `IDENTIDAD VS. EXPRESIÓN: Compara cada rostro generado contra su ROSTRO HD OFICIAL adjunto: 1) EL COLOR DEL IRIS DEBE SER IDENTICO (si los ojos son azules en la referencia y salieron morados, violetas, rojos o brillantes sin que la acción "${panel.visual_action || ''}" pida cambiar el color de ojos, marca OBLIGATORIAMENTE "identity_status": "error"); 2) verifica flequillo, forma de ojos, mandíbula, aretes y ropa; 3) si hay 2 personajes visibles y salieron con caras clonadas, marca "identity_status": "error". NO marques error por abrir la boca o fruncir el ceño por la emoción.`,
         expectedEmotion
           ? `AUDITORÍA DE EMOCIÓN FACIAL (MUY IMPORTANTE): La viñeta pedía esta emoción (${panel.emotion_intensity || 'moderada'}): "${expectedEmotion}". Revisa el rostro dibujado: si salió con expresión neutra, inexpresiva o boca plana cerrada cuando debía mostrar emoción clara, marca "emotion_status": "error".`
           : `Si no se ve el rostro o es un plano detalle/espaldas, marca "emotion_status": "na".`,
-        `En "fix_hint", si hay error de identidad, altura o emoción, escribe UNA orden corta y concreta para corregir la siguiente regeneración (incluyendo mantener la forma exacta de ojos/mandíbula/flequillo del Rostro HD y respetar el recorte del plano sin mostrar cintura ni objetos prohibidos). Si todo está bien, deja "".`
-      ].join('\n\n');
+        `En "fix_hint", si hay error de identidad, espacio/mesa/pared, altura o emoción, escribe UNA orden corta y concreta para corregir la siguiente regeneración (por ejemplo: "Dibuja los tablones de la pared en orientación HORIZONTAL idéntica al fondo oficial e incluye exactamente la mesa y vela del prop oficial"). Si todo está bien, deja "".`
+      ].filter(Boolean).join('\n\n');
       parts.push({ text: prompt });
 
       const schema = {
@@ -4506,9 +4599,11 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           identity_observation: { type: 'STRING' },
           emotion_status: { type: 'STRING', enum: ['ok', 'warning', 'error', 'na'] },
           emotion_observation: { type: 'STRING' },
+          spatial_status: { type: 'STRING', enum: ['ok', 'warning', 'error', 'na'] },
+          spatial_observation: { type: 'STRING' },
           fix_hint: { type: 'STRING' }
         },
-        required: ['height_status', 'height_observation', 'identity_status', 'identity_observation', 'emotion_status', 'emotion_observation', 'fix_hint']
+        required: ['height_status', 'height_observation', 'identity_status', 'identity_observation', 'emotion_status', 'emotion_observation', 'spatial_status', 'spatial_observation', 'fix_hint']
       };
 
       try {
@@ -4521,7 +4616,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         panel.heightAudit = audit;
         renderStrip();
         if (!silent) {
-          setStatus(`Auditoría #${panel.panel_number}: altura=${audit.height_status} · identidad=${audit.identity_status} · emoción=${audit.emotion_status}.`);
+          setStatus(`Auditoría #${panel.panel_number}: altura=${audit.height_status} · identidad=${audit.identity_status} · emoción=${audit.emotion_status} · escena=${audit.spatial_status}.`);
         }
         return audit;
       } catch (err) {
@@ -4537,7 +4632,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         ecu: {
           crop: 'RECORTE EXTREMO (PRIMERÍSIMO PRIMER PLANO): muestra SOLO ojos, cejas y puente nasal (o el detalle puntual del rostro/emoción) llenando el 70-90% del encuadre. PROHIBIDO mostrar hombros, torso, brazos, cintura, piernas o botas.',
           allowLegs: false,
-          poseCue: 'Mirada intensa, tensión sutil en párpados/cejas, mechones de cabello cruzando cerca de la cámara y reflejo claro de la luz del momento en el iris.'
+          poseCue: 'Cejas y párpados muy expresivos, mechones de cabello enmarcando el rostro y color sólido natural del iris fiel a la referencia.'
         },
         detail: {
           crop: hasProps
@@ -4658,6 +4753,12 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         if (isFacialClose) {
           // En primeros planos/ECU faciales no adjuntar muebles grandes (mesa/silla/cama) para no meter velas/tableros bajo la barbilla
           activeProps = activeProps.filter((pr) => !/\b(mesa|silla|cama|escritorio|sofa|sofá|taburete|banco)\b/i.test(normalizeMatchKey(`${pr.name} ${pr.desc}`)));
+        } else if (framingPre.bucket !== 'detail') {
+          // En planos medios/abiertos/OTS, asegurar automáticamente el mueble/prop central de la escena si existe
+          const sceneAnchorProp = state.props.find((pr) => pr.autoGenerated && pr.base64 && (pr.category === 'mueble_central' || /\b(mesa|vela|l[aá]mpara|candelabro)\b/i.test(pr.name)));
+          if (sceneAnchorProp && !activeProps.includes(sceneAnchorProp)) {
+            activeProps = [sceneAnchorProp, ...activeProps];
+          }
         }
         if (!propFallback && activeProps.length > 0) {
           panel.prop_ids = activeProps.map((pr) => pr.id);
@@ -4670,51 +4771,6 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         const isTightCrop = framing.bucket === 'ecu' || framing.bucket === 'close' || framing.bucket === 'detail' || framing.bucket === 'mcu';
         const includeFaceHd = framing.bucket !== 'detail' && framing.bucket !== 'wide';
         const includeBodySheet = framing.bucket !== 'ecu' && framing.bucket !== 'detail';
-
-        // PRIORIDAD #1: Referencias de personajes (nítidas, sin saturar el presupuesto de 5 imágenes)
-        const femaleCharsPresent = [];
-        for (let i = 0; i < activeChars.length; i++) {
-          const c = activeChars[i];
-          const labelName = c.name.trim() || panel.characters_present[i] || 'Protagonista';
-          const cm = normalizeHeightCm(c.heightCm);
-          const heightLabel = cm ? ` (${cm} cm)` : '';
-          const faceTextCue = c.faceDesc?.trim() ? ` Rasgos faciales fijos: ${c.faceDesc.trim()}` : '';
-          const bodyTextCue = c.desc?.trim() ? ` Vestuario/cuerpo fijo: ${c.desc.trim()}` : '';
-          if (isFemaleCharacter(c)) femaleCharsPresent.push(labelName);
-
-          if (c.faceBase64 && includeFaceHd && attachedImagesCount < MAX_IMAGE_REFS) {
-            parts.push({
-              text: `[IMG #${refIdx++} — ROSTRO OFICIAL DE "${labelName}"]\nReplica exactamente esta identidad facial (ojos, flequillo, mandíbula, aretes, piel limpia mate y estilo de trazo), animando cejas y boca para expresar: "${panel.facial_emotion || 'emoción viva'}".`
-            });
-            parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
-            attachedImagesCount++;
-          }
-
-          if (c.base64 && (includeBodySheet || !c.faceBase64) && attachedImagesCount < MAX_IMAGE_REFS) {
-            const roleHint = c.faceBase64 && includeFaceHd
-              ? `Usa este Design Sheet de "${labelName}"${heightLabel} para vestuario, cuerpo y proporciones; el rostro sigue prioritariamente a su retrato HD.`
-              : `Usa este Design Sheet de "${labelName}"${heightLabel} para conservar su rostro exacto (flequillo, ojos, aretes), complexión y vestimenta, animando cejas y boca según la emoción.`;
-            parts.push({ text: `[IMG #${refIdx++} — DESIGN SHEET DE "${labelName}"]\n${roleHint}` });
-            parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
-            attachedImagesCount++;
-          }
-
-          charLines.push(`- "${labelName}"${heightLabel}:${faceTextCue}${bodyTextCue}`);
-        }
-
-        // PRIORIDAD #2: Props / Muebles pre-renderizados (solo si queda cupo sin desplazar caras)
-        for (let i = 0; i < activeProps.length; i++) {
-          const prop = activeProps[i];
-          const pName = prop.name.trim() || panel.props_present[i] || 'Objeto clave';
-          if (prop.base64 && attachedImagesCount < MAX_IMAGE_REFS) {
-            parts.push({
-              text: `[IMG #${refIdx++} — OBJETO/MUEBLE: "${pName}"]\nMantén exactamente su forma, color y material (${prop.desc || pName}).`
-            });
-            parts.push({ inlineData: { mimeType: prop.mimeType, data: prop.base64 } });
-            attachedImagesCount++;
-          }
-          propLines.push(`- "${pName}": ${prop.desc || 'objeto de escena'}`);
-        }
 
         const env = panel.panelEnvBible || state.envBible;
         const bgLockedManual = Boolean(panel.bgLockedByUser);
@@ -4736,18 +4792,83 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
         }
 
         const { primary: bgPrimary } = matchBgAssets(panel, index);
+        const cleanSetActiveEnv = Boolean($('cleanSymmetricSet')?.checked);
+        // En Set Simétrico Limpio o en planos escenario_completo abiertos/OTS (incluyendo 2 personajes), SIEMPRE adjuntar el fondo oficial para fijar la orientación de paredes/tablones
         const shouldAttachBgImage = Boolean(bgPrimary?.base64) && (
           bgLockedManual ||
-          (panel.background_mode === 'escenario_completo' && !isTightCrop && !isSecondaryLoc && activeChars.length < 2)
+          ((panel.background_mode === 'escenario_completo' || (cleanSetActiveEnv && framing.bucket === 'ots')) && !isTightCrop && !isSecondaryLoc)
         );
+
+        // Presupuesto inteligente: reservar 1 slot para Prop Maestro y 1 slot para Escenario Maestro para que nunca se pierdan la mesa/vela ni el fondo
+        const effectiveMaxRefs = isGemini3 ? 6 : 5;
+        const reservedForProps = activeProps.some((p) => p.base64) ? 1 : 0;
+        const reservedForBg = shouldAttachBgImage ? 1 : 0;
+        const charImageBudget = Math.max(2, effectiveMaxRefs - reservedForProps - reservedForBg);
+
+        // PRIORIDAD #1: Referencias de personajes (optimizando OTS: quien está de espaldas usa solo Design Sheet)
+        const femaleCharsPresent = [];
+        let charImagesUsed = 0;
+        for (let i = 0; i < activeChars.length; i++) {
+          const c = activeChars[i];
+          const labelName = c.name.trim() || panel.characters_present[i] || 'Protagonista';
+          const cKey = normalizeMatchKey(labelName);
+          const isOtsBack = framing.bucket === 'ots' && cKey && new RegExp(`(sobre el hombro de|espalda(?:s)? de|nuca de|primer plano desenfocado de).{0,16}${cKey}`).test(actionAndBlocking);
+          const cm = normalizeHeightCm(c.heightCm);
+          const heightLabel = cm ? ` (${cm} cm)` : '';
+          const eyeLockCue = c.eyeColor?.trim()
+            ? ` COLOR DE IRIS INMUTABLE: ${c.eyeColor.trim()} sólido y natural fiel a su retrato (pupila negra normal, esclerótica blanca limpia).`
+            : ' Conserva exactamente el mismo color natural de iris de su retrato (pupila negra normal).';
+          const hairLockCue = c.hairColor?.trim() ? ` Color de pelo exacto: ${c.hairColor.trim()}.` : '';
+          const faceTextCue = c.faceDesc?.trim() ? ` Rasgos faciales fijos: ${c.faceDesc.trim()}` : '';
+          const bodyTextCue = c.desc?.trim() ? ` Vestuario/cuerpo fijo: ${c.desc.trim()}` : '';
+          if (isFemaleCharacter(c)) femaleCharsPresent.push(labelName);
+
+          if (c.faceBase64 && includeFaceHd && !isOtsBack && charImagesUsed < charImageBudget) {
+            parts.push({
+              text: `[IMG #${refIdx++} — ROSTRO OFICIAL DE "${labelName}"]\nReplica exactamente esta identidad facial (color exacto del iris${c.eyeColor ? ` ${c.eyeColor}` : ''}, flequillo, mandíbula, aretes, piel limpia mate y estilo de trazo), animando cejas y boca para expresar: "${panel.facial_emotion || 'emoción viva'}".`
+            });
+            parts.push({ inlineData: { mimeType: c.faceMimeType, data: c.faceBase64 } });
+            attachedImagesCount++;
+            charImagesUsed++;
+          }
+
+          if (c.base64 && (includeBodySheet || !c.faceBase64 || isOtsBack) && charImagesUsed < charImageBudget) {
+            const roleHint = isOtsBack
+              ? `Usa este Design Sheet de "${labelName}" únicamente para el cabello trasero, oreja/aretes y ropa de su hombro de espaldas en primer plano.`
+              : (c.faceBase64 && includeFaceHd
+                  ? `Usa este Design Sheet de "${labelName}"${heightLabel} para vestuario, cuerpo y proporciones; el rostro y el color de iris${c.eyeColor ? ` (${c.eyeColor})` : ''} siguen exactamente a su retrato HD.`
+                  : `Usa este Design Sheet de "${labelName}"${heightLabel} para conservar su rostro exacto (color de iris${c.eyeColor ? ` ${c.eyeColor}` : ''}, flequillo, aretes), complexión y vestimenta, animando cejas y boca según la emoción.`);
+            parts.push({ text: `[IMG #${refIdx++} — DESIGN SHEET DE "${labelName}"]\n${roleHint}` });
+            parts.push({ inlineData: { mimeType: c.mimeType, data: c.base64 } });
+            attachedImagesCount++;
+            charImagesUsed++;
+          }
+
+          charLines.push(`- "${labelName}"${heightLabel}:${eyeLockCue}${hairLockCue}${faceTextCue}${bodyTextCue}`);
+        }
+
+        // PRIORIDAD #2: Props / Muebles pre-renderizados (siempre entran gracias al slot reservado)
+        const propBudgetEnd = effectiveMaxRefs - reservedForBg;
+        for (let i = 0; i < activeProps.length; i++) {
+          const prop = activeProps[i];
+          const pName = prop.name.trim() || panel.props_present[i] || 'Objeto clave';
+          if (prop.base64 && attachedImagesCount < propBudgetEnd) {
+            parts.push({
+              text: `[IMG #${refIdx++} — OBJETO/MUEBLE OFICIAL OBLIGATORIO: "${pName}"]\nReproduce EXACTAMENTE este mismo mueble y objeto central (${prop.desc || pName}) manteniendo su color, vetas/tablones de madera y su vela/candelabro exactamente igual que en esta imagen.`
+            });
+            parts.push({ inlineData: { mimeType: prop.mimeType, data: prop.base64 } });
+            attachedImagesCount++;
+          }
+          propLines.push(`- "${pName}": ${prop.desc || 'objeto de escena'}`);
+        }
 
         if (bgPrimary?.base64) panel.selected_bg_asset_id = bgPrimary.id;
 
-        if (shouldAttachBgImage && attachedImagesCount < MAX_IMAGE_REFS) {
+        if (shouldAttachBgImage && attachedImagesCount < effectiveMaxRefs) {
           panel.usedBgAssets.push({ id: bgPrimary.id, name: bgPrimary.name || 'Entorno', dataUrl: bgPrimary.dataUrl });
-          panel.usedBgModeLabel = bgLockedManual ? 'Fondo manual (fijado)' : 'Entorno 3D (ángulo propio)';
+          panel.usedBgModeLabel = bgLockedManual ? 'Fondo manual (fijado)' : 'Patrón pared/luz fijado';
           parts.push({
-            text: `[IMG #${refIdx++} — ENTORNO BASE: "${bgPrimary.name || 'Escenario'}"]\nUsa únicamente los materiales, madera/piedra y paleta de luz de esta referencia, encuadrando hacia "${panel.camera_zone_and_direction || 'el ángulo pedido'}".`
+            text: `[IMG #${refIdx++} — PATRÓN ARQUITECTÓNICO OFICIAL: "${bgPrimary.name || 'Escenario'}"]\nUsa EXACTAMENTE el mismo tipo de pared, color de madera, orientación de tablones (ej. horizontales vs verticales) e iluminación de esta imagen en todas las paredes del fondo.`
           });
           parts.push({ inlineData: { mimeType: bgPrimary.mimeType, data: bgPrimary.base64 } });
           attachedImagesCount++;
@@ -4759,7 +4880,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
               : 'Paleta y luz (sin copiar fondo)';
         }
 
-        if (state.bgInspoRef?.base64 && panel.background_mode !== 'gradiente_emocional' && !isTightCrop && activeChars.length < 2 && attachedImagesCount < MAX_IMAGE_REFS) {
+        if (state.bgInspoRef?.base64 && panel.background_mode !== 'gradiente_emocional' && !isTightCrop && attachedImagesCount < effectiveMaxRefs) {
           panel.usedBgInspo = true;
           parts.push({
             text: `[IMG #${refIdx++} — INSPIRACIÓN DE TOMA Y LUZ]\nInspírate en su atmósfera y profundidad para este ángulo nuevo.`
@@ -4768,7 +4889,7 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           attachedImagesCount++;
         }
 
-        if (state.styleRef?.base64 && attachedImagesCount < MAX_IMAGE_REFS) {
+        if (state.styleRef?.base64 && attachedImagesCount < effectiveMaxRefs) {
           parts.push({
             text: `[IMG #${refIdx++} — ESTILO DE LÍNEA Y COLOR]`
           });
@@ -4868,9 +4989,9 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
 
         if ($('autoVerifyHeight')?.checked && !skipAutoVerify && (activeChars.some((c) => c.base64 || c.faceBase64) || Boolean(panel.facial_emotion))) {
           const audit = await verifyPanelConsistency(index, { silent: true });
-          const needsFix = audit && (audit.height_status === 'error' || audit.identity_status === 'error' || audit.emotion_status === 'error') && audit.fix_hint;
+          const needsFix = audit && (audit.height_status === 'error' || audit.identity_status === 'error' || audit.emotion_status === 'error' || audit.spatial_status === 'error') && audit.fix_hint;
           if (needsFix) {
-            setStatus(`Corrigiendo altura/identidad/emoción en viñeta #${panel.panel_number}...`);
+            setStatus(`Corrigiendo continuidad en viñeta #${panel.panel_number}...`);
             await generatePanelImage(index, { heightFixHint: audit.fix_hint, skipAutoVerify: true });
           }
         }
@@ -5015,14 +5136,17 @@ REGLAS DE CONTINUIDAD Y ENTORNO:
           const hs = p.heightAudit.height_status || 'na';
           const is = p.heightAudit.identity_status || 'ok';
           const es = p.heightAudit.emotion_status || 'na';
-          const tip = escapeHtml(`Altura: ${p.heightAudit.height_observation || ''}\nIdentidad: ${p.heightAudit.identity_observation || ''}\nEmoción: ${p.heightAudit.emotion_observation || ''}${p.heightAudit.fix_hint ? `\nSugerencia: ${p.heightAudit.fix_hint}` : ''}`);
+          const ss = p.heightAudit.spatial_status || 'na';
+          const tip = escapeHtml(`Altura: ${p.heightAudit.height_observation || ''}\nIdentidad: ${p.heightAudit.identity_observation || ''}\nEmoción: ${p.heightAudit.emotion_observation || ''}\nEscena/Mesa: ${p.heightAudit.spatial_observation || ''}${p.heightAudit.fix_hint ? `\nSugerencia: ${p.heightAudit.fix_hint}` : ''}`);
           const hCls = hs === 'ok' ? 'ok' : hs === 'warning' ? 'warn' : hs === 'error' ? 'err' : 'na';
           const iCls = is === 'ok' ? 'ok' : is === 'warning' ? 'warn' : 'err';
           const eCls = es === 'ok' ? 'ok' : es === 'warning' ? 'warn' : es === 'error' ? 'err' : 'na';
+          const sCls = ss === 'ok' ? 'ok' : ss === 'warning' ? 'warn' : ss === 'error' ? 'err' : 'na';
           const hTxt = hs === 'ok' ? '✓ Altura' : hs === 'warning' ? '⚠ Altura' : hs === 'error' ? '✕ Altura' : '— Altura';
           const iTxt = is === 'ok' ? '✓ Identidad' : is === 'warning' ? '⚠ Identidad' : '✕ Identidad';
           const eTxt = es === 'ok' ? '✓ Emoción' : es === 'warning' ? '⚠ Emoción' : es === 'error' ? '✕ Emoción' : '— Emoción';
-          auditPill = ` · <span class="verify-pill ${hCls}" title="${tip}">${hTxt}</span> <span class="verify-pill ${iCls}" title="${tip}">${iTxt}</span> <span class="verify-pill ${eCls}" title="${tip}">${eTxt}</span>`;
+          const sTxt = ss === 'ok' ? '✓ Escena' : ss === 'warning' ? '⚠ Escena' : ss === 'error' ? '✕ Escena' : '— Escena';
+          auditPill = ` · <span class="verify-pill ${hCls}" title="${tip}">${hTxt}</span> <span class="verify-pill ${iCls}" title="${tip}">${iTxt}</span> <span class="verify-pill ${eCls}" title="${tip}">${eTxt}</span> <span class="verify-pill ${sCls}" title="${tip}">${sTxt}</span>`;
         }
         const resPart = p.imageWidth && p.imageHeight
           ? ` · <span style="color:#0f172a;font-weight:700;" title="Resolución nativa devuelta por la API">${p.imageWidth}×${p.imageHeight}px</span>`
